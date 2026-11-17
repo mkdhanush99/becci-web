@@ -6,13 +6,17 @@ const BASE = "https://javabackend.idspay.in/api/v1";
 
 export type IdspayResult = { httpStatus: number; ok: boolean; message: string; data: unknown };
 
-// One shared IDSPAY_API_ID; each service has its own key + token: IDSPAY_<SERVICE>_API_KEY / _TOKEN_ID.
+// Credentials: IDSPAY_API_ID + IDSPAY_API_KEY (shared); optional per-service overrides.
 export type IdspayService = "CIN" | "GST" | "UDYAM" | "DIGILOCKER";
 
 export async function idspayCall(service: IdspayService, endpoint: string, body: Record<string, string>): Promise<IdspayResult> {
   const env_ = process.env;
-  const api_id = env_.IDSPAY_API_ID, api_key = env_[`IDSPAY_${service}_API_KEY`], token_id = env_[`IDSPAY_${service}_TOKEN_ID`];
-  if (!api_id || !api_key || !token_id) throw new Error(`IDSpay ${service} credentials are not set in .env (IDSPAY_API_ID, IDSPAY_${service}_API_KEY, IDSPAY_${service}_TOKEN_ID)`);
+  // IDSpay requires the token_id field; accounts without a generated token use the literal "undefined"
+  // (verified against prod on 2026-11-17). Set IDSPAY_<SERVICE>_TOKEN_ID if the dashboard issues one.
+  // One key covers all services (verified 2026-11-17); IDSPAY_<SERVICE>_API_KEY overrides per service if ever needed.
+  const api_id = env_.IDSPAY_API_ID, api_key = env_[`IDSPAY_${service}_API_KEY`] || env_.IDSPAY_API_KEY;
+  const token_id = env_[`IDSPAY_${service}_TOKEN_ID`] || env_.IDSPAY_TOKEN_ID || "undefined";
+  if (!api_id || !api_key) throw new Error("IDSpay is not configured in .env (IDSPAY_API_ID, IDSPAY_API_KEY)");
   const env = process.env.IDSPAY_ENV === "prod" ? "prod" : "uat";
   const res = await fetch(`${BASE}/${env}${endpoint}`, {
     method: "POST",
