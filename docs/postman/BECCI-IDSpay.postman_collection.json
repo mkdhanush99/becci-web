@@ -1,0 +1,281 @@
+{
+  "info": {
+    "name": "BECCI \u00d7 IDSpay verification APIs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Exact requests the BECCI app sends to IDSpay (per IDSpay technical documents). Set api_id, api_key, token_id in the collection Variables tab (Current value). Never commit real values. base_url: \u2026/prod for production, \u2026/uat for UAT."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://javabackend.idspay.in/api/v1/prod"
+    },
+    {
+      "key": "api_id",
+      "value": ""
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    },
+    {
+      "key": "token_id",
+      "value": ""
+    },
+    {
+      "key": "udyam_no",
+      "value": "UDYAM-TS-02-0384505"
+    },
+    {
+      "key": "cin",
+      "value": "U94110TS2026NPL222589"
+    },
+    {
+      "key": "gstin",
+      "value": ""
+    },
+    {
+      "key": "redirect_url",
+      "value": "https://mediumseagreen-llama-724783.hostingersite.com/join/aadhaar"
+    },
+    {
+      "key": "transaction_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Udyam Basic",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"api_id\": \"{{api_id}}\",\n  \"api_key\": \"{{api_key}}\",\n  \"token_id\": \"{{token_id}}\",\n  \"udyam_registration_no\": \"{{udyam_no}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/srv2/validation/kyb/udyam/basic",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "srv2",
+            "validation",
+            "kyb",
+            "udyam",
+            "basic"
+          ]
+        },
+        "description": "Udyam verification without OTP."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('IDSpay success', () => pm.expect((j.status && j.status.type) || (j.result_code === 101 ? 'success' : '')).to.eql('success'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Company CIN",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"api_id\": \"{{api_id}}\",\n  \"api_key\": \"{{api_key}}\",\n  \"token_id\": \"{{token_id}}\",\n  \"cin\": \"{{cin}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/verify/company-cin",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "verify",
+            "company-cin"
+          ]
+        },
+        "description": "Company + director details from MCA."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('IDSpay success', () => pm.expect((j.status && j.status.type) || (j.result_code === 101 ? 'success' : '')).to.eql('success'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. GST Advance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"api_id\": \"{{api_id}}\",\n  \"api_key\": \"{{api_key}}\",\n  \"token_id\": \"{{token_id}}\",\n  \"gstin\": \"{{gstin}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/srv2/validation/kyb/gst-advance",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "srv2",
+            "validation",
+            "kyb",
+            "gst-advance"
+          ]
+        },
+        "description": "GSTIN details, filings, business places. Success = result_code 101."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('IDSpay success', () => pm.expect((j.status && j.status.type) || (j.result_code === 101 ? 'success' : '')).to.eql('success'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4a. DigiLocker \u2013 generateUrl",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"api_id\": \"{{api_id}}\",\n  \"api_key\": \"{{api_key}}\",\n  \"token_id\": \"{{token_id}}\",\n  \"methodName\": \"generateUrl\",\n  \"redirectUrl\": \"{{redirect_url}}\",\n  \"expiryHours\": 36\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/srv2/validation/unified-digital-kyc",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "srv2",
+            "validation",
+            "unified-digital-kyc"
+          ]
+        },
+        "description": "Creates a DigiLocker KYC link. Open data.url (or shortUrl) in a browser, finish DigiLocker, then run 4b. transaction_id is saved automatically."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('IDSpay success', () => pm.expect((j.status && j.status.type) || (j.result_code === 101 ? 'success' : '')).to.eql('success'));",
+              "if (j.data && (j.data.unifiedTransactionId || j.data.transactionId)) pm.collectionVariables.set('transaction_id', j.data.unifiedTransactionId || j.data.transactionId);",
+              "if (j.data && (j.data.url || j.data.shortUrl)) console.log('Open this in a browser to complete DigiLocker:', j.data.url || j.data.shortUrl);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4b. DigiLocker \u2013 fetchDetails",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"api_id\": \"{{api_id}}\",\n  \"api_key\": \"{{api_key}}\",\n  \"token_id\": \"{{token_id}}\",\n  \"methodName\": \"fetchDetails\",\n  \"transactionId\": \"{{transaction_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/srv2/validation/unified-digital-kyc",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "srv2",
+            "validation",
+            "unified-digital-kyc"
+          ]
+        },
+        "description": "Fetches the KYC result after the user completes DigiLocker. Contains personal data \u2014 don't share full responses outside IDSpay support."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('IDSpay success', () => pm.expect((j.status && j.status.type) || (j.result_code === 101 ? 'success' : '')).to.eql('success'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
