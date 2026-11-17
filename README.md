@@ -34,3 +34,10 @@ saved schemes, events registration, leadership/wings CMS, version history (schem
 `src/lib/idspay.ts` uses a configurable endpoint (`IDSPAY_UDYAM_PATH`), guessed auth headers and tolerant field mapping, because IDSpay's API spec isn't in this repo.
 Make one real call from the IDSpay dashboard, save the JSON as `idspay-sample.json` (outside git), then fix the path/headers and pin the field names in `FIELDS`.
 Cost guards: format check, 30-day cache per Udyam number, 5 lookups/hour per IP, `IDSPAY_DAILY_CAP` per day. Monthly spend shows on `/admin`.
+
+## Staging (Hostinger)
+Live at https://mediumseagreen-llama-724783.hostingersite.com (Business plan, Node 22). Target saved in `.hostinger/site.json`.
+- Settings (keys, DB path, site URL) live in Hostinger's Node.js environment variables — not in git.
+- Database + uploads: `/home/u433266420/becci-data/` (outside the site folder; survives redeploys). Every build runs `prisma db push` + the idempotent seed.
+- Redeploy: `git archive` of `main` → upload as `becci_app.zip` → start Node.js build. Connect GitHub in hPanel (Websites → Manage → Advanced → Git) to auto-deploy on every push.
+- `next.config.ts` builds with one worker because shared hosting limits processes per account.

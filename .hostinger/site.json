@@ -1,0 +1,7 @@
+{
+  "domain": "mediumseagreen-llama-724783.hostingersite.com",
+  "username": "u433266420",
+  "type": "nodejs",
+  "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive becci_app.zip (git archive HEAD)" },
+  "persistent_data": "/home/u433266420/becci-data (SQLite becci.db + uploads) — outside the site folder, survives redeploys"
+}
