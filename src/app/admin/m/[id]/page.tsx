@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { STATUS, classification } from "@/lib/org";
 import { setStatus } from "../../actions";
+import VerifyCheck from "@/components/VerifyCheck";
 
 const ACTIONS: [string, string, boolean][] = [
   ["UNDER_VERIFICATION", "Start verification", false], ["DOCS_REQUIRED", "Request documents", true], ["APPROVED", "Approve", false],
@@ -29,16 +30,27 @@ export default async function MemberDetail({ params, searchParams }: { params: P
           <h2 className="text-lg">Community (verification only)</h2>
           {m.community ? <p className="mt-2">{m.community.name} · {m.community.state} · <b>{classification(m.community)}</b> <span className="text-sm text-slate">(ref: {m.community.reference})</span></p>
             : <p className="mt-2 text-red-800">Not in list — applicant entered “{String(d.otherCommunity ?? "")}”. Verify manually.</p>}
+          <p className="mt-2 text-sm">{(d.kyc as unknown as { verified?: boolean; at?: string } | undefined)?.verified ? <span className="text-teal">✓ DigiLocker identity verified {new Date(String((d.kyc as unknown as { at: string }).at)).toLocaleDateString("en-IN")}</span> : <span className="text-slate">DigiLocker identity: not done (optional)</span>}</p>
           {m.recognitionBasis && <p className="mt-2 text-sm text-slate">Basis recorded at approval: {m.recognitionBasis}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Doc f={m.certificate} label="Community certificate" /><Doc f={m.photo} label="Photo" /><Doc f={String(d.authDoc || "")} label="Authorisation" /><Doc f={String(d.logo || "")} label="Logo/brochure" />
             {[d.extraDocs ?? []].flat().map((f, i) => <Doc key={f} f={f} label={`Extra document ${i + 1}`} />)}
           </div>
         </section>
+        {d.inBusiness === "yes" && (
+          <section className="card space-y-6">
+            <h2 className="text-lg">Business verification (IDSpay)</h2>
+            {d.verifications && <ul className="text-sm text-slate">{Object.entries(d.verifications as unknown as Record<string, { value: string; title: string; status: string; at: string }>).map(([k, v]) =>
+              <li key={k}>✓ {k.toUpperCase()} {v.value}: {v.title} · {v.status} · {new Date(v.at).toLocaleDateString("en-IN")}</li>)}</ul>}
+            {d.cin ? <VerifyCheck kind="cin" memberId={m.id} defaultValue={String(d.cin)} compareNames={[m.name, String(d.repName ?? "")]} /> : null}
+            {d.gstin ? <VerifyCheck kind="gst" memberId={m.id} defaultValue={String(d.gstin)} compareNames={[m.name, String(d.repName ?? "")]} /> : null}
+            {d.udyam ? <VerifyCheck kind="udyam" memberId={m.id} defaultValue={String(d.udyam)} /> : null}
+            {!d.cin && !d.gstin && !d.udyam && <p className="text-sm text-slate">Applicant gave no CIN, GSTIN or Udyam number. These are optional.</p>}
+          </section>)}
         <section className="card">
           <h2 className="text-lg">Details</h2>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {[["Mobile", m.mobile], ["Email", m.email], ["Date of birth", m.dob], ...Object.entries(d).filter(([k]) => !["authDoc", "logo", "extraDocs", "otherCommunity", "communityId"].includes(k) && !k.startsWith("c_"))]
+            {[["Mobile", m.mobile], ["Email", m.email], ["Date of birth", m.dob], ...Object.entries(d).filter(([k]) => !["authDoc", "logo", "extraDocs", "otherCommunity", "communityId", "cinCheck", "verifications", "kyc"].includes(k) && !k.startsWith("c_"))]
               .map(([k, v]) => <div key={k}><dt className="text-slate">{k}</dt><dd className="break-words">{[v].flat().join(", ") || "—"}</dd></div>)}
           </dl>
         </section>

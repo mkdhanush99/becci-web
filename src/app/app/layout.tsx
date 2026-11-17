@@ -13,7 +13,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const links: [string, string, number?][] = [["Overview", "/app"], ["Notifications", "/app/notifications", unread],
     ...Object.entries(FEATURES).filter(([k]) => k !== "dashboard" && can(m, k)).map(([k, l]) => [l, `/app/${k}`] as [string, string]),
     ...(can(m, "directory") ? [["Contact requests", "/app/requests", pendingReq] as [string, string, number]] : []),
-    ["Profile & privacy", "/app/profile"], ["Devices", "/app/devices"]];
+    ["Profile & privacy", "/app/profile"], ["Identity (DigiLocker)", "/app/kyc"], ["Devices", "/app/devices"]];
   return (
     <div className="wrap grid gap-6 py-8 md:grid-cols-[14rem_1fr] print:block">
       <aside className="print:hidden">

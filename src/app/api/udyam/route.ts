@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
-import { UDYAM_RE, fetchUdyam, mapUdyam } from "@/lib/idspay";
+import { UDYAM_RE, verifyUdyam, mapUdyam } from "@/lib/idspay";
 
 const COST_PAISE = 240; // ₹2.40 per successful hit (HTTP 200/422), excl. GST
 const PER_IP_HOUR = 5;
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
   // Cache: never pay twice for the same number.
   const cached = await db.apiUsage.findFirst({ where: { provider: "idspay", key: udyam, status: 200, at: { gt: new Date(Date.now() - CACHE_DAYS * 86400_000) } }, orderBy: { at: "desc" } });
-  if (cached?.result) return Response.json(JSON.parse(cached.result));
+  if (cached?.result) return Response.json(publicFields(JSON.parse(cached.result)));
 
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   const [byIp, today] = await Promise.all([
@@ -25,15 +25,19 @@ export async function POST(req: Request) {
   if (today >= DAILY_CAP) return Response.json({ error: "Udyam lookup is busy today. Please fill in the details manually." }, { status: 429 });
 
   let status = 0, json: unknown = {};
-  try { ({ status, json } = await fetchUdyam(udyam)); }
+  try { const r = await verifyUdyam(udyam); status = r.ok ? 200 : r.httpStatus; json = r.data; }
   catch (e) { console.error("IDSpay error:", (e as Error).message); return Response.json({ error: "Udyam lookup unavailable. Please fill in the details manually." }, { status: 502 }); }
 
-  const info = status === 200 ? mapUdyam(json) : null;
+  const info = status === 200 ? mapUdyam(json) : null; // public form gets only business fields below
   const ok = !!info?.enterpriseName;
   await db.apiUsage.create({ data: { provider: "idspay", endpoint: "udyam-basic", key: udyam, ip, status: ok ? 200 : status, costPaise: status === 200 || status === 422 ? COST_PAISE : 0, result: ok ? JSON.stringify(info) : "" } });
   if (!ok) {
     if (status === 200) console.error("IDSpay: 200 but no enterprise name mapped — check field mapping in src/lib/idspay.ts");
     return Response.json({ error: "Udyam number not found. Please check it or fill in manually." }, { status: 404 });
   }
-  return Response.json(info);
+  return Response.json(publicFields(info!));
 }
+
+// Social category / registration details are not sent back to the browser.
+const publicFields = (i: NonNullable<ReturnType<typeof mapUdyam>>) => ({ enterpriseName: i.enterpriseName, enterpriseType: i.enterpriseType, majorActivity: i.majorActivity,
+  constitution: i.constitution, incorporationDate: i.incorporationDate, nic: i.nic, address: i.address, district: i.district, state: i.state });

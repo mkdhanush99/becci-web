@@ -1,5 +1,5 @@
 import "server-only";
-// OTP SMS through a DLT-registered gateway. Pick with SMS_PROVIDER = msg91 | fast2sms.
+// OTP SMS. Pick with SMS_PROVIDER = blacksms (temporary, pre-DLT) | msg91 | fast2sms (DLT).
 // Never log the code or the provider response body (it can echo the message).
 
 type Send = (mobile: string, code: string) => Promise<void>;
@@ -28,11 +28,26 @@ const fast2sms: Send = async (mobile, code) => {
   if (!res.ok || j.return === false) throw new Error(`Fast2SMS failed: HTTP ${res.status}`);
 };
 
-const PROVIDERS: Record<string, Send> = { msg91, fast2sms };
+// BlackSMS — https://blacksms.in/.well-known/openapi.json (POST /sms, raw key in Authorization).
+const blacksms: Send = async (mobile, code) => {
+  const res = await fetch("https://blacksms.in/sms", {
+    method: "POST",
+    headers: { authorization: env("SMS_API_KEY"), "content-type": "application/json" },
+    body: JSON.stringify({ sender_id: env("SMS_SENDER_ID"), variables_values: code, numbers: mobile }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.status !== 1) {
+    const why = { 400: "validation error", 401: "bad API key", 402: "insufficient wallet balance", 429: "rate limited" }[res.status] ?? "failed";
+    throw new Error(`BlackSMS ${why}: HTTP ${res.status}`);
+  }
+};
+
+const PROVIDERS: Record<string, Send> = { blacksms, msg91, fast2sms };
 
 export async function sendOtpSms(mobile: string, code: string) {
   const p = PROVIDERS[process.env.SMS_PROVIDER || ""];
-  if (p) return p(mobile, code);
+  if (p && (process.env.SMS_API_KEY || process.env.NODE_ENV === "production")) return p(mobile, code);
   // No provider: dev prints to the server terminal; production refuses rather than silently dropping the OTP.
   if (process.env.NODE_ENV === "production") throw new Error("SMS_PROVIDER not configured");
   console.log(`\n[DEV SMS → ${mobile}] ${code} is your BECCI verification code. Valid for 5 minutes.\n`);

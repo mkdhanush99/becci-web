@@ -1,74 +1,134 @@
-// IDSpay Udyam Basic adapter. Server-only use (keys never reach the browser).
-// ponytail: endpoint path and response keys are configurable/tolerant because we don't have IDSpay's
-// spec in the repo — pin them down against a real response (see README) and delete the fallbacks.
+// IDSpay client — per IDSpay "Company CIN Verification" technical document v1.0.
+// Base: https://javabackend.idspay.in/api/v1/{uat|prod}; credentials travel in the JSON body.
+// Server-only use: keys never reach the browser. Every call is logged to ApiUsage with its cost.
 
-export type UdyamInfo = {
-  enterpriseName: string; enterpriseType: string; majorActivity: string; constitution: string;
-  socialCategory: string; incorporationDate: string; nic: string; address: string; district: string; state: string;
-};
+const BASE = "https://javabackend.idspay.in/api/v1";
 
-const FIELDS: Record<keyof UdyamInfo, string[]> = {
-  enterpriseName: ["enterprise_name", "enterpriseName", "name_of_enterprise", "nameOfEnterprise", "name"],
-  enterpriseType: ["enterprise_type", "enterpriseType", "type_of_enterprise", "classification"],
-  majorActivity: ["major_activity", "majorActivity", "activity"],
-  constitution: ["organisation_type", "organization_type", "organisationType", "type_of_organisation", "constitution"],
-  socialCategory: ["social_category", "socialCategory"],
-  incorporationDate: ["date_of_incorporation", "incorporation_date", "dateOfIncorporation", "date_of_commencement"],
-  nic: ["nic_description", "nic_code", "nic", "nic2digit", "nic_5_digit"],
-  address: ["address", "official_address", "officialAddress", "full_address"],
-  district: ["district", "dic"],
-  state: ["state"],
-};
+export type IdspayResult = { httpStatus: number; ok: boolean; message: string; data: unknown };
 
-// Depth-first search for the first matching key anywhere in the response (case-insensitive).
-function find(obj: unknown, keys: string[]): string {
-  const want = keys.map((k) => k.toLowerCase());
-  const stack: unknown[] = [obj];
-  while (stack.length) {
-    const cur = stack.pop();
-    if (Array.isArray(cur)) { stack.push(...cur); continue; }
-    if (cur && typeof cur === "object") {
-      for (const [k, v] of Object.entries(cur)) {
-        if (want.includes(k.toLowerCase()) && (typeof v === "string" || typeof v === "number") && String(v).trim()) return String(v).trim();
-      }
-      stack.push(...Object.values(cur));
-    }
-  }
-  return "";
-}
+// One shared IDSPAY_API_ID; each service has its own key + token: IDSPAY_<SERVICE>_API_KEY / _TOKEN_ID.
+export type IdspayService = "CIN" | "GST" | "UDYAM" | "DIGILOCKER";
 
-export function mapUdyam(json: unknown): UdyamInfo {
-  const out = {} as UdyamInfo;
-  for (const [k, keys] of Object.entries(FIELDS)) out[k as keyof UdyamInfo] = find(json, keys);
-  if (out.address.startsWith("{")) out.address = "";
-  return out;
-}
-
-export const UDYAM_RE = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
-
-export async function fetchUdyam(udyam: string): Promise<{ status: number; json: unknown }> {
-  const base = process.env.IDSPAY_BASE_URL;
-  if (!base) throw new Error("IDSPAY_BASE_URL not set");
-  const res = await fetch(new URL(process.env.IDSPAY_UDYAM_PATH || "/api/v1/udyam/basic", base), {
+export async function idspayCall(service: IdspayService, endpoint: string, body: Record<string, string>): Promise<IdspayResult> {
+  const env_ = process.env;
+  const api_id = env_.IDSPAY_API_ID, api_key = env_[`IDSPAY_${service}_API_KEY`], token_id = env_[`IDSPAY_${service}_TOKEN_ID`];
+  if (!api_id || !api_key || !token_id) throw new Error(`IDSpay ${service} credentials are not set in .env (IDSPAY_API_ID, IDSPAY_${service}_API_KEY, IDSPAY_${service}_TOKEN_ID)`);
+  const env = process.env.IDSPAY_ENV === "prod" ? "prod" : "uat";
+  const res = await fetch(`${BASE}/${env}${endpoint}`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "api-id": process.env.IDSPAY_API_ID || "",
-      "api-key": process.env.IDSPAY_API_KEY || "",
-      "token-id": process.env.IDSPAY_TOKEN_ID || "",
-    },
-    body: JSON.stringify({ udyam_number: udyam, udyamNumber: udyam, id_number: udyam }),
-    signal: AbortSignal.timeout(15_000),
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ api_id, api_key, token_id, ...body }),
+    signal: AbortSignal.timeout(20_000),
+    cache: "no-store",
   });
-  return { status: res.status, json: await res.json().catch(() => ({})) };
+  // Two documented shapes: {status:{code,type}, data} (CIN, Udyam, DigiLocker) and
+  // {http_response_code, result_code: 101, result} (GST Advance).
+  const json = (await res.json().catch(() => ({}))) as { status?: { code?: number; type?: string; message?: string }; message?: string; data?: unknown;
+    http_response_code?: number; result_code?: number; result?: unknown };
+  const code = json.status?.code ?? json.http_response_code ?? res.status;
+  const ok = json.status ? code === 200 && json.status.type === "success" : json.result_code === 101;
+  return { httpStatus: code, ok, message: json.status?.message || json.message || (json.result_code ? `result_code ${json.result_code}` : `HTTP ${res.status}`), data: json.data ?? json.result ?? null };
 }
 
-// Self-check: node src/lib/idspay.ts
+// ---------- Company CIN ----------
+export const CIN_RE = /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/;
+
+export type CinInfo = {
+  cin: string; companyName: string; companyStatus: string; category: string; subCategory: string; companyClass: string;
+  incorporated: string; rocCode: string; registeredAddress: string; email: string; authorizedCapital: string; paidUpCapital: string;
+  lastAgm: string; lastBs: string; listed: string;
+  directors: { din: string; name: string; start: string; end: string }[];
+};
+
+const str = (v: unknown) => (v === null || v === undefined || v === "-" ? "" : String(v));
+
+export function mapCin(data: unknown): CinInfo | null {
+  const d = data as { company_name?: string; details?: { company_info?: Record<string, unknown>; directors?: Record<string, unknown>[] } } | null;
+  const ci = d?.details?.company_info;
+  if (!d?.company_name || !ci) return null;
+  return {
+    cin: str(ci.cin), companyName: str(d.company_name), companyStatus: str(ci.company_status), category: str(ci.company_category),
+    subCategory: str(ci.company_sub_category), companyClass: str(ci.class_of_company), incorporated: str(ci.date_of_incorporation),
+    rocCode: str(ci.roc_code), registeredAddress: str(ci.registered_address), email: str(ci.email_id),
+    authorizedCapital: str(ci.authorized_capital), paidUpCapital: str(ci.paid_up_capital), lastAgm: str(ci.last_agm_date),
+    lastBs: str(ci.last_bs_date), listed: str(ci.listed_status),
+    directors: (d.details?.directors ?? []).map((x) => ({ din: str(x.din_number), name: str(x.director_name), start: str(x.start_date), end: str(x.end_date) })),
+  };
+}
+
+export const verifyCin = (cin: string) => idspayCall("CIN", "/verify/company-cin", { cin });
+
+// ---------- Udyam Basic (/srv2/validation/kyb/udyam/basic) ----------
+export type UdyamInfo = {
+  udyamNo: string; regDate: string; enterpriseName: string; enterpriseType: string; majorActivity: string; constitution: string;
+  socialCategory: string; incorporationDate: string; nic: string; address: string; district: string; state: string; dic: string;
+};
+export const UDYAM_RE = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
+export function mapUdyam(data: unknown): UdyamInfo | null {
+  const d = data as { udyam_reg_no?: string; date_of_reg?: string; district_industries_center?: string; profile?: Record<string, unknown>;
+    official_address?: Record<string, unknown>; industry?: Record<string, unknown>[] } | null;
+  const p = d?.profile;
+  if (!d || !p?.enterprise_name) return null;
+  const a = d.official_address ?? {};
+  return {
+    udyamNo: str(d.udyam_reg_no), regDate: str(d.date_of_reg), enterpriseName: str(p.enterprise_name), enterpriseType: str(p.enterprise_type),
+    majorActivity: str(p.major_activity), constitution: str(p.organization_type), socialCategory: str(p.social_category),
+    incorporationDate: str(p.date_of_incorporation || p.date_of_commencement),
+    nic: (d.industry ?? []).map((x) => [str(x.nic_code), str(x.activity_description)].filter(Boolean).join(" ")).join("; "),
+    address: ["flat", "premises", "village", "road", "block", "city", "pincode"].map((k) => str(a[k])).filter(Boolean).join(", "),
+    district: str(a.district), state: str(a.state), dic: str(d.district_industries_center),
+  };
+}
+export const verifyUdyam = (udyam: string) => idspayCall("UDYAM", "/srv2/validation/kyb/udyam/basic", { udyam_registration_no: udyam });
+
+// ---------- GST Advance (/srv2/validation/kyb/gst-advance) ----------
+export const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export type GstInfo = {
+  gstin: string; legalName: string; tradeName: string; status: string; constitution: string; regDate: string; cancelDate: string;
+  taxpayerType: string; turnoverSlab: string; turnoverFY: string; natureOfBusiness: string[]; members: string[]; address: string;
+  filingDelays: number; einvoice: string;
+};
+export function mapGst(data: unknown): GstInfo | null {
+  const r = data as { taxpayerDetails?: Record<string, unknown>; gst_filing_delay_summary?: { gst_delay_count_overall?: number };
+    business_places?: { pradr?: { adr?: string } }; taxpayerReturnDetails?: unknown } | null;
+  const t = r?.taxpayerDetails;
+  if (!r || !t?.gstin) return null;
+  const pr = (r.business_places?.pradr ?? (t.pradr as { adr?: string } | undefined)) ?? {};
+  return {
+    gstin: str(t.gstin), legalName: str(t.lgnm), tradeName: str(t.tradeNam), status: str(t.sts), constitution: str(t.ctb),
+    regDate: str(t.rgdt), cancelDate: str(t.cxdt), taxpayerType: str(t.dty), turnoverSlab: str(t.aggreTurnOver), turnoverFY: str(t.aggreTurnOverFY),
+    natureOfBusiness: Array.isArray(t.nba) ? t.nba.map(str) : [], members: Array.isArray(t.mbr) ? t.mbr.map(str) : [],
+    address: str(pr.adr), filingDelays: Number(r.gst_filing_delay_summary?.gst_delay_count_overall ?? 0), einvoice: str(t.mandatedeInvoice),
+  };
+}
+export const verifyGst = (gstin: string) => idspayCall("GST", "/srv2/validation/kyb/gst-advance", { gstin });
+
+// ---------- DigiLocker Unified Digital KYC (/srv2/validation/unified-digital-kyc) ----------
+// generateUrl → member completes DigiLocker on IDSpay's page → fetchDetails(transactionId).
+// ponytail: fetchDetails response isn't in the doc; we keep only a verified flag + name, never Aadhaar data.
+export const digilockerStart = (redirectUrl: string) =>
+  idspayCall("DIGILOCKER", "/srv2/validation/unified-digital-kyc", { methodName: "generateUrl", redirectUrl, expiryHours: "36" });
+export const digilockerFetch = (transactionId: string) =>
+  idspayCall("DIGILOCKER", "/srv2/validation/unified-digital-kyc", { methodName: "fetchDetails", transactionId });
+
+// Self-check: node src/lib/idspay.ts — uses the documented CIN response shape.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const sample = { status: "success", data: { udyam_details: { enterprise_name: "SRI LAKSHMI WEAVERS", enterprise_type: [{ classification: "Micro" }], major_activity: "Manufacturing", organisation_type: "Proprietary", social_category: "OBC", date_of_incorporation: "12/03/2019", nic_code: [{ nic_description: "Weaving of cotton" }], official_address: { address: "1-2, Pochampally", district: "Yadadri", state: "TELANGANA" } } } };
-  const m = mapUdyam(sample);
-  const want: Partial<UdyamInfo> = { enterpriseName: "SRI LAKSHMI WEAVERS", enterpriseType: "Micro", majorActivity: "Manufacturing", constitution: "Proprietary", socialCategory: "OBC", nic: "Weaving of cotton", district: "Yadadri", state: "TELANGANA" };
-  for (const [k, v] of Object.entries(want)) if (m[k as keyof UdyamInfo] !== v) throw new Error(`${k}: got "${m[k as keyof UdyamInfo]}", want "${v}"`);
-  if (!UDYAM_RE.test("UDYAM-TS-02-0012345") || UDYAM_RE.test("UDYAM-TS-2-12345")) throw new Error("regex");
+  const sample = { client_id: "company_x", company_id: "U94110TS2026NPL222589", company_type: "Company", company_name: "TEST CO", details: {
+    company_info: { cin: "U94110TS2026NPL222589", roc_code: "RoC-Hyderabad", company_category: "Company limited by guarantee", class_of_company: "Private", date_of_incorporation: "2026-01-01", registered_address: "Begumpet", company_status: "Active", address_other_than_ro: "-", active_compliance: null },
+    directors: [{ din_number: "01234567", director_name: "A B", start_date: "2026-01-01", end_date: null, surrendered_din: null }], charges: [] } };
+  const m = mapCin(sample);
+  const fail = (msg: string) => { throw new Error(msg); };
+  if (!m) fail("mapCin returned null");
+  if (m!.companyName !== "TEST CO" || m!.companyStatus !== "Active" || m!.directors[0].din !== "01234567" || m!.directors[0].end !== "") fail("mapCin fields");
+  if (mapCin({ company_name: null, details: [] }) !== null) fail("error shape should map to null");
+  if (!CIN_RE.test("U94110TS2026NPL222589") || CIN_RE.test("U9411TS2026NPL222589")) fail("CIN regex");
+  const u = mapUdyam({ udyam_reg_no: "UDYAM-AP-08-0000093", date_of_reg: "07/07/2020", district_industries_center: "KRISHNA", profile: { enterprise_name: "GOWRI WORKS", enterprise_type: "Micro", major_activity: "Services", organization_type: "Private Limited Company", social_category: "OBC", date_of_incorporation: "20/08/2022" },
+    official_address: { flat: "57/4", city: "PEDAPUDI", pincode: "521333", state: "ANDHRA PRADESH", district: "KRISHNA" }, industry: [{ nic_code: "74909", activity_description: "Other technical activities" }] });
+  if (u?.enterpriseName !== "GOWRI WORKS" || u.socialCategory !== "OBC" || u.district !== "KRISHNA" || !u.nic.startsWith("74909") || u.address !== "57/4, PEDAPUDI, 521333") fail("mapUdyam");
+  const g = mapGst({ taxpayerDetails: { gstin: "27AAACR5055K1Z7", lgnm: "RELIANCE INDUSTRIES LIMITED", tradeNam: "RELIANCE", sts: "Active", ctb: "Public Limited Company", rgdt: "01/07/2017", cxdt: "", dty: "Regular", aggreTurnOver: "Slab: Rs. 500 Cr. and above", nba: ["Retail Business"], mbr: ["A B"] },
+    gst_filing_delay_summary: { gst_delay_count_overall: 1 }, business_places: { pradr: { adr: "Navi Mumbai" } } });
+  if (g?.legalName !== "RELIANCE INDUSTRIES LIMITED" || g.status !== "Active" || g.filingDelays !== 1 || g.address !== "Navi Mumbai" || g.members[0] !== "A B") fail("mapGst");
+  if (!GSTIN_RE.test("27AAACR5055K1Z7") || GSTIN_RE.test("27AAACR5055K1Y7")) fail("GSTIN regex");
+  if (!UDYAM_RE.test("UDYAM-TS-02-0012345")) fail("Udyam regex");
   console.log("idspay.ts: all checks passed");
 }
