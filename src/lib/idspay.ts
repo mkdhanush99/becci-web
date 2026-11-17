@@ -44,7 +44,7 @@ export type CinInfo = {
   directors: { din: string; name: string; start: string; end: string }[];
 };
 
-const str = (v: unknown) => (v === null || v === undefined || v === "-" ? "" : String(v));
+const str = (v: unknown) => (v === null || v === undefined || v === "-" ? "" : String(v).replace(/\s+/g, " ").trim());
 
 export function mapCin(data: unknown): CinInfo | null {
   const d = data as { company_name?: string; details?: { company_info?: Record<string, unknown>; directors?: Record<string, unknown>[] } } | null;
