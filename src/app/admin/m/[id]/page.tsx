@@ -1,71 +1,124 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { STATUS, classification } from "@/lib/org";
-import { setStatus } from "../../actions";
+import { STATUS, classification, fmtTemp } from "@/lib/org";
+import { STEPS, ageOf, completion, docsFor, isBusinessFlow, type Field, type V } from "@/lib/regform";
+import { setDocStatus, setStatus, verifyCommunity } from "../../actions";
 import VerifyCheck from "@/components/VerifyCheck";
 
 const ACTIONS: [string, string, boolean][] = [
-  ["UNDER_VERIFICATION", "Start verification", false], ["DOCS_REQUIRED", "Request documents", true], ["APPROVED", "Approve", false],
-  ["ACTIVE", "Reactivate (after hold)", false], ["REJECTED", "Reject", true], ["HOLD", "Put on hold", true], ["CANCELLED", "Cancel membership", true],
+  ["UNDER_VERIFICATION", "Start verification", false], ["CLARIFICATION", "Ask for clarification", true], ["DOCS_REQUIRED", "Request documents", true],
+  ["RECOMMENDED", "Recommend for approval", false], ["APPROVED", "Approve", false], ["REJECTED", "Reject", true],
+  ["HOLD", "Suspend", true], ["ACTIVE", "Reactivate (after suspension)", false], ["CANCELLED", "Cancel membership", true],
 ];
-const Doc = ({ f, label }: { f: string; label: string }) => f ? <a href={`/api/doc?f=${f}`} target="_blank" rel="noreferrer" className="btn-ghost text-sm">{label} ↗</a> : null;
+const DOC_STATUS: Record<string, string> = { UPLOADED: "Uploaded", UNDER_REVIEW: "Under review", VERIFIED: "Verified", REJECTED: "Rejected", REUPLOAD: "Re-upload required" };
+const show = (x: unknown) => (Array.isArray(x) ? x.join(", ") : typeof x === "object" && x ? "" : String(x ?? ""));
+
+function Answers({ fields, v, all }: { fields: Field[]; v: V; all: V }) {
+  const rows = fields.filter((f) => (!f.showIf || f.showIf(v, all)) && !["file", "verifyUdyam", "verifyGst", "verifyCin", "info", "communityState", "community"].includes(f.type))
+    .map((f) => {
+      if (f.type === "repeater") return [f.label, ((v[f.name] as V[]) ?? []).map((it) => Object.values(it).filter(Boolean).join(" · ")).join(" | ")] as const;
+      if (f.type === "age") return [f.label, String(ageOf(all.dob) ?? "")] as const;
+      return [f.label, show(v[f.name])] as const;
+    }).filter(([, x]) => x);
+  if (!rows.length) return <p className="text-sm text-slate">No answers.</p>;
+  return <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{rows.map(([k, x]) => <div key={k}><dt className="text-slate">{k}</dt><dd className="break-words">{x}</dd></div>)}</dl>;
+}
 
 export default async function MemberDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
   const { id } = await params;
   const { err } = await searchParams;
   const m = await db.member.findUnique({ where: { id }, include: { community: true, category: true } });
   if (!m) notFound();
-  const d = JSON.parse(m.data) as Record<string, string | string[]>;
-  const logs = await db.auditLog.findMany({ where: { target: { contains: id } }, orderBy: { at: "desc" } });
+  const d = JSON.parse(m.data);
+  const reg: V = d.reg ?? {};
+  const [docs, logs] = await Promise.all([
+    db.document.findMany({ where: { memberId: id }, orderBy: { createdAt: "desc" } }),
+    db.auditLog.findMany({ where: { target: { contains: id } }, orderBy: { at: "desc" }, take: 50 }),
+  ]);
+  const cv = d.communityVerification as { central: string; state: string; note: string; at: string } | undefined;
+  const businesses = (reg.businesses as V[]) ?? [];
+  const steps = STEPS.filter((s) => s.key !== "documents" && s.key !== "declaration" && (!s.showIf || s.showIf(reg)));
+  const required = docsFor(reg);
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-6">
         <section className="card">
-          <p className="text-sm text-slate">{m.type === "BUSINESS" ? "Business" : "Individual"} application · {m.createdAt.toLocaleString("en-IN")}</p>
+          <p className="text-sm text-slate">{m.memberType} · {fmtTemp(m.tempNo)}{m.appRef && ` · ${m.appRef}`} · registered {m.createdAt.toLocaleString("en-IN")}</p>
           <h1 className="text-2xl">{m.name}</h1>
-          <p className="mt-1"><span className="pill">{STATUS[m.status]?.label}</span>{m.category && <span className="pill ml-2">{m.category.name}</span>}</p>
+          <p className="mt-1 flex flex-wrap gap-2"><span className="pill">{STATUS[m.status]?.label}</span><span className="pill">{m.profession || "—"}</span><span className="pill">{completion(reg)}% complete</span>{m.category && <span className="pill">{m.category.name}</span>}</p>
           {m.statusNote && <p className="mt-3 text-sm text-slate">Last note: {m.statusNote}</p>}
+          <p className="mt-2 text-sm">{(reg.kyc as V)?.verified || (d.kyc as V)?.verified ? <span className="text-teal">✓ Aadhaar (DigiLocker) verified · ref {String((reg.kyc as V)?.ref ?? "").slice(-6)}</span> : <span className="text-slate">Aadhaar verification: not used (manual registration)</span>}</p>
         </section>
+
         <section className="card">
-          <h2 className="text-lg">Community (verification only)</h2>
-          {m.community ? <p className="mt-2">{m.community.name} · {m.community.state} · <b>{classification(m.community)}</b> <span className="text-sm text-slate">(ref: {m.community.reference})</span></p>
-            : <p className="mt-2 text-red-800">Not in list — applicant entered “{String(d.otherCommunity ?? "")}”. Verify manually.</p>}
-          <p className="mt-2 text-sm">{(d.kyc as unknown as { verified?: boolean; at?: string } | undefined)?.verified ? <span className="text-teal">✓ DigiLocker identity verified {new Date(String((d.kyc as unknown as { at: string }).at)).toLocaleDateString("en-IN")}</span> : <span className="text-slate">DigiLocker identity: not done (optional)</span>}</p>
-          {m.recognitionBasis && <p className="mt-2 text-sm text-slate">Basis recorded at approval: {m.recognitionBasis}</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Doc f={m.certificate} label="Community certificate" /><Doc f={m.photo} label="Photo" /><Doc f={String(d.authDoc || "")} label="Authorisation" /><Doc f={String(d.logo || "")} label="Logo/brochure" />
-            {[d.extraDocs ?? []].flat().map((f, i) => <Doc key={f} f={f} label={`Extra document ${i + 1}`} />)}
-          </div>
+          <h2 className="text-lg">Community verification</h2>
+          {m.community
+            ? <p className="mt-2">{m.community.name} · {m.community.state} · <b>{classification(m.community)}</b> <span className="text-sm text-slate">(list reference: {m.community.reference})</span></p>
+            : <p className="mt-2 text-red-800">Not in list — applicant entered “{String(reg.otherCommunity ?? "")}”. Pending verification; not classified as OBC until verified.</p>}
+          <p className="mt-1 text-sm text-slate">Certificate: {String(reg.certAvailable ?? "—")}{reg.certNo ? ` · No. ${reg.certNo}` : ""}{reg.certAuthority ? ` · ${reg.certAuthority}` : ""}</p>
+          {m.recognitionBasis && <p className="mt-1 text-sm text-slate">Basis recorded at approval: {m.recognitionBasis}</p>}
+          <form action={verifyCommunity.bind(null, m.id)} className="mt-4 grid gap-3 sm:grid-cols-3">
+            {(["central", "state"] as const).map((k) => <div key={k}><label className="lbl" htmlFor={`cv-${k}`}>{k === "central" ? "Central OBC list" : "State BC/OBC list"}</label>
+              <select id={`cv-${k}`} name={k} defaultValue={cv?.[k] ?? "Pending"} className="field"><option>Pending</option><option>Verified</option><option>Not on list</option></select></div>)}
+            <div><label className="lbl" htmlFor="cv-note">Note</label><input id="cv-note" name="note" defaultValue={cv?.note ?? ""} className="field" /></div>
+            <button className="btn sm:col-span-3 sm:w-fit">Save community verification</button>
+          </form>
+          {cv && <p className="mt-2 text-xs text-slate">Last saved {new Date(cv.at).toLocaleString("en-IN")}</p>}
         </section>
-        {d.inBusiness === "yes" && (
-          <section className="card space-y-6">
-            <h2 className="text-lg">Business verification (IDSpay)</h2>
-            {d.verifications && <ul className="text-sm text-slate">{Object.entries(d.verifications as unknown as Record<string, { value: string; title: string; status: string; at: string }>).map(([k, v]) =>
-              <li key={k}>✓ {k.toUpperCase()} {v.value}: {v.title} · {v.status} · {new Date(v.at).toLocaleDateString("en-IN")}</li>)}</ul>}
-            {d.cin ? <VerifyCheck kind="cin" memberId={m.id} defaultValue={String(d.cin)} compareNames={[m.name, String(d.repName ?? "")]} /> : null}
-            {d.gstin ? <VerifyCheck kind="gst" memberId={m.id} defaultValue={String(d.gstin)} compareNames={[m.name, String(d.repName ?? "")]} /> : null}
-            {d.udyam ? <VerifyCheck kind="udyam" memberId={m.id} defaultValue={String(d.udyam)} /> : null}
-            {!d.cin && !d.gstin && !d.udyam && <p className="text-sm text-slate">Applicant gave no CIN, GSTIN or Udyam number. These are optional.</p>}
-          </section>)}
+
+        {steps.filter((s) => s.scope !== "business").map((s) => (
+          <section key={s.key} className="card"><h2 className="mb-3 text-lg">{s.title}</h2><Answers fields={s.fields} v={reg} all={reg} /></section>))}
+
+        {isBusinessFlow(reg) && businesses.map((b, i) => (
+          <section key={i} className="card space-y-4">
+            <h2 className="text-lg">Business {i + 1}: {String(b.name ?? "")}</h2>
+            <p className="text-sm text-slate">Applicant-side checks: Udyam {String(b.udyamStatus || "—")} · GST {String(b.gstStatus || "—")} · CIN {String(b.cinStatus || "—")}</p>
+            {steps.filter((s) => s.scope === "business").map((s) => <div key={s.key}><h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate">{s.title}</h3><Answers fields={s.fields} v={b} all={reg} /></div>)}
+            <div className="space-y-4 border-t border-mist pt-4">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-slate">Admin verification (IDSpay)</h3>
+              {b.udyam ? <VerifyCheck kind="udyam" memberId={m.id} defaultValue={String(b.udyam)} /> : null}
+              {b.gstin ? <VerifyCheck kind="gst" memberId={m.id} defaultValue={String(b.gstin)} compareNames={[m.name, ...((b.promoters as V[]) ?? []).map((p) => String(p.name ?? ""))]} /> : null}
+              {b.cin ? <VerifyCheck kind="cin" memberId={m.id} defaultValue={String(b.cin)} compareNames={[m.name, ...((b.partners as V[]) ?? []).map((p) => String(p.name ?? ""))]} /> : null}
+            </div>
+          </section>))}
+
         <section className="card">
-          <h2 className="text-lg">Details</h2>
-          <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {[["Mobile", m.mobile], ["Email", m.email], ["Date of birth", m.dob], ...Object.entries(d).filter(([k]) => !["authDoc", "logo", "extraDocs", "otherCommunity", "communityId", "cinCheck", "verifications", "kyc"].includes(k) && !k.startsWith("c_"))]
-              .map(([k, v]) => <div key={k}><dt className="text-slate">{k}</dt><dd className="break-words">{[v].flat().join(", ") || "—"}</dd></div>)}
-          </dl>
+          <h2 className="text-lg">Documents</h2>
+          <ul className="mt-3 divide-y divide-mist">
+            {required.filter((r) => r.required && !docs.some((x) => x.kind === r.kind)).map((r) => <li key={r.kind} className="py-2 text-sm text-red-800">Missing required: {r.label}</li>)}
+            {docs.map((doc) => (
+              <li key={doc.id} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <a href={`/api/doc?f=${doc.file}`} target="_blank" rel="noreferrer" className="font-semibold text-bluetext">{doc.label || doc.kind} ↗</a>
+                  <span className="pill">{DOC_STATUS[doc.status]}</span>
+                </div>
+                {doc.note && <p className="text-xs text-slate">Note: {doc.note}</p>}
+                <form className="mt-2 flex flex-wrap gap-2">
+                  <input name="note" placeholder="Note (for reject / re-upload)" className="field max-w-xs" />
+                  <button formAction={setDocStatus.bind(null, doc.id, "VERIFIED")} className="btn text-sm">Verify</button>
+                  <button formAction={setDocStatus.bind(null, doc.id, "REUPLOAD")} className="btn-ghost text-sm">Re-upload</button>
+                  <button formAction={setDocStatus.bind(null, doc.id, "REJECTED")} className="btn-ghost text-sm">Reject</button>
+                </form>
+              </li>))}
+            {!docs.length && <li className="py-2 text-sm text-slate">No documents uploaded.</li>}
+          </ul>
         </section>
       </div>
+
       <aside className="space-y-6">
-        <form className="card space-y-3">
+        <form className="card space-y-3 lg:sticky lg:top-24">
           <h2 className="text-lg">Decision</h2>
           {err && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{err}</p>}
           <input type="hidden" name="id" value={m.id} />
-          <label className="lbl" htmlFor="note">Note / reason (shown to applicant; required for requests, rejection, hold, cancel)</label>
+          <label className="lbl" htmlFor="note">Note / reason (shown to applicant)</label>
           <textarea id="note" name="note" rows={3} className="field" />
           <div className="grid gap-2">
             {ACTIONS.filter(([s]) => s !== m.status && (s !== "ACTIVE" || (m.status === "HOLD" && m.categoryId))).map(([s, l, danger]) => (
               <button key={s} formAction={setStatus.bind(null, s)} className={danger ? "btn-ghost" : "btn"}>{l}</button>))}
           </div>
+          <p className="text-xs text-slate">Mobile {m.mobile} · {m.email}</p>
+          <Link href="/admin" className="block text-sm text-bluetext">← Applications</Link>
         </form>
         <section className="card">
           <h2 className="text-lg">History</h2>

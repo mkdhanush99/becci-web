@@ -16,7 +16,7 @@ export default async function PortalLayout({ children }: { children: React.React
     ["Profile & privacy", "/app/profile"], ["Identity (DigiLocker)", "/app/kyc"], ["Devices", "/app/devices"]];
   return (
     <div className="wrap grid gap-6 py-8 md:grid-cols-[14rem_1fr] print:block">
-      <aside className="print:hidden">
+      <aside className="min-w-0 print:hidden">
         <p className="font-display font-bold text-navy">{m.name}</p>
         <p className="text-sm text-slate">{m.memberNo ? `Member #${m.memberNo}` : "Applicant"}{m.category && ` · ${m.category.name}`}</p>
         <nav className="mt-4 flex gap-1 overflow-x-auto md:flex-col">

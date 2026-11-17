@@ -2,6 +2,9 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { statusEmail } from "@/lib/email";
+import { nextNumber } from "@/lib/counter";
+import { notify } from "@/lib/people";
+import { fmtTemp } from "@/lib/org";
 import { checkOtp, endSession, getPendingMobile, issueOtp, setPendingMobile, startSession } from "@/lib/auth";
 
 export async function requestLogin(_: string | null, fd: FormData) {
@@ -25,8 +28,16 @@ export async function verifyOtp(_: string | null, fd: FormData) {
   if (err) return err;
   if (!m) return "No membership application found for this number. Please apply first.";
   if (m.status === "OTP_PENDING") {
-    await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY" } });
+    // Phase 1 complete: issue the temporary registration ID and link Phase 1 uploads.
+    const tempNo = await nextNumber("temp");
+    const reg = JSON.parse(m.data).reg ?? {};
+    const docIds = [reg.photo, reg.certFile].filter(Boolean) as string[];
+    await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
+    await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY", tempNo } });
     await statusEmail(m, "TEMPORARY");
+    await notify(m.id, `Temporary registration ID: ${fmtTemp(tempNo)}`, "Phase 1 completed. Continue to Phase 2 when you're ready.", "/app/register");
+    await startSession(m.id);
+    redirect("/join/welcome");
   }
   await startSession(m.id);
   redirect(m.role === "admin" ? "/admin" : "/app");

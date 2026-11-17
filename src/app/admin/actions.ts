@@ -8,8 +8,8 @@ import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 import { STATUS } from "@/lib/org";
 
-const ALLOWED = ["UNDER_VERIFICATION", "DOCS_REQUIRED", "APPROVED", "REJECTED", "HOLD", "CANCELLED", "ACTIVE"];
-const NEEDS_NOTE = ["DOCS_REQUIRED", "REJECTED", "HOLD", "CANCELLED"];
+const ALLOWED = ["UNDER_VERIFICATION", "CLARIFICATION", "DOCS_REQUIRED", "RECOMMENDED", "APPROVED", "REJECTED", "HOLD", "CANCELLED", "ACTIVE", "EXPIRED"];
+const NEEDS_NOTE = ["CLARIFICATION", "DOCS_REQUIRED", "REJECTED", "HOLD", "CANCELLED"];
 
 export async function setStatus(status: string, fd: FormData) {
   const admin = await requireAdmin();
@@ -78,4 +78,33 @@ export async function deleteContent(fd: FormData) {
   if (fd.get("kind") === "EVENT") await db.event.delete({ where: { id } }); else await db.post.delete({ where: { id } });
   await audit(admin.id, `content:delete:${fd.get("kind")}`, String(id));
   revalidatePath("/admin/content");
+}
+
+const DOC_STATUSES = ["UNDER_REVIEW", "VERIFIED", "REJECTED", "REUPLOAD"];
+export async function setDocStatus(docId: string, status: string, fd: FormData) {
+  const admin = await requireAdmin();
+  if (!DOC_STATUSES.includes(status)) return;
+  const d = await db.document.findUnique({ where: { id: docId } });
+  if (!d) return;
+  const note = String(fd.get("note") || "").slice(0, 300);
+  const history = [...JSON.parse(d.history), { at: new Date(), status, by: admin.id, note }];
+  await db.document.update({ where: { id: docId }, data: { status, note, history: JSON.stringify(history) } });
+  if (d.memberId && ["REJECTED", "REUPLOAD"].includes(status)) await notify(d.memberId, `Document ${status === "REJECTED" ? "rejected" : "needs re-upload"}: ${d.label || d.kind}`, note, "/app");
+  await audit(admin.id, `document:${status}`, `${d.kind} ${docId} (${d.memberId})`);
+  if (d.memberId) revalidatePath(`/admin/m/${d.memberId}`);
+}
+
+// Community verification — Central and State recorded separately (never inferred from each other).
+export async function verifyCommunity(memberId: string, fd: FormData) {
+  const admin = await requireAdmin();
+  const m = await db.member.findUnique({ where: { id: memberId } });
+  if (!m) return;
+  const ok = ["Verified", "Not on list", "Pending"];
+  const central = ok.includes(String(fd.get("central"))) ? String(fd.get("central")) : "Pending";
+  const state = ok.includes(String(fd.get("state"))) ? String(fd.get("state")) : "Pending";
+  const d = JSON.parse(m.data);
+  d.communityVerification = { central, state, note: String(fd.get("note") || "").slice(0, 500), at: new Date().toISOString(), by: admin.id };
+  await db.member.update({ where: { id: memberId }, data: { data: JSON.stringify(d) } });
+  await audit(admin.id, "community:verify", `${memberId} central=${central} state=${state}`);
+  revalidatePath(`/admin/m/${memberId}`);
 }

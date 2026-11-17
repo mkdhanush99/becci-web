@@ -1,58 +1,56 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { issueOtp, setPendingMobile } from "@/lib/auth";
-import { saveUpload } from "@/lib/upload";
+import { digilockerStart } from "@/lib/idspay";
+import { validateAll, flatten, type V } from "@/lib/regform";
 
-const MOBILE = /^[6-9]\d{9}$/;
-// Fields kept as structured columns; everything else goes to `data` JSON.
-const SKIP = new Set(["ref", "type", "name", "dob", "mobile", "email", "communityId", "certificate", "photo", "authDoc", "logo"]);
+const TYPES = ["INDIVIDUAL", "BUSINESS", "INSTITUTION"];
 
-export async function submitApplication(_: string | null, fd: FormData): Promise<string | null> {
-  const s = (k: string) => String(fd.get(k) || "").trim();
-  const type = s("type") === "BUSINESS" ? "BUSINESS" : "INDIVIDUAL";
-  const [name, dob, mobile, email] = [s("name"), s("dob"), s("mobile").replace(/\D/g, "").slice(-10), s("email")];
-  const communityId = Number(s("communityId")) || null;
-  const otherCommunity = s("otherCommunity");
-
-  if (!name || name.length > 120) return "Please enter your full name.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || new Date(dob) > new Date()) return "Please enter a valid date of birth.";
-  if (!MOBILE.test(mobile)) return "Please enter a valid 10-digit Indian mobile number.";
-  if (!/^\S+@\S+\.\S+$/.test(email)) return "Please enter a valid email address.";
-  if (!s("state") || (!communityId && !otherCommunity)) return "Please select your state and community.";
-  if (communityId && !(await db.community.findFirst({ where: { id: communityId, state: s("state"), active: true } }))) return "Selected community is not valid for that state.";
-  if (s("inBusiness") === "yes" && !s("enterpriseName")) return "Please enter your enterprise name.";
-  if (type === "BUSINESS" && !s("repName")) return "Please enter the business representative's details.";
-  for (const c of ["c_accuracy", "c_verify", "c_terms", "c_comms"]) if (!fd.get(c)) return "Please accept all declarations.";
-
-  const existing = await db.member.findUnique({ where: { mobile } });
-  if (existing && !["OTP_PENDING", "DRAFT"].includes(existing.status)) return "This mobile number is already registered. Please log in instead.";
-
-  let certificate = "", photo = "", authDoc = "", logo = "";
-  try {
-    certificate = await saveUpload(fd.get("certificate"), true);
-    photo = await saveUpload(fd.get("photo"));
-    authDoc = await saveUpload(fd.get("authDoc"));
-    logo = await saveUpload(fd.get("logo"));
-  } catch (e) { return (e as Error).message; }
-
-  const data: Record<string, unknown> = { authDoc, logo, consentAt: new Date().toISOString(), termsVersion: "draft-1" };
-  for (const [k, v] of fd.entries()) {
-    if (SKIP.has(k) || k.startsWith("$") || v instanceof File) continue; // "$ACTION_*" = Next internals
-    const val = String(v).slice(0, 2000);
-    data[k] = k in data ? [data[k], val].flat() : val; // multi-select checkboxes → arrays
+// Phase 1 submit → OTP. Account becomes a Temporary registration only after the OTP is verified.
+export async function submitPhase1(values: V): Promise<string | null> {
+  if (JSON.stringify(values).length > 100_000) return "Form data too large.";
+  const memberType = TYPES.includes(String(values.memberType)) ? String(values.memberType) : "INDIVIDUAL";
+  const errs = validateAll(values, 1);
+  if (errs.length) return errs.join("\n");
+  const mobile = String(values.mobile);
+  if (values.communityId !== "other") {
+    const c = await db.community.findFirst({ where: { id: Number(values.communityId), state: String(values.commState), active: true } });
+    if (!c) return "Selected community is not valid for that state. Please reselect.";
   }
-  if (s("inBusiness") !== "yes") for (const k of ["udyam", "gstin", "cin"]) delete data[k]; // never keep registrations for aspiring
+  const existing = await db.member.findUnique({ where: { mobile } });
+  if (existing && !["OTP_PENDING", "DRAFT"].includes(existing.status)) return "This mobile number is already registered. Please log in to continue your registration.";
 
-  // Invitation: accept only a real token, never self-invites.
-  const inv = s("ref") ? await db.invitation.findUnique({ where: { token: s("ref") } }) : null;
-  const inviter = inv ? await db.member.findUnique({ where: { id: inv.inviterId }, select: { mobile: true } }) : null;
-  const invitedBy = inv && inviter && inviter.mobile !== mobile ? inv.token : "";
-  const fields = { type, name, dob, email, communityId, certificate, photo, data: JSON.stringify(data), status: "OTP_PENDING", invitedBy };
+  const reg = { ...values, memberType, _step: 0, consentAt: new Date().toISOString() };
+  const fields = {
+    memberType, profession: String(values.profession), status: "OTP_PENDING",
+    name: [values.firstName, values.middleName, values.lastName].filter(Boolean).join(" ").slice(0, 150),
+    dob: String(values.dob), email: String(values.email), type: memberType === "INDIVIDUAL" ? "INDIVIDUAL" : "BUSINESS",
+    communityId: values.communityId === "other" ? null : Number(values.communityId),
+    data: JSON.stringify({ ...flatten(reg), reg }),
+  };
   await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
-
   const err = await issueOtp(mobile);
   if (err && !err.startsWith("Please wait")) return err;
   await setPendingMobile(mobile);
   redirect("/verify");
+}
+
+// Optional Aadhaar-based prefill through DigiLocker (via IDSpay). Manual registration always remains available.
+export async function startAadhaar(fd: FormData) {
+  const type = TYPES.includes(String(fd.get("type"))) ? String(fd.get("type")) : "INDIVIDUAL";
+  if (!fd.get("consent")) redirect(`/join/start?type=${type}&err=consent`);
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  let url = "";
+  try {
+    const r = await digilockerStart(`${site}/join/aadhaar`);
+    const d = r.data as { url?: string; shortUrl?: string; kycUrl?: string; transactionId?: string; unifiedTransactionId?: string } | null;
+    const txn = d?.unifiedTransactionId || d?.transactionId;
+    url = d?.kycUrl || d?.url || d?.shortUrl || "";
+    await db.apiUsage.create({ data: { provider: "idspay", endpoint: "digilocker-url", key: "join", status: r.httpStatus, costPaise: 0 } });
+    if (!r.ok || !txn || !/^https:\/\/([a-z0-9-]+\.)*(idspay\.in|klr\.bz|digitap\.work)\//.test(url)) url = "";
+    else (await cookies()).set("becci_kyc", JSON.stringify({ txn, type }), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 1800 });
+  } catch { url = ""; }
+  redirect(url || `/join/start?type=${type}&err=aadhaar`);
 }

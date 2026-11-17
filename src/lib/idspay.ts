@@ -115,6 +115,42 @@ export const digilockerStart = (redirectUrl: string) =>
 export const digilockerFetch = (transactionId: string) =>
   idspayCall("DIGILOCKER", "/srv2/validation/unified-digital-kyc", { methodName: "fetchDetails", transactionId });
 
+// Aadhaar e-KYC (DigiLocker fetchDetails) → only demographic fields permitted for prefill.
+// ponytail: response keys aren't documented; tolerant lookup. Aadhaar number, photo and XML are never returned.
+export type AadhaarPrefill = { firstName: string; lastName: string; dob: string; gender: string; relationName: string; house: string; street: string; landmark: string; city: string; district: string; addrState: string; pincode: string };
+// Depth-first search for the first non-empty string/number under any of the keys (case-insensitive).
+function find(obj: unknown, keys: string[]): string {
+  const want = keys.map((k) => k.toLowerCase());
+  const stack: unknown[] = [obj];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (Array.isArray(cur)) { stack.push(...cur); continue; }
+    if (cur && typeof cur === "object") {
+      for (const [k, v] of Object.entries(cur)) if (want.includes(k.toLowerCase()) && (typeof v === "string" || typeof v === "number") && String(v).trim()) return String(v);
+      stack.push(...Object.values(cur));
+    }
+  }
+  return "";
+}
+const pick = (d: unknown, keys: string[]) => (find(d, keys.map((k) => k.toLowerCase())) || "").trim();
+export function mapAadhaar(d: unknown): AadhaarPrefill | null {
+  const full = pick(d, ["name", "full_name", "fullName", "name_as_per_aadhaar"]);
+  if (!full) return null;
+  const parts = full.split(/\s+/);
+  const rawDob = pick(d, ["dob", "date_of_birth", "dateOfBirth"]);
+  const m = rawDob.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  const g = pick(d, ["gender"]).toUpperCase();
+  return {
+    firstName: parts.slice(0, -1).join(" ") || parts[0], lastName: parts.length > 1 ? parts[parts.length - 1] : parts[0],
+    dob: m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(rawDob) ? rawDob : "",
+    gender: g.startsWith("M") ? "Male" : g.startsWith("F") ? "Female" : g.startsWith("T") ? "Transgender" : "",
+    relationName: pick(d, ["care_of", "careof", "co", "father_name", "fatherName"]).replace(/^(S\/O|D\/O|W\/O|C\/O)[:\s]*/i, ""),
+    house: pick(d, ["house", "house_number"]), street: pick(d, ["street"]), landmark: pick(d, ["landmark"]),
+    city: pick(d, ["vtc", "city", "locality", "loc"]), district: pick(d, ["dist", "district"]), addrState: pick(d, ["state"]),
+    pincode: pick(d, ["pc", "pincode", "zip", "pin"]).replace(/\D/g, "").slice(0, 6),
+  };
+}
+
 // Self-check: node src/lib/idspay.ts — uses the documented CIN response shape.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const sample = { client_id: "company_x", company_id: "U94110TS2026NPL222589", company_type: "Company", company_name: "TEST CO", details: {

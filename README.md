@@ -41,3 +41,10 @@ Live at https://mediumseagreen-llama-724783.hostingersite.com (Business plan, No
 - Database + uploads: `/home/u433266420/becci-data/` (outside the site folder; survives redeploys). Every build runs `prisma db push` + the idempotent seed.
 - Redeploy: `git archive` of `main` → upload as `becci_app.zip` → start Node.js build. Connect GitHub in hPanel (Websites → Manage → Advanced → Git) to auto-deploy on every push.
 - `next.config.ts` builds with one worker because shared hosting limits processes per account.
+
+## Registration flow (client Master Build Prompt)
+`/join` → membership type → Manual or Aadhaar (DigiLocker prefill) → Phase 1 wizard (personal, address, community, profession; device autosave)
+→ review → mobile OTP → `BECCI-TMP-000001` + Thank You page → Phase 2 at `/app/register` (profession-specific steps; business owners get E1–E11
+with multiple businesses and live Udyam/GST/CIN verify) → common info → conditional documents → declarations & consents → submit → `BECCI-APP-YYYY-000001`.
+All steps/fields/conditions live in `src/lib/regform.ts` (used by the wizard, server validation and admin view).
+Local dev: `.env.local` (git-ignored) blanks `SMS_API_KEY` so OTPs print in the terminal instead of texting test numbers.

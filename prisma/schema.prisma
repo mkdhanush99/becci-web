@@ -33,6 +33,11 @@ model Category {
 model Member {
   id               String     @id @default(cuid())
   memberNo         Int?       @unique
+  tempNo           Int?       @unique // BECCI-TMP-000001, issued after mobile OTP
+  appRef           String?    @unique // BECCI-APP-2026-000001, issued on final submission
+  memberType       String     @default("INDIVIDUAL") // INDIVIDUAL | BUSINESS | INSTITUTION
+  profession       String     @default("")
+  submittedAt      DateTime?
   mobile           String     @unique
   email            String
   name             String
@@ -257,4 +262,25 @@ model Referral {
   ackAt          DateTime?
   closedAt       DateTime?
   updatedAt      DateTime  @default(now()) @updatedAt
+}
+
+// Sequential human-readable numbers (temporary IDs, application refs).
+model Counter {
+  name  String @id
+  value Int    @default(0)
+}
+
+// Uploaded documents. memberId is null for Phase 1 uploads until mobile OTP links them.
+model Document {
+  id        String   @id @default(cuid())
+  memberId  String?
+  kind      String
+  label     String   @default("")
+  file      String
+  status    String   @default("UPLOADED") // UPLOADED | UNDER_REVIEW | VERIFIED | REJECTED | REUPLOAD
+  note      String   @default("")
+  history   String   @default("[]")
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
 }

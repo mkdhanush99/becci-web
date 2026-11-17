@@ -15,16 +15,23 @@ export const STATES = { TG: "Telangana", AP: "Andhra Pradesh" } as const;
 
 export const STATUS: Record<string, { label: string; msg: string }> = {
   DRAFT: { label: "Application Draft", msg: "Your application is not submitted yet." },
-  OTP_PENDING: { label: "OTP Pending", msg: "Verify your mobile number to submit your application." },
-  TEMPORARY: { label: "Temporary Member", msg: "Thank you. Your application is received and waiting for verification." },
-  DOCS_REQUIRED: { label: "Additional Documents Required", msg: "Our verification team needs more documents. See the note below." },
-  UNDER_VERIFICATION: { label: "Under Verification", msg: "Our team is reviewing your community certificate and details." },
-  APPROVED: { label: "Approved", msg: "Your application is approved. Complete the membership formalities to activate." },
+  OTP_PENDING: { label: "Mobile verification pending", msg: "Verify your mobile number to complete Phase 1." },
+  TEMPORARY: { label: "Phase 1 completed · Phase 2 pending", msg: "Your basic registration is complete. Continue to Phase 2 to submit your membership application." },
+  SUBMITTED: { label: "Application submitted", msg: "Thank you. Your membership application has been submitted and is awaiting review." },
+  UNDER_VERIFICATION: { label: "Under verification", msg: "Our team is reviewing your details and documents." },
+  CLARIFICATION: { label: "Clarification required", msg: "We need some clarification. Please read the note, update your application and resubmit." },
+  DOCS_REQUIRED: { label: "Documents pending", msg: "Some documents are missing or need re-upload. Please update your application and resubmit." },
+  RECOMMENDED: { label: "Recommended for approval", msg: "Your application has been recommended for approval." },
+  APPROVED: { label: "Approved", msg: "Your application is approved. Choose your membership category to activate your membership." },
   REJECTED: { label: "Rejected", msg: "We could not approve your application. See the note below." },
-  ACTIVE: { label: "Active Member", msg: "Welcome to BECCI. Your membership is active." },
-  HOLD: { label: "Membership on Hold", msg: "Your membership is on hold pending review. You will be told the concern and given time to respond." },
+  ACTIVE: { label: "Active member", msg: "Welcome to BECCI. Your membership is active." },
+  HOLD: { label: "Suspended", msg: "Your membership is suspended pending review. You will be told the concern and given time to respond." },
   CANCELLED: { label: "Cancelled", msg: "This membership has been cancelled." },
+  EXPIRED: { label: "Expired", msg: "Your membership has expired. Please renew." },
 };
+export const EDITABLE_STATUSES = ["TEMPORARY", "CLARIFICATION", "DOCS_REQUIRED"]; // member may edit Phase 2 and (re)submit
+
+export const fmtTemp = (n?: number | null) => (n ? `BECCI-TMP-${String(n).padStart(6, "0")}` : "");
 
 export const FEATURES: Record<string, string> = {
   dashboard: "Member Dashboard",

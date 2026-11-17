@@ -2,7 +2,6 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, currentSessionId, requireMember } from "@/lib/auth";
-import { saveUpload } from "@/lib/upload";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 
@@ -19,17 +18,6 @@ export async function chooseCategory(fd: FormData) {
   await statusEmail(m, "ACTIVE");
   await notify(m.id, "Welcome to BECCI!", `Your ${cat.name} is active.`, "/app");
   await audit(m.id, "activate", `category ${cat.name}`);
-  revalidatePath("/app");
-}
-
-export async function uploadMoreDocs(fd: FormData) {
-  const m = await requireMember();
-  if (m.status !== "DOCS_REQUIRED") return;
-  const f = await saveUpload(fd.get("doc"), true);
-  const data = JSON.parse(m.data);
-  data.extraDocs = [...(data.extraDocs || []), f];
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data), status: "UNDER_VERIFICATION", statusNote: "" } });
-  await audit(m.id, "docs_uploaded", m.id);
   revalidatePath("/app");
 }
 
