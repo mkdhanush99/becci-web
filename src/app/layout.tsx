@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import PublicChrome from "@/components/PublicChrome";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", weight: ["600", "700", "800"] });
@@ -20,9 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${jakarta.variable} ${playfair.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
-        <div className="print:hidden"><Header /></div>
+        <PublicChrome><Header /></PublicChrome>
         <main className="flex-1">{children}</main>
-        <div className="print:hidden"><Footer /></div>
+        <PublicChrome><Footer /></PublicChrome>
       </body>
     </html>
   );

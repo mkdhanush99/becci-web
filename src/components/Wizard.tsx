@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { DISTRICTS, INDIAN_STATES, ageOf, allSteps, docsFor, phase1Steps, phase2Steps, validateStep, type Field, type Step, type V } from "@/lib/regform";
 import { STATES } from "@/lib/org";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 
 type Item = { step: Step; bi: number } | { step: { key: "biz_summary" | "review"; title: string; intro: string }; bi: number };
 export type WizardProps = {
@@ -21,6 +23,7 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
   const [idx, setIdx] = useState(() => Number(initial._step ?? 0) || 0);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const reduce = useReducedMotion();
 
   // Navigation sequence: business-scoped steps repeat for each business, followed by a summary.
   const seq: Item[] = useMemo(() => {
@@ -96,15 +99,23 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
   const scope = scopeOf(cur);
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <div className="flex justify-between text-xs text-slate"><span>{phase === "all" ? "Membership application" : `Phase ${phase}`} · Step {idx + 1} of {total}</span><span>{Math.round(((idx) / (total - 1)) * 100)}%</span></div>
-        <div className="mt-1 h-2 rounded-full bg-mist"><div className="h-2 rounded-full bg-teal transition-all" style={{ width: `${(idx / (total - 1)) * 100}%` }} /></div>
+      <div className="mb-5">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate"><span>{phase === "all" ? "Membership application" : `Phase ${phase}`} · Step {idx + 1} of {total}</span><span>{Math.round(((idx) / (total - 1)) * 100)}%</span></div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((idx / (total - 1)) * 100)} aria-label="Application progress">
+          <div className="h-full rounded-full bg-navy transition-[width] duration-500" style={{ width: `${(idx / (total - 1)) * 100}%` }} /></div>
       </div>
 
-      <section className="card">
-        <h2 className="text-xl">{cur.step.title}{"scope" in cur.step && cur.step.scope === "business" && ((values.businesses as V[]) ?? []).length > 1 ? ` — Business ${cur.bi + 1}` : ""}</h2>
-        <p className="mt-1 text-sm text-slate">{cur.step.intro}</p>
-        <p className="mt-1 text-xs text-slate"><span className="text-red-700">*</span> required</p>
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.section key={idx} className="card shadow-pop" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+        <div className="flex items-start gap-4 border-b border-line pb-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-navy font-display text-base font-bold text-white">{String(idx + 1).padStart(2, "0")}</span>
+          <div className="min-w-0">
+            <p className="kicker">{cur.step.key === "review" ? "Final step" : `Section ${idx + 1} of ${total}`}</p>
+            <h2 className="mt-0.5 text-xl">{cur.step.title}{"scope" in cur.step && cur.step.scope === "business" && ((values.businesses as V[]) ?? []).length > 1 ? ` — Business ${cur.bi + 1}` : ""}</h2>
+            <p className="mt-1 text-sm text-slate">{cur.step.intro}</p>
+            <p className="mt-1 text-xs text-slate"><span className="text-red-700">*</span> required</p>
+          </div>
+        </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {cur.step.key === "review" ? <Review values={values} phase={phase} />
@@ -116,16 +127,17 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
 
         {errors.length > 0 && <div role="alert" className="mt-5 rounded-md bg-red-50 p-3 text-sm text-red-800"><p className="font-semibold">Please fix the following:</p><ul className="mt-1 list-disc pl-5">{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-mist pt-4">
+        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           {idx > 0 && <button type="button" className="btn-ghost" onClick={() => { setErrors([]); setIdx(idx - 1); }}>← Previous</button>}
-          <button type="button" className="px-3 py-2 text-sm font-semibold text-bluetext" onClick={saveExit} disabled={busy}>Save & exit</button>
+          <button type="button" className="min-h-11 px-3 text-sm font-semibold text-bluetext hover:underline" onClick={saveExit} disabled={busy}>Save & exit</button>
           <div className="ml-auto">
             {cur.step.key === "review"
               ? <button type="button" className="btn" onClick={doSubmit} disabled={busy}>{busy ? "Please wait…" : submitLabel}</button>
               : <button type="button" className="btn" onClick={next} disabled={busy}>{busy ? "Saving…" : "Next →"}</button>}
           </div>
         </div>
-      </section>
+      </motion.section>
+      </AnimatePresence>
     </div>
   );
 }
@@ -159,12 +171,13 @@ function FieldInput({ f, v, all, set, canVerify }: { f: Field; v: V; all: V; set
     }
     case "radio": case "cards": return wrap(<fieldset><legend className="lbl">{f.label}{f.required && <span className="text-red-700"> *</span>}</legend>
       <div className={f.type === "cards" ? "grid gap-2 sm:grid-cols-3" : "flex flex-wrap gap-2"}>
-        {f.options!.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm ${f.type === "cards" ? "py-4 font-semibold" : ""} ${val === o ? "border-navy bg-navy text-white" : "border-mist bg-white hover:border-horizon"}`}>
+        {f.options!.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm transition-colors ${f.type === "cards" ? "py-4 font-semibold" : ""} ${val === o ? "border-navy bg-navy text-white shadow-sm" : "border-line bg-white hover:border-navy hover:bg-canvas"} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold`}>
+          <span aria-hidden className={`flex size-4 shrink-0 items-center justify-center rounded-full border-2 ${val === o ? "border-white" : "border-stone"}`}>{val === o && <span className="size-1.5 rounded-full bg-white" />}</span>
           <input type="radio" name={id} className="sr-only" checked={val === o} onChange={() => set({ [f.name]: o })} />{f.optionLabels?.[o] ?? o}</label>)}
       </div></fieldset>);
     case "multi": { const arr = (v[f.name] as string[]) ?? []; return wrap(<fieldset><legend className="lbl">{f.label}{f.required && <span className="text-red-700"> *</span>}</legend>
-      <div className="flex flex-wrap gap-2">{f.options!.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm ${arr.includes(o) ? "border-teal bg-teal/10" : "border-mist bg-white"}`}>
-        <input type="checkbox" checked={arr.includes(o)} onChange={(e) => set({ [f.name]: e.target.checked ? [...arr, o] : arr.filter((x) => x !== o) })} />{o}</label>)}</div></fieldset>); }
+      <div className="flex flex-wrap gap-2">{f.options!.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors ${arr.includes(o) ? "border-navy bg-tint text-navy" : "border-line bg-white hover:border-navy"}`}>
+        <input type="checkbox" className="size-4 accent-navy" checked={arr.includes(o)} onChange={(e) => set({ [f.name]: e.target.checked ? [...arr, o] : arr.filter((x) => x !== o) })} />{o}</label>)}</div></fieldset>); }
     case "pincode": return <PinField f={f} v={v} set={set} />;
     case "communityState": return wrap(<><Label f={f} id={id} /><select id={id} className="field" value={val} onChange={(e) => set({ [f.name]: e.target.value, communityId: "", communityName: "", communityBadge: "" })}><option value="">Select state</option>{Object.entries(STATES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select><p className="mt-1 text-xs text-slate">Applications are open for Telangana and Andhra Pradesh.</p></>);
     case "community": return <CommunityField f={f} v={v} set={set} />;
@@ -173,7 +186,7 @@ function FieldInput({ f, v, all, set, canVerify }: { f: Field; v: V; all: V; set
     case "repeater": { const items = (v[f.name] as V[]) ?? []; const upd = (list: V[]) => set({ [f.name]: list });
       return wrap(<fieldset><legend className="lbl">{f.label}</legend>
         <div className="space-y-3">{items.map((it, i) => (
-          <div key={i} className="rounded-lg border border-mist p-3">
+          <div key={i} className="rounded-lg border border-line bg-canvas p-3">
             <div className="mb-2 flex justify-between text-xs text-slate"><span>#{i + 1}</span><button type="button" className="text-red-800" onClick={() => upd(items.filter((_, j) => j !== i))}>Remove</button></div>
             <div className="grid gap-3 sm:grid-cols-2">{f.fields!.map((sf) => <FieldInput key={sf.name} f={sf} v={it} all={all} set={(p) => upd(items.map((x, j) => (j === i ? { ...x, ...p } : x)))} />)}</div>
           </div>))}
@@ -275,17 +288,18 @@ function VerifyField({ f, v, set, canVerify }: { f: Field; v: V; set: (p: V) => 
     set({ ...pre, [statusKey]: j.status ?? "Verification Failed", [dataKey]: j.fields ?? null, [`${kind}Error`]: j.error ?? "" });
   }
   const colour = status === "Verified" ? "text-teal" : status ? "text-red-800" : "text-slate";
-  return <div className="sm:col-span-2 rounded-lg bg-tint p-4">
+  return <div className="sm:col-span-2 rounded-xl border border-line bg-canvas p-4">
+    <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-bluetext"><ShieldCheck size={14} aria-hidden />Government registry check</p>
     <label className="lbl" htmlFor={`v-${kind}`}>{f.label}{f.required && <span className="text-red-700"> *</span>}</label>
     <input id={`v-${kind}`} className="field uppercase" value={value} onChange={(e) => set({ [valueKey]: e.target.value.toUpperCase().trim(), [statusKey]: "", [dataKey]: null, [`${kind}Error`]: "" })}
       placeholder={kind === "udyam" ? "UDYAM-TS-00-0000000" : kind === "gst" ? "36AAAAA0000A1Z5" : "U12345TS2020PTC123456"} maxLength={kind === "udyam" ? 19 : kind === "gst" ? 15 : 21} />
     {f.help && <p className="mt-1 text-xs text-slate">{f.help}</p>}
     <div className="mt-2 flex flex-wrap items-center gap-3">
       <button type="button" className="btn-teal" disabled={!canVerify || busy || !value} onClick={verify}>{busy ? "Verifying…" : "Verify and fetch details"}</button>
-      <span className={`text-sm font-semibold ${colour}`}>{status || "Not verified"}</span>
+      {status === "Verified" ? <span className="pill-gold"><BadgeCheck size={14} aria-hidden />Verified</span> : <span className={`text-sm font-semibold ${colour}`}>{status || "Not verified"}</span>}
     </div>
     {v[`${kind}Error`] ? <p className="mt-1 text-sm text-red-800">{String(v[`${kind}Error`])} You can continue — our team will verify manually.</p> : null}
-    {data && <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{data.filter(([, x]) => x).map(([k, x]) => <div key={k}><dt className="text-slate">{k}</dt><dd>{x}</dd></div>)}</dl>}
+    {data && <dl className="mt-3 grid gap-x-6 gap-y-2 rounded-lg border border-line bg-white p-3 text-sm sm:grid-cols-2">{data.filter(([, x]) => x).map(([k, x]) => <div key={k}><dt className="text-slate">{k}</dt><dd>{x}</dd></div>)}</dl>}
   </div>;
 }
 
@@ -293,7 +307,7 @@ function VerifyField({ f, v, set, canVerify }: { f: Field; v: V; set: (p: V) => 
 function BizSummary({ values, onEdit, onAdd }: { values: V; onEdit: (i: number) => void; onAdd: () => void }) {
   const list = (values.businesses as V[]) ?? [];
   return <div className="space-y-3 sm:col-span-2">
-    {list.map((b, i) => <div key={i} className="flex items-center justify-between rounded-lg border border-mist p-3">
+    {list.map((b, i) => <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-line p-4">
       <div><p className="font-semibold">{String(b.name || `Business ${i + 1}`)}</p><p className="text-xs text-slate">{[b.constitution, b.industry, b.udyamStatus && `Udyam: ${b.udyamStatus}`, b.gstStatus && `GST: ${b.gstStatus}`].filter(Boolean).join(" · ")}</p></div>
       <button type="button" className="btn-ghost text-sm" onClick={() => onEdit(i)}>Edit</button></div>)}
     <button type="button" className="btn-ghost" onClick={onAdd}>+ Add another business</button>
@@ -307,7 +321,7 @@ function Review({ values, phase }: { values: V; phase: 1 | 2 | "all" }) {
     const rows = fields.filter((f) => (!f.showIf || f.showIf(v, values)) && !["file", "repeater", "info"].includes(f.type))
       .map((f) => [f.label, f.type === "community" ? (v.communityId === "other" ? `${v.otherCommunity} (pending verification)` : `${v.communityName ?? ""} — ${v.communityBadge ?? ""}`)
         : f.type === "age" ? `${ageOf(values.dob) ?? ""}` : f.type === "communityState" ? (STATES as Record<string, string>)[String(v[f.name])] ?? "" : f.optionLabels ? f.optionLabels[String(v[f.name])] ?? show(v[f.name]) : show(v[f.name])] as const).filter(([, x]) => x);
-    return <div key={title} className="sm:col-span-2"><h3 className="text-sm font-bold uppercase tracking-wide text-slate">{title}</h3>
+    return <div key={title} className="sm:col-span-2"><h3 className="border-b border-line pb-1 text-[11px] font-bold uppercase tracking-wider text-bluetext">{title}</h3>
       <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{rows.map(([k, x]) => <div key={k}><dt className="text-slate">{k}</dt><dd className="break-words">{x}</dd></div>)}</dl></div>;
   };
   return <div className="space-y-6 sm:col-span-2">

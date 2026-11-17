@@ -13,24 +13,40 @@
   --color-stone: #98A2B3;
   --color-mist: #E8EBF1;
   --color-bone: #F6F3EE;
+  --color-canvas: #F5F7FA;     /* app background (Stitch: Apex Chamber Institutional) */
+  --color-line: #E3E8EF;       /* crisp 1px borders */
+  --color-navy-2: #173C75;     /* hover / active secondary */
+  --color-deep: #071832;       /* deepest chrome */
+  --color-gold: #C6A15B;       /* verified / accredited accents only */
+  --color-gold-ink: #7D5F1E;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-jakarta), system-ui, sans-serif;
   --font-quote: var(--font-playfair), Georgia, serif;
 }
 
-html { -webkit-text-size-adjust: 100%; }
-body { background: var(--color-bone); color: var(--color-ink); font-size: 16px; }
-h1, h2, h3, h4, button, label, .btn { font-family: var(--font-display); }
-h1, h2, h3 { color: var(--color-navy); font-weight: 800; letter-spacing: -0.01em; }
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-bone); color: var(--color-ink); font-size: 16px; }
+  h1, h2, h3, h4, button, label { font-family: var(--font-display); }
+  h1, h2, h3 { color: var(--color-navy); font-weight: 800; letter-spacing: -0.01em; }
+}
 
 @layer components {
   .wrap { @apply mx-auto max-w-6xl px-4 sm:px-6; }
-  .btn { @apply inline-flex min-h-11 items-center justify-center rounded-md bg-navy px-5 font-semibold text-white transition hover:bg-midnight disabled:opacity-50; }
-  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center rounded-md border border-navy px-5 font-semibold text-navy hover:bg-tint; }
-  .btn-teal { @apply inline-flex min-h-11 items-center justify-center rounded-md bg-teal px-5 font-semibold text-white hover:opacity-90; }
-  .card { @apply rounded-xl border border-mist bg-white p-5; }
-  .field { @apply block w-full min-h-11 rounded-md border border-mist bg-white px-3 py-2 text-ink focus:border-horizon focus:outline-none focus:ring-2 focus:ring-tint; }
-  .lbl { @apply mb-1 block text-sm font-semibold text-slate; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-navy px-5 font-semibold text-white transition-colors hover:bg-navy-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-5 font-semibold text-navy transition-colors hover:border-navy hover:bg-canvas; }
+  .btn-teal { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal px-5 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50; }
+  .btn-gold { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gold px-5 font-semibold text-deep transition-opacity hover:opacity-90; }
+  .card { @apply rounded-2xl border border-line bg-white p-5 sm:p-6; }
+  .field { @apply block min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink transition-shadow placeholder:text-[#64748B] focus:border-navy focus:shadow-[0_0_0_3px_rgba(10,35,82,0.1)] focus:outline-none disabled:bg-canvas; }
+  .lbl { @apply mb-1 block text-sm font-semibold text-deep; }
+  .kicker { @apply text-[11px] font-bold uppercase tracking-[0.08em] text-bluetext; }
   .h-section { @apply text-2xl sm:text-3xl; }
-  .pill { @apply inline-block rounded-full bg-tint px-3 py-1 text-xs font-semibold text-bluetext; }
+  .pill { @apply inline-flex items-center gap-1 rounded-md border border-navy/15 bg-navy/[0.06] px-2 py-0.5 text-xs font-semibold text-navy; }
+  .pill-gold { @apply inline-flex items-center gap-1 rounded-md border border-gold/30 bg-gold/[0.12] px-2 py-0.5 text-xs font-semibold text-gold-ink; }
+  .pill-teal { @apply inline-flex items-center gap-1 rounded-md border border-teal/25 bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal; }
+  .pill-red { @apply inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-800; }
+  .th { @apply bg-canvas text-left text-[11px] font-bold uppercase tracking-[0.04em] text-[#64748B]; }
+  .shadow-pop { box-shadow: 0 8px 24px -4px rgba(7, 24, 50, 0.08), 0 2px 6px -1px rgba(7, 24, 50, 0.04); }
 }
+

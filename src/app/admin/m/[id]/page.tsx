@@ -44,7 +44,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-6">
         <section className="card">
-          <p className="text-sm text-slate">{m.memberType} · {fmtTemp(m.tempNo)}{m.appRef && ` · ${m.appRef}`} · registered {m.createdAt.toLocaleString("en-IN")}</p>
+          <p className="font-mono text-xs text-slate">{m.memberType} · {fmtTemp(m.tempNo)}{m.appRef && ` · ${m.appRef}`} · registered {m.createdAt.toLocaleString("en-IN")}</p>
           <h1 className="text-2xl">{m.name}</h1>
           <p className="mt-1 flex flex-wrap gap-2"><span className="pill">{STATUS[m.status]?.label}</span><span className="pill">{m.profession || "—"}</span><span className="pill">{completion(reg)}% complete</span>{m.category && <span className="pill">{m.category.name}</span>}</p>
           {m.statusNote && <p className="mt-3 text-sm text-slate">Last note: {m.statusNote}</p>}
@@ -74,9 +74,9 @@ export default async function MemberDetail({ params, searchParams }: { params: P
           <section key={i} className="card space-y-4">
             <h2 className="text-lg">Business {i + 1}: {String(b.name ?? "")}</h2>
             <p className="text-sm text-slate">Applicant-side checks: Udyam {String(b.udyamStatus || "—")} · GST {String(b.gstStatus || "—")} · CIN {String(b.cinStatus || "—")}</p>
-            {steps.filter((s) => s.scope === "business").map((s) => <div key={s.key}><h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate">{s.title}</h3><Answers fields={s.fields} v={b} all={reg} /></div>)}
+            {steps.filter((s) => s.scope === "business").map((s) => <div key={s.key}><h3 className="kicker mb-2">{s.title}</h3><Answers fields={s.fields} v={b} all={reg} /></div>)}
             <div className="space-y-4 border-t border-mist pt-4">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-slate">Admin verification (IDSpay)</h3>
+              <h3 className="kicker">Admin verification (IDSpay)</h3>
               {b.udyam ? <VerifyCheck kind="udyam" memberId={m.id} defaultValue={String(b.udyam)} /> : null}
               {b.gstin ? <VerifyCheck kind="gst" memberId={m.id} defaultValue={String(b.gstin)} compareNames={[m.name, ...((b.promoters as V[]) ?? []).map((p) => String(p.name ?? ""))]} /> : null}
               {b.cin ? <VerifyCheck kind="cin" memberId={m.id} defaultValue={String(b.cin)} compareNames={[m.name, ...((b.partners as V[]) ?? []).map((p) => String(p.name ?? ""))]} /> : null}
@@ -107,18 +107,19 @@ export default async function MemberDetail({ params, searchParams }: { params: P
       </div>
 
       <aside className="space-y-6">
-        <form className="card space-y-3 lg:sticky lg:top-24">
-          <h2 className="text-lg">Decision</h2>
+        <form className="space-y-3 rounded-2xl bg-navy p-5 text-white shadow-pop sm:p-6 lg:sticky lg:top-8 [&_.lbl]:text-tint">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-lift">Secretariat action</p>
+          <h2 className="text-lg text-white">Decision</h2>
           {err && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{err}</p>}
           <input type="hidden" name="id" value={m.id} />
           <label className="lbl" htmlFor="note">Note / reason (shown to applicant)</label>
           <textarea id="note" name="note" rows={3} className="field" />
           <div className="grid gap-2">
             {ACTIONS.filter(([s]) => s !== m.status && (s !== "ACTIVE" || (m.status === "HOLD" && m.categoryId))).map(([s, l, danger]) => (
-              <button key={s} formAction={setStatus.bind(null, s)} className={danger ? "btn-ghost" : "btn"}>{l}</button>))}
+              <button key={s} formAction={setStatus.bind(null, s)} className={danger ? "btn border border-white/25 bg-transparent hover:bg-white/10" : "btn bg-white text-navy hover:bg-tint"}>{l}</button>))}
           </div>
-          <p className="text-xs text-slate">Mobile {m.mobile} · {m.email}</p>
-          <Link href="/admin" className="block text-sm text-bluetext">← Applications</Link>
+          <p className="break-all text-xs text-tint">Mobile {m.mobile} · {m.email}</p>
+          <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-lift hover:text-white">← Applications</Link>
         </form>
         <section className="card">
           <h2 className="text-lg">History</h2>
