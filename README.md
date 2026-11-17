@@ -6,7 +6,7 @@ Next.js 15 + Prisma. SQLite locally; set `provider = "postgresql"` and a Supabas
 ```bash
 npm install
 npx prisma db push
-npm run seed      # categories, sample schemes, admin user (ADMIN_MOBILE in .env)
+npm run seed      # communities, schemes, categories, admin user (ADMIN_MOBILE in .env)
 npm run dev
 ```
 Until the Jio DLT header + SMS gateway are live, OTPs print in the **dev server terminal** only (production refuses to send).
@@ -17,7 +17,7 @@ Until the Jio DLT header + SMS gateway are live, OTPs print in the **dev server 
 3. Log back in as the applicant → choose a category → **Active**, member number assigned. Directory etc. appear per the category matrix (`/admin/categories`).
 
 ## Caste data
-Export the client's `OBC List.xlsx` to `prisma/obc-list.csv` (columns `CASTE_NAME,C OBC,T BC,AP BC`) and run `npm run seed`. Without it, 10 **unverified sample** communities load.
+Communities (official TG/AP BC + central OBC lists, with synonyms) and the curated scheme list live in `prisma/data/*.json`, generated from `BECCI_Master_Data_Castes_Schemes.xlsx` + `Schemes List.xlsx`. `npm run seed` upserts communities (deactivating names no longer listed) and adds new schemes without overwriting admin edits.
 
 ## Member platform (built)
 Notifications · profile & per-channel contact privacy · contact requests (approve/reject/block/revoke, 90-day access) ·

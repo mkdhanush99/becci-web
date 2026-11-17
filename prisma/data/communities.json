@@ -1,0 +1,2082 @@
+[
+{
+"name": "Agnikulakshatriya",
+"state": "TG",
+"aliases": "Palli, Vadabalija, Bestha, Jalari, Gangavar, Gangaputra, Goondla, Vanyakulakshatriya, Vannekapu, Vannereddi, Pallikapu, Pallireddi, Neyyala, Pattapu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.1 · Central OBC entry 1"
+},
+{
+"name": "Balasanthu",
+"state": "TG",
+"aliases": "Bahurupi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2 · Central OBC entry 2"
+},
+{
+"name": "Budabukkala",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.4 · Central OBC entry 3"
+},
+{
+"name": "Rajaka",
+"state": "TG",
+"aliases": "Chakali, Vannar",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.5 · Central OBC entry 4"
+},
+{
+"name": "Dasari",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.6 · Central OBC entry 5 · Formerly engaged in Bikshatana (beggary) · Formerly engaged in Bikshatana"
+},
+{
+"name": "Dommara",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.7 · Central OBC entry 6"
+},
+{
+"name": "Gangiredlavaru",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.8 · Central OBC entry 7"
+},
+{
+"name": "Jangam",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.9 · Central OBC entry 8 · Whose traditional occupation is begging · Traditional occupation begging"
+},
+{
+"name": "Jogi",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.10 · Central OBC entry 9"
+},
+{
+"name": "Katipapala",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.11 · Central OBC entry 10"
+},
+{
+"name": "Medari",
+"state": "TG",
+"aliases": "Mahendra",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.14 · Central OBC entry 11"
+},
+{
+"name": "Mondivaru",
+"state": "TG",
+"aliases": "Mondibanda, Banda",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.15 · Central OBC entry 12"
+},
+{
+"name": "Nayi-Brahmin",
+"state": "TG",
+"aliases": "Nayee-Brahmin, Mangali, Mangala, Bhajantri",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.16 · Central OBC entry 13"
+},
+{
+"name": "Vamsha Raj",
+"state": "TG",
+"aliases": "Pitchiguntla",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.18 · Central OBC entry 14"
+},
+{
+"name": "Pamula",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.19 · Central OBC entry 15"
+},
+{
+"name": "Pardhi",
+"state": "TG",
+"aliases": "Nirshikari",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.20 · Central OBC entry 16"
+},
+{
+"name": "Pambala",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.21"
+},
+{
+"name": "Peddammavandlu",
+"state": "TG",
+"aliases": "Devaravandlu, Yellammavandlu, Mutyalammavandlu, Dammali, Dammala, Dammula, Damala",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.22 · Central OBC entry 18"
+},
+{
+"name": "Veeramushti",
+"state": "TG",
+"aliases": "Nettikotala, Veerabhadreeya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.23 · Central OBC entry 19"
+},
+{
+"name": "Valmiki Boya",
+"state": "TG",
+"aliases": "Boya, Bedar, Kirataka, Nishadi, Yellapi, Yellapu, Pedda Boya, Talayari, Chunduvallu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.24 · Central OBC entry 20"
+},
+{
+"name": "Gudala",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.26 · Central OBC entry 21"
+},
+{
+"name": "Kanjara-Bhatta",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.27 · Central OBC entry 22"
+},
+{
+"name": "Kepmare",
+"state": "TG",
+"aliases": "Reddika",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.29 · Central OBC entry 23"
+},
+{
+"name": "Mondepatta",
+"state": "TG",
+"aliases": "Mondipatta",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.30 · Central OBC entry 24"
+},
+{
+"name": "Nokkar",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.31 · Central OBC entry 25"
+},
+{
+"name": "Pariki Muggula",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.32 · Central OBC entry 26"
+},
+{
+"name": "Yata",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.33 · Central OBC entry 27"
+},
+{
+"name": "Chopemari",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.34 · Central OBC entry 28"
+},
+{
+"name": "Kaikadi",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.35 · Central OBC entry 29"
+},
+{
+"name": "Joshinandiwalas",
+"state": "TG",
+"aliases": "Joshinandiwala",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.36 · Central OBC entry 30"
+},
+{
+"name": "Odde",
+"state": "TG",
+"aliases": "Oddilu, Vaddi, Vaddelu, Vaddera, Waddera",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.37 · Central OBC entry 31"
+},
+{
+"name": "Mandula",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.38 · Central OBC entry 32"
+},
+{
+"name": "Mehtar (Muslim)",
+"state": "TG",
+"aliases": "Mehtar, Muslim",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.39 · Central OBC entry 86(i)"
+},
+{
+"name": "Kunapuli",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.40 · Central OBC entry 33"
+},
+{
+"name": "Patra",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.41 · Central OBC entry 81"
+},
+{
+"name": "Pala-Ekari",
+"state": "TG",
+"aliases": "Ekila, Vyakula, Ekiri, Nayanivaru, Palegaru, Tolagari, Kavali",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.45 · Central OBC entry 75 · Hyderabad and Rangareddy districts only · Hyderabad and Rangareddy districts"
+},
+{
+"name": "Rajannala",
+"state": "TG",
+"aliases": "Rajannalu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.46 · Central OBC entry 87 · Karimnagar, Warangal, Nizamabad, Adilabad districts only"
+},
+{
+"name": "Bukka Ayyavars",
+"state": "TG",
+"aliases": "Bukka Ayyavar",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.47"
+},
+{
+"name": "Gotrala",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.48"
+},
+{
+"name": "Kasikapadi",
+"state": "TG",
+"aliases": "Kasikapudi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.49 · Central OBC entry 78 · Hyderabad, Rangareddy, Nizamabad, Mahabubnagar, Adilabad districts only · Hyderabad, Rangareddy, Nizamabad, Mahabubnagar, Adilabad"
+},
+{
+"name": "Siddula",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.50 · Central OBC entry 82"
+},
+{
+"name": "Sikligar",
+"state": "TG",
+"aliases": "Saikalgar",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.51 · Central OBC entry 83"
+},
+{
+"name": "Poosala",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.52 · Central OBC entry 66 · Moved from Group D (G.O.Ms.No.16, 2009)"
+},
+{
+"name": "Addapuvaru",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-1 · Added 2020 (cabinet 07-09-2020)"
+},
+{
+"name": "Bhagavatula",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-2 · Added 2020"
+},
+{
+"name": "Bail Kammara",
+"state": "TG",
+"aliases": "Chigadi, Gadia Lohar",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-3 · Added 2020"
+},
+{
+"name": "Eenuti",
+"state": "TG",
+"aliases": "Yenati",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-4 · Added 2020"
+},
+{
+"name": "Ganjikoti",
+"state": "TG",
+"aliases": "Ganjikooti",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-5 · Added 2020"
+},
+{
+"name": "Goud Jetti",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-6 · Added 2020"
+},
+{
+"name": "Kaki Pagadala",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-7 · Added 2020"
+},
+{
+"name": "Patamvaru",
+"state": "TG",
+"aliases": "Masaiahlu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-8 · Added 2020"
+},
+{
+"name": "OAD",
+"state": "TG",
+"aliases": "ODD",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-9 · Added 2020"
+},
+{
+"name": "Sonnail",
+"state": "TG",
+"aliases": "Sonnayollu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-10 · Added 2020"
+},
+{
+"name": "Sri Kshatriya Ramajogi",
+"state": "TG",
+"aliases": "Sri Kashitriya Ramajogi, Ramajogi",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-11 · Added 2020"
+},
+{
+"name": "Dheracheerali",
+"state": "TG",
+"aliases": "Telsuri, Telsoori",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-12 · Added 2020"
+},
+{
+"name": "Tolubommalata Varu",
+"state": "TG",
+"aliases": "Boppla, Boppala",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-A Sl.2020-13 · Added 2020"
+},
+{
+"name": "Aryakshatriya",
+"state": "TG",
+"aliases": "Chittari, Giniyar, Chitrakara, Nakhas",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.2 · Central OBC entry 34"
+},
+{
+"name": "Devanga",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.3 · Central OBC entry 35"
+},
+{
+"name": "Goud",
+"state": "TG",
+"aliases": "Ediga, Gouda, Gamalla, Kalalee, Goundla, Srisayana, Segidi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.4 · Central OBC entry 36"
+},
+{
+"name": "Dudekula",
+"state": "TG",
+"aliases": "Laddaf, Pinjari, Noorbash",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.5 · Central OBC entry 86(ii)"
+},
+{
+"name": "Gandla",
+"state": "TG",
+"aliases": "Telikula, Devathilakula",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.6 · Central OBC entry 37"
+},
+{
+"name": "Jandra",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.7 · Central OBC entry 38"
+},
+{
+"name": "Kummara",
+"state": "TG",
+"aliases": "Kulala, Salivahana",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.8 · Central OBC entry 39"
+},
+{
+"name": "Karikalabhakthulu",
+"state": "TG",
+"aliases": "Kaikolan, Kaikala, Sengundam, Sengunther",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.9 · Central OBC entry 40"
+},
+{
+"name": "Karnabhakthulu",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.10 · Central OBC entry 41"
+},
+{
+"name": "Kuruba",
+"state": "TG",
+"aliases": "Kuruma",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.11 · Central OBC entry 42"
+},
+{
+"name": "Neelakanthi",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.13 · Central OBC entry 43"
+},
+{
+"name": "Patkar",
+"state": "TG",
+"aliases": "Khatri",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.14 · Central OBC entry 44"
+},
+{
+"name": "Perika",
+"state": "TG",
+"aliases": "Perika Balija, Puragiri Kshatriya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.15 · Central OBC entry 45"
+},
+{
+"name": "Nessi",
+"state": "TG",
+"aliases": "Kurni",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.16 · Central OBC entry 46"
+},
+{
+"name": "Padmasali",
+"state": "TG",
+"aliases": "Sali, Salivan, Pattusali, Senapathulu, Thogata Sali",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.17 · Central OBC entry 47"
+},
+{
+"name": "Swakulasali",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.19 · Central OBC entry 48"
+},
+{
+"name": "Thogata",
+"state": "TG",
+"aliases": "Thogati, Thogata Veerakshatriya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.20 · Central OBC entry 49"
+},
+{
+"name": "Viswabrahmin",
+"state": "TG",
+"aliases": "Viswakarma, Ausula, Kamsali, Kammari, Kanchari, Vadla, Vadra, Vadrangi, Silpi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.21 · Central OBC entry 50"
+},
+{
+"name": "Lodh",
+"state": "TG",
+"aliases": "Lodhi, Lodha",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.23 · Central OBC entry 79 · Hyderabad, Rangareddy, Khammam, Adilabad districts only · Hyderabad, Rangareddy, Khammam, Adilabad"
+},
+{
+"name": "Bondili",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.24"
+},
+{
+"name": "Are Marathi",
+"state": "TG",
+"aliases": "Maratha, Non-Brahmins, Arakalies, Surabhi Natakalavallu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.25"
+},
+{
+"name": "Neeli",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.26 · Central OBC entry 65 · Moved from Group D (G.O.Ms.No.43, 2008)"
+},
+{
+"name": "Budubunjala",
+"state": "TG",
+"aliases": "Bhunjwa, Bhadbhunja",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-B Sl.27 · Central OBC entry 84 · Hyderabad and Rangareddy districts only · Hyderabad and Rangareddy districts"
+},
+{
+"name": "SC converts to Christianity",
+"state": "TG",
+"aliases": "Scheduled Castes converts to Christianity and their progeny",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-C Sl.1 · Central OBC entry 51"
+},
+{
+"name": "Arekatika",
+"state": "TG",
+"aliases": "Katika, Are-Suryavamshi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.2 · Central OBC entry 52"
+},
+{
+"name": "Bhatraju",
+"state": "TG",
+"aliases": "Bhataraju",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.4 · Central OBC entry 53"
+},
+{
+"name": "Chippolu",
+"state": "TG",
+"aliases": "Mera",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.5 · Central OBC entry 54"
+},
+{
+"name": "Hatkar",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.8 · Central OBC entry 55"
+},
+{
+"name": "Jingar",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.10 · Central OBC entry 56"
+},
+{
+"name": "Koshti",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.12 · Central OBC entry 57"
+},
+{
+"name": "Kachi",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.13 · Central OBC entry 58"
+},
+{
+"name": "Surya Balija",
+"state": "TG",
+"aliases": "Kalavanthula, Ganika",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.14 · Central OBC entry 59"
+},
+{
+"name": "Krishnabalija",
+"state": "TG",
+"aliases": "Dasari, Bukka",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.15 · Central OBC entry 60"
+},
+{
+"name": "Mathura",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.17 · Central OBC entry 61"
+},
+{
+"name": "Mali",
+"state": "TG",
+"aliases": "Bare, Barai, Marar, Tamboli",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.18 · Central OBC entry 62 · Where not Scheduled Tribe"
+},
+{
+"name": "Mudiraj",
+"state": "TG",
+"aliases": "Mutrasi, Tenugollu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.19 · Central OBC entry 63"
+},
+{
+"name": "Munnurukapu",
+"state": "TG",
+"aliases": "Munnuru Kapu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.20 · Central OBC entry 64"
+},
+{
+"name": "Passi",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.25 · Central OBC entry 67"
+},
+{
+"name": "Rangarez",
+"state": "TG",
+"aliases": "Rangrez, Bhavasara Kshatriya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.26 · Central OBC entry 68"
+},
+{
+"name": "Sadhuchetty",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.27 · Central OBC entry 69"
+},
+{
+"name": "Satani",
+"state": "TG",
+"aliases": "Chattadasrivaishnava",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.28 · Central OBC entry 70"
+},
+{
+"name": "Tammali (Non-Brahmin)",
+"state": "TG",
+"aliases": "Tammali",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.29 · Central OBC entry 71 · Traditional occupation: musical instruments, flower selling, temple service; not Shivarchakars · Non-Brahmin; not Shivarchakars"
+},
+{
+"name": "Uppara",
+"state": "TG",
+"aliases": "Sagara",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.31 · Central OBC entry 72"
+},
+{
+"name": "Vanjara",
+"state": "TG",
+"aliases": "Vanjari",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.32 · Central OBC entry 73"
+},
+{
+"name": "Yadava",
+"state": "TG",
+"aliases": "Golla",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.33 · Central OBC entry 74"
+},
+{
+"name": "Are",
+"state": "TG",
+"aliases": "Arevallu, Arollu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.34"
+},
+{
+"name": "Ayyaraka",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.37 · Central OBC entry 76 · Khammam and Warangal districts only · Khammam and Warangal districts"
+},
+{
+"name": "Nagaralu",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.38 · Central OBC entry 77 · Hyderabad and Rangareddy districts only"
+},
+{
+"name": "Aghamudian",
+"state": "TG",
+"aliases": "Aghamudiar, Agamudivellalar, Agamudimudaliar, Thuluva Vellalas",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.39 · Hyderabad and Rangareddy districts only"
+},
+{
+"name": "Sondi",
+"state": "TG",
+"aliases": "Sundi",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.42"
+},
+{
+"name": "Varala",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.43"
+},
+{
+"name": "Sistakaranam",
+"state": "TG",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.44"
+},
+{
+"name": "Lakkamarikapu",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.45 · Central OBC entry 85"
+},
+{
+"name": "Veerashaiva Lingayat",
+"state": "TG",
+"aliases": "Lingabalija, Lingayat",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.46"
+},
+{
+"name": "Kurmi",
+"state": "TG",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.47 · Central OBC entry 80"
+},
+{
+"name": "Aheer",
+"state": "TG",
+"aliases": "Aheeryalu, Aheer Yadav",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.2020-1 · Added 2020"
+},
+{
+"name": "Govili",
+"state": "TG",
+"aliases": "Govill, Gouli, Gavli",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.2020-2 · Added 2020"
+},
+{
+"name": "Kullakadigi",
+"state": "TG",
+"aliases": "Kullikadigi, Chittem, Chittepu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.2020-3 · Added 2020"
+},
+{
+"name": "Taroollu",
+"state": "TG",
+"aliases": "Soma Vamsa Kshatriya",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-D Sl.2020-4 · Added 2020"
+},
+{
+"name": "Achchukattalavandlu",
+"state": "TG",
+"aliases": "Singali, Singamvallu, Achchupanivallu, Achchukattuvaru, Achukatlavandlu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.1 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Attar Saibulu",
+"state": "TG",
+"aliases": "Attarollu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.2 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Dhobi Muslim",
+"state": "TG",
+"aliases": "Muslim Dhobi, Dhobi Musalman, Turka Chakla, Turka Sakala, Turaka Chakali, Tulukka Vannan, Tsakalas, Sakalas, Chakalas, Muslim Rajakas",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.3 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Faqir",
+"state": "TG",
+"aliases": "Fhakir Budbudki, Ghanti Fhakir, Ghanta Fhakirlu, Turaka Budbudki, Darvesh, Fakeer",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.4 · Central OBC entry 86(iv) · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Garadi Muslim",
+"state": "TG",
+"aliases": "Garadi Saibulu, Pamulavallu, Kani-Kattuvallu, Garadollu, Garadiga",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.5 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Gosangi Muslim",
+"state": "TG",
+"aliases": "Phakeer Sayebulu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.6 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Guddi Eluguvallu",
+"state": "TG",
+"aliases": "Elugu Bantuvallu, Musalman Keelu Gurralavallu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.7 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Hajam",
+"state": "TG",
+"aliases": "Nai, Nai Muslim, Navid",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.8 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Labbi",
+"state": "TG",
+"aliases": "Labbai, Labbon, Labba",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.9 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Pakeerla",
+"state": "TG",
+"aliases": "Borewale, Deera Phakirlu, Bonthala",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.10 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Qureshi",
+"state": "TG",
+"aliases": "Kureshi, Khureshi, Khasab, Marati Khasab, Muslim Katika, Khatik Muslim",
+"centralObc": true,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.11 · Central OBC entry 86(iii) · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010 · Muslim butchers"
+},
+{
+"name": "Shaik",
+"state": "TG",
+"aliases": "Sheikh",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.12 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Siddi",
+"state": "TG",
+"aliases": "Yaba, Habshi, Jasi",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.13 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Turaka Kasha",
+"state": "TG",
+"aliases": "Kakkukotte Zinka Saibulu, Chakkitakanevale, Terugadu Gontalavaru, Thirugatigantla, Rollaku Kakku Kottevaru, Pattar Phodulu, Chakketakare, Thuraka Kasha",
+"centralObc": false,
+"stateBc": true,
+"reference": "Telangana BC-E Sl.14 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Agnikulakshatriya",
+"state": "AP",
+"aliases": "Palli, Vadabalija, Bestha, Jalari, Gangavar, Gangaputra, Goondla, Vanyakulakshatriya, Vannekapu, Vannereddi, Pallikapu, Pallireddi, Neyyala, Pattapu, Kandra",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.1 · Central OBC entry 1, 71 (Kandra) · Kandra merged here from Group D (G.O.Ms.No.9, BCW(F), 20-04-2023)"
+},
+{
+"name": "Balasanthu",
+"state": "AP",
+"aliases": "Bahurupi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.2 · Central OBC entry 2"
+},
+{
+"name": "Bandara",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.3 · Central OBC entry 3"
+},
+{
+"name": "Budabukkala",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.4 · Central OBC entry 4"
+},
+{
+"name": "Rajaka",
+"state": "AP",
+"aliases": "Chakali, Vannar",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.5 · Central OBC entry 5"
+},
+{
+"name": "Dasari",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.6 · Central OBC entry 6 · Formerly engaged in Bikshatana · Formerly engaged in Bhikshatana"
+},
+{
+"name": "Dora Vamsa",
+"state": "AP",
+"aliases": "Dommara",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.7 · Central OBC entry 7 · Renamed from Dommara (G.O.Ms.No.11, BCW(F), 28-11-2025); certificates issued as 'Dora Vamsa'"
+},
+{
+"name": "Gangiredlavaru",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.8 · Central OBC entry 8"
+},
+{
+"name": "Jangam",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.9 · Central OBC entry 9 · Traditional occupation begging"
+},
+{
+"name": "Jogi",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.10 · Central OBC entry 10"
+},
+{
+"name": "Katipapala",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.11 · Central OBC entry 11"
+},
+{
+"name": "Korcha",
+"state": "AP",
+"aliases": "Koracha",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.12 · Central OBC entry 12"
+},
+{
+"name": "Medari",
+"state": "AP",
+"aliases": "Mahendra",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.14 · Central OBC entry 13"
+},
+{
+"name": "Mondivaru",
+"state": "AP",
+"aliases": "Mondibanda, Banda",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.15 · Central OBC entry 14"
+},
+{
+"name": "Nayi-Brahmin",
+"state": "AP",
+"aliases": "Nayee-Brahmin, Mangali, Mangala, Bhajantri",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.16 · Central OBC entry 15"
+},
+{
+"name": "Vamsha Raj",
+"state": "AP",
+"aliases": "Pitchiguntla",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.18 · Central OBC entry 17"
+},
+{
+"name": "Pamula",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.19 · Central OBC entry 18"
+},
+{
+"name": "Pardhi",
+"state": "AP",
+"aliases": "Nirshikari, Mirshikari",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.20 · Central OBC entry 19"
+},
+{
+"name": "Pambala",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.21 · Central OBC entry 20"
+},
+{
+"name": "Peddammavandlu",
+"state": "AP",
+"aliases": "Devaravandlu, Yellammavandlu, Mutyalammavandlu, Dammali, Dammala, Dammula, Damala",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.22 · Central OBC entry 21"
+},
+{
+"name": "Veeramushti",
+"state": "AP",
+"aliases": "Nettikotala, Veerabhadreeya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.23 · Central OBC entry 22"
+},
+{
+"name": "Valmiki Boya",
+"state": "AP",
+"aliases": "Boya, Bedar, Kirataka, Nishadi, Yellapi, Yellapu, Pedda Boya, Talayari, Chunduvallu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.24 · Central OBC entry 23"
+},
+{
+"name": "Gudala",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.26 · Central OBC entry 24"
+},
+{
+"name": "Kanjara-Bhatta",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.27 · Central OBC entry 25"
+},
+{
+"name": "Kalinga",
+"state": "AP",
+"aliases": "Kinthala Kalinga, Buragana Kalinga, Buragam Kalinga, Pandiri Kalinga",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.28 · Central OBC entry 26"
+},
+{
+"name": "Kepmare",
+"state": "AP",
+"aliases": "Reddika",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.29 · Central OBC entry 27"
+},
+{
+"name": "Mondipatta",
+"state": "AP",
+"aliases": "Mondepatta",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.30 · Central OBC entry 28"
+},
+{
+"name": "Nokkar",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.31 · Central OBC entry 29"
+},
+{
+"name": "Pariki Muggula",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.32 · Central OBC entry 30"
+},
+{
+"name": "Yata",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.33 · Central OBC entry 31"
+},
+{
+"name": "Chopemari",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.34 · Central OBC entry 32"
+},
+{
+"name": "Kaikadi",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.35 · Central OBC entry 33"
+},
+{
+"name": "Joshinandiwalas",
+"state": "AP",
+"aliases": "Joshinandiwala",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.36 · Central OBC entry 34"
+},
+{
+"name": "Odde",
+"state": "AP",
+"aliases": "Oddilu, Vaddi, Vaddelu, Vaddera",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.37 · Central OBC entry 35"
+},
+{
+"name": "Mandula",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.38 · Central OBC entry 36"
+},
+{
+"name": "Mehtar (Muslim)",
+"state": "AP",
+"aliases": "Mehtar, Muslim",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.39 · Central OBC entry 37"
+},
+{
+"name": "Kunapuli",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.40 · Central OBC entry 38"
+},
+{
+"name": "Patra",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.41 · Central OBC entry 105"
+},
+{
+"name": "Kurakula",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.42 · Central OBC entry 99 · Srikakulam, Vizianagaram, Visakhapatnam districts"
+},
+{
+"name": "Pondara",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.43 · Central OBC entry 97 · Srikakulam, Vizianagaram, Visakhapatnam districts"
+},
+{
+"name": "Samanthula",
+"state": "AP",
+"aliases": "Samantha, Sountia, Sauntia",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.44 · Srikakulam district"
+},
+{
+"name": "Pala-Ekari",
+"state": "AP",
+"aliases": "Ekila, Vyakula, Ekiri, Nayanivaru, Palegaru, Tolagari, Kavali",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.45 · Central OBC entry 94 · Chittoor, Kadapa, Kurnool, Anantapur, Nellore (+ Hyderabad, Rangareddy)"
+},
+{
+"name": "Bukka Ayyavars",
+"state": "AP",
+"aliases": "Bukka Ayyavar",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.47"
+},
+{
+"name": "Sikligar",
+"state": "AP",
+"aliases": "Saikalgar",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.51 · Central OBC entry 106"
+},
+{
+"name": "Poosala",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.52 · Central OBC entry 84"
+},
+{
+"name": "Aasadula",
+"state": "AP",
+"aliases": "Asadula",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.53"
+},
+{
+"name": "Keuta",
+"state": "AP",
+"aliases": "Kevuto, Keviti",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-A Sl.54"
+},
+{
+"name": "Achukatlavandlu",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.1 · Central OBC entry 39 · Visakhapatnam and Guntur districts; Hindus only"
+},
+{
+"name": "Aryakshatriya",
+"state": "AP",
+"aliases": "Chittari, Giniyar, Chitrakara, Nakhas",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.2 · Central OBC entry 40"
+},
+{
+"name": "Devanga",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.3 · Central OBC entry 41"
+},
+{
+"name": "Goud",
+"state": "AP",
+"aliases": "Ediga, Gouda, Gamalla, Kalalee, Goundla, Settibalija, Srisayana, Segidi, Gowda",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.4 · Central OBC entry 42, 56 (Srisayana) · Settibalija: Visakhapatnam, East & West Godavari, Krishna; not extended to Rayalaseema · Settibalija only in Visakhapatnam, East & West Godavari, Krishna"
+},
+{
+"name": "Dudekula",
+"state": "AP",
+"aliases": "Laddaf, Pinjari, Noorbash",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.5 · Central OBC entry 43"
+},
+{
+"name": "Gandla",
+"state": "AP",
+"aliases": "Telikula, Devathilakula",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.6 · Central OBC entry 44"
+},
+{
+"name": "Jandra",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.7 · Central OBC entry 45"
+},
+{
+"name": "Kummara",
+"state": "AP",
+"aliases": "Kulala, Salivahana",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.8 · Central OBC entry 46"
+},
+{
+"name": "Karikalabhakthulu",
+"state": "AP",
+"aliases": "Kaikolan, Kaikala, Sengundam, Sengunther, Kaikola",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.9 · Central OBC entry 47"
+},
+{
+"name": "Karnabhakthulu",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.10 · Central OBC entry 48"
+},
+{
+"name": "Kuruba",
+"state": "AP",
+"aliases": "Kuruma",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.11 · Central OBC entry 49"
+},
+{
+"name": "Nagavaddilu",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.12 · Central OBC entry 50"
+},
+{
+"name": "Neelakanthi",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.13 · Central OBC entry 51"
+},
+{
+"name": "Patkar",
+"state": "AP",
+"aliases": "Khatri",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.14 · Central OBC entry 52"
+},
+{
+"name": "Perika",
+"state": "AP",
+"aliases": "Perika Balija, Puragiri Kshatriya, Perike Balija",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.15 · Central OBC entry 53"
+},
+{
+"name": "Nessi",
+"state": "AP",
+"aliases": "Kurni",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.16 · Central OBC entry 54"
+},
+{
+"name": "Padmasali",
+"state": "AP",
+"aliases": "Sali, Salivan, Pattusali, Senapathulu, Thogata Sali, Saliyan",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.17 · Central OBC entry 55"
+},
+{
+"name": "Swakulasali",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.19 · Central OBC entry 57"
+},
+{
+"name": "Thogata",
+"state": "AP",
+"aliases": "Thogati, Thogata Veerakshatriya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.20 · Central OBC entry 58"
+},
+{
+"name": "Viswabrahmin",
+"state": "AP",
+"aliases": "Viswakarma, Ausula, Kamsali, Kammari, Kanchari, Vadla, Vadra, Vadrangi, Silpi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.21 · Central OBC entry 59"
+},
+{
+"name": "Kunchiti",
+"state": "AP",
+"aliases": "Vakkaliga, Vakkaligara, Kunchitiga",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.22 · Anantapur district"
+},
+{
+"name": "Bondili",
+"state": "AP",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.24"
+},
+{
+"name": "Are Marathi",
+"state": "AP",
+"aliases": "Maratha, Non-Brahmins, Arakalies, Surabhi Natakalavallu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.25"
+},
+{
+"name": "Neeli",
+"state": "AP",
+"aliases": "Nelli",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.26 · Central OBC entry 82"
+},
+{
+"name": "Gudia",
+"state": "AP",
+"aliases": "Gudiya",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-B Sl.28"
+},
+{
+"name": "SC converts to Christianity",
+"state": "AP",
+"aliases": "Scheduled Castes converts to Christianity and their progeny",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-C Sl.1 · Central OBC entry 60"
+},
+{
+"name": "Agaru",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.1 · Central OBC entry 61"
+},
+{
+"name": "Arekatika",
+"state": "AP",
+"aliases": "Katika, Are-Suryavamshi, Quresh",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.2 · Central OBC entry 62"
+},
+{
+"name": "Atagara",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.3 · Central OBC entry 63"
+},
+{
+"name": "Bhatraju",
+"state": "AP",
+"aliases": "Bhataraju",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.4 · Central OBC entry 64"
+},
+{
+"name": "Chippolu",
+"state": "AP",
+"aliases": "Mera",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.5 · Central OBC entry 65"
+},
+{
+"name": "Gavara",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.6 · Central OBC entry 66"
+},
+{
+"name": "Godaba",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.7 · Central OBC entry 67"
+},
+{
+"name": "Hatkar",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.8 · Central OBC entry 68"
+},
+{
+"name": "Jakkala",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.9 · Central OBC entry 69"
+},
+{
+"name": "Jingar",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.10 · Central OBC entry 70"
+},
+{
+"name": "Koshti",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.12 · Central OBC entry 72"
+},
+{
+"name": "Kachi",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.13 · Central OBC entry 73"
+},
+{
+"name": "Surya Balija",
+"state": "AP",
+"aliases": "Kalavanthula, Ganika",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.14 · Central OBC entry 74 · Certificates issued as 'Surya Balija' only"
+},
+{
+"name": "Krishnabalija",
+"state": "AP",
+"aliases": "Dasari, Bukka, Bukka Ayavar",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.15 · Central OBC entry 75"
+},
+{
+"name": "Koppulavelamas",
+"state": "AP",
+"aliases": "Koppula Velama",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.16 · Central OBC entry 76"
+},
+{
+"name": "Mathura",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.17 · Central OBC entry 77"
+},
+{
+"name": "Mudiraj",
+"state": "AP",
+"aliases": "Mutrasi, Tenugollu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.19 · Central OBC entry 79"
+},
+{
+"name": "Munnurukapu",
+"state": "AP",
+"aliases": "Munnuru Kapu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.20 · Central OBC entry 80 · Telangana area · Telangana region"
+},
+{
+"name": "Nagavasam",
+"state": "AP",
+"aliases": "Nagavamsa",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.21 · Central OBC entry 81"
+},
+{
+"name": "Polinati Velamas",
+"state": "AP",
+"aliases": "Polinativelama",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.23 · Central OBC entry 83 · Srikakulam and Visakhapatnam districts · Srikakulam and Visakhapatnam districts"
+},
+{
+"name": "Passi",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.25 · Central OBC entry 85"
+},
+{
+"name": "Rangarez",
+"state": "AP",
+"aliases": "Rangrez, Bhavasara Kshatriya",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.26 · Central OBC entry 86"
+},
+{
+"name": "Sadhuchetty",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.27 · Central OBC entry 87"
+},
+{
+"name": "Satani",
+"state": "AP",
+"aliases": "Chattadasrivaishnava, Chatadi",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.28 · Central OBC entry 88"
+},
+{
+"name": "Tammali",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.29 · Central OBC entry 89 · Non-Brahmin; see G.O. for area"
+},
+{
+"name": "Turupukapus",
+"state": "AP",
+"aliases": "Turupu Kapu, Gajulakapus, Gajula Kapu",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.30 · Central OBC entry 90 · Srikakulam, Vizianagaram, Visakhapatnam; customs of divorce & remarriage among women"
+},
+{
+"name": "Uppara",
+"state": "AP",
+"aliases": "Sagara",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.31 · Central OBC entry 91"
+},
+{
+"name": "Vanjara",
+"state": "AP",
+"aliases": "Vanjari",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.32 · Central OBC entry 92"
+},
+{
+"name": "Yadava",
+"state": "AP",
+"aliases": "Golla",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.33 · Central OBC entry 93"
+},
+{
+"name": "Sadara",
+"state": "AP",
+"aliases": "Sadaru",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.35 · Anantapur district"
+},
+{
+"name": "Arava",
+"state": "AP",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.36 · Srikakulam district"
+},
+{
+"name": "Ayyaraka",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.37 · Central OBC entry 95 · Coastal districts (Srikakulam to Guntur)"
+},
+{
+"name": "Nagaralu",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.38 · Central OBC entry 96 · Srikakulam, Vizianagaram, Visakhapatnam, Krishna"
+},
+{
+"name": "Aghamudian",
+"state": "AP",
+"aliases": "Aghamudiar, Agamudivellalar, Agamudimudaliar, Thuluva Vellalas",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.39 · Chittoor, Nellore, Kurnool, Anantapur"
+},
+{
+"name": "Beri Vysya",
+"state": "AP",
+"aliases": "Beri Chetty",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.40 · Chittoor, Nellore, Krishna"
+},
+{
+"name": "Atirasa",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.41 · Central OBC entry 104 · East and West Godavari · Specified mandals of West & East Godavari"
+},
+{
+"name": "Sondi",
+"state": "AP",
+"aliases": "Sundi",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.42"
+},
+{
+"name": "Sistakaranam",
+"state": "AP",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.44"
+},
+{
+"name": "Veerashaiva Lingayat",
+"state": "AP",
+"aliases": "Lingabalija, Lingayat",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.46"
+},
+{
+"name": "Kurmi",
+"state": "AP",
+"aliases": "",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.47 · VERIFY against current AP master list"
+},
+{
+"name": "Kalinga Komati",
+"state": "AP",
+"aliases": "Kalinga Vysya",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-D Sl.48 · Srikakulam, Vizianagaram, Visakhapatnam"
+},
+{
+"name": "Achchukattalavandlu",
+"state": "AP",
+"aliases": "Singali, Singamvallu, Achchupanivallu, Achchukattuvaru, Achukatlavandlu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.1 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Attar Saibulu",
+"state": "AP",
+"aliases": "Attarollu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.2 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Dhobi Muslim",
+"state": "AP",
+"aliases": "Muslim Dhobi, Dhobi Musalman, Turka Chakla, Turka Sakala, Turaka Chakali, Tulukka Vannan, Tsakalas, Sakalas, Chakalas, Muslim Rajakas",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.3 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Faqir",
+"state": "AP",
+"aliases": "Fhakir Budbudki, Ghanti Fhakir, Ghanta Fhakirlu, Turaka Budbudki, Darvesh, Fakeer",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.4 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Garadi Muslim",
+"state": "AP",
+"aliases": "Garadi Saibulu, Pamulavallu, Kani-Kattuvallu, Garadollu, Garadiga",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.5 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Gosangi Muslim",
+"state": "AP",
+"aliases": "Phakeer Sayebulu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.6 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Guddi Eluguvallu",
+"state": "AP",
+"aliases": "Elugu Bantuvallu, Musalman Keelu Gurralavallu",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.7 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Hajam",
+"state": "AP",
+"aliases": "Nai, Nai Muslim, Navid",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.8 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Labbi",
+"state": "AP",
+"aliases": "Labbai, Labbon, Labba",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.9 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Pakeerla",
+"state": "AP",
+"aliases": "Borewale, Deera Phakirlu, Bonthala",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.10 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Qureshi",
+"state": "AP",
+"aliases": "Kureshi, Khureshi, Khasab, Marati Khasab, Muslim Katika, Khatik Muslim",
+"centralObc": true,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.11 · Central OBC entry 62 (Quresh) · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010 · Muslim butchers"
+},
+{
+"name": "Shaik",
+"state": "AP",
+"aliases": "Sheikh",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.12 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Siddi",
+"state": "AP",
+"aliases": "Yaba, Habshi, Jasi",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.13 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Turaka Kasha",
+"state": "AP",
+"aliases": "Kakkukotte Zinka Saibulu, Chakkitakanevale, Terugadu Gontalavaru, Thirugatigantla, Rollaku Kakku Kottevaru, Pattar Phodulu, Chakketakare, Thuraka Kasha",
+"centralObc": false,
+"stateBc": true,
+"reference": "Andhra Pradesh BC-E Sl.14 · Subject to outcome of SC Civil Appeal Nos. 2628-2637/2010"
+},
+{
+"name": "Gajula Balija",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": false,
+"reference": "Central OBC entry 101 · Not in current state BC list · Traditionally selling bangles"
+},
+{
+"name": "Vannia",
+"state": "AP",
+"aliases": "Vanniar, Vannikula-Kshatriya",
+"centralObc": true,
+"stateBc": false,
+"reference": "Central OBC entry 102 · Not in current state BC list"
+},
+{
+"name": "Sarollu",
+"state": "AP",
+"aliases": "",
+"centralObc": true,
+"stateBc": false,
+"reference": "Central OBC entry 103 · Not in current state BC list"
+}
+]
