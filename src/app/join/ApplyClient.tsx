@@ -22,8 +22,8 @@ export default function ApplyClient({ prefill }: { prefill?: V }) {
   if (!initial) return <p className="text-center text-slate">Loading…</p>;
   return (
     <>
-      {initial.kyc ? <p className="mx-auto mb-4 max-w-3xl rounded-md bg-teal/10 p-3 text-sm text-teal">✓ Details prefilled from DigiLocker Aadhaar. Please check and complete the remaining fields.</p> : null}
-      {resumed && <p className="mx-auto mb-4 max-w-3xl rounded-md bg-tint p-3 text-sm">Welcome back — we restored your saved application on this device. <button className="font-semibold text-bluetext underline" onClick={() => { localStorage.removeItem(KEY); location.reload(); }}>Start over</button></p>}
+      {initial.kyc ? <p className="mx-auto mb-4 max-w-5xl rounded-md bg-teal/10 p-3 text-sm text-teal">✓ Details prefilled from DigiLocker Aadhaar. Please check and complete the remaining fields.</p> : null}
+      {resumed && <p className="mx-auto mb-4 max-w-5xl rounded-md bg-tint p-3 text-sm">Welcome back — we restored your saved application on this device. <button className="font-semibold text-bluetext underline" onClick={() => { localStorage.removeItem(KEY); location.reload(); }}>Start over</button></p>}
       <Wizard phase="all" initial={initial} canVerify submitLabel="Submit & verify mobile"
         save={async (v) => { store(v); return null; }}
         submit={async (v) => { store(v); return submitApplication(v); }}

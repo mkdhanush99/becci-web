@@ -43,15 +43,36 @@ export default async function MemberDetail({ params, searchParams }: { params: P
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-6">
-        <section className="card">
-          <p className="font-mono text-xs text-slate">{m.memberType} · {fmtTemp(m.tempNo)}{m.appRef && ` · ${m.appRef}`} · registered {m.createdAt.toLocaleString("en-IN")}</p>
-          <h1 className="text-2xl">{m.name}</h1>
-          <p className="mt-1 flex flex-wrap gap-2"><span className="pill">{STATUS[m.status]?.label}</span><span className="pill">{m.profession || "—"}</span><span className="pill">{completion(reg)}% complete</span>{m.category && <span className="pill">{m.category.name}</span>}</p>
-          {m.statusNote && <p className="mt-3 text-sm text-slate">Last note: {m.statusNote}</p>}
-          <p className="mt-2 text-sm">{(reg.kyc as V)?.verified || (d.kyc as V)?.verified ? <span className="text-teal">✓ Aadhaar (DigiLocker) verified · ref {String((reg.kyc as V)?.ref ?? "").slice(-6)}</span> : <span className="text-slate">Aadhaar verification: not used (manual registration)</span>}</p>
+        <section className="card shadow-pop">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-4">
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-deep font-display text-2xl font-bold text-white">{m.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
+              <div className="min-w-0">
+                <h1 className="break-words text-2xl">{m.name}</h1>
+                <p className="mt-1 flex flex-wrap gap-2"><span className="rounded bg-canvas px-2 py-0.5 font-mono text-xs font-semibold text-ink">{fmtTemp(m.tempNo) || "No temp ID"}</span>{m.appRef && <span className="rounded bg-canvas px-2 py-0.5 font-mono text-xs text-slate">{m.appRef}</span>}<span className="rounded bg-tint px-2 py-0.5 text-xs font-semibold text-navy">{m.profession || m.memberType}</span></p>
+                {businesses[0]?.name ? <p className="mt-2 text-sm font-semibold text-ink">{String(businesses[0].name)}</p> : null}
+                <p className="mt-1 text-xs text-slate">Registered {m.createdAt.toLocaleString("en-IN")}{m.submittedAt && ` • Submitted ${m.submittedAt.toLocaleString("en-IN")}`}</p>
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-1"><span className={["REJECTED", "HOLD", "CANCELLED"].includes(m.status) ? "pill-red" : m.status === "ACTIVE" ? "pill-teal" : "pill"}>{STATUS[m.status]?.label}</span><span className="text-xs text-slate">{completion(reg)}% complete{m.category && ` · ${m.category.name}`}</span></div>
+          </div>
+          {m.statusNote && <p className="mt-3 rounded-lg bg-canvas p-3 text-sm text-slate">Last note: {m.statusNote}</p>}
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {([
+              ["Aadhaar (DigiLocker)", (reg.kyc as V)?.verified || (d.kyc as V)?.verified ? "Verified" : "Not used", !!((reg.kyc as V)?.verified || (d.kyc as V)?.verified), (reg.kyc as V)?.ref ? `ref …${String((reg.kyc as V).ref).slice(-6)}` : "Manual registration"],
+              ["BC / OBC community", m.community ? classification(m.community) : "Not in list", !!m.community, m.community ? `${m.community.name} · ${m.community.state}` : String(reg.otherCommunity ?? "")],
+              ["Udyam", String(businesses[0]?.udyamStatus || "—"), String(businesses[0]?.udyamStatus ?? "").startsWith("Verified"), String(businesses[0]?.udyam ?? "")],
+              ["GSTIN / CIN", String(businesses[0]?.gstStatus || businesses[0]?.cinStatus || "—"), String(businesses[0]?.gstStatus || businesses[0]?.cinStatus || "").startsWith("Verified"), String(businesses[0]?.gstin || businesses[0]?.cin || "")],
+            ] as const).map(([k, v, good, sub]) => (
+              <div key={k} className="rounded-lg bg-canvas p-3">
+                <p className="flex items-center justify-between text-xs font-bold text-ink">{k}{good && <span aria-hidden className="text-teal">✓</span>}</p>
+                <p className={`mt-1 text-xs font-semibold ${good ? "text-teal" : "text-slate"}`}>{v}</p>
+                {sub && <p className="mt-0.5 break-all font-mono text-[11px] text-slate">{sub}</p>}
+              </div>))}
+          </div>
         </section>
 
-        <section className="card">
+        <section className="card shadow-pop">
           <h2 className="text-lg">Community verification</h2>
           {m.community
             ? <p className="mt-2">{m.community.name} · {m.community.state} · <b>{classification(m.community)}</b> <span className="text-sm text-slate">(list reference: {m.community.reference})</span></p>
@@ -68,10 +89,10 @@ export default async function MemberDetail({ params, searchParams }: { params: P
         </section>
 
         {steps.filter((s) => s.scope !== "business").map((s) => (
-          <section key={s.key} className="card"><h2 className="mb-3 text-lg">{s.title}</h2><Answers fields={s.fields} v={reg} all={reg} /></section>))}
+          <section key={s.key} className="card shadow-pop"><h2 className="mb-3 text-lg">{s.title}</h2><Answers fields={s.fields} v={reg} all={reg} /></section>))}
 
         {isBusinessFlow(reg) && businesses.map((b, i) => (
-          <section key={i} className="card space-y-4">
+          <section key={i} className="card space-y-4 shadow-pop">
             <h2 className="text-lg">Business {i + 1}: {String(b.name ?? "")}</h2>
             <p className="text-sm text-slate">Applicant-side checks: Udyam {String(b.udyamStatus || "—")} · GST {String(b.gstStatus || "—")} · CIN {String(b.cinStatus || "—")}</p>
             {steps.filter((s) => s.scope === "business").map((s) => <div key={s.key}><h3 className="kicker mb-2">{s.title}</h3><Answers fields={s.fields} v={b} all={reg} /></div>)}
@@ -83,7 +104,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
             </div>
           </section>))}
 
-        <section className="card">
+        <section className="card shadow-pop">
           <h2 className="text-lg">Documents</h2>
           <ul className="mt-3 divide-y divide-mist">
             {required.filter((r) => r.required && !docs.some((x) => x.kind === r.kind)).map((r) => <li key={r.kind} className="py-2 text-sm text-red-800">Missing required: {r.label}</li>)}
@@ -107,23 +128,25 @@ export default async function MemberDetail({ params, searchParams }: { params: P
       </div>
 
       <aside className="space-y-6">
-        <form className="space-y-3 rounded-2xl bg-navy p-5 text-white shadow-pop sm:p-6 lg:sticky lg:top-8 [&_.lbl]:text-tint">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-lift">Secretariat action</p>
-          <h2 className="text-lg text-white">Decision</h2>
+        <form className="card space-y-3 shadow-pop lg:sticky lg:top-24">
+          <div className="flex items-start justify-between gap-2"><h2 className="text-lg">Secretariat decision station</h2><span className="rounded bg-tint px-2 py-0.5 text-[11px] font-bold text-navy">{STATUS[m.status]?.label}</span></div>
+          <p className="text-sm text-slate">Record the next step for this application. The note is shown to the applicant.</p>
           {err && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{err}</p>}
           <input type="hidden" name="id" value={m.id} />
           <label className="lbl" htmlFor="note">Note / reason (shown to applicant)</label>
-          <textarea id="note" name="note" rows={3} className="field" />
+          <textarea id="note" name="note" rows={3} className="field bg-[#F1F3FF]" />
           <div className="grid gap-2">
             {ACTIONS.filter(([s]) => s !== m.status && (s !== "ACTIVE" || (m.status === "HOLD" && m.categoryId))).map(([s, l, danger]) => (
-              <button key={s} formAction={setStatus.bind(null, s)} className={danger ? "btn border border-white/25 bg-transparent hover:bg-white/10" : "btn bg-white text-navy hover:bg-tint"}>{l}</button>))}
+              <button key={s} formAction={setStatus.bind(null, s)} className={["APPROVED", "RECOMMENDED", "UNDER_VERIFICATION", "ACTIVE"].includes(s) && !danger ? "btn bg-deep" : ["REJECTED", "HOLD", "CANCELLED"].includes(s) ? "btn border border-red-200 bg-red-50 text-red-800 hover:bg-red-100" : "btn border border-[#C5D3F5] bg-[#E8EEFF] text-navy hover:bg-tint"}>{l}</button>))}
           </div>
-          <p className="break-all text-xs text-tint">Mobile {m.mobile} · {m.email}</p>
-          <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-lift hover:text-white">← Applications</Link>
+          <p className="break-all text-xs text-slate">Mobile {m.mobile} · {m.email}</p>
+          <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-bluetext">← Review queue</Link>
         </form>
-        <section className="card">
-          <h2 className="text-lg">History</h2>
-          <ul className="mt-2 space-y-2 text-sm">{logs.map((l) => <li key={l.id}><span className="text-slate">{l.at.toLocaleString("en-IN")}</span><br />{l.action}</li>)}</ul>
+        <section className="card shadow-pop">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate">Review history log</p>
+          <ol className="mt-3 space-y-3 border-l-2 border-line pl-4 text-sm">{logs.map((l) => (
+            <li key={l.id} className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-navy" /><p className="font-semibold text-ink">{l.action}</p><p className="font-mono text-xs text-slate">{l.at.toLocaleString("en-IN")}</p></li>))}
+            {!logs.length && <li className="text-slate">No history yet.</li>}</ol>
         </section>
       </aside>
     </div>

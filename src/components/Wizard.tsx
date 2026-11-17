@@ -98,24 +98,41 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
   const total = seq.length;
   const scope = scopeOf(cur);
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-5">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate"><span>{phase === "all" ? "Membership application" : `Phase ${phase}`} · Step {idx + 1} of {total}</span><span>{Math.round(((idx) / (total - 1)) * 100)}%</span></div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((idx / (total - 1)) * 100)} aria-label="Application progress">
-          <div className="h-full rounded-full bg-navy transition-[width] duration-500" style={{ width: `${(idx / (total - 1)) * 100}%` }} /></div>
+    <div className="mx-auto max-w-5xl pb-28">
+      {/* Progress strip */}
+      <div className="card mb-6 p-4 shadow-pop sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-navy font-display font-bold text-white">{String(idx + 1).padStart(2, "0")}</span>
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-ink">Step {idx + 1} of {total} <span className="text-teal">• {Math.round((idx / (total - 1)) * 100)}% completed</span></p>
+              <p className="truncate text-xs text-slate">{phase === "all" ? "Membership application" : `Phase ${phase}`} · {cur.step.title}</p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EEFF] px-3 py-1 text-xs font-semibold text-ink"><span aria-hidden className="size-2 rounded-full bg-teal" />{busy ? "Saving…" : "Autosaved on this device"}</span>
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((idx / (total - 1)) * 100)} aria-label="Application progress">
+          <div className="h-full rounded-full bg-navy transition-[width] duration-500" style={{ width: `${Math.round((idx / (total - 1)) * 100)}%` }} /></div>
+        <ol className="mt-3 flex gap-1 overflow-x-auto pb-1 text-[11px] font-semibold" aria-label="Application steps">
+          {seq.map((it, i) => (
+            <li key={`${it.step.key}-${it.bi}-${i}`} aria-current={i === idx ? "step" : undefined} className={`shrink-0 rounded-md px-2 py-1 ${i === idx ? "bg-tint text-navy" : i < idx ? "text-bluetext" : "text-stone"}`}>
+              {i + 1}. {it.step.title}{i < idx && " ✓"}</li>))}
+        </ol>
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-      <motion.section key={idx} className="card shadow-pop" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
-        <div className="flex items-start gap-4 border-b border-line pb-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-navy font-display text-base font-bold text-white">{String(idx + 1).padStart(2, "0")}</span>
-          <div className="min-w-0">
-            <p className="kicker">{cur.step.key === "review" ? "Final step" : `Section ${idx + 1} of ${total}`}</p>
-            <h2 className="mt-0.5 text-xl">{cur.step.title}{"scope" in cur.step && cur.step.scope === "business" && ((values.businesses as V[]) ?? []).length > 1 ? ` — Business ${cur.bi + 1}` : ""}</h2>
-            <p className="mt-1 text-sm text-slate">{cur.step.intro}</p>
-            <p className="mt-1 text-xs text-slate"><span className="text-red-700">*</span> required</p>
+      <motion.section key={idx} className="card shadow-pop sm:p-8" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy font-display text-sm font-bold text-white">{idx + 1}</span>
+            <div className="min-w-0">
+              <h2 className="text-xl">{cur.step.title}{"scope" in cur.step && cur.step.scope === "business" && ((values.businesses as V[]) ?? []).length > 1 ? ` — Business ${cur.bi + 1}` : ""}</h2>
+              <p className="mt-1 text-sm text-slate">{cur.step.intro}</p>
+            </div>
           </div>
+          <span className="shrink-0 rounded bg-[#E8EEFF] px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-navy">{cur.step.key === "review" ? "Final step" : cur.step.key === "documents" ? "Document vault" : `Step ${String(idx + 1).padStart(2, "0")}`}</span>
         </div>
+        <p className="mt-3 text-xs text-slate"><span className="text-red-700">*</span> required</p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {cur.step.key === "review" ? <Review values={values} phase={phase} />
@@ -127,17 +144,19 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
 
         {errors.length > 0 && <div role="alert" className="mt-5 rounded-md bg-red-50 p-3 text-sm text-red-800"><p className="font-semibold">Please fix the following:</p><ul className="mt-1 list-disc pl-5">{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          {idx > 0 && <button type="button" className="btn-ghost" onClick={() => { setErrors([]); setIdx(idx - 1); }}>← Previous</button>}
-          <button type="button" className="min-h-11 px-3 text-sm font-semibold text-bluetext hover:underline" onClick={saveExit} disabled={busy}>Save & exit</button>
-          <div className="ml-auto">
-            {cur.step.key === "review"
-              ? <button type="button" className="btn" onClick={doSubmit} disabled={busy}>{busy ? "Please wait…" : submitLabel}</button>
-              : <button type="button" className="btn" onClick={next} disabled={busy}>{busy ? "Saving…" : "Next →"}</button>}
-          </div>
-        </div>
       </motion.section>
       </AnimatePresence>
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur print:hidden">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-3">
+            {idx > 0 && <button type="button" className="btn-ghost px-3 text-sm sm:px-5" onClick={() => { setErrors([]); setIdx(idx - 1); }}>← <span className="hidden sm:inline">Previous ({seq[idx - 1].step.title})</span><span className="sr-only sm:hidden">Previous</span></button>}
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" className="btn border border-[#C5D3F5] bg-[#E8EEFF] text-sm text-navy hover:bg-tint" onClick={saveExit} disabled={busy}>Save &amp; exit</button>
+              {cur.step.key === "review"
+                ? <button type="button" className="btn bg-deep text-sm" onClick={doSubmit} disabled={busy}>{busy ? "Please wait…" : submitLabel}</button>
+                : <button type="button" className="btn bg-deep text-sm" onClick={next} disabled={busy}>{busy ? "Saving…" : <><span className="hidden sm:inline">Proceed to {seq[idx + 1]?.step.title ?? "next"}</span><span className="sm:hidden">Next</span> →</>}</button>}
+            </div>
+          </div>
+        </div>
     </div>
   );
 }
@@ -262,10 +281,16 @@ function FileField({ f, kind, v, set, allSet }: { f: Field; kind: string; v: V; 
 function Documents({ values, setValues }: { values: V; setValues: (fn: (p: V) => V) => void }) {
   const docs = (values.docs as Record<string, string>) ?? {};
   const setDoc = (p: V) => setValues((prev) => ({ ...prev, docs: { ...((prev.docs as V) ?? {}), ...p } }));
-  return <div className="space-y-4 sm:col-span-2">
-    {docsFor(values).map((d) => (
-      <FileField key={d.kind} kind={d.kind} f={{ name: d.kind, label: d.label, type: "file", required: d.required }} v={docs} set={setDoc} />
-    ))}
+  return <div className="overflow-hidden rounded-xl border border-line sm:col-span-2">
+    <p className="th grid grid-cols-[1fr_auto] px-4 py-2"><span>Required record</span><span>Status</span></p>
+    <div className="divide-y divide-line">
+      {docsFor(values).map((d) => (
+        <div key={d.kind} className="relative px-4 py-3 [&_.lbl]:pr-24">
+          <span className={`absolute right-4 top-3 ${docs[d.kind] ? "pill-teal" : d.required ? "pill-red" : "pill"}`}>{docs[d.kind] ? "Uploaded" : d.required ? "Pending" : "Optional"}</span>
+          <FileField kind={d.kind} f={{ name: d.kind, label: d.label, type: "file", required: d.required }} v={docs} set={setDoc} />
+        </div>))}
+    </div>
+    <p className="border-t border-line bg-canvas px-4 py-3 text-xs text-slate">PDF, JPG or PNG · max 5 MB each. Documents are stored securely and seen only by the BECCI Secretariat.</p>
   </div>;
 }
 

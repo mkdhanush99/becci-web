@@ -15,7 +15,7 @@ export default async function PortalLayout({ children }: { children: React.React
     ...(can(m, "directory") ? [{ label: "Contact requests", href: "/app/requests", icon: "requests", badge: pendingReq } as NavLink] : []),
     { label: "Profile & privacy", href: "/app/profile", icon: "profile" }, { label: "Identity (DigiLocker)", href: "/app/kyc", icon: "kyc" }, { label: "Devices", href: "/app/devices", icon: "devices" }];
   return (
-    <Shell links={links} logout={logout} title={m.name} subtitle={`${m.memberNo ? `Member #${m.memberNo}` : "Applicant"}${m.category ? ` · ${m.category.name}` : ""}`}>
+    <Shell links={links} logout={logout} helpHref={can(m, "support") ? "/app/support" : "/contact"} title={m.name} subtitle={m.memberNo ? `Member #${m.memberNo}${m.category ? ` · ${m.category.name}` : ""}` : "Applicant portal"}>
       {children}
     </Shell>
   );

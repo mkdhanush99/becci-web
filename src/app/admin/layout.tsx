@@ -12,5 +12,5 @@ const LINKS: NavLink[] = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  return <Shell links={LINKS} logout={logout} title="National Secretariat" subtitle="Admin console">{children}</Shell>;
+  return <Shell links={LINKS} logout={logout} title="National Secretariat" subtitle="Secretariat console" helpHref="/admin/support">{children}</Shell>;
 }
