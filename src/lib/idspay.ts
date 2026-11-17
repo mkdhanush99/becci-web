@@ -116,8 +116,9 @@ export const digilockerFetch = (transactionId: string) =>
   idspayCall("DIGILOCKER", "/srv2/validation/unified-digital-kyc", { methodName: "fetchDetails", transactionId });
 
 // Aadhaar e-KYC (DigiLocker fetchDetails) → only demographic fields permitted for prefill.
-// ponytail: response keys aren't documented; tolerant lookup. Aadhaar number, photo and XML are never returned.
-export type AadhaarPrefill = { firstName: string; lastName: string; dob: string; gender: string; relationName: string; house: string; street: string; landmark: string; city: string; district: string; addrState: string; pincode: string };
+// Fields per IDSpay DigiLocker doc (fetchDetails): name, gender M/F/T, dob DD-MM-YYYY, careOf "S/O: X", address{house,street,landmark,loc,po,dist,subdist,vtc,pc,state}.
+// maskedAdharNumber, image and xmlResponse are deliberately never mapped or stored.
+export type AadhaarPrefill = { firstName: string; lastName: string; dob: string; gender: string; relationName: string; house: string; street: string; landmark: string; city: string; mandal: string; postOffice: string; district: string; addrState: string; pincode: string };
 // Depth-first search for the first non-empty string/number under any of the keys (case-insensitive).
 function find(obj: unknown, keys: string[]): string {
   const want = keys.map((k) => k.toLowerCase());
@@ -132,7 +133,8 @@ function find(obj: unknown, keys: string[]): string {
   }
   return "";
 }
-const pick = (d: unknown, keys: string[]) => (find(d, keys.map((k) => k.toLowerCase())) || "").trim();
+// Try keys in priority order (e.g. vtc before loc).
+const pick = (d: unknown, keys: string[]) => (keys.map((k) => find(d, [k])).find(Boolean) || "").trim();
 export function mapAadhaar(d: unknown): AadhaarPrefill | null {
   const full = pick(d, ["name", "full_name", "fullName", "name_as_per_aadhaar"]);
   if (!full) return null;
@@ -146,7 +148,8 @@ export function mapAadhaar(d: unknown): AadhaarPrefill | null {
     gender: g.startsWith("M") ? "Male" : g.startsWith("F") ? "Female" : g.startsWith("T") ? "Transgender" : "",
     relationName: pick(d, ["care_of", "careof", "co", "father_name", "fatherName"]).replace(/^(S\/O|D\/O|W\/O|C\/O)[:\s]*/i, ""),
     house: pick(d, ["house", "house_number"]), street: pick(d, ["street"]), landmark: pick(d, ["landmark"]),
-    city: pick(d, ["vtc", "city", "locality", "loc"]), district: pick(d, ["dist", "district"]), addrState: pick(d, ["state"]),
+    city: pick(d, ["vtc", "city", "locality", "loc"]), mandal: pick(d, ["subdist", "sub_district"]), postOffice: pick(d, ["po", "post_office"]),
+    district: pick(d, ["dist", "district"]), addrState: pick(d, ["state"]),
     pincode: pick(d, ["pc", "pincode", "zip", "pin"]).replace(/\D/g, "").slice(0, 6),
   };
 }
@@ -170,5 +173,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (g?.legalName !== "RELIANCE INDUSTRIES LIMITED" || g.status !== "Active" || g.filingDelays !== 1 || g.address !== "Navi Mumbai" || g.members[0] !== "A B") fail("mapGst");
   if (!GSTIN_RE.test("27AAACR5055K1Z7") || GSTIN_RE.test("27AAACR5055K1Y7")) fail("GSTIN regex");
   if (!UDYAM_RE.test("UDYAM-TS-02-0012345")) fail("Udyam regex");
+  const k = mapAadhaar({ status: "s", maskedAdharNumber: "xxxxxxxx6198", name: "Ravi Kumar Test", gender: "M", dob: "05-08-1997", careOf: "S/O: Abrahom Test",
+    address: { house: "631 B", street: "Victory First Street", landmark: "Ext", loc: "abc", po: "Cheyyar", dist: "Warangal", subdist: "Hanamkonda", vtc: "Kazipet", pc: "506003", state: "Telangana", country: "India" }, image: "BASE64", xmlResponse: "<xml/>" });
+  if (!k || k.firstName !== "Ravi Kumar" || k.lastName !== "Test" || k.dob !== "1997-08-05" || k.gender !== "Male" || k.relationName !== "Abrahom Test"
+    || k.city !== "Kazipet" || k.mandal !== "Hanamkonda" || k.postOffice !== "Cheyyar" || k.district !== "Warangal" || k.pincode !== "506003" || k.addrState !== "Telangana") fail("mapAadhaar " + JSON.stringify(k));
+  if (JSON.stringify(k).includes("6198") || JSON.stringify(k).includes("BASE64")) fail("mapAadhaar leaked Aadhaar number/image");
   console.log("idspay.ts: all checks passed");
 }
