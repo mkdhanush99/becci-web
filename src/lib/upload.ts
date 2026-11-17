@@ -1,0 +1,22 @@
+import "server-only";
+import { writeFile, mkdir } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+
+const OK: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+const MAGIC: Record<string, number[]> = { pdf: [0x25, 0x50, 0x44, 0x46], jpg: [0xff, 0xd8, 0xff], png: [0x89, 0x50, 0x4e, 0x47] };
+export const UPLOAD_DIR = path.join(process.cwd(), "uploads"); // outside /public — served only via /api/doc to admins
+
+// Returns stored file name, "" if no file, or throws a user-facing message.
+export async function saveUpload(f: FormDataEntryValue | null, required = false): Promise<string> {
+  if (!(f instanceof File) || f.size === 0) { if (required) throw new Error("Please upload the required document."); return ""; }
+  const ext = OK[f.type];
+  if (!ext) throw new Error("Documents must be PDF, JPG or PNG.");
+  if (f.size > 5 * 1024 * 1024) throw new Error("Each file must be 5 MB or smaller.");
+  const buf = Buffer.from(await f.arrayBuffer());
+  if (!MAGIC[ext].every((b, i) => buf[i] === b)) throw new Error("The file content does not match its type.");
+  await mkdir(UPLOAD_DIR, { recursive: true });
+  const name = `${randomBytes(16).toString("hex")}.${ext}`;
+  await writeFile(path.join(UPLOAD_DIR, name), buf);
+  return name;
+}

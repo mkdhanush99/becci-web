@@ -1,0 +1,95 @@
+import "server-only";
+import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "./db";
+import { sendOtpSms } from "./sms";
+
+const COOKIE = "becci_session";
+const OTP_TTL = 5 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
+const SESSION_DAYS = 365; // "stay logged in" — revocable per device
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const otpHash = (mobile: string, code: string) =>
+  createHmac("sha256", process.env.OTP_SECRET || "dev").update(`${mobile}:${code}`).digest("hex");
+
+export async function issueOtp(mobile: string): Promise<string | null> {
+  const recent = await db.otp.findMany({ where: { mobile, createdAt: { gt: new Date(Date.now() - 3600_000) } }, orderBy: { createdAt: "desc" } });
+  if (recent[0] && Date.now() - recent[0].createdAt.getTime() < OTP_RESEND_GAP) return "Please wait a minute before requesting another OTP.";
+  if (recent.length >= OTP_PER_HOUR) return "Too many OTP requests. Try again in an hour.";
+  const code = String(randomInt(100000, 1000000));
+  await db.otp.create({ data: { mobile, codeHash: otpHash(mobile, code), expiresAt: new Date(Date.now() + OTP_TTL) } });
+  try { await sendOtpSms(mobile, code); }
+  catch (e) { console.error("OTP send failed:", (e as Error).message); return "Could not send OTP right now. Please try again shortly."; }
+  return null;
+}
+
+export async function checkOtp(mobile: string, code: string): Promise<string | null> {
+  const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
+  if (!otp || otp.expiresAt < new Date()) return "OTP expired. Request a new one.";
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) return "Too many wrong attempts. Request a new OTP.";
+  if (otp.codeHash !== otpHash(mobile, code.trim())) {
+    await db.otp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+    return "Incorrect OTP.";
+  }
+  await db.otp.deleteMany({ where: { mobile } });
+  return null;
+}
+
+export async function startSession(memberId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const device = ((await headers()).get("user-agent") || "").slice(0, 200);
+  await db.session.create({ data: { id: sha(token), memberId, device } });
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400,
+  });
+}
+
+export async function currentSessionId() {
+  const t = (await cookies()).get(COOKIE)?.value;
+  return t ? sha(t) : null;
+}
+
+export async function getMember() {
+  const sid = await currentSessionId();
+  if (!sid) return null;
+  const s = await db.session.findUnique({ where: { id: sid }, include: { member: { include: { category: true, community: true } } } });
+  if (!s || s.revokedAt || s.member.status === "CANCELLED") return null;
+  if (Date.now() - s.lastSeen.getTime() > 3600_000) await db.session.update({ where: { id: sid }, data: { lastSeen: new Date() } });
+  return s.member;
+}
+
+export async function requireMember() {
+  const m = await getMember();
+  if (!m) redirect("/login");
+  return m;
+}
+
+export async function requireAdmin() {
+  const m = await getMember();
+  if (!m || m.role !== "admin") redirect("/login");
+  return m;
+}
+
+export async function endSession() {
+  const sid = await currentSessionId();
+  if (sid) await db.session.updateMany({ where: { id: sid }, data: { revokedAt: new Date() } });
+  (await cookies()).delete(COOKIE);
+}
+
+// Category feature access — enforce on every protected page/API, not just in the menu.
+export function can(m: { status: string; role: string; category: { features: string } | null }, feature: string) {
+  if (m.role === "admin") return true;
+  if (m.status !== "ACTIVE" || !m.category) return false;
+  return m.category.features.split(",").includes(feature);
+}
+
+export const audit = (actorId: string, action: string, target: string) => db.auditLog.create({ data: { actorId, action, target } });
+
+// Mobile awaiting OTP — kept in a short-lived httpOnly cookie, not the URL.
+export async function setPendingMobile(mobile: string) {
+  (await cookies()).set("becci_otp_mobile", mobile, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 900 });
+}
+export async function getPendingMobile() {
+  return (await cookies()).get("becci_otp_mobile")?.value || "";
+}

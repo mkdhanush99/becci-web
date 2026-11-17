@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BECCI web app (Phase 1 MVP)
 
-## Getting Started
+Next.js 15 + Prisma. SQLite locally; set `provider = "postgresql"` and a Supabase `DATABASE_URL` for production.
 
-First, run the development server:
-
+## Run
 ```bash
+npm install
+npx prisma db push
+npm run seed      # categories, sample schemes, admin user (ADMIN_MOBILE in .env)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Until the Jio DLT header + SMS gateway are live, OTPs print in the **dev server terminal** only (production refuses to send).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Try the flow
+1. `/join` → submit (state Telangana, type 3+ letters of a community) → OTP → **Temporary Member** at `/app`.
+2. Log out → `/login` with `ADMIN_MOBILE` (default 9999999999) → `/admin` → open the application → view certificate → *Approve*.
+3. Log back in as the applicant → choose a category → **Active**, member number assigned. Directory etc. appear per the category matrix (`/admin/categories`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Caste data
+Export the client's `OBC List.xlsx` to `prisma/obc-list.csv` (columns `CASTE_NAME,C OBC,T BC,AP BC`) and run `npm run seed`. Without it, 10 **unverified sample** communities load.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Member platform (built)
+Notifications · profile & per-channel contact privacy · contact requests (approve/reject/block/revoke, 90-day access) ·
+invitations with funnel tracking · support tickets (admin replies, priority, first-response time) ·
+B2B marketplace (buy/sell/RFQ/partnership, moderation, private enquiries, reporting) ·
+Business Networking for Networking Membership (referral lifecycle, value vs volume, one rating per referral, admin-verified business, leaderboard) ·
+admin overview · public achievements (verified figures only, names with consent).
 
-## Learn More
+## Not built yet
+Integrations (SMS gateway keys, Resend key, IDSpay mapping, payments), AI assistant/explanations, one-to-one & mentorship records,
+saved schemes, events registration, leadership/wings CMS, version history (schemes, communities), automated tests beyond the self-checks.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## IDSpay Udyam autofill — finish before go-live
+`src/lib/idspay.ts` uses a configurable endpoint (`IDSPAY_UDYAM_PATH`), guessed auth headers and tolerant field mapping, because IDSpay's API spec isn't in this repo.
+Make one real call from the IDSpay dashboard, save the JSON as `idspay-sample.json` (outside git), then fix the path/headers and pin the field names in `FIELDS`.
+Cost guards: format check, 30-day cache per Udyam number, 5 lookups/hour per IP, `IDSPAY_DAILY_CAP` per day. Monthly spend shows on `/admin`.

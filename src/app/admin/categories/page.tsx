@@ -1,0 +1,29 @@
+import { db } from "@/lib/db";
+import { FEATURES } from "@/lib/org";
+import { saveCategory } from "../actions";
+
+export default async function Categories() {
+  const cats = await db.category.findMany({ orderBy: { id: "asc" } });
+  return (
+    <div>
+      <h1 className="text-2xl">Membership categories & feature access</h1>
+      <p className="mt-1 text-sm text-slate">Tick what each category can use. Enforced on the server for every page. Business Networking should stay limited to Networking Membership.</p>
+      <div className="mt-6 space-y-4">
+        {[...cats, { id: 0, name: "", fee: 0, features: "" }].map((c) => (
+          <form key={c.id} action={saveCategory} className="card">
+            <input type="hidden" name="id" value={c.id} />
+            <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]">
+              <input name="name" defaultValue={c.name} placeholder="New category name" required className="field" />
+              <input name="fee" type="number" min={0} defaultValue={c.fee} className="field" aria-label="Fee (₹)" />
+              <button className="btn">{c.id ? "Save" : "Add"}</button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {Object.entries(FEATURES).map(([k, l]) => (
+                <label key={k} className="flex min-h-11 items-center gap-2 rounded-md border border-mist px-3 text-sm">
+                  <input type="checkbox" name="f" value={k} defaultChecked={c.features.split(",").includes(k)} />{l}</label>))}
+            </div>
+          </form>))}
+      </div>
+    </div>
+  );
+}

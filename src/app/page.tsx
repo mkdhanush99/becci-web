@@ -1,103 +1,117 @@
-import Image from "next/image";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { achievements } from "@/lib/achievements";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+const PHILOSOPHY = [
+  ["B", "Beginning of a Journey"], ["E", "Enterprise & Entrepreneurship"], ["C", "Community Building"], ["C", "Commerce & Collaboration"], ["I", "Impact Created"],
+];
+const WHAT = ["Chamber of Commerce Functions", "Entrepreneurship & Enterprise Development", "MSME & Startup Ecosystem", "Skill & Livelihood Development", "Financial Inclusion", "Market Access & Global Facilitation", "Government Schemes & CSR Facilitation", "Innovation, Research & SPVs"];
+
+export default async function Home() {
+  const [ach, events, news] = await Promise.all([
+    achievements(),
+    db.event.findMany({ where: { date: { gte: new Date() } }, orderBy: { date: "asc" }, take: 3 }),
+    db.post.findMany({ where: { kind: "NEWS" }, orderBy: { createdAt: "desc" }, take: 3 }),
+  ]);
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <>
+      <section className="relative overflow-hidden bg-navy text-white">
+        <img src="/logo-symbol.svg" alt="" aria-hidden className="pointer-events-none absolute -right-24 -top-10 w-[34rem] opacity-[0.07] invert" />
+        <div className="wrap relative py-20 sm:py-28">
+          <span className="pill bg-white/10 text-lift">Exclusively for OBC/BC Communities</span>
+          <h1 className="mt-5 max-w-3xl text-4xl leading-tight text-white sm:text-5xl">Where Enterprise Meets Opportunity, and Opportunity Creates Impact.</h1>
+          <p className="mt-5 max-w-2xl text-lg text-white/80">A non-political, non-profit chamber advancing entrepreneurship, enterprise development and economic empowerment among OBC communities.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/join" className="btn bg-white text-navy hover:bg-tint">Join the BECCI Movement</Link>
+            <Link href="/about" className="inline-flex min-h-11 items-center rounded-md border border-white/40 px-5 font-semibold hover:bg-white/10">Know More About Us</Link>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      </section>
+
+      <section className="wrap py-16">
+        <h2 className="h-section">A New Beginning. A Shared Vision. A Greater Impact.</h2>
+        <p className="mt-4 max-w-3xl text-slate">BECCI builds an entrepreneurial ecosystem that gives aspiring and existing entrepreneurs access to knowledge, mentorship, technology, finance, markets, professional networks and institutional support — helping transform inherited skills into modern entrepreneurship.</p>
+        <p className="mt-8 font-quote text-2xl text-navy">“Bahujana Hitāya, Bahujana Sukhāya”</p>
+        <p className="text-sm text-slate">For the welfare of the many, for the happiness of the many.</p>
+      </section>
+
+      <section className="bg-navy/[0.04] py-16">
+        <div className="wrap">
+          <h2 className="h-section">The BECCI Philosophy</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-5">
+            {PHILOSOPHY.map(([l, t], i) => (
+              <div key={i} className="card"><div className="font-display text-4xl font-extrabold text-navy">{l}</div><p className="mt-2 text-sm font-semibold text-slate">{t}</p></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap py-16">
+        <h2 className="h-section">What We Do</h2>
+        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {WHAT.map((w) => <div key={w} className="card text-sm font-semibold text-navy">{w}</div>)}
+        </div>
+      </section>
+
+      <section className="wrap">
+        <div className="grid items-center gap-6 rounded-2xl bg-midnight p-8 text-white sm:grid-cols-[1fr_auto] sm:p-12">
+          <div>
+            <h2 className="h-section text-white">Become a Member</h2>
+            <p className="mt-2 text-white/80">Individuals and businesses from communities in the Central OBC list or the State BC/OBC list of Telangana or Andhra Pradesh can apply.</p>
+          </div>
+          <Link href="/join" className="btn bg-white text-navy hover:bg-tint">Apply now</Link>
+        </div>
+      </section>
+
+      <section className="wrap py-16">
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="h-section">Government Schemes & Business Support</h2>
+          <Link href="/schemes" className="text-sm font-semibold text-bluetext">All schemes →</Link>
+        </div>
+        <form action="/schemes" className="mt-6 flex max-w-xl gap-2">
+          <input name="q" className="field" placeholder="Search scheme name, ministry or loan type (e.g. Mudra, CGTMSE)" />
+          <button className="btn">Search</button>
+        </form>
+      </section>
+
+      <section className="wrap grid gap-10 pb-16 md:grid-cols-2">
+        <div>
+          <div className="flex justify-between"><h2 className="text-xl">Upcoming Events</h2><Link href="/events" className="text-sm font-semibold text-bluetext">Calendar →</Link></div>
+          <div className="mt-4 space-y-3">
+            {events.length ? events.map((e) => (
+              <div key={e.id} className="card"><p className="text-sm text-teal">{e.date.toLocaleDateString("en-IN", { dateStyle: "medium" })} · {e.location}</p><p className="font-semibold">{e.title}</p></div>
+            )) : <p className="text-slate">Events will be announced soon.</p>}
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between"><h2 className="text-xl">Latest News</h2><Link href="/news" className="text-sm font-semibold text-bluetext">News Desk →</Link></div>
+          <div className="mt-4 space-y-3">
+            {news.length ? news.map((n) => <div key={n.id} className="card"><p className="font-semibold">{n.title}</p><p className="mt-1 line-clamp-2 text-sm text-slate">{n.body}</p></div>)
+              : <p className="text-slate">Announcements will appear here.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-navy/[0.04] py-16">
+        <div className="wrap grid gap-6 md:grid-cols-2">
+          <div>
+            <h2 className="h-section">Wings & Chapters</h2>
+            <p className="mt-3 text-slate">Women&apos;s Wing, Youth Wing and sector councils, organised National → State → District → City. Launching in Telangana and Andhra Pradesh.</p>
+            <Link href="/wings" className="btn-ghost mt-5">Explore</Link>
+          </div>
+          <div className="card">
+            <p className="text-sm font-semibold uppercase tracking-wide text-slate">Performance & achievements · to date</p>
+            <dl className="mt-3 grid grid-cols-2 gap-4">
+              <div><dt className="text-xs text-slate">Active members</dt><dd className="font-display text-3xl font-extrabold text-navy">{ach.members.toLocaleString("en-IN")}</dd></div>
+              <div><dt className="text-xs text-slate">Verified business via referrals</dt><dd className="font-display text-3xl font-extrabold text-navy">₹{ach.verifiedValue.toLocaleString("en-IN")}</dd></div>
+              <div><dt className="text-xs text-slate">Top Networking Performer</dt><dd className="font-semibold text-navy">{ach.topNetworker ?? "To be announced"}</dd></div>
+              <div><dt className="text-xs text-slate">Top Membership Inviter</dt><dd className="font-semibold text-navy">{ach.topInviter ?? "To be announced"}</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

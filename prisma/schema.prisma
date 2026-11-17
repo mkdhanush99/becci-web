@@ -1,0 +1,260 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // switch to "postgresql" + Supabase URL for production
+  url      = env("DATABASE_URL")
+}
+
+model Community {
+  id          Int      @id @default(autoincrement())
+  name        String
+  aliases     String   @default("")
+  state       String // TG | AP
+  centralObc  Boolean  @default(false)
+  stateBc     Boolean  @default(false)
+  reference   String   @default("")
+  active      Boolean  @default(true)
+  verifiedAt  DateTime @default(now())
+  members     Member[]
+
+  @@unique([name, state])
+}
+
+model Category {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  fee      Int      @default(0)
+  features String   @default("") // comma list of feature keys
+  members  Member[]
+}
+
+model Member {
+  id               String     @id @default(cuid())
+  memberNo         Int?       @unique
+  mobile           String     @unique
+  email            String
+  name             String
+  dob              String
+  type             String // INDIVIDUAL | BUSINESS
+  status           String     @default("OTP_PENDING")
+  statusNote       String     @default("")
+  role             String     @default("member") // member | admin
+  data             String     @default("{}") // remaining form fields as JSON
+  community        Community? @relation(fields: [communityId], references: [id])
+  communityId      Int?
+  recognitionBasis String     @default("") // snapshot at approval
+  certificate      String     @default("")
+  photo            String     @default("")
+  category         Category?  @relation(fields: [categoryId], references: [id])
+  categoryId       Int?
+  // Contact visibility per channel: visible | approval | masked (masked by default)
+  mobileVis        String     @default("masked")
+  emailVis         String     @default("masked")
+  publicConsent    Boolean    @default(false) // may show name on public achievements
+  invitedBy        String     @default("") // Invitation.token used to apply
+  createdAt        DateTime   @default(now())
+  sessions         Session[]
+}
+
+model Otp {
+  id        Int      @id @default(autoincrement())
+  mobile    String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Session {
+  id        String    @id // sha256 of cookie token
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  memberId  String
+  device    String    @default("")
+  createdAt DateTime  @default(now())
+  lastSeen  DateTime  @default(now())
+  revokedAt DateTime?
+}
+
+model Scheme {
+  id           Int      @id @default(autoincrement())
+  name         String
+  level        String // Central | State
+  state        String   @default("")
+  ministry     String
+  fundingType  String
+  beneficiaries String
+  benefit      String
+  description  String
+  stages       String   @default("") // Aspiring,New,Micro,Growing,Established
+  socialBasis  String   @default("any") // any | central | state  (OBC list the scheme relies on)
+  applicant    String   @default("any") // any | individual | business
+  requiresUdyam Boolean @default(false)
+  newUnitOnly  Boolean  @default(false)
+  link         String
+  status       String   @default("draft") // draft | published — only published shows to public/members
+  verifiedAt   DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+}
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  title       String
+  date        DateTime
+  location    String
+  description String
+  link        String   @default("")
+  membersOnly Boolean  @default(false)
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  kind      String // NEWS | KNOWLEDGE
+  title     String
+  body      String
+  link      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Enquiry {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id      Int      @id @default(autoincrement())
+  actorId String
+  action  String
+  target  String
+  at      DateTime @default(now())
+}
+
+// Paid API calls (IDSpay bills per 200/422 response) — for cost tracking, caching and rate limits.
+model ApiUsage {
+  id        Int      @id @default(autoincrement())
+  provider  String
+  endpoint  String
+  key       String   // e.g. Udyam number (cache key)
+  ip        String   @default("")
+  status    Int
+  costPaise Int      @default(0)
+  result    String   @default("") // mapped, non-sensitive fields only
+  at        DateTime @default(now())
+
+  @@index([provider, key])
+  @@index([ip, at])
+}
+
+// Member-to-member ids below are plain strings (no Prisma relation) to keep the schema flat;
+// names are looked up with lib/people.ts.
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  memberId  String
+  title     String
+  body      String    @default("")
+  link      String    @default("")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([memberId, readAt])
+}
+
+model ContactRequest {
+  id        Int      @id @default(autoincrement())
+  fromId    String
+  toId      String
+  status    String   @default("pending") // pending | approved | rejected | revoked
+  message   String   @default("")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  decidedAt DateTime?
+
+  @@index([toId, status])
+  @@index([fromId, toId])
+}
+
+model Invitation {
+  id        Int      @id @default(autoincrement())
+  inviterId String
+  name      String
+  mobile    String
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  @@unique([inviterId, mobile])
+}
+
+model Ticket {
+  id         Int      @id @default(autoincrement())
+  memberId   String
+  subject    String
+  category   String
+  priority   String   @default("normal") // low | normal | high
+  status     String   @default("pending") // pending | in_progress | resolved | closed
+  assigneeId String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+  firstReplyAt DateTime?
+  messages   TicketMessage[]
+}
+
+model TicketMessage {
+  id        Int      @id @default(autoincrement())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticketId  Int
+  authorId  String
+  staff     Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model Listing {
+  id          Int      @id @default(autoincrement())
+  memberId    String
+  kind        String // BUY | SELL | RFQ | PARTNERSHIP
+  title       String
+  description String
+  category    String
+  location    String   @default("")
+  quantity    String   @default("")
+  budget      String   @default("")
+  status      String   @default("pending") // pending | approved | rejected | closed
+  modNote     String   @default("")
+  createdAt   DateTime @default(now())
+  replies     ListingReply[]
+}
+
+model ListingReply {
+  id        Int      @id @default(autoincrement())
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  fromId    String
+  body      String
+  createdAt DateTime @default(now())
+}
+
+// BNI-style referrals to customers OUTSIDE the membership. Kept separate from marketplace records.
+model Referral {
+  id             Int       @id @default(autoincrement())
+  fromId         String
+  toId           String
+  prospect       String
+  prospectContact String   @default("")
+  details        String
+  status         String    @default("SUBMITTED")
+  estValue       Int       @default(0) // ₹, claimed by receiver
+  confirmedValue Int       @default(0) // ₹, receiver-confirmed on WON
+  orders         Int       @default(0) // business volume, separate from value
+  rating         Int       @default(0) // 1-5, given by receiver to giver, once
+  feedback       String    @default("")
+  verified       Boolean   @default(false) // admin-verified completed business
+  createdAt      DateTime  @default(now())
+  ackAt          DateTime?
+  closedAt       DateTime?
+  updatedAt      DateTime  @default(now()) @updatedAt
+}
