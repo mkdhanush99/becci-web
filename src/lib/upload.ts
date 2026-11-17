@@ -5,7 +5,9 @@ import path from "node:path";
 
 const OK: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 const MAGIC: Record<string, number[]> = { pdf: [0x25, 0x50, 0x44, 0x46], jpg: [0xff, 0xd8, 0xff], png: [0x89, 0x50, 0x4e, 0x47] };
-export const UPLOAD_DIR = path.join(process.cwd(), "uploads"); // outside /public — served only via /api/doc to admins
+// Outside /public, served only via /api/doc to admins. On the server UPLOAD_DIR points outside the
+// website folder so redeploys never delete certificates.
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 
 // Returns stored file name, "" if no file, or throws a user-facing message.
 export async function saveUpload(f: FormDataEntryValue | null, required = false): Promise<string> {

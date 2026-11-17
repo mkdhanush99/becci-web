@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/prepare-db.mjs && next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node prisma/seed.ts",
+    "seed": "node prisma/seed.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -30,5 +30,8 @@
     "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -9,6 +9,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", style: "italic" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "BECCI — Bahujan Entrepreneurs Chamber for Commerce & Industry", template: "%s · BECCI" },
   description: "A Section 8 non-profit advancing entrepreneurship and enterprise among OBC/BC communities. Building Businesses • Building Bharat.",
   openGraph: { images: "/og-image.png" },

@@ -9,12 +9,12 @@ const db = new PrismaClient();
 const yes = (v = "") => /^(y|yes|1|true|✓)$/i.test(v.trim());
 
 async function communities() {
-  const rows: { name: string; c: boolean; t: boolean; ap: boolean; ref: string }[] = [];
+  const rows = [];
   const csv = "prisma/obc-list.csv";
   if (existsSync(csv)) {
     const [head, ...lines] = readFileSync(csv, "utf8").trim().split(/\r?\n/);
     const h = head.split(",").map((s) => s.trim().toUpperCase());
-    const ix = (k: string) => h.indexOf(k);
+    const ix = (k) => h.indexOf(k);
     for (const l of lines) {
       const f = l.split(",");
       rows.push({ name: f[ix("CASTE_NAME")].trim(), c: yes(f[ix("C OBC")]), t: yes(f[ix("T BC")]), ap: yes(f[ix("AP BC")]), ref: "Client OBC List.xlsx" });
@@ -24,7 +24,7 @@ async function communities() {
       rows.push({ name, c: true, t: true, ap: true, ref: "SAMPLE — replace with official list" });
   }
   for (const r of rows) {
-    for (const [state, stateBc] of [["TG", r.t], ["AP", r.ap]] as const) {
+    for (const [state, stateBc] of [["TG", r.t], ["AP", r.ap]] ) {
       // Central OBC list is state-specific; the client sheet has one C OBC column, applied to both states.
       if (!r.c && !stateBc) continue;
       await db.community.upsert({

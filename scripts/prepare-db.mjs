@@ -1,0 +1,11 @@
+// Runs before `next build` (locally and on Hostinger): make sure the SQLite folder exists,
+// create/upgrade tables, and seed reference data (idempotent).
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { execSync } from "node:child_process";
+
+const url = process.env.DATABASE_URL || "file:./dev.db";
+if (url.startsWith("file:/")) mkdirSync(dirname(url.slice(5)), { recursive: true }); // absolute path (server)
+if (process.env.UPLOAD_DIR) mkdirSync(process.env.UPLOAD_DIR, { recursive: true });
+execSync("npx prisma db push --skip-generate", { stdio: "inherit" });
+execSync("node prisma/seed.mjs", { stdio: "inherit" });
