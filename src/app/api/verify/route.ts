@@ -1,17 +1,23 @@
+import { headers } from "next/headers";
 import { getMember, audit } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { runVerification, type VerifyKind } from "@/lib/verify";
 
-// Member-facing Udyam / GST / CIN verification inside the registration form (logged-in applicants only).
+// Udyam / GST / CIN verification inside the application form. Works before login (mobile OTP is the
+// last step), so it is limited per connection; logged-in applicants get a higher daily limit.
 export async function POST(req: Request) {
-  const m = await getMember();
-  if (!m) return Response.json({ status: "Manual Verification Required", error: "Please log in to verify." }, { status: 401 });
   const { kind, value } = await req.json().catch(() => ({}));
   if (!["udyam", "gst", "cin"].includes(kind)) return Response.json({ error: "Bad request" }, { status: 400 });
-  const today = await db.apiUsage.count({ where: { provider: "idspay", ip: m.id, at: { gt: new Date(Date.now() - 86400_000) } } });
-  if (today >= 15) return Response.json({ status: "Manual Verification Required", error: "Daily verification limit reached." }, { status: 429 });
-  const r = await runVerification(kind as VerifyKind, String(value || ""), m.id);
-  await audit(m.id, `member-verify:${kind}`, `${String(value).toUpperCase()} → ${r.result ? "verified" : "failed"}`);
+  const m = await getMember();
+  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const actor = m?.id ?? `anon:${ip}`;
+  const [hour, day] = await Promise.all([
+    db.apiUsage.count({ where: { provider: "idspay", ip: actor, at: { gt: new Date(Date.now() - 3600_000) } } }),
+    db.apiUsage.count({ where: { provider: "idspay", ip: actor, at: { gt: new Date(Date.now() - 86400_000) } } }),
+  ]);
+  if ((!m && hour >= 5) || day >= (m ? 15 : 15)) return Response.json({ status: "Manual Verification Required", error: "Verification limit reached. Please continue — our team will verify manually." }, { status: 429 });
+  const r = await runVerification(kind as VerifyKind, String(value || ""), actor);
+  await audit(actor, `applicant-verify:${kind}`, `${String(value).toUpperCase()} → ${r.result ? "verified" : "failed"}`);
   if (!r.result) return Response.json({ status: "Verification Failed", error: r.error });
   return Response.json({ status: r.result.active ? "Verified" : `Verified — ${r.result.status}`, fields: r.result.fields, prefill: r.result.prefill });
 }

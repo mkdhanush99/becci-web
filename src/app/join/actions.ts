@@ -4,30 +4,37 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { issueOtp, setPendingMobile } from "@/lib/auth";
 import { digilockerStart } from "@/lib/idspay";
-import { validateAll, flatten, type V } from "@/lib/regform";
+import { CONSENT_VERSION, docsFor, validateAll, flatten, type V } from "@/lib/regform";
 
 const TYPES = ["INDIVIDUAL", "BUSINESS", "INSTITUTION"];
 
-// Phase 1 submit → OTP. Account becomes a Temporary registration only after the OTP is verified.
-export async function submitPhase1(values: V): Promise<string | null> {
-  if (JSON.stringify(values).length > 100_000) return "Form data too large.";
+// One application: validate everything, save, then mobile OTP. The temporary ID and admin-queue
+// submission happen only after the OTP is verified (see login/actions verifyOtp).
+export async function submitApplication(values: V): Promise<string | null> {
+  if (JSON.stringify(values).length > 300_000) return "Form data too large.";
   const memberType = TYPES.includes(String(values.memberType)) ? String(values.memberType) : "INDIVIDUAL";
-  const errs = validateAll(values, 1);
-  if (errs.length) return errs.join("\n");
-  const mobile = String(values.mobile);
-  if (values.communityId !== "other") {
-    const c = await db.community.findFirst({ where: { id: Number(values.communityId), state: String(values.commState), active: true } });
+  const reg: V = { ...values, memberType };
+  const errs = validateAll(reg, "all");
+  // Required documents must exist (uploaded during this application, not yet linked to anyone).
+  const docs = (reg.docs as Record<string, string>) ?? {};
+  const found = new Set((await db.document.findMany({ where: { id: { in: Object.values(docs) }, memberId: null }, select: { id: true } })).map((d) => d.id));
+  for (const d of docsFor(reg)) if (d.required && !found.has(docs[d.kind])) errs.push(`Documents: ${d.label} is required`);
+  if (errs.length) return errs.slice(0, 15).join("\n");
+  if (reg.communityId !== "other") {
+    const c = await db.community.findFirst({ where: { id: Number(reg.communityId), state: String(reg.commState), active: true } });
     if (!c) return "Selected community is not valid for that state. Please reselect.";
   }
+  const mobile = String(reg.mobile);
   const existing = await db.member.findUnique({ where: { mobile } });
-  if (existing && !["OTP_PENDING", "DRAFT"].includes(existing.status)) return "This mobile number is already registered. Please log in to continue your registration.";
+  if (existing && !["OTP_PENDING", "DRAFT"].includes(existing.status)) return "This mobile number is already registered. Please log in to view or update your application.";
 
-  const reg = { ...values, memberType, _step: 0, consentAt: new Date().toISOString() };
+  reg.consentRecord = { version: CONSENT_VERSION, at: new Date().toISOString(), terms: reg.consentTerms, privacy: reg.consentPrivacy, comms: reg.consentComms, optional: reg.optionalConsents ?? [], declarations: reg.decl };
+  reg._unified = true;
   const fields = {
-    memberType, profession: String(values.profession), status: "OTP_PENDING",
-    name: [values.firstName, values.middleName, values.lastName].filter(Boolean).join(" ").slice(0, 150),
-    dob: String(values.dob), email: String(values.email), type: memberType === "INDIVIDUAL" ? "INDIVIDUAL" : "BUSINESS",
-    communityId: values.communityId === "other" ? null : Number(values.communityId),
+    memberType, profession: String(reg.profession), status: "OTP_PENDING",
+    name: [reg.firstName, reg.middleName, reg.lastName].filter(Boolean).join(" ").slice(0, 150),
+    dob: String(reg.dob), email: String(reg.email), type: memberType === "INDIVIDUAL" ? "INDIVIDUAL" : "BUSINESS",
+    communityId: reg.communityId === "other" ? null : Number(reg.communityId),
     data: JSON.stringify({ ...flatten(reg), reg }),
   };
   await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
@@ -39,8 +46,8 @@ export async function submitPhase1(values: V): Promise<string | null> {
 
 // Optional Aadhaar-based prefill through DigiLocker (via IDSpay). Manual registration always remains available.
 export async function startAadhaar(fd: FormData) {
-  const type = TYPES.includes(String(fd.get("type"))) ? String(fd.get("type")) : "INDIVIDUAL";
-  if (!fd.get("consent")) redirect(`/join/start?type=${type}&err=consent`);
+  const type = "INDIVIDUAL";
+  if (!fd.get("consent")) redirect("/join?err=consent");
   const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   let url = "";
   try {
@@ -52,5 +59,5 @@ export async function startAadhaar(fd: FormData) {
     if (!r.ok || !txn || !/^https:\/\/([a-z0-9-]+\.)*(idspay\.in|klr\.bz|digitap\.work)\//.test(url)) url = "";
     else (await cookies()).set("becci_kyc", JSON.stringify({ txn, type }), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 1800 });
   } catch { url = ""; }
-  redirect(url || `/join/start?type=${type}&err=aadhaar`);
+  redirect(url || "/join?err=aadhaar");
 }

@@ -29,13 +29,21 @@ export async function verifyOtp(_: string | null, fd: FormData) {
   if (!m) return "No membership application found for this number. Please apply first.";
   if (m.status === "OTP_PENDING") {
     // Phase 1 complete: issue the temporary registration ID and link Phase 1 uploads.
+    // Mobile verified: issue the temporary registration ID, link uploads, send to the admin review queue.
     const tempNo = await nextNumber("temp");
     const reg = JSON.parse(m.data).reg ?? {};
-    const docIds = [reg.photo, reg.certFile].filter(Boolean) as string[];
+    const docIds = [reg.photo, reg.certFile, ...Object.values((reg.docs ?? {}) as Record<string, string>)].filter(Boolean) as string[];
     await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
-    await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY", tempNo } });
-    await statusEmail(m, "TEMPORARY");
-    await notify(m.id, `Temporary registration ID: ${fmtTemp(tempNo)}`, "Phase 1 completed. Continue to Phase 2 when you're ready.", "/app/register");
+    if (reg._unified) {
+      const appRef = `BECCI-APP-${new Date().getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
+      await db.member.update({ where: { id: m.id }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: new Date() } });
+      await statusEmail(m, "SUBMITTED");
+      await notify(m.id, `Application received · ${fmtTemp(tempNo)}`, "Your membership application is in review. We'll notify you of every update.", "/app");
+    } else {
+      await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY", tempNo } });
+      await statusEmail(m, "TEMPORARY");
+      await notify(m.id, `Temporary registration ID: ${fmtTemp(tempNo)}`, "Phase 1 completed. Continue to Phase 2 when you're ready.", "/app/register");
+    }
     await startSession(m.id);
     redirect("/join/welcome");
   }

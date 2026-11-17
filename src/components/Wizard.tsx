@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { DISTRICTS, INDIAN_STATES, ageOf, docsFor, phase1Steps, phase2Steps, validateFields, validateStep, type Field, type Step, type V } from "@/lib/regform";
+import { DISTRICTS, INDIAN_STATES, ageOf, allSteps, docsFor, phase1Steps, phase2Steps, validateStep, type Field, type Step, type V } from "@/lib/regform";
 import { STATES } from "@/lib/org";
 
 type Item = { step: Step; bi: number } | { step: { key: "biz_summary" | "review"; title: string; intro: string }; bi: number };
 export type WizardProps = {
-  phase: 1 | 2;
+  phase: 1 | 2 | "all";
   initial: V;
   save: (values: V, stepKey: string) => Promise<string | null>; // returns error or null
   submit: (values: V) => Promise<string | null>;
@@ -24,7 +24,7 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
 
   // Navigation sequence: business-scoped steps repeat for each business, followed by a summary.
   const seq: Item[] = useMemo(() => {
-    const steps = phase === 1 ? phase1Steps() : phase2Steps(values);
+    const steps = phase === 1 ? phase1Steps() : phase === 2 ? phase2Steps(values) : allSteps(values);
     const out: Item[] = [];
     const nBiz = Math.max(1, ((values.businesses as V[]) ?? []).length);
     let bizDone = false;
@@ -97,7 +97,7 @@ export default function Wizard({ phase, initial, save, submit, exit, submitLabel
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-6">
-        <div className="flex justify-between text-xs text-slate"><span>Phase {phase} · Step {idx + 1} of {total}</span><span>{Math.round(((idx) / (total - 1)) * 100)}%</span></div>
+        <div className="flex justify-between text-xs text-slate"><span>{phase === "all" ? "Membership application" : `Phase ${phase}`} · Step {idx + 1} of {total}</span><span>{Math.round(((idx) / (total - 1)) * 100)}%</span></div>
         <div className="mt-1 h-2 rounded-full bg-mist"><div className="h-2 rounded-full bg-teal transition-all" style={{ width: `${(idx / (total - 1)) * 100}%` }} /></div>
       </div>
 
@@ -160,7 +160,7 @@ function FieldInput({ f, v, all, set, canVerify }: { f: Field; v: V; all: V; set
     case "radio": case "cards": return wrap(<fieldset><legend className="lbl">{f.label}{f.required && <span className="text-red-700"> *</span>}</legend>
       <div className={f.type === "cards" ? "grid gap-2 sm:grid-cols-3" : "flex flex-wrap gap-2"}>
         {f.options!.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm ${f.type === "cards" ? "py-4 font-semibold" : ""} ${val === o ? "border-navy bg-navy text-white" : "border-mist bg-white hover:border-horizon"}`}>
-          <input type="radio" name={id} className="sr-only" checked={val === o} onChange={() => set({ [f.name]: o })} />{o}</label>)}
+          <input type="radio" name={id} className="sr-only" checked={val === o} onChange={() => set({ [f.name]: o })} />{f.optionLabels?.[o] ?? o}</label>)}
       </div></fieldset>);
     case "multi": { const arr = (v[f.name] as string[]) ?? []; return wrap(<fieldset><legend className="lbl">{f.label}{f.required && <span className="text-red-700"> *</span>}</legend>
       <div className="flex flex-wrap gap-2">{f.options!.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm ${arr.includes(o) ? "border-teal bg-teal/10" : "border-mist bg-white"}`}>
@@ -258,7 +258,7 @@ function Documents({ values, setValues }: { values: V; setValues: (fn: (p: V) =>
 
 function VerifyField({ f, v, set, canVerify }: { f: Field; v: V; set: (p: V) => void; canVerify?: boolean }) {
   const kind = f.type === "verifyUdyam" ? "udyam" : f.type === "verifyGst" ? "gst" : "cin";
-  const valueKey = kind === "cin" ? "cin" : f.name;
+  const valueKey = f.name;
   const statusKey = `${kind}Status`, dataKey = `${kind}Data`;
   const [busy, setBusy] = useState(false);
   const value = String(v[valueKey] ?? "");
@@ -276,12 +276,13 @@ function VerifyField({ f, v, set, canVerify }: { f: Field; v: V; set: (p: V) => 
   }
   const colour = status === "Verified" ? "text-teal" : status ? "text-red-800" : "text-slate";
   return <div className="sm:col-span-2 rounded-lg bg-tint p-4">
-    {kind !== "cin" && <><label className="lbl" htmlFor={`v-${kind}`}>{f.label}{f.required && <span className="text-red-700"> *</span>}</label>
-      <input id={`v-${kind}`} className="field uppercase" value={value} onChange={(e) => set({ [valueKey]: e.target.value.toUpperCase().trim(), [statusKey]: "", [dataKey]: null })}
-        placeholder={kind === "udyam" ? "UDYAM-TS-00-0000000" : "36AAAAA0000A1Z5"} maxLength={kind === "udyam" ? 19 : 15} /></>}
+    <label className="lbl" htmlFor={`v-${kind}`}>{f.label}{f.required && <span className="text-red-700"> *</span>}</label>
+    <input id={`v-${kind}`} className="field uppercase" value={value} onChange={(e) => set({ [valueKey]: e.target.value.toUpperCase().trim(), [statusKey]: "", [dataKey]: null, [`${kind}Error`]: "" })}
+      placeholder={kind === "udyam" ? "UDYAM-TS-00-0000000" : kind === "gst" ? "36AAAAA0000A1Z5" : "U12345TS2020PTC123456"} maxLength={kind === "udyam" ? 19 : kind === "gst" ? 15 : 21} />
+    {f.help && <p className="mt-1 text-xs text-slate">{f.help}</p>}
     <div className="mt-2 flex flex-wrap items-center gap-3">
-      <button type="button" className="btn-teal" disabled={!canVerify || busy || !value} onClick={verify}>{busy ? "Verifying…" : kind === "cin" ? "Verify CIN" : "Verify and fetch details"}</button>
-      <span className={`text-sm font-semibold ${colour}`}>{status || (canVerify ? "Not verified" : "Verification available after login")}</span>
+      <button type="button" className="btn-teal" disabled={!canVerify || busy || !value} onClick={verify}>{busy ? "Verifying…" : "Verify and fetch details"}</button>
+      <span className={`text-sm font-semibold ${colour}`}>{status || "Not verified"}</span>
     </div>
     {v[`${kind}Error`] ? <p className="mt-1 text-sm text-red-800">{String(v[`${kind}Error`])} You can continue — our team will verify manually.</p> : null}
     {data && <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{data.filter(([, x]) => x).map(([k, x]) => <div key={k}><dt className="text-slate">{k}</dt><dd>{x}</dd></div>)}</dl>}
@@ -300,12 +301,12 @@ function BizSummary({ values, onEdit, onAdd }: { values: V; onEdit: (i: number) 
 }
 
 const show = (x: unknown) => Array.isArray(x) ? x.join(", ") : typeof x === "object" && x ? "" : String(x ?? "");
-function Review({ values, phase }: { values: V; phase: 1 | 2 }) {
-  const steps = phase === 1 ? phase1Steps() : phase2Steps(values).filter((s) => s.key !== "documents");
+function Review({ values, phase }: { values: V; phase: 1 | 2 | "all" }) {
+  const steps = (phase === 1 ? phase1Steps() : phase === 2 ? phase2Steps(values) : allSteps(values)).filter((s) => s.key !== "documents");
   const block = (title: string, fields: Field[], v: V) => {
     const rows = fields.filter((f) => (!f.showIf || f.showIf(v, values)) && !["file", "repeater", "info"].includes(f.type))
       .map((f) => [f.label, f.type === "community" ? (v.communityId === "other" ? `${v.otherCommunity} (pending verification)` : `${v.communityName ?? ""} — ${v.communityBadge ?? ""}`)
-        : f.type === "age" ? `${ageOf(values.dob) ?? ""}` : f.type === "communityState" ? (STATES as Record<string, string>)[String(v[f.name])] ?? "" : show(v[f.name])] as const).filter(([, x]) => x);
+        : f.type === "age" ? `${ageOf(values.dob) ?? ""}` : f.type === "communityState" ? (STATES as Record<string, string>)[String(v[f.name])] ?? "" : f.optionLabels ? f.optionLabels[String(v[f.name])] ?? show(v[f.name]) : show(v[f.name])] as const).filter(([, x]) => x);
     return <div key={title} className="sm:col-span-2"><h3 className="text-sm font-bold uppercase tracking-wide text-slate">{title}</h3>
       <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{rows.map(([k, x]) => <div key={k}><dt className="text-slate">{k}</dt><dd className="break-words">{x}</dd></div>)}</dl></div>;
   };
@@ -313,7 +314,7 @@ function Review({ values, phase }: { values: V; phase: 1 | 2 }) {
     {steps.flatMap((s) => s.scope === "business"
       ? ((values.businesses as V[]) ?? []).map((b, i) => block(`${s.title}${((values.businesses as V[]) ?? []).length > 1 ? ` — Business ${i + 1}` : ""}`, s.fields, b))
       : [block(s.title, s.fields, values)])}
-    {phase === 2 && <p className="text-sm text-slate">Documents uploaded: {Object.keys((values.docs as V) ?? {}).length}</p>}
-    {phase === 1 && validateFields(phase1Steps().flatMap((s) => s.fields), values, values).length === 0 && <p className="rounded-md bg-teal/10 p-3 text-sm text-teal">Next, we’ll send an OTP to {String(values.mobile)} to verify your mobile and create your temporary registration ID.</p>}
+    {phase !== 1 && <p className="text-sm text-slate">Documents uploaded: {Object.keys((values.docs as V) ?? {}).length}</p>}
+    {phase === "all" && <p className="rounded-md bg-teal/10 p-3 text-sm text-teal">When you submit, we’ll send an OTP to {String(values.mobile)}. After verification you’ll receive your temporary registration ID and your application goes for review.</p>}
   </div>;
 }

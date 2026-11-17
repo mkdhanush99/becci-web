@@ -11,12 +11,12 @@ export default async function Register() {
       <Link href="/app" className="btn-ghost mt-4">Back to dashboard</Link></div>);
   const reg = JSON.parse(m.data).reg ?? {};
   // Start Phase 2 at its first step unless resuming a saved Phase 2 position.
-  const initial = { ...reg, _step: reg._phase2Started ? reg._step : 0, _phase2Started: true };
+  const initial = { ...reg, _step: 0 };
   return (
     <div>
       <p className="mb-2 text-center text-sm text-slate">{fmtTemp(m.tempNo)} · {STATUS[m.status]?.label}</p>
       {m.statusNote && <p className="mx-auto mb-4 max-w-3xl rounded-md bg-tint p-3 text-sm"><b>Note from BECCI:</b> {m.statusNote}</p>}
-      <h1 className="mb-6 text-center text-2xl">Phase 2 · Complete your membership application</h1>
+      <h1 className="mb-6 text-center text-2xl">Update your membership application</h1>
       <Phase2Client initial={initial} />
     </div>
   );

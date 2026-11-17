@@ -37,7 +37,7 @@ export async function submitReg(values: V): Promise<string | null> {
   if (error) return error;
   const d = JSON.parse(m.data);
   const reg = merge(d.reg ?? {}, values);
-  const errs = [...validateAll(reg, 1), ...validateAll(reg, 2)];
+  const errs = validateAll(reg, "all");
   // Documents must exist and belong to this applicant.
   const docs = (reg.docs as Record<string, string>) ?? {};
   const owned = await db.document.findMany({ where: { id: { in: Object.values(docs) }, memberId: m.id }, select: { id: true } });

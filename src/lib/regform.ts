@@ -12,6 +12,7 @@ export type Field = {
   required?: boolean; options?: string[]; help?: string; placeholder?: string;
   showIf?: (v: V, all: V) => boolean; // v = current scope (business item or root), all = root
   fields?: Field[]; addLabel?: string; // repeater
+  optionLabels?: Record<string, string>; // display text for stored option values
   docKind?: string; // file
   half?: boolean;
 };
@@ -27,9 +28,8 @@ const is = (k: string, ...vals: string[]) => (v: V) => vals.includes(String(v[k]
 const has = (k: string, val: string) => (v: V) => Array.isArray(v[k]) && (v[k] as string[]).includes(val);
 
 export const MEMBER_TYPES = [
-  { key: "INDIVIDUAL", title: "Individual Membership", desc: "For students, homemakers, professionals, self-employed persons and entrepreneurs." },
-  { key: "BUSINESS", title: "Business / Enterprise Membership", desc: "Register your enterprise through its authorised representative." },
-  { key: "INSTITUTION", title: "Institutional / Corporate Membership", desc: "For institutions, associations, societies, trusts and corporates." },
+  { key: "INDIVIDUAL", title: "Individual", desc: "Students, homemakers, salaried and self-employed persons, entrepreneurs and others." },
+  { key: "BUSINESS", title: "Business / Company", desc: "Proprietorships, partnerships, LLPs, companies, societies and institutions — registered by an authorised representative." },
 ];
 
 export const PROFESSIONS = ["Student", "Homemaker", "Self-employed", "Salaried", "Business Owner / Entrepreneur", "Other / Not Currently Employed"];
@@ -53,10 +53,14 @@ export const ageOf = (dob: unknown) => {
   const n = new Date();
   return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0);
 };
-export const isBusinessFlow = (all: V) => all.profession === "Business Owner / Entrepreneur" || ["BUSINESS", "INSTITUTION"].includes(String(all.memberType));
+export const isBizType = (all: V) => ["BUSINESS", "INSTITUTION"].includes(String(all.memberType));
+export const isBusinessFlow = (all: V) => all.profession === "Business Owner / Entrepreneur" || isBizType(all);
 
 // ---------------- PHASE 1 ----------------
 const PHASE1: Step[] = [
+  { key: "category", phase: 1, title: "How would you like to register with BECCI?", intro: "Business / Company registrations are made by the owner or an authorised representative — we take your personal details first, then the business.", fields: [
+    { name: "memberType", label: "Register as", type: "cards", options: ["INDIVIDUAL", "BUSINESS"], optionLabels: { INDIVIDUAL: "Individual", BUSINESS: "Business / Company" }, required: true },
+  ] },
   { key: "personal", phase: 1, title: "Personal details", intro: "Tell us about yourself. For business and institutional membership, enter the authorised representative's details.", fields: [
     { name: "firstName", label: "First name", type: "text", required: true, half: true, help: "If you use a single name, enter it here." },
     { name: "middleName", label: "Middle name", type: "text", half: true },
@@ -207,6 +211,15 @@ const PHASE2: Step[] = [
   ] },
 
   // E. Business owner / enterprise (per business; all.businesses[i])
+  { key: "biz_verify", phase: 2, scope: "business", title: "Business type & verification", intro: "Choose your business type. We'll verify it and fill in the official details automatically.", showIf: isBusinessFlow, fields: [
+    { name: "constitution", label: "Business type (legal constitution)", type: "select", options: [...CONSTITUTIONS, "Unregistered business"], required: true },
+    { name: "cin", label: "Company CIN", type: "verifyCin", required: true, showIf: is("constitution", ...COMPANY),
+      help: "Company details and directors are fetched from the MCA register." },
+    { name: "hasGst", label: "Is the business registered under GST?", type: "radio", options: ["Yes", "No"], required: true, showIf: (v) => !!v.constitution && !COMPANY.includes(String(v.constitution)) && v.constitution !== "Unregistered business" },
+    { name: "gstin", label: "GSTIN", type: "verifyGst", required: true, showIf: (v) => v.hasGst === "Yes" && !COMPANY.includes(String(v.constitution)) },
+    { name: "hasUdyam", label: "Do you have an Udyam Registration?", type: "radio", options: ["Yes", "No", "Applied For"], required: true, showIf: (v) => v.constitution === "Unregistered business" || v.hasGst === "No" },
+    { name: "udyam", label: "Udyam registration number", type: "verifyUdyam", required: true, showIf: (v) => v.hasUdyam === "Yes" && (v.constitution === "Unregistered business" || v.hasGst === "No") },
+  ] },
   { key: "biz_basic", phase: 2, scope: "business", title: "E1 · Basic business information", intro: "Details of the enterprise.", showIf: isBusinessFlow, fields: [
     { name: "name", label: "Enterprise / business name", type: "text", required: true, half: true },
     { name: "brand", label: "Brand / trade name", type: "text", half: true },
@@ -223,14 +236,11 @@ const PHASE2: Step[] = [
     { name: "bizEmail", label: "Business email", type: "email", half: true },
     { name: "bizPhone", label: "Business contact number", type: "tel", half: true },
   ] },
-  { key: "biz_legal", phase: 2, scope: "business", title: "E2 · Legal constitution", intro: "We'll ask only for the details that apply to your constitution.", showIf: isBusinessFlow, fields: [
-    { name: "constitution", label: "Legal constitution", type: "select", options: CONSTITUTIONS, required: true },
+  { key: "biz_legal", phase: 2, scope: "business", title: "E2 · Legal details", intro: "Only the details that apply to your business type.", showIf: isBusinessFlow, fields: [
     { name: "proprietor", label: "Proprietor name", type: "text", half: true, showIf: is("constitution", "Sole Proprietorship") },
     { name: "pan", label: "PAN", type: "text", half: true, showIf: is("constitution", "Sole Proprietorship", "Partnership Firm", "Limited Liability Partnership", ...COMPANY) },
     { name: "regInfo", label: "Registration information", type: "text", showIf: is("constitution", "Sole Proprietorship", "Other") },
     { name: "llpin", label: "LLPIN", type: "text", half: true, showIf: is("constitution", "Limited Liability Partnership") },
-    { name: "cin", label: "CIN", type: "text", half: true, showIf: is("constitution", ...COMPANY) },
-    { name: "cinVerify", label: "Verify CIN with MCA", type: "verifyCin", showIf: is("constitution", ...COMPANY) },
     { name: "regOffice", label: "Registered office", type: "text", showIf: is("constitution", "Private Limited Company", "Public Limited Company") },
     { name: "coopRegNo", label: "Registration number", type: "text", half: true, showIf: is("constitution", "Cooperative Society", "Self Help Group", "Society / Trust") },
     { name: "coopAuthority", label: "Registration authority", type: "text", half: true, showIf: is("constitution", "Cooperative Society", "Society / Trust") },
@@ -238,14 +248,6 @@ const PHASE2: Step[] = [
     { name: "partners", label: "Partners / directors / office bearers", type: "repeater", addLabel: "Add person", fields: PERSON,
       showIf: is("constitution", "Partnership Firm", "Limited Liability Partnership", ...COMPANY, "Cooperative Society", "Self Help Group", "Society / Trust"),
       help: "Partners (with profit share), designated partners, directors / shareholders, or office bearers." },
-  ] },
-  { key: "biz_udyam", phase: 2, scope: "business", title: "E3 · Udyam registration", intro: "Verify your Udyam number to fetch registration details automatically.", showIf: isBusinessFlow, fields: [
-    { name: "hasUdyam", label: "Do you have an Udyam Registration Certificate?", type: "radio", options: ["Yes", "No", "Applied For", "Not Applicable"], required: true },
-    { name: "udyam", label: "Udyam registration number", type: "verifyUdyam", required: true, showIf: yes("hasUdyam") },
-  ] },
-  { key: "biz_gst", phase: 2, scope: "business", title: "E4 · GST registration", intro: "GST verification confirms registration details. Turnover is collected separately.", showIf: isBusinessFlow, fields: [
-    { name: "hasGst", label: "Do you have GST registration?", type: "radio", options: ["Yes", "No", "Not Applicable"], required: true },
-    { name: "gstin", label: "GSTIN", type: "verifyGst", required: true, showIf: yes("hasGst") },
   ] },
   { key: "biz_turnover", phase: 2, scope: "business", title: "E5 · Turnover", intro: "Approximate annual turnover by financial year.", showIf: isBusinessFlow, fields: [
     { name: "turnoverFy", label: "Financial year", type: "select", options: ["2026-27", "2025-26", "2024-25", "2023-24"], required: true, half: true },
@@ -330,6 +332,7 @@ const PHASE2: Step[] = [
 
 export const STEPS: Step[] = [...PHASE1, ...PHASE2];
 export const phase1Steps = () => PHASE1;
+export const allSteps = (all: V) => [...PHASE1, ...phase2Steps(all)];
 export const phase2Steps = (all: V) => PHASE2.filter((s) => !s.showIf || s.showIf(all));
 export const CONSENT_VERSION = "2026-11-v1";
 
@@ -344,8 +347,8 @@ export function docsFor(all: V): DocReq[] {
   biz.forEach((b, i) => {
     const n = biz.length > 1 ? ` — ${b.name || `Business ${i + 1}`}` : "";
     const c = String(b.constitution ?? "");
-    if (b.hasUdyam === "Yes") out.push({ kind: `udyam_${i}`, label: `Udyam certificate${n}`, required: false });
-    if (b.hasGst === "Yes") out.push({ kind: `gst_${i}`, label: `GST certificate${n}`, required: false });
+    if (b.udyam) out.push({ kind: `udyam_${i}`, label: `Udyam certificate${n}`, required: false });
+    if (b.gstin) out.push({ kind: `gst_${i}`, label: `GST certificate${n}`, required: false });
     if (["Sole Proprietorship", "Partnership Firm", "Limited Liability Partnership", ...COMPANY].includes(c)) out.push({ kind: `pan_${i}`, label: `PAN card${n}`, required: false });
     if (c === "Partnership Firm") out.push({ kind: `deed_${i}`, label: `Partnership deed${n}`, required: true });
     if (c === "Limited Liability Partnership") out.push({ kind: `llp_${i}`, label: `LLP incorporation certificate${n}`, required: true });
@@ -356,7 +359,7 @@ export function docsFor(all: V): DocReq[] {
     if (regs.includes("Factory Licence")) out.push({ kind: `factory_${i}`, label: `Factory licence${n}`, required: false });
     if (regs.includes("Startup India / DPIIT Recognition")) out.push({ kind: `dpiit_${i}`, label: `Startup India recognition${n}`, required: false });
   });
-  if (["BUSINESS", "INSTITUTION"].includes(String(all.memberType))) out.push({ kind: "authorisation", label: "Board resolution / authorisation letter for the representative", required: true });
+  if (isBizType(all)) out.push({ kind: "authorisation", label: "Board resolution / authorisation letter for the representative", required: true });
   out.push({ kind: "other", label: "Other supporting document", required: false });
   return out;
 }
@@ -397,8 +400,8 @@ export function validateStep(step: Step, all: V, bi = 0): string[] {
   return validateFields(step.fields, all, all);
 }
 
-export function validateAll(all: V, phase: 1 | 2): string[] {
-  const steps = phase === 1 ? PHASE1 : phase2Steps(all);
+export function validateAll(all: V, phase: 1 | 2 | "all"): string[] {
+  const steps = phase === 1 ? PHASE1 : phase === 2 ? phase2Steps(all) : allSteps(all);
   const out: string[] = [];
   for (const s of steps) {
     if (s.scope === "business") {
@@ -419,7 +422,7 @@ export function flatten(all: V): V {
     inBusiness: isBusinessFlow(all) ? "yes" : "no",
     enterpriseName: b0.name || all.hbName || all.selfTradeName || "", sector: b0.industry || "",
     products: b0.products || b0.services || all.hbProducts || "",
-    udyam: b0.udyam || "", gstin: b0.gstin || "", cin: b0.cin || "",
+    udyam: b0.udyam || "", gstin: b0.gstin || "", cin: b0.cin || "", constitution: b0.constitution || "",
     yearEst: b0.yearEst || "", employees: b0.employees || "",
   };
 }

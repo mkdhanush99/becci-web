@@ -6,6 +6,6 @@ import { saveReg, submitReg } from "./actions";
 
 export default function Phase2Client({ initial }: { initial: V }) {
   const router = useRouter();
-  return <Wizard phase={2} initial={initial} canVerify submitLabel="Submit application"
+  return <Wizard phase="all" initial={initial} canVerify submitLabel="Submit application"
     save={(v) => saveReg(v)} submit={(v) => submitReg(v)} exit={() => router.push("/app")} />;
 }
