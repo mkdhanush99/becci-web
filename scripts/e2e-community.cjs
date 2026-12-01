@@ -32,7 +32,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // Member 1: Discover, Connect, Join Community + Post Discussion, Post Collaboration
   const u1 = await signIn('9876500011', { width: 1440, height: 1024 });
   global.__p = u1.p;
-  await u1.p.getByRole('link', { name: 'Networking', exact: true }).first().click();
+  await u1.p.getByRole('link', { name: 'Community', exact: true }).first().click();
   await u1.p.waitForURL('**/community');
   await u1.p.fill('#dir-search', m2.name);
   await u1.p.getByText(m2.name, { exact: true }).first().waitFor();

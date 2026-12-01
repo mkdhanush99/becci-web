@@ -27,8 +27,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 
   // 1. Privacy Centre & vCard
   const u1 = await signIn('9876500011', { width: 1440, height: 1024 });
-  await u1.p.goto(`${B}/settings/privacy`);
-  await u1.p.getByText('Privacy centre').first().waitFor();
+  await u1.p.goto(`${B}/settings/privacy/sections`);
+  await u1.p.getByText('Passport sections').first().waitFor();
   const vcfLink = await u1.p.locator('a[href*="/vcard"]').getAttribute('href');
   const vcfRes = await u1.ctx.request.get(`${B}${vcfLink}`);
   ok(vcfRes.status() === 200, 'vcard status ' + vcfRes.status());

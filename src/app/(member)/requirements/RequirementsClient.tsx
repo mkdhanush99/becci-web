@@ -233,11 +233,11 @@ export function RequirementsClient({
           </EmptyState>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filtered.map((r) => {
             const mine = r.memberId === meId;
             return (
-              <Card key={r.id} className="flex flex-col gap-3 p-5">
+              <Card key={r.id} className="flex min-w-0 flex-col gap-3 break-words p-5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <StatusPill tone={REQ_TONE[r.reqStatus]}>{r.reqStatus.replace("_", " ")}</StatusPill>
                   <StatusPill tone="neutral">{r.productOrService}</StatusPill>

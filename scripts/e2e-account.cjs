@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
       await go(p, `${BASE}/settings/email`); await p.fill('#email', 'bad@x'); await p.getByRole('button', { name: 'Save' }).click();
       await p.getByText('Enter an email address like').first().waitFor();
       await p.fill('#email', 'lakshmi.new@example.in'); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForURL('**done=email');
-      await go(p, `${BASE}/settings/communication`); if (!(await p.getByRole('switch').isChecked())) await p.getByText('BECCI programme updates by SMS').click(); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForURL('**done=communication'); await p.getByText('On', { exact: true }).waitFor();
+      await go(p, `${BASE}/settings/communication`); if (!(await p.getByRole('switch', { name: 'BECCI programme updates by SMS' }).isChecked())) await p.getByText('BECCI programme updates by SMS').click(); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForURL('**done=communication'); await p.getByText('On', { exact: true }).waitFor();
       await go(p, `${BASE}/settings/devices`); await p.screenshot({ path: `${out}/T4-devices.png`, fullPage: true });
       await p.getByRole('button', { name: 'Sign out everywhere else' }).click(); await p.waitForTimeout(800);
       await other.goto(`${BASE}/dashboard`); await other.waitForURL('**/sign-in'); // other device signed out
