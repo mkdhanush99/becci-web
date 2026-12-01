@@ -82,7 +82,9 @@ export async function getMember() {
   const sid = await currentSessionId();
   if (!sid) return null;
   const s = await db.session.findUnique({ where: { id: sid }, include: { member: { include: { category: true, community: true } } } });
-  if (!s || s.revokedAt || s.member.status === "CANCELLED") return null;
+  if (!s || s.revokedAt) return null;
+  if (Date.now() - s.createdAt.getTime() > SESSION_DAYS * 86400_000) return null;
+  if (["CANCELLED", "HOLD", "REJECTED"].includes(s.member.status)) return null;
   if (Date.now() - s.lastSeen.getTime() > 3600_000) await db.session.update({ where: { id: sid }, data: { lastSeen: new Date() } });
   return s.member;
 }

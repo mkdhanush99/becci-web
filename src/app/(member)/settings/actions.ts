@@ -33,6 +33,8 @@ export async function confirmMobileChange(_: { error?: string } | null, fd: Form
   if (fail) return { error: fail.message };
   if (await db.member.findUnique({ where: { mobile }, select: { id: true } })) return { error: "This number cannot be used. Contact BECCI support if it is yours." };
   await db.member.update({ where: { id: m.id }, data: { mobile } });
+  const cur = await currentSessionId();
+  await db.session.updateMany({ where: { memberId: m.id, revokedAt: null, ...(cur ? { id: { not: cur } } : {}) }, data: { revokedAt: new Date() } });
   (await cookies()).delete(CHANGE);
   await audit(m.id, "account.mobile_changed", `member ${m.id}`);
   await notify(m.id, "Mobile number changed", "If you did not do this, contact BECCI support immediately.", "/settings");

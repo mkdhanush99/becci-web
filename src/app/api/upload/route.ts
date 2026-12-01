@@ -8,10 +8,9 @@ import { saveUpload } from "@/lib/upload";
 export async function POST(req: Request) {
   const m = await getMember();
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
-  if (!m) {
-    const recent = await db.auditLog.count({ where: { actorId: `anon:${ip}`, action: "upload", at: { gt: new Date(Date.now() - 3600_000) } } });
-    if (recent >= 10) return Response.json({ error: "Too many uploads. Please try later." }, { status: 429 });
-  }
+  const actor = m?.id ?? `anon:${ip}`;
+  const recent = await db.auditLog.count({ where: { actorId: actor, action: "upload", at: { gt: new Date(Date.now() - 3600_000) } } });
+  if (recent >= (m ? 30 : 10)) return Response.json({ error: "Too many uploads. Please try later." }, { status: 429 });
   const fd = await req.formData();
   const kind = String(fd.get("kind") || "other").replace(/[^a-z0-9_]/gi, "").slice(0, 40);
   const label = String(fd.get("label") || "").slice(0, 120);

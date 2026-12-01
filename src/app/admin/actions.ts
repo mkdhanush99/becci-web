@@ -26,7 +26,7 @@ export async function setStatus(status: string, fd: FormData) {
     ? `${classification(m.community)} · ${m.community.name} (${m.community.state}) · ref: ${m.community.reference} · ${new Date().toISOString().slice(0, 10)}`
     : `Manual: ${JSON.parse(m.data).otherCommunity ?? "unlisted"} · ${note}`;
   await db.member.update({ where: { id }, data });
-  if (["HOLD", "CANCELLED"].includes(status)) await db.session.updateMany({ where: { memberId: id, revokedAt: null }, data: status === "CANCELLED" ? { revokedAt: new Date() } : {} });
+  if (["HOLD", "CANCELLED"].includes(status)) await db.session.updateMany({ where: { memberId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   await statusEmail(m, status, note);
   await notify(id, `Membership status: ${STATUS[status].label}`, note || STATUS[status].msg, "/app");
   await audit(admin.id, `status:${m.status}→${status}`, `${m.name} (${id})${note ? ` — ${note}` : ""}`);

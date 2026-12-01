@@ -2,7 +2,11 @@ import { requireAdmin, audit } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { STATUS, fmtTemp } from "@/lib/org";
 
-const csv = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+const csv = (v: unknown) => {
+  const s = String(v ?? "");
+  const safe = /^[\t\r=+\-@]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 // Admin CSV export (opens in Excel). Excludes certificates and Aadhaar references.
 export async function GET(req: Request) {
