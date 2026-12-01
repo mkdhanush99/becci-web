@@ -36,4 +36,4 @@ node scripts/e2e-registration.cjs /tmp && node scripts/e2e-onboarding.cjs /tmp &
 ```
 Notes:
 - The registration test registers 9876500011/12. On a reused DB, delete those members first.
-- The dashboard test also needs 9876500013, a new registrant with no roles. Create it with the snippet in the git history of this file, or register a member and skip B1.
+- The dashboard test also needs 9876500013, a new registrant with no roles. Create it with `set -a; . ./.env; set +a; node scripts/seed-e2e-new-registrant.cjs`.
