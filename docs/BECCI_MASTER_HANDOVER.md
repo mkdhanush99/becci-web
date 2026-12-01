@@ -6,12 +6,12 @@ For future Claude sessions, Antigravity and other developers. It supersedes `doc
 
 | Branch | Contents | Status |
 |---|---|---|
-| `integration/antigravity` | **Latest complete project:** Claude's work plus all 12 Antigravity branches, conflicts resolved, tested | Pushed; awaiting owner approval |
-| `claude/sleepy-sagan-ns1ovd` | Claude's work up to `29999a3` (gallery and documents) | Pushed; the integration branch is built on it |
+| `integration/antigravity` | Claude's work plus all 12 Antigravity branches, conflicts resolved, tested | Pushed; **fast-forward merged into `claude/sleepy-sagan-ns1ovd` at `06d3e83` (owner-approved)** |
+| `claude/sleepy-sagan-ns1ovd` | **Working branch: the complete integrated project** | Pushed. Branch all new work from here |
 | `antigravity/*` (12) | Original Antigravity commits | Kept as-is; never rewritten |
 | `main` | Legacy pre-Figma build (Hostinger staging) | Untouched |
 
-**Next action:** once the owner approves, fast-forward `claude/sleepy-sagan-ns1ovd` to `integration/antigravity` (or open a PR). New work branches from `integration/antigravity`.
+**Done:** the integration was merged into the working branch with owner approval. New work (Claude or Antigravity) branches from `claude/sleepy-sagan-ns1ovd`.
 
 ## Read in this order
 
