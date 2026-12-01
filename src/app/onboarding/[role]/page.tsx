@@ -1,0 +1,35 @@
+// Figma 06 · Professional Profiles — C1–C3 Student, D1–D3 Homemaker, E1–E3 Self-employed/Artisan, F1–F2 Salaried
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { FlowTopBar } from "@/design/flow";
+import { PROFILE_SCHEMAS, profileQueue } from "@/lib/profiles";
+import { isRole, roleTitle } from "@/lib/bdp";
+import { currentRegistration } from "../../register/actions";
+import ProfileWizard from "./ProfileWizard";
+
+export const metadata: Metadata = { title: "Your profile" };
+
+export default async function RoleOnboarding({ params, searchParams }: { params: Promise<{ role: string }>; searchParams: Promise<{ step?: string }> }) {
+  const { role } = await params;
+  if (!isRole(role)) notFound();
+  if (role === "business") redirect("/businesses/new");
+  const schema = PROFILE_SCHEMAS[role];
+  if (!schema) notFound();
+  const r = await currentRegistration();
+  if (!r) redirect("/sign-in");
+  const roles: string[] = r.bdp.roles ?? [];
+  if (!roles.includes(role)) redirect("/onboarding/profession");
+  const stepIdx = Math.min(Math.max(Number((await searchParams).step || 1) - 1, 0), schema.steps.length - 1);
+  const queue = profileQueue(roles, r.bdp.primaryRole ?? "");
+  const profiles = (r.bdp.profiles ?? {}) as Record<string, Record<string, unknown> & { done?: string[] }>;
+  const nav = queue.map((k) => ({ role: k, label: `${roleTitle(k)}${k === r.bdp.primaryRole ? " (primary)" : ""}`, steps: PROFILE_SCHEMAS[k]!.steps.map((s, i) => ({ nav: s.nav, href: `/onboarding/${k}?step=${i + 1}`, done: !!profiles[k]?.done?.includes(s.key), current: k === role && i === stepIdx })) }));
+  const nextRole = queue[queue.indexOf(role) + 1];
+  return (
+    <div className="bdp min-h-screen">
+      <FlowTopBar phase={4} mobileTitle={schema.steps[stepIdx].nav} backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/aspirations"} progress={((stepIdx + 1) / schema.steps.length) * 100} />
+      <ProfileWizard key={`${role}-${stepIdx}`} role={role} label={schema.label} stepIdx={stepIdx} total={schema.steps.length} step={schema.steps[stepIdx]}
+        initial={profiles[role] ?? {}} nav={nav} nextRole={stepIdx === 0 && nextRole && role === r.bdp.primaryRole ? roleTitle(nextRole) : undefined}
+        backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/aspirations"} />
+    </div>
+  );
+}

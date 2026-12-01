@@ -29,7 +29,7 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | A5 Account recovery (30:809 / 24:1328) | `/account-recovery` | Authentication | Done (request stored; admin queue Todo) |
 | B1 Profession selection + remove-role dialog (9:183 / 9:749, 24:2015) | `/onboarding/profession` | Onboarding | Done |
 | B2 Aspirations (9:374 / 30:1002) | `/onboarding/aspirations` | Onboarding | Done |
-| C1–C3 Student · D1–D3 Homemaker · E1–E3 Professional/Artisan · F1–F2 Salaried | `/onboarding/[role]` | Onboarding | Todo |
+| C1–C3 Student · D1–D3 Homemaker · E1–E3 Self-employed/Artisan · F1–F2 Salaried (+ Retired, Other — no Figma frame, same pattern) | `/onboarding/[role]?step=n` (schemas in `src/lib/profiles.ts`) | Onboarding | Done (C1/D1/E1/F1 visually matched; step 2–3 field sets taken from the frame text — confirm against frames C2, C3, D2, D3, E2, E3, F2) |
 | T1 Dashboard (returning, new registrant), T2 Profile completion, T3 Notifications, T4 Account settings, R0 Verification | `/dashboard`, `/profile/completion`, `/notifications`, `/settings`, `/verification` | Member | Todo |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
@@ -46,7 +46,12 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 4. **OTP length.** Figma uses a 6-digit code (production). The development test code is `1234`. It is accepted only outside `APP_ENV=production`, and staging needs `ALLOW_TEST_OTP=true`.
 5. **A2-R privacy checkbox.** In Figma the label overflows the card. It now wraps.
 6. **Retired role.** The Figma note says "awaiting BECCI decision Q6". It is included as a client-approved MVP role.
-7. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
+7. **Retired / Other onboarding.** Figma has no frames for these. They use the C–F pattern, with fields from the PRD.
+8. **Business owner role.** Hands off to the Business builder (G1, `/businesses/new`) after the other roles' profiles.
+9. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
 
 ## Validation (registration module)
 `node scripts/e2e-registration.cjs <outdir>` was run against `next dev` at 1440×960 and 390×844. It covers: the full flow, the step-1 and step-2 error summaries, community search, both uploads, required consent, wrong-OTP state, test OTP, the completion ID, B1 multi-role with primary, and B2 chips. Result: no console errors. Visual check against the frames in `docs/figma/frames/`: layout, type, colour and spacing match.
+
+## Validation (M04 onboarding)
+`node scripts/e2e-onboarding.cjs <outdir>` (after the registration test) was run at 1440 and 390: remove-role dialog, artisan (primary) → homemaker → salaried, required-field errors, conditional reveal, chips, add-item list, autosave, hand-off to `/dashboard`. Result: no page errors.

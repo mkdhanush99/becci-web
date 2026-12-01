@@ -106,6 +106,8 @@
   .bdp h1, .bdp h2, .bdp h3, .bdp h4, .bdp button, .bdp label { font-family: var(--font-onest); color: inherit; font-weight: inherit; letter-spacing: normal; }
   /* Focus: 2px white + 2px sapphire ring on every interactive element */
   .bdp :focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-border-focus); }
+  /* Text fields show focus with the Figma Field focus state (2px border/focus) instead of the ring */
+  .bdp input:not([type=checkbox]):not([type=radio]):not([type=file]):focus-visible, .bdp select:focus-visible, .bdp textarea:focus-visible { box-shadow: none; }
   @media (prefers-reduced-motion: reduce) { .bdp *, .bdp *::before, .bdp *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 }
 

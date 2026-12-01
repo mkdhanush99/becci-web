@@ -3,7 +3,7 @@ Order follows the master prompt §15. Each line is one module: build → test �
 
 **Phase 1 — Member onboarding**
 1. ✅ Design system import · ✅ Registration (A1–A2-R) · ✅ OTP/sign-in/recovery (A0, A3, A3-D, A5) · ✅ Roles + aspirations (B1, B2)
-2. Profession onboarding C1–C3, D1–D3, E1–E3, F1–F2 (+ Retired, Other) → `/onboarding/[role]`, save-and-continue
+2. ✅ Profession onboarding C1–C3, D1–D3, E1–E3, F1–F2 (+ Retired, Other) → `/onboarding/[role]`, save-and-continue
 3. Member shell (Shell/Sidebar 7:96, Mobile tab bar 7:345, top bar 7:346) + T1 dashboard (returning / new) + T2 completion, T3 notifications, T4 settings, R0 verification
 4. Business builder G0–G6 → Catalogue H1–H4, I1, J1, K1/K2, L1–L2, M1
 5. Digital presence N1, networking O1–O4

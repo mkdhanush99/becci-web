@@ -4,7 +4,7 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 ## Key tables (registration scope)
 | Table | Used for |
 |---|---|
-| `Member` | One row per registrant. `status` (`OTP_PENDING` → `SUBMITTED` → … → `ACTIVE`), `memberType`/`type` (`INDIVIDUAL`/`BUSINESS`), `tempNo` (→ `BDP-…` ID), `appRef`, `communityId`, `data` JSON: `{ reg: {…form, docs, consentRecord}, bdp: { roles[], primaryRole, aspirations[], aspirationsOther } }` |
+| `Member` | One row per registrant. `status` (`OTP_PENDING` → `SUBMITTED` → … → `ACTIVE`), `memberType`/`type` (`INDIVIDUAL`/`BUSINESS`), `tempNo` (→ `BDP-…` ID), `appRef`, `communityId`, `data` JSON: `{ reg: {…form, docs, consentRecord}, bdp: { roles[], primaryRole, aspirations[], aspirationsOther, profiles: { [role]: {…fields, done[], updatedAt} } } }` |
 | `Otp` | HMAC-hashed codes, `expiresAt` (10 min), `attempts` |
 | `Session` | Device sessions (revocable) |
 | `Document` | Private uploads (`kind`: `aadhaar`, `community_certificate`, `business_authorisation`, …). `memberId` is null until the OTP succeeds |
@@ -23,6 +23,7 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 | `requestRecovery(prev, fd)` | regId?, name, oldMobile, newMobile, email? | `{ok}` or errors. Max 3 per IP per day. Audited |
 | `saveRoles(roles, primary)` | role keys | → `/onboarding/aspirations` |
 | `saveAspirations(fd)` | `aspiration[]`, `other` | → `/onboarding/{primaryRole}` |
+| `saveProfileStep(role, step, values, draft?)` (`src/app/onboarding/[role]/actions.ts`) | schema fields | merges into `Member.data.bdp.profiles[role]` (+ `done[]`, `updatedAt`); draft = autosave without validation; returns next URL (next step → next role → `/businesses/new` if business role → `/dashboard`) |
 
 ## REST routes in use
 `POST /api/upload` (multipart `file`, `kind` → `{id}`; anonymous uploads limited to 10 per hour per IP) · `GET /api/communities?state=TG|AP&q=` (≥3 chars) · `GET /api/doc` (authorised document view).
