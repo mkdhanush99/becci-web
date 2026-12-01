@@ -18,7 +18,7 @@ This document records only what was observed. Nothing here is invented.
 | Reply-to | Not set (`EMAIL_REPLY_TO`) | Env |
 | Sending limits | Not visible from here; check Resend → Settings → Usage | – |
 
-## Records to restore or add (needs your approval; not done)
+## Records restored (approved by the user, applied 1 Dec 2026)
 
 | Action | Type | Name | Value | Why |
 |---|---|---|---|---|

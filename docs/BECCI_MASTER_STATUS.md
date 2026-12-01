@@ -89,7 +89,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 - **Data:** SQLite at `/home/u292126229/becci-data/`.
 - **Admin mobile:** 8143735105.
 - **Admin sign-in:** mobile OTP, then an authenticator app (enrolled on first sign-in). If `DATA_ENCRYPTION_KEY` is set or changed later, stored authenticator secrets no longer decrypt; each admin is asked to enrol again (audited).
-- **⚠️ DNS:** the `becci.in` root ALIAS now points to `send.forge.rmta.net` (it was `becci.in.cdn.hstgr.net`), and the Resend `rsend` CNAME is missing. Not changed by Claude; awaiting approval to restore (docs/BECCI_RESEND_PRO_CONFIGURATION.md).
+- **⚠️ DNS:** the `becci.in` root ALIAS now points to `send.forge.rmta.net` (it was `becci.in.cdn.hstgr.net`), and the Resend `rsend` CNAME is missing. Restored with the user's approval on 1 Dec 2026 (root ALIAS back to becci.in.cdn.hstgr.net; rsend CNAME re-added).
 - **Pending:** set `OTP_SECRET` and `DATA_ENCRYPTION_KEY` in hPanel; rotate the BlackSMS and Resend keys (they were shared in chat).
 
 ## Next priorities
