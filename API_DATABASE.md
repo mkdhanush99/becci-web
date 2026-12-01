@@ -54,3 +54,6 @@ Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBu
 
 ## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
 Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.
+
+## BECCI Opportunity Engine (`src/app/(member)/opportunities`, `src/app/admin/opportunities`)
+Uses existing `Scheme` (56 real seeded schemes matched via `src/lib/match.ts`) and `Post` (`kind: "OPPORTUNITY"` for tenders, funding and training) models — no schema changes. Member bookmarks (`savedOpportunities`) and application activity (`opportunityActivity`) are stored in `Member.data.bdp` and audited via `toggleSavedOpportunity` and `markOpportunityApplied`. Admin routes (`/admin/opportunities`, `/admin/opportunities/[id]`) are guarded by `requireAdmin()` and audited.
