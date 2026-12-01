@@ -207,6 +207,50 @@ export function PageHeader({ overline, title, lead, actions }: { overline?: Reac
   );
 }
 
+/* Member page frame: breadcrumb overline + H1 + lead (Figma T2–T4/R0), mobile back link for sub-pages */
+export function MemberPage({ crumb, title, lead, back, aside, children }: { crumb: string; title: ReactNode; lead?: ReactNode; back?: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+      <header className="flex max-w-[720px] flex-col gap-1.5">
+        {back
+          ? <Link href={back} className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />{crumb}</Link>
+          : <p className="t-label-s hidden text-text-tertiary lg:block">{crumb}</p>}
+        <h1 className="t-h1 text-text-primary">{title}</h1>
+        {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
+      </header>
+      {aside ? <div className="grid gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className="max-w-[580px]">{children}</div>}
+    </main>
+  );
+}
+
+/* Grouped settings list (Figma T4): overline section headers + chevron rows */
+export function GroupList({ groups }: { groups: { title: string; rows: { title: ReactNode; sub?: ReactNode; href?: string; download?: boolean; danger?: boolean; trailing?: ReactNode }[] }[] }) {
+  return (
+    <div className="-mx-4 overflow-hidden border-y border-border-default bg-bg-surface sm:mx-0 sm:rounded-ds-lg sm:border sm:px-5">
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h2 className="t-overline bg-bg-page px-4 py-3 text-text-tertiary sm:bg-transparent sm:px-2 sm:pb-2 sm:pt-4">{g.title}</h2>
+          <ul>
+            {g.rows.map((r, i) => {
+              const inner = (
+                <>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={cx("t-body-m", r.danger ? "text-status-error" : "text-text-primary")}>{r.title}</span>
+                    {r.sub && <span className="t-caption text-text-secondary">{r.sub}</span>}
+                  </span>
+                  {r.trailing ?? (r.href && <Icon name="chevron-right" size={20} className="text-text-secondary" />)}
+                </>
+              );
+              const cls = "ds-motion flex min-h-[66px] items-center gap-3 border-t border-border-subtle px-4 py-3 sm:px-2";
+              return <li key={i}>{r.href ? (r.download ? <a href={r.href} download className={cx(cls, "hover:bg-bg-subtle")}>{inner}</a> : <Link href={r.href} className={cx(cls, "hover:bg-bg-subtle")}>{inner}</Link>) : <div className={cls}>{inner}</div>}</li>;
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /* List row — Trailing=Chevron|Visibility|Value */
 export function ListRow({ icon, title, sub, trailing, href }: { icon?: IconName; title: ReactNode; sub?: ReactNode; trailing?: ReactNode; href?: string }) {
   const inner = (

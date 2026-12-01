@@ -41,20 +41,44 @@ export function memberView(m: M) {
       nextStep: nextIdx >= 0 ? steps[nextIdx].nav : null,
     };
   });
-  // Profile completion: basics (registered) 20% + roles chosen 20% + role profiles 60%.
-  const profSteps = queue.reduce((a, r) => a + (PROFILE_SCHEMAS[r]?.steps.length ?? 0), 0);
-  const profDone = roleProgress.filter((p) => queue.includes(p.role)).reduce((a, p) => a + p.done, 0);
-  const completion = Math.round(20 + (roles.length ? 20 : 0) + (profSteps ? (profDone / profSteps) * 60 : roles.length ? 60 : 0));
+  const sections = completionSections(roles, roleProgress, !!m.tempNo);
+  const counted = sections.filter((x) => x.weight > 0);
+  const total = counted.reduce((a, x) => a + x.weight, 0);
+  const completion = total ? Math.round((counted.filter((x) => x.done).reduce((a, x) => a + x.weight, 0) / total) * 100) : 0;
+  const profDone = roleProgress.reduce((a, p) => a + p.done, 0);
   const resume = roleProgress.find((p) => queue.includes(p.role) && p.nextHref) ?? null;
   return {
     firstName: (reg.firstName as string) || m.name.split(" ")[0],
     registrationId: registrationId(m.tempNo, reg.state ?? "", m.submittedAt ?? m.createdAt),
     registered: !!m.tempNo,
     membership: membershipLabel(m.status),
-    roles, primary, roleProgress, completion, resume,
+    roles, primary, roleProgress, completion, sections, resume,
     hasBusinessRole: roles.includes("business"),
     newRegistrant: !roles.length || profDone === 0,
   };
+}
+
+// Figma T2 — weighted sections counted only when they apply to the member's roles.
+// Weights are the Figma proposal ("for BECCI to confirm, PRD §11"); verification never affects completion.
+export type Section = { key: string; title: string; appliesTo: string; weight: number; done: boolean; href: string | null; notCounted?: boolean };
+export function completionSections(roles: string[], rp: RoleProgress[], registered: boolean): Section[] {
+  const biz = roles.includes("business");
+  const out: Section[] = [
+    { key: "basic", title: "Basic details", appliesTo: "All roles", weight: 15, done: registered, href: null },
+    { key: "roles", title: "Roles and aspirations", appliesTo: "All roles", weight: 10, done: roles.length > 0, href: "/onboarding/profession" },
+  ];
+  for (const p of rp.filter((x) => x.role !== "business")) {
+    out.push({ key: `role-${p.role}`, title: `${p.title} profile`, appliesTo: p.title, weight: 15, done: p.total > 0 && p.done === p.total, href: p.nextHref ?? `/onboarding/${p.role}` });
+  }
+  const bizSections: [string, string, number][] = [["business", "Business identity", 15], ["catalogue", "Catalogue", 15], ["hours", "Operating hours", 5], ["locations", "Locations", 5], ["gallery", "Gallery", 10]];
+  for (const [key, title, w] of bizSections) out.push({ key, title, appliesTo: biz ? "Business owner" : "Business owner only — not counted", weight: biz ? w : 0, done: false, href: null, notCounted: !biz });
+  out.push(
+    { key: "credentials", title: "Credentials", appliesTo: "All roles", weight: 5, done: false, href: null },
+    { key: "presence", title: "Digital presence", appliesTo: "All roles", weight: 10, done: false, href: null },
+    { key: "networking", title: "Networking preferences", appliesTo: "All roles", weight: 10, done: false, href: null },
+  );
+  if (!roles.includes("student")) out.push({ key: "education", title: "Education", appliesTo: "Student only — not counted", weight: 0, done: false, href: null, notCounted: true });
+  return out;
 }
 
 export async function recentActivity(memberId: string) {

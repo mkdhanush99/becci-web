@@ -2,38 +2,46 @@
 _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 
 ## Completed
-- Figma design system (`src/design/*`, tokens in `src/app/globals.css`).
-- M01–M04: registration → OTP → completion → roles → aspirations → role profiles.
-- Member shell (`src/design/shell.tsx`, route group `src/app/(member)/`) and the T1 dashboard (`/dashboard`), with real data only.
-- Each of these has a browser test at 1440 and 390 px (scripts listed below).
+- Design system; M01–M04 (registration, OTP, roles, role profiles).
+- Member shell + T1 dashboard.
+- T2 profile completion, T3 notifications, T4 settings (mobile change via OTP, email, devices, communication, data export, deactivate/delete request), R0 verification.
+- All have browser tests at 1440 and 390 px.
+- Team workflow: `docs/modules/MODULE_QUEUE.md`, `docs/modules/PASSPORT_BRIEF.md` (issued to ChatGPT/Astra), `docs/EXTERNAL_DESIGN_PACKAGES.md`.
 
 ## In progress
 - Nothing half-written.
+- The external Passport presentation package is awaited (see the queue). Do not build a competing Passport UI. When it arrives, follow the adoption checklist in `MODULE_QUEUE.md`.
 
 ## Files and modules involved
-- Shell and dashboard: `src/design/shell.tsx` (`NAV` with `ready` flags), `src/app/(member)/{layout.tsx,actions.ts,dashboard/page.tsx}`, `src/lib/member-view.ts` (membership label, role progress, completion, activity)
-- Earlier modules: `src/app/register/*`, `verify-otp`, `sign-in`, `account-recovery`, `onboarding/*`, `src/lib/{auth,bdp,profiles}.ts`
+- `src/app/(member)/{dashboard,notifications,verification,profile/completion,settings/**}`, `src/lib/member-view.ts` (completion sections), `src/design/ui.tsx` (`MemberPage`, `GroupList`), `src/design/shell.tsx` (`NAV` ready flags, `SECTION_OF`), `prisma/schema.prisma` (`DataRequest`).
 
 ## Unfinished
-- Disabled ("Soon") nav: My profile, Businesses, Digital presence, Networking, Passport, Privacy, Enquiries, Notifications, Verification, Settings. Enable each by setting `ready: true` in `NAV` when its page exists under `src/app/(member)/`.
-- `/businesses/new` (G1) does not exist. Business-role members are sent there at the end of onboarding.
-- Mobile top bar (7:346) is not built yet. Use it for inner pages.
-- No admin queue for `RecoveryRequest`.
+- Nav items still "Soon": My profile, Businesses, Digital presence, Networking, Passport, Privacy, Enquiries.
+- `/businesses/new` (G1) does not exist. Business-role members are sent there after onboarding.
+- No admin queues yet for `RecoveryRequest` and `DataRequest`.
 
 ## Known errors / blockers
+- After `prisma db push`, **restart `next dev`**. Otherwise the server keeps the old Prisma client (e.g. `db.dataRequest` is undefined).
 - Figma asset downloads need host `www.figma.com` (the `becci-web-figma` environment allows it).
 - Open client decisions: `DECISIONS.md`.
 
 ## Precise next task
-Build **T3 Notifications** (44:766 / 22:893), **T4 Account settings** (44:992 / 22:986, incl. device sessions and sign out of other devices from the `Session` table), **R0 Verification — not available yet** (44:1225 / 22:1083) and **T2 Profile completion** (22:507 / 44:1450), all under `src/app/(member)/`. Add the Mobile top bar (7:346) to `src/design/shell.tsx`. Then set those `NAV` items to `ready: true`.
+**Passport back-end** (in parallel with the external UI package; no UI work):
+1. `src/lib/passport-types.ts`, copied exactly from `PASSPORT_BRIEF.md` §5.
+2. Prisma `Passport` model (memberId, slug unique, status, linkVersion for revocation, config JSON, lastPdfAt).
+3. `src/lib/passport.ts` exposing `getPassportView(slug, viewer)`, `getPassportHub()`, `getPassportConfig()`. Server-side privacy filter driven by the visibility settings, always excluding protected fields.
+4. QR SVG generation. Choose the dependency carefully (record it in `DECISIONS.md`).
+5. Share/revoke server actions.
+6. Unit-style tests of the privacy filter.
+
+After that: G0–G6 Business builder from Figma.
 
 ## Tests to run
 ```bash
-npx tsc --noEmit
-npx eslint src/design src/app src/lib --quiet
+npx tsc --noEmit && npx eslint src --quiet
 # dev server: set -a; . ./.env; set +a; npx next dev   (port 3000)
-node scripts/e2e-registration.cjs /tmp && node scripts/e2e-onboarding.cjs /tmp && node scripts/e2e-dashboard.cjs /tmp
+node scripts/e2e-registration.cjs /tmp && node scripts/e2e-onboarding.cjs /tmp
+set -a; . ./.env; set +a; node scripts/seed-e2e-new-registrant.cjs
+node scripts/e2e-dashboard.cjs /tmp && node scripts/e2e-account.cjs /tmp
 ```
-Notes:
-- The registration test registers 9876500011/12. On a reused DB, delete those members first.
-- The dashboard test also needs 9876500013, a new registrant with no roles. Create it with `set -a; . ./.env; set +a; node scripts/seed-e2e-new-registrant.cjs`.
+(The registration test registers 9876500011/12. On a reused DB, delete those members first.)

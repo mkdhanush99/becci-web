@@ -1,0 +1,78 @@
+"use server";
+// Figma T4 Account settings — mobile change (OTP to the NEW number), email, sessions, communication, data requests.
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { audit, currentSessionId, issueOtp, requireMember, verifyOtpCode } from "@/lib/auth";
+import { notify } from "@/lib/people";
+
+const MOBILE = /^[6-9]\d{9}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const CHANGE = "becci_mobile_change";
+
+export async function startMobileChange(_: { error?: string } | null, fd: FormData) {
+  const m = await requireMember();
+  const mobile = String(fd.get("mobile") || "").replace(/\D/g, "").slice(-10);
+  if (!MOBILE.test(mobile)) return { error: "Mobile number must be 10 digits." };
+  if (mobile === m.mobile) return { error: "This is already your mobile number." };
+  // Same message whether or not the number is taken elsewhere would hide conflicts from the member; the number is
+  // the login key, so we must refuse duplicates — without revealing whose account it is.
+  if (await db.member.findUnique({ where: { mobile }, select: { id: true } })) return { error: "This number cannot be used. Contact BECCI support if it is yours." };
+  const err = await issueOtp(mobile);
+  if (err && !err.startsWith("Please wait")) return { error: err };
+  (await cookies()).set(CHANGE, mobile, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 900 });
+  redirect("/settings/mobile?step=code");
+}
+
+export async function confirmMobileChange(_: { error?: string } | null, fd: FormData) {
+  const m = await requireMember();
+  const mobile = (await cookies()).get(CHANGE)?.value;
+  if (!mobile) return { error: "Your request timed out. Start again." };
+  const fail = await verifyOtpCode(mobile, String(fd.get("code") || "").replace(/\D/g, ""));
+  if (fail) return { error: fail.message };
+  if (await db.member.findUnique({ where: { mobile }, select: { id: true } })) return { error: "This number cannot be used. Contact BECCI support if it is yours." };
+  await db.member.update({ where: { id: m.id }, data: { mobile } });
+  (await cookies()).delete(CHANGE);
+  await audit(m.id, "account.mobile_changed", `member ${m.id}`);
+  await notify(m.id, "Mobile number changed", "If you did not do this, contact BECCI support immediately.", "/settings");
+  redirect("/settings?done=mobile");
+}
+
+export async function updateEmail(_: { error?: string } | null, fd: FormData) {
+  const m = await requireMember();
+  const email = String(fd.get("email") || "").trim().toLowerCase().slice(0, 120);
+  if (!EMAIL.test(email)) return { error: "Enter an email address like name@example.com." };
+  await db.member.update({ where: { id: m.id }, data: { email } });
+  await audit(m.id, "account.email_changed", `member ${m.id}`);
+  redirect("/settings?done=email");
+}
+
+export async function revokeSessions(fd: FormData) {
+  const m = await requireMember();
+  const id = String(fd.get("id") || "");
+  const current = await currentSessionId();
+  await db.session.updateMany({ where: { memberId: m.id, revokedAt: null, ...(id === "others" ? { id: { not: current ?? "" } } : { id, NOT: { id: current ?? "" } }) }, data: { revokedAt: new Date() } });
+  await audit(m.id, id === "others" ? "session.revoke_others" : "session.revoke", `member ${m.id}`);
+  revalidatePath("/settings/devices");
+}
+
+export async function updateCommunication(fd: FormData) {
+  const m = await requireMember();
+  const data = JSON.parse(m.data || "{}");
+  data.reg = { ...(data.reg ?? {}), consentComms: fd.get("programmeUpdates") === "on" ? "on" : "" };
+  data.reg.consentRecord = { ...(data.reg.consentRecord ?? {}), comms: data.reg.consentComms === "on", commsChangedAt: new Date().toISOString() };
+  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  redirect("/settings?done=communication");
+}
+
+export async function requestDataAction(_: { error?: string } | null, fd: FormData) {
+  const m = await requireMember();
+  const kind = fd.get("kind") === "DELETE" ? "DELETE" : "DEACTIVATE";
+  if (fd.get("confirm") !== "on") return { error: "Confirm that you understand what happens next." };
+  if (await db.dataRequest.findFirst({ where: { memberId: m.id, status: "OPEN" } })) return { error: "You already have an open request. BECCI will contact you." };
+  await db.dataRequest.create({ data: { memberId: m.id, kind, reason: String(fd.get("reason") || "").slice(0, 500) } });
+  await audit(m.id, `account.${kind.toLowerCase()}_requested`, `member ${m.id}`);
+  await notify(m.id, kind === "DELETE" ? "Deletion request received" : "Deactivation request received", "BECCI will review it within 30 days and contact you.", "/settings");
+  redirect("/settings?done=request");
+}

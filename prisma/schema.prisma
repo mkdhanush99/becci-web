@@ -302,3 +302,18 @@ model RecoveryRequest {
 
   @@index([status, createdAt])
 }
+
+// Figma T4 "Deactivate or delete" — a request reviewed by BECCI within 30 days (never immediate).
+model DataRequest {
+  id         Int       @id @default(autoincrement())
+  memberId   String
+  kind       String    // DEACTIVATE | DELETE
+  reason     String    @default("")
+  status     String    @default("OPEN") // OPEN | DONE | WITHDRAWN | REJECTED
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  resolvedBy String    @default("")
+
+  @@index([memberId])
+  @@index([status, createdAt])
+}

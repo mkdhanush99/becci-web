@@ -10,6 +10,7 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 | `Document` | Private uploads (`kind`: `aadhaar`, `community_certificate`, `business_authorisation`, …). `memberId` is null until the OTP succeeds |
 | `Community` | Master list (TG/AP, central/state classification, aliases, reference) |
 | `RecoveryRequest` | **New.** A5 account recovery requests for officer review |
+| `DataRequest` | **New.** Deactivate/delete requests (T4), reviewed by BECCI |
 | `AuditLog`, `Notification` | Audit trail, in-app notifications |
 
 ## Server actions (`src/app/register/actions.ts`)
@@ -28,3 +29,9 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 ## REST routes in use
 `POST /api/upload` (multipart `file`, `kind` → `{id}`; anonymous uploads limited to 10 per hour per IP) · `GET /api/communities?state=TG|AP&q=` (≥3 chars) · `GET /api/doc` (authorised document view).
 Versioned `/api/v1/*` for the mobile apps is planned for Phase 3/4 and will reuse these server functions.
+
+## Account actions (`src/app/(member)/settings/actions.ts`)
+`startMobileChange` (OTP to the NEW number, pending number in the httpOnly `becci_mobile_change` cookie) · `confirmMobileChange` (re-checks uniqueness, updates, audits, notifies) · `updateEmail` · `revokeSessions(id | "others")` · `updateCommunication` (consent record updated) · `requestDataAction` (one open request at a time). `GET /settings/download` → JSON export of the member's own records (no file contents, no admin notes; audited).
+
+## Passport contract
+`PassportView` / `PassportHub` / `PassportConfig` are defined in `docs/modules/PASSPORT_BRIEF.md` §5. They become `src/lib/passport-types.ts` at adoption.

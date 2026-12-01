@@ -1,0 +1,65 @@
+// Figma 12 · T3 Notifications and account activity — Desktop (44:766) / Mobile (22:893)
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireMember } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { ago } from "@/lib/member-view";
+import { Card, EmptyState, Icon, MemberPage, cx } from "@/design/ui";
+import type { IconName } from "@/design/icon-data";
+
+export const metadata: Metadata = { title: "Notifications" };
+
+type Row = { at: Date; title: string; sub: string; icon: IconName; href?: string; unread?: boolean };
+const iconFor = (t: string): IconName => /enquir/i.test(t) ? "message" : /privacy|visib/i.test(t) ? "lock" : /pdf/i.test(t) ? "file-text" : /mobile|sign/i.test(t) ? "smartphone" : /registration|membership|application/i.test(t) ? "shield" : "bell";
+const device = (ua: string) => /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "a browser";
+
+export default async function Notifications() {
+  const m = await requireMember();
+  const [notes, sessions] = await Promise.all([
+    db.notification.findMany({ where: { memberId: m.id }, orderBy: { createdAt: "desc" }, take: 60 }),
+    db.session.findMany({ where: { memberId: m.id, revokedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+  ]);
+  // Viewing the list marks it read (after we captured which ones were new).
+  if (notes.some((n) => !n.readAt)) await db.notification.updateMany({ where: { memberId: m.id, readAt: null }, data: { readAt: new Date() } });
+
+  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+  const weekAgo = new Date(Date.now() - 7 * 864e5);
+  const isAccount = (t: string) => /registration|signed in|mobile number|request received/i.test(t);
+  const rows: Row[] = notes.map((n) => ({ at: n.createdAt, title: n.title, sub: [n.body, ago(n.createdAt)].filter(Boolean).join(" · "), icon: iconFor(n.title), href: n.link || undefined, unread: !n.readAt }));
+  const account: Row[] = [
+    ...sessions.map((s) => ({ at: s.createdAt, title: "Signed in on a device", sub: `${device(s.device)} · ${ago(s.createdAt)} · Not you? Sign out everywhere`, icon: "smartphone" as IconName, href: "/settings/devices" })),
+    ...rows.filter((r) => isAccount(r.title)),
+  ].sort((a, b) => +b.at - +a.at);
+  const other = rows.filter((r) => !isAccount(r.title));
+  const groups: [string, Row[]][] = [
+    ["Today", other.filter((r) => r.at >= startOfDay)],
+    ["This week", other.filter((r) => r.at < startOfDay && r.at >= weekAgo)],
+    ["Earlier", other.filter((r) => r.at < weekAgo)],
+    ["Account activity", account],
+  ].filter(([, r]) => r.length) as [string, Row[]][];
+
+  return (
+    <MemberPage crumb="Notifications" title="Notifications" lead="Enquiries, privacy changes, PDFs and sign-in activity.">
+      <Card as="section" className="px-4 py-2 sm:px-5">
+        {groups.length === 0 ? <EmptyState icon="bell" title="No notifications yet">Updates about your registration, membership and account appear here.</EmptyState> : groups.map(([g, list]) => (
+          <div key={g}>
+            <h2 className="t-overline px-1 pb-2 pt-4 text-text-tertiary">{g}</h2>
+            <ul>
+              {list.map((r, i) => {
+                const inner = (
+                  <>
+                    <Icon name={r.icon} size={20} className="mt-0.5 text-text-secondary" />
+                    <span className="flex min-w-0 flex-1 flex-col"><span className={cx("t-body-s", r.unread ? "font-medium text-text-primary" : "text-text-primary")}>{r.title}</span><span className="t-caption text-text-secondary">{r.sub}</span></span>
+                    {r.unread && <span className="mt-2 size-2 shrink-0 rounded-full bg-status-info" aria-label="New" />}
+                  </>
+                );
+                const cls = cx("ds-motion flex items-start gap-3 rounded-ds-sm border-b border-border-subtle px-3 py-3 last:border-0", r.unread && "bg-bg-accent-soft");
+                return <li key={i}>{r.href ? <Link href={r.href} className={cx(cls, "hover:bg-bg-subtle")}>{inner}</Link> : <div className={cls}>{inner}</div>}</li>;
+              })}
+            </ul>
+          </div>
+        ))}
+      </Card>
+    </MemberPage>
+  );
+}

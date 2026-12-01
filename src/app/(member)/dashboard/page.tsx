@@ -57,7 +57,7 @@ export default async function Dashboard() {
           <Card as="section" aria-labelledby="next-steps">
             <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-4 lg:px-5">
               <h2 id="next-steps" className="t-h3 flex-1">{v.newRegistrant ? "Your first steps" : "Next best steps"}</h2>
-              <span className="t-caption text-text-secondary">Profile {v.completion}%{v.roles.length ? ` · based on your ${v.roles.length} ${v.roles.length === 1 ? "role" : "roles"}` : ""}</span>
+              <Link href="/profile/completion" className="t-caption text-text-secondary hover:text-text-accent hover:underline">Profile {v.completion}%{v.roles.length ? ` · based on your ${v.roles.length} ${v.roles.length === 1 ? "role" : "roles"}` : ""}</Link>
             </div>
             {v.newRegistrant && <div className="px-4 pt-4 lg:px-5"><Progress label="Profile" value={v.completion} /></div>}
             <ul>
@@ -107,7 +107,7 @@ export default async function Dashboard() {
             </div>
           </Card>
           <Card as="section" aria-labelledby="activity" className="flex flex-col gap-4 p-5">
-            <div className="flex items-center"><h2 id="activity" className="t-h3 flex-1">Recent activity</h2>{unread > 0 && <StatusPill tone="info">{unread} new</StatusPill>}</div>
+            <div className="flex items-center"><h2 id="activity" className="t-h3 flex-1">Recent activity</h2>{unread > 0 ? <StatusPill tone="info">{unread} new</StatusPill> : <Link href="/notifications" className="t-label-m text-text-accent hover:underline">All</Link>}</div>
             {activity.length ? (
               <ul className="flex flex-col gap-4">
                 {activity.map((a, i) => (

@@ -31,7 +31,10 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | B2 Aspirations (9:374 / 30:1002) | `/onboarding/aspirations` | Onboarding | Done |
 | C1–C3 Student · D1–D3 Homemaker · E1–E3 Self-employed/Artisan · F1–F2 Salaried (+ Retired, Other — no Figma frame, same pattern) | `/onboarding/[role]?step=n` (schemas in `src/lib/profiles.ts`) | Onboarding | Done (C1/D1/E1/F1 visually matched; step 2–3 field sets taken from the frame text — confirm against frames C2, C3, D2, D3, E2, E3, F2) |
 | T1 Dashboard returning (22:2 / 22:728) + new registrant (22:819) | `/dashboard` | Member | Done |
-| T2 Profile completion, T3 Notifications, T4 Account settings, R0 Verification | `/profile/completion`, `/notifications`, `/settings`, `/verification` | Member | Todo (next) |
+| T2 Profile completion (22:507 / 44:1450) | `/profile/completion` | Member | Done |
+| T3 Notifications (44:766 / 22:893) | `/notifications` | Member | Done |
+| T4 Account settings (44:992 / 22:986) + sub-pages mobile change (OTP to new number), email, devices, communication, deactivate/delete request, data download | `/settings`, `/settings/{mobile,email,devices,communication,delete,download}` | Account | Done (sub-pages have no Figma frame; built from Field/List row/Dialog patterns) |
+| R0 Verification — not available (44:1225 / 22:1083) + membership-review document statuses | `/verification` | Verification | Done |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
@@ -52,7 +55,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 9. **Dashboard shows real data only.** Figma T1 has sample enquiries, a published Passport with QR, and 'View my Passport' / 'Share'. Those modules are not built yet, so the hero reads 'welcome back' (not 'your Passport is live'), the Passport card says 'Not published', and unbuilt next steps show 'Soon'. Each switches to the Figma version when its module lands.
 10. **Navigation for unbuilt modules.** Sidebar and tab-bar items keep the Figma order and labels. Unbuilt ones are disabled and marked 'Soon' (master prompt §11). Enable one by setting `ready: true` in `NAV` in `src/design/shell.tsx`.
 11. **Sign out** was added at the bottom of the sidebar and in the More sheet; Figma has no sign-out on these frames.
-12. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
+12. **Profile completion** uses the Figma T2 weighted sections; the dashboard uses the same number. Each non-business role adds a '{Role} profile' section (weight 15). Sections of unbuilt modules show 'Soon'.
+13. **R0** also lists the member's own membership-review documents with their review status (client brief M08/M09). Acceptance here is not a verification badge.
+14. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
 
 ## Validation (registration module)
 `node scripts/e2e-registration.cjs <outdir>` was run against `next dev` at 1440×960 and 390×844. It covers: the full flow, the step-1 and step-2 error summaries, community search, both uploads, required consent, wrong-OTP state, test OTP, the completion ID, B1 multi-role with primary, and B2 chips. Result: no console errors. Visual check against the frames in `docs/figma/frames/`: layout, type, colour and spacing match.
@@ -62,3 +67,6 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 
 ## Validation (shell + T1)
 `node scripts/e2e-dashboard.cjs <outdir>`, for a returning member and a new registrant at 1440 and 390: shell, tab bar, More sheet, sign out, and session revoked after sign-out. Result: no page errors.
+
+## Validation (T2/T3/T4/R0)
+`node scripts/e2e-account.cjs <outdir>` at 1440 and 390: all four pages render; email validation and save; communication toggle; sign out everywhere else (the second device is signed out); JSON data export; mobile change via OTP and back; deactivation request (idempotent). Result: no page errors.

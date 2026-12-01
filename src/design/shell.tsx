@@ -23,11 +23,11 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
   ] },
   { section: "Inbox", items: [
     { label: "Enquiries", href: "/enquiries", icon: "message", ready: false },
-    { label: "Notifications", href: "/notifications", icon: "bell", ready: false },
+    { label: "Notifications", href: "/notifications", icon: "bell", ready: true },
   ] },
   { section: "Account", items: [
-    { label: "Verification", href: "/verification", icon: "shield", ready: false },
-    { label: "Settings", href: "/settings", icon: "sliders", ready: false },
+    { label: "Verification", href: "/verification", icon: "shield", ready: true },
+    { label: "Settings", href: "/settings", icon: "sliders", ready: true },
   ] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
@@ -35,7 +35,12 @@ const TABS: { label: string; href: string; icon: IconName }[] = [
   { label: "Home", href: "/dashboard", icon: "home" }, { label: "Profile", href: "/profile", icon: "user" },
   { label: "Passport", href: "/passport", icon: "id-card" }, { label: "Enquiries", href: "/enquiries", icon: "message" },
 ];
-const isActive = (path: string, href: string) => path === href || (href !== "/dashboard" && path.startsWith(`${href}/`));
+// Sub-pages that belong to another section in Figma (T2 completion is reached from Home).
+const SECTION_OF: Record<string, string> = { "/profile/completion": "/dashboard" };
+const isActive = (path: string, href: string) => {
+  const p = SECTION_OF[path] ?? path;
+  return p === href || (href !== "/dashboard" && p.startsWith(`${href}/`));
+};
 
 function NavLink({ item, path }: { item: NavItem; path: string }) {
   const active = isActive(path, item.href);
