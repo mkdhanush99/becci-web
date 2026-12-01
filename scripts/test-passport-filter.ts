@@ -253,3 +253,18 @@ test("credentials: self-declared only, visibility respected", () => {
   assert.ok(!json(buildView(src, {}, "member")).includes("Private note"));
   assert.ok(!json(buildView(src, {}, "member")).includes('"verified"'));
 });
+
+test("privacy P1: headline, education and derived skills follow section visibility", () => {
+  const base = { roles: ["student", "professional"], primaryRole: "student", aspirations: ["Mentoring"],
+    profiles: { student: { institution: "Osmania University", course: "MBA" }, professional: { skills: ["Compliance"] } } };
+  const src = sourceOf(member({ ...base, privacy: { headline: "members", education: "members", skills: "private" } }));
+  const pub = buildView(src, {}, "public").view;
+  assert.equal(pub.person.headline, "BECCI member");
+  assert.deepEqual(pub.person.roles, []);
+  assert.equal(pub.education, undefined);
+  assert.equal(pub.networking, undefined);
+  const mem = buildView(src, {}, "member").view;
+  assert.equal(mem.person.headline, "MBA student, Osmania University");
+  assert.equal(mem.education?.institution, "Osmania University");
+  assert.equal(mem.networking, undefined, "private skills must not reach members");
+});

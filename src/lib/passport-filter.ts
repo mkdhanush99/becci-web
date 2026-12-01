@@ -26,6 +26,7 @@ export type PassportSource = {
   business?: BusinessSource | null;
   links?: StoredLink[]; // N1 digital presence (personal + business-owned)
   credentials?: Credential[]; // M1, self-declared
+  privacy?: { headline?: ItemVis; education?: ItemVis; skills?: ItemVis }; // P1 section-level choices
   networking?: Networking | null; // O1–O4; null = never configured (fall back to profile-derived lists)
 };
 /** Primary business (Business builder). Only masked registration values; contact fields are never copied. */
@@ -59,7 +60,7 @@ export function sourceOf(m: MemberSourceRow, business?: BusinessRow | null, item
     district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
     registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
     profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [], business: businessSourceOf(business, items),
-    links: Array.isArray(bdp.presence) ? bdp.presence : [], credentials: Array.isArray(bdp.credentials) ? bdp.credentials : [], networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
+    links: Array.isArray(bdp.presence) ? bdp.presence : [], credentials: Array.isArray(bdp.credentials) ? bdp.credentials : [], privacy: bdp.privacy && typeof bdp.privacy === "object" ? bdp.privacy : {}, networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
   };
 }
 export type StoredConfig = { leadWith?: string; order?: PassportSectionKey[]; off?: PassportSectionKey[] };
@@ -165,8 +166,9 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
   const view: Built["view"] = {
     audience, passportId: src.passportId, enquiryHref: null, sections: [],
     person: {
-      name: src.name, headline: headline(src, lead, audience), place: [src.district, src.state].filter(Boolean).join(", ") || null,
-      avatarUrl: null, roles: uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle),
+      name: src.name, headline: allows(src.privacy?.headline ?? "public", audience) ? headline(src, lead, audience) : "BECCI member",
+      place: [src.district, src.state].filter(Boolean).join(", ") || null,
+      avatarUrl: null, roles: allows(src.privacy?.headline ?? "public", audience) ? uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle) : [],
       registeredSince: src.registeredAt.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
     },
   };
@@ -197,9 +199,12 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
     counts.networking = mine.offer.length + mine.seek.length + (mine.availability ? 1 : 0);
     if (theirs.offer.length || theirs.seek.length || theirs.availability) view.networking = theirs;
   } else {
-    const seek = audience === "member" ? c.seek : []; // "Looking for" is members-only by default
-    counts.networking = c.offer.length + c.seek.length + (c.availability ? 1 : 0);
-    if (c.offer.length || seek.length || c.availability) view.networking = { offer: c.offer, seek, availability: c.availability };
+    // Profile-derived lists; P1 "Skills and aspirations" caps both (default: skills public, aspirations members).
+    const sv = src.privacy?.skills ?? "public";
+    const offer = allows(sv, audience) ? c.offer : [];
+    const seek = audience === "member" && allows(sv, "member") ? c.seek : [];
+    counts.networking = (allows(sv, "member") ? c.offer.length + c.seek.length : 0) + (c.availability ? 1 : 0);
+    if (offer.length || seek.length || c.availability) view.networking = { offer, seek, availability: c.availability };
   }
 
   const b = c.b;
@@ -226,8 +231,8 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
   const pres = presence(audience);
   if (pres.length) view.presence = { links: pres };
 
-  counts.education = c.education ? 1 : 0;
-  if (c.education) view.education = c.education;
+  counts.education = c.education && allows(src.privacy?.education ?? "public", "member") ? 1 : 0;
+  if (c.education && allows(src.privacy?.education ?? "public", audience)) view.education = c.education;
 
   counts.membersOnly = c.mo.length;
   if (audience === "member" && c.mo.length) view.membersOnly = { fields: c.mo.map(({ label, value }) => ({ label, value })) };

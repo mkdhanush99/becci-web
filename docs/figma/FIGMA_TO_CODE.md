@@ -50,6 +50,8 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | O1–O2 Networking offer and seek (13:317 / 37:4388) | `/networking` | Networking | Done |
 | O3 Availability (37:3838 / 13:541) | `/networking/availability` | Networking | Done |
 | O4 Scope and visibility (37:4101 / 13:585) | `/networking/scope` | Networking | Done |
+| P1 Privacy overview + P2 visibility menu (20:16 / 39:1087, 20:447 / 39:1328) | `/settings/privacy` | Privacy | Done |
+| P3 Profile visibility + hide confirmation (39:834 / 21:965) | `/settings/privacy/visibility` | Privacy | Done |
 | M1 Credentials and achievements (37:2537 / 12:1391) | `/profile/credentials` (reached from Profile completion; My profile nav is still Soon) | Home | Done |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
@@ -84,6 +86,8 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 23. **Link check.** Figma N1 says "We check the link opens". No outbound request is made (it would allow server-side request forgery); links are format-checked and rebuilt on the platform's own domain, and the copy says "We check the link format". The Figma "link did not open" error becomes a format error.
 24. **Networking entry to O3/O4.** O1 has no link to O3/O4; two rows ("What are you open to right now?", "Where and who") were added under the cards.
 25. **Business website in N1** is the G2 identity field: N1 shows it and changes its visibility; editing goes to Business identity.
+26. **P1 rows follow real data.** "Name and photo" is shown as Name, locked Public (the Passport always carries the name; no photo upload yet). Mobile/email allow Contact on request / Private only (never on the Passport). "Business address" is omitted until locations (K1/K2) exist. Registrations link to G5 instead of one pill. "Preview as visitor" is omitted until the Passport UI is adopted.
+27. **Active nav = most specific match** (`/settings/privacy` lights Privacy, not Settings).
 19. **Category browse.** With an empty search, group chips let the member browse (Figma shows search results only).
 
 ## Validation (registration module)

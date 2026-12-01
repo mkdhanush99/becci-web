@@ -19,7 +19,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
   ] },
   { section: "Share", items: [
     { label: "Passport", href: "/passport", icon: "id-card", ready: false },
-    { label: "Privacy", href: "/settings/privacy", icon: "lock", ready: false },
+    { label: "Privacy", href: "/settings/privacy", icon: "lock", ready: true },
   ] },
   { section: "Inbox", items: [
     { label: "Enquiries", href: "/enquiries", icon: "message", ready: false },
@@ -37,9 +37,13 @@ const TABS: { label: string; href: string; icon: IconName }[] = [
 ];
 // Sub-pages that belong to another section in Figma (T2 completion is reached from Home).
 const SECTION_OF: Record<string, string> = { "/profile/completion": "/dashboard", "/profile/credentials": "/dashboard" };
+const ALL_HREFS = NAV.flatMap((g) => g.items.map((i) => i.href));
+const matches = (p: string, href: string) => p === href || (href !== "/dashboard" && p.startsWith(`${href}/`));
+// Active = the most specific nav item that matches (so /settings/privacy lights Privacy, not Settings).
 const isActive = (path: string, href: string) => {
   const p = SECTION_OF[path] ?? path;
-  return p === href || (href !== "/dashboard" && p.startsWith(`${href}/`));
+  if (!matches(p, href)) return false;
+  return !ALL_HREFS.some((h) => h !== href && h.length > href.length && matches(p, h));
 };
 
 function NavLink({ item, path }: { item: NavItem; path: string }) {

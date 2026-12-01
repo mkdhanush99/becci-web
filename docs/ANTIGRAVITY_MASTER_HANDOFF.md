@@ -92,7 +92,7 @@ Legend:
 | J1 Operating hours, K1/K2 Locations and service area | ⬜ | page 08 | Feeds Passport `hours` / `locations`. **Next task** |
 | L1/L2 Gallery and album, I1 Documents and rate cards (M1 Credentials ✅ added after handoff: `/profile/credentials`) | ⬜ | page 08 | Feeds Passport `credentials`; gallery images wait for public file serving |
 | N1 Digital presence, O1–O4 Networking preferences | ✅ (added after handoff by Claude Code) | page 09 | `/presence`, `/networking/**`, `src/lib/presence.ts`, `src/lib/member-data.ts`; Passport `presence`/`networking` in `passport-filter.ts`; `scripts/e2e-presence.cjs` |
-| P1–P3 Privacy centre | ⬜ | page 10 | Per-field visibility already exists in the data; P1 is the overview UI |
+| P1–P3 Privacy centre | ✅ (added after handoff: `/settings/privacy`, `/settings/privacy/visibility`, `scripts/e2e-privacy.cjs`) | page 10 | |
 | Q1–Q3 Enquiries (public form, inbox, detail) | ⬜ | page 10 | Unblocks `enquiryHref` on the Passport and "Send enquiry" on catalogue items. The legacy `Enquiry` model exists (check before reuse) |
 | My profile | ⬜ | no dedicated frame; sections live in pages 06/09 | The nav item is "Soon" |
 | Admin U0–U7 restyle onto the Figma design | ⬜ | page 13 | The legacy admin works (B3); restyle and wire the new models |
