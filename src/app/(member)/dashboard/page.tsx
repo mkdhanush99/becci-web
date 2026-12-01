@@ -7,6 +7,7 @@ import { ago, greeting, memberView, recentActivity } from "@/lib/member-view";
 import { primaryBusiness } from "@/lib/business-server";
 import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
+import { parsePartnerReq } from "@/lib/exchange";
 import { ButtonLink, Card, Icon, Progress, StatusPill, cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 
@@ -18,7 +19,16 @@ export default async function Dashboard() {
   const m = await requireMember();
   const pb = await primaryBusiness(m.id);
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }) } : null);
-  const activity = await recentActivity(m.id);
+  const [activity, myReqCount, respondingReqCount, myPartnerCount, partnerReqPosts] = await Promise.all([
+    recentActivity(m.id),
+    db.listing.count({ where: { memberId: m.id, kind: { in: ["BUY", "RFQ"] } } }),
+    db.listing.count({ where: { memberId: { not: m.id }, kind: { in: ["BUY", "RFQ"] }, replies: { some: { fromId: m.id } } } }),
+    db.listing.count({ where: { memberId: m.id, kind: "PARTNERSHIP" } }),
+    db.post.findMany({ where: { kind: "PARTNER_REQ" }, select: { body: true }, take: 200 }),
+  ]);
+  const partnerReqs = partnerReqPosts.map((p) => parsePartnerReq(p.body)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const partnerReceivedCount = partnerReqs.filter((r) => r.toId === m.id).length;
+  const partnerSentCount = partnerReqs.filter((r) => r.fromId === m.id).length;
   const unread = activity.filter((a) => a.unread).length;
 
   const steps: Step[] = [];
@@ -101,6 +111,38 @@ export default async function Dashboard() {
               </ul>
             </Card>
           )}
+
+          <Card as="section" aria-labelledby="exchange" className="px-4 py-4 lg:px-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 id="exchange" className="t-h3">Biz Connect Exchange</h2>
+              <div className="flex gap-3">
+                <Link href="/requirements" className="t-label-m text-text-accent hover:underline">Requirements</Link>
+                <Link href="/partnerships" className="t-label-m text-text-accent hover:underline">Partnerships</Link>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <Link href="/requirements?tab=mine" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+                <p className="t-caption text-text-secondary">My Requirements</p>
+                <p className="t-h4 text-text-primary">{myReqCount}</p>
+              </Link>
+              <Link href="/requirements?tab=responding" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+                <p className="t-caption text-text-secondary">Requirements I&apos;m Responding To</p>
+                <p className="t-h4 text-text-primary">{respondingReqCount}</p>
+              </Link>
+              <Link href="/partnerships?tab=mine" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+                <p className="t-caption text-text-secondary">My Collaboration Opportunities</p>
+                <p className="t-h4 text-text-primary">{myPartnerCount}</p>
+              </Link>
+              <Link href="/partnerships?tab=received" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+                <p className="t-caption text-text-secondary">Partnership Requests Received</p>
+                <p className="t-h4 text-text-primary">{partnerReceivedCount}</p>
+              </Link>
+              <Link href="/partnerships?tab=sent" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+                <p className="t-caption text-text-secondary">Partnership Requests Sent</p>
+                <p className="t-h4 text-text-primary">{partnerSentCount}</p>
+              </Link>
+            </div>
+          </Card>
         </div>
 
         <div className="flex flex-col gap-4 lg:gap-5">

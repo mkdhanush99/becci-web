@@ -12,6 +12,8 @@ export type NavItem = { label: string; href: string; icon: IconName; ready: bool
 export const NAV: { section?: string; items: NavItem[] }[] = [
   { items: [
     { label: "Home", href: "/dashboard", icon: "home", ready: true },
+    { label: "Requirements", href: "/requirements", icon: "briefcase", ready: true },
+    { label: "Partnerships", href: "/partnerships", icon: "users", ready: true },
     { label: "My profile", href: "/profile", icon: "user", ready: false },
     { label: "Businesses", href: "/businesses", icon: "building", ready: true },
     { label: "Digital presence", href: "/presence", icon: "link", ready: false },
