@@ -14,7 +14,7 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | Button, Field (Text/Select/Search), Visibility, Status, Alert, Trust note, Progress, Avatar, List row, Empty state, Skeleton, Statement band | `src/design/ui.tsx` | Done |
 | Checkbox, Radio, Toggle, Chip, Role card, Visibility menu, Dialog (sheet on mobile), Toast, Tab, OTP input, Upload tile | `src/design/interactive.tsx` | Done |
 | Registration top bar + phase rail, mobile top bar + progress | `src/design/flow.tsx` | Done |
-| Shell/Sidebar, Mobile tab bar, Mobile top bar | — (member shell) | Todo (next module) |
+| Shell/Sidebar (7:96), Mobile tab bar (7:345) + More sheet | `src/design/shell.tsx`, layout `src/app/(member)/layout.tsx` | Done (Mobile top bar 7:346 comes with the first inner page) |
 
 ## Screens → routes
 | Figma screen (desktop / mobile) | Route | Module | Status |
@@ -30,7 +30,8 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | B1 Profession selection + remove-role dialog (9:183 / 9:749, 24:2015) | `/onboarding/profession` | Onboarding | Done |
 | B2 Aspirations (9:374 / 30:1002) | `/onboarding/aspirations` | Onboarding | Done |
 | C1–C3 Student · D1–D3 Homemaker · E1–E3 Self-employed/Artisan · F1–F2 Salaried (+ Retired, Other — no Figma frame, same pattern) | `/onboarding/[role]?step=n` (schemas in `src/lib/profiles.ts`) | Onboarding | Done (C1/D1/E1/F1 visually matched; step 2–3 field sets taken from the frame text — confirm against frames C2, C3, D2, D3, E2, E3, F2) |
-| T1 Dashboard (returning, new registrant), T2 Profile completion, T3 Notifications, T4 Account settings, R0 Verification | `/dashboard`, `/profile/completion`, `/notifications`, `/settings`, `/verification` | Member | Todo |
+| T1 Dashboard returning (22:2 / 22:728) + new registrant (22:819) | `/dashboard` | Member | Done |
+| T2 Profile completion, T3 Notifications, T4 Account settings, R0 Verification | `/profile/completion`, `/notifications`, `/settings`, `/verification` | Member | Todo (next) |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
@@ -48,10 +49,16 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 6. **Retired role.** The Figma note says "awaiting BECCI decision Q6". It is included as a client-approved MVP role.
 7. **Retired / Other onboarding.** Figma has no frames for these. They use the C–F pattern, with fields from the PRD.
 8. **Business owner role.** Hands off to the Business builder (G1, `/businesses/new`) after the other roles' profiles.
-9. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
+9. **Dashboard shows real data only.** Figma T1 has sample enquiries, a published Passport with QR, and 'View my Passport' / 'Share'. Those modules are not built yet, so the hero reads 'welcome back' (not 'your Passport is live'), the Passport card says 'Not published', and unbuilt next steps show 'Soon'. Each switches to the Figma version when its module lands.
+10. **Navigation for unbuilt modules.** Sidebar and tab-bar items keep the Figma order and labels. Unbuilt ones are disabled and marked 'Soon' (master prompt §11). Enable one by setting `ready: true` in `NAV` in `src/design/shell.tsx`.
+11. **Sign out** was added at the bottom of the sidebar and in the More sheet; Figma has no sign-out on these frames.
+12. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
 
 ## Validation (registration module)
 `node scripts/e2e-registration.cjs <outdir>` was run against `next dev` at 1440×960 and 390×844. It covers: the full flow, the step-1 and step-2 error summaries, community search, both uploads, required consent, wrong-OTP state, test OTP, the completion ID, B1 multi-role with primary, and B2 chips. Result: no console errors. Visual check against the frames in `docs/figma/frames/`: layout, type, colour and spacing match.
 
 ## Validation (M04 onboarding)
 `node scripts/e2e-onboarding.cjs <outdir>` (after the registration test) was run at 1440 and 390: remove-role dialog, artisan (primary) → homemaker → salaried, required-field errors, conditional reveal, chips, add-item list, autosave, hand-off to `/dashboard`. Result: no page errors.
+
+## Validation (shell + T1)
+`node scripts/e2e-dashboard.cjs <outdir>`, for a returning member and a new registrant at 1440 and 390: shell, tab bar, More sheet, sign out, and session revoked after sign-out. Result: no page errors.

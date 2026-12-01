@@ -11,7 +11,8 @@ _Last updated: 2026-12-01_
 | M02 OTP auth (A3 states, A3-D, A0 sign in, A5 recovery request, dev OTP 1234) | ✅ Done, tested |
 | M03 Profession selection (B1 multi-role + primary) + B2 aspirations | ✅ Done, tested |
 | M04 Profession-specific onboarding (C–F + Retired/Other) | ✅ Done, tested |
-| Member shell (Sidebar, mobile tab bar) + T1 dashboard | ⏳ Next |
+| Member shell (Sidebar, mobile tab bar, More sheet) + T1 dashboard (returning / new registrant) | ✅ Done, tested |
+| T2 completion, T3 notifications, T4 settings, R0 verification | ⏳ Next |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
 | Admin A01–A10 (Figma U0–U7) | ⏳ Todo. A legacy `/admin` (pre-Figma styling) exists and works |
 | Integrations (IDSpay, Resend, Razorpay, SMS, Opportunity Engine, IndiaSales) | Adapters partly exist (`src/lib/idspay.ts`, `sms.ts`, `email.ts`). Integration Centre Todo |

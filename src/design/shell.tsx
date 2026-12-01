@@ -1,0 +1,111 @@
+"use client";
+// Member portal shell — Figma 04: Shell/Sidebar (7:96), Shell/Mobile tab bar (7:345), Nav item (5:157).
+// Responsive rule (Figma 14): sidebar at ≥1024px, bottom tab bar below 1024px.
+// Modules not built yet are shown as disabled "Soon" items (master prompt §11: clearly marked future navigation).
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Avatar, Icon, Logo, cx } from "./ui";
+import type { IconName } from "./icon-data";
+
+export type NavItem = { label: string; href: string; icon: IconName; ready: boolean };
+export const NAV: { section?: string; items: NavItem[] }[] = [
+  { items: [
+    { label: "Home", href: "/dashboard", icon: "home", ready: true },
+    { label: "My profile", href: "/profile", icon: "user", ready: false },
+    { label: "Businesses", href: "/businesses", icon: "building", ready: false },
+    { label: "Digital presence", href: "/presence", icon: "link", ready: false },
+    { label: "Networking", href: "/networking", icon: "users", ready: false },
+  ] },
+  { section: "Share", items: [
+    { label: "Passport", href: "/passport", icon: "id-card", ready: false },
+    { label: "Privacy", href: "/settings/privacy", icon: "lock", ready: false },
+  ] },
+  { section: "Inbox", items: [
+    { label: "Enquiries", href: "/enquiries", icon: "message", ready: false },
+    { label: "Notifications", href: "/notifications", icon: "bell", ready: false },
+  ] },
+  { section: "Account", items: [
+    { label: "Verification", href: "/verification", icon: "shield", ready: false },
+    { label: "Settings", href: "/settings", icon: "sliders", ready: false },
+  ] },
+];
+const ALL = NAV.flatMap((g) => g.items);
+const TABS: { label: string; href: string; icon: IconName }[] = [
+  { label: "Home", href: "/dashboard", icon: "home" }, { label: "Profile", href: "/profile", icon: "user" },
+  { label: "Passport", href: "/passport", icon: "id-card" }, { label: "Enquiries", href: "/enquiries", icon: "message" },
+];
+const isActive = (path: string, href: string) => path === href || (href !== "/dashboard" && path.startsWith(`${href}/`));
+
+function NavLink({ item, path }: { item: NavItem; path: string }) {
+  const active = isActive(path, item.href);
+  const cls = "t-label-m ds-motion flex h-10 items-center gap-3 rounded-ds-md px-3 py-2";
+  if (!item.ready) return (
+    <span aria-disabled="true" className={cx(cls, "cursor-default text-text-tertiary")}>
+      <Icon name={item.icon} size={20} />{item.label}<span className="t-caption ml-auto rounded-ds-sm bg-bg-muted px-1.5 text-text-tertiary">Soon</span>
+    </span>
+  );
+  return (
+    <Link href={item.href} aria-current={active ? "page" : undefined} className={cx(cls, active ? "bg-bg-accent-soft text-text-accent" : "text-text-primary hover:bg-bg-subtle")}>
+      <Icon name={item.icon} size={20} />{item.label}
+    </Link>
+  );
+}
+
+export function MemberShell({ name, subtitle, children, signOut }: { name: string; subtitle: string; children: ReactNode; signOut: () => void }) {
+  const path = usePathname() ?? "";
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
+  return (
+    <div className="bdp flex min-h-screen">
+      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-border-default bg-bg-surface px-4 py-6 lg:flex">
+        <Link href="/dashboard" className="flex items-center gap-3 pb-5 pl-3"><Logo className="h-6 w-[98px]" /><span className="t-label-m text-text-secondary">Digital Passport</span></Link>
+        <div className="flex items-center gap-3 rounded-ds-md border border-border-default bg-bg-subtle p-3">
+          <Avatar name={name} className="!size-8 !rounded-[6px] !bg-action-primary !text-text-on-inverse" />
+          <div className="flex min-w-0 flex-1 flex-col"><span className="t-label-m truncate text-text-primary">{name}</span><span className="t-caption text-text-secondary">{subtitle}</span></div>
+        </div>
+        <nav aria-label="Member" className="mt-8 flex flex-col gap-1">
+          {NAV.map((g, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              {g.section && <p className="t-overline pb-1.5 pl-3 pt-5 text-text-tertiary">{g.section}</p>}
+              {g.items.map((it) => <NavLink key={it.href} item={it} path={path} />)}
+            </div>
+          ))}
+        </nav>
+        <span className="flex-1" />
+        <form action={signOut}><button className="t-label-m ds-motion flex h-10 w-full items-center gap-3 rounded-ds-md px-3 text-text-secondary hover:bg-bg-subtle"><Icon name="log-out" size={20} />Sign out</button></form>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col pb-[64px] lg:pb-0">{children}</div>
+
+      {/* Shell/Mobile tab bar — below 1024px */}
+      <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-border-default bg-bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {TABS.map((t) => {
+          const item = ALL.find((x) => x.href === t.href);
+          const active = isActive(path, t.href);
+          const cls = cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", active ? "text-text-accent" : item?.ready ? "text-text-secondary" : "text-text-tertiary opacity-60");
+          return item?.ready
+            ? <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cls}><Icon name={t.icon} size={24} />{t.label}</Link>
+            : <span key={t.href} aria-disabled="true" className={cls}><Icon name={t.icon} size={24} />{t.label}</span>;
+        })}
+        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}><Icon name="menu" size={24} />More</button>
+      </nav>
+
+      {more && (
+        <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
+          <div role="dialog" aria-modal="true" aria-label="More" className="elev-overlay absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-ds-lg bg-bg-surface p-4 pb-8 animate-[ds-rise_180ms_ease-out]">
+            <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
+            <div className="mb-2 flex items-center gap-3 px-3"><Avatar name={name} /><div className="flex flex-col"><span className="t-label-m">{name}</span><span className="t-caption text-text-secondary">{subtitle}</span></div></div>
+            {NAV.map((g, i) => (
+              <div key={i} className="flex flex-col gap-1">
+                {g.section && <p className="t-overline pb-1.5 pl-3 pt-4 text-text-tertiary">{g.section}</p>}
+                {g.items.filter((it) => !TABS.some((t) => t.href === it.href)).map((it) => <NavLink key={it.href} item={it} path={path} />)}
+              </div>
+            ))}
+            <form action={signOut} className="mt-4 border-t border-border-subtle pt-2"><button className="t-label-m flex h-11 w-full items-center gap-3 px-3 text-text-secondary"><Icon name="log-out" size={20} />Sign out</button></form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

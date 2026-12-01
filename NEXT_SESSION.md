@@ -2,41 +2,38 @@
 _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 
 ## Completed
-- Figma design-system import: tokens (`src/app/globals.css`), fonts, 57 icons, logo, components (`src/design/ui.tsx`, `interactive.tsx`, `flow.tsx`).
-- M01–M03: registration → OTP → completion → roles → aspirations.
-- M04: profession onboarding for every role (`/onboarding/[role]`), with save-and-continue and autosave.
-- All of the above wired to the DB and tested in Chromium at 1440 and 390 px.
+- Figma design system (`src/design/*`, tokens in `src/app/globals.css`).
+- M01–M04: registration → OTP → completion → roles → aspirations → role profiles.
+- Member shell (`src/design/shell.tsx`, route group `src/app/(member)/`) and the T1 dashboard (`/dashboard`), with real data only.
+- Each of these has a browser test at 1440 and 390 px (scripts listed below).
 
 ## In progress
-- Nothing half-written. The next module has not been started.
+- Nothing half-written.
 
 ## Files and modules involved
-- Design system: `src/design/*`, `src/app/globals.css`
-- Registration and auth: `src/app/register/*`, `src/app/verify-otp/*`, `src/app/sign-in/*`, `src/app/account-recovery/*`, `src/lib/auth.ts`, `src/lib/bdp.ts`
-- Onboarding: `src/app/onboarding/{profession,aspirations,[role]}/*`, `src/lib/profiles.ts`
-- Docs: `docs/figma/FIGMA_TO_CODE.md`, reference renders in `docs/figma/frames/`
+- Shell and dashboard: `src/design/shell.tsx` (`NAV` with `ready` flags), `src/app/(member)/{layout.tsx,actions.ts,dashboard/page.tsx}`, `src/lib/member-view.ts` (membership label, role progress, completion, activity)
+- Earlier modules: `src/app/register/*`, `verify-otp`, `sign-in`, `account-recovery`, `onboarding/*`, `src/lib/{auth,bdp,profiles}.ts`
 
 ## Unfinished
-- `/dashboard` (T1) and the member shell (Shell/Sidebar 7:96, Mobile tab bar 7:345, Mobile top bar 7:346) do not exist yet. Onboarding ends on `/dashboard`, which currently 404s.
-- `/businesses/new` (G1) does not exist. Members with the business role are sent there.
-- No admin queue for `RecoveryRequest` yet.
+- Disabled ("Soon") nav: My profile, Businesses, Digital presence, Networking, Passport, Privacy, Enquiries, Notifications, Verification, Settings. Enable each by setting `ready: true` in `NAV` when its page exists under `src/app/(member)/`.
+- `/businesses/new` (G1) does not exist. Business-role members are sent there at the end of onboarding.
+- Mobile top bar (7:346) is not built yet. Use it for inner pages.
+- No admin queue for `RecoveryRequest`.
 
 ## Known errors / blockers
 - Figma asset downloads need host `www.figma.com` (the `becci-web-figma` environment allows it).
-- Open client decisions: `DECISIONS.md` (Q2, Q4, Aadhaar retention).
+- Open client decisions: `DECISIONS.md`.
 
 ## Precise next task
-Build the **member shell + T1 dashboard**:
-1. `src/design/shell.tsx`: Sidebar from Figma 7:96 (sections Share, Inbox, Account; business switcher), Mobile tab bar 7:345 (Home, Profile, Passport, Enquiries, More), Mobile top bar 7:346.
-2. A route group layout for the member pages that uses the shell and requires a session.
-3. `/dashboard`: T1 returning (22:2 / 22:728) and new-registrant states (22:819), with real data — registration, membership and verification shown separately; profile completion from `bdp.profiles`.
-4. Then T2 (22:507 / 44:1450), T3 (44:766 / 22:893), T4 (44:992 / 22:986), R0 (44:1225 / 22:1083).
+Build **T3 Notifications** (44:766 / 22:893), **T4 Account settings** (44:992 / 22:986, incl. device sessions and sign out of other devices from the `Session` table), **R0 Verification — not available yet** (44:1225 / 22:1083) and **T2 Profile completion** (22:507 / 44:1450), all under `src/app/(member)/`. Add the Mobile top bar (7:346) to `src/design/shell.tsx`. Then set those `NAV` items to `ready: true`.
 
 ## Tests to run
 ```bash
 npx tsc --noEmit
-npx eslint src/design src/app/register src/app/verify-otp src/app/sign-in src/app/account-recovery src/app/onboarding src/lib
+npx eslint src/design src/app src/lib --quiet
 # dev server: set -a; . ./.env; set +a; npx next dev   (port 3000)
-node scripts/e2e-registration.cjs /tmp && node scripts/e2e-onboarding.cjs /tmp
+node scripts/e2e-registration.cjs /tmp && node scripts/e2e-onboarding.cjs /tmp && node scripts/e2e-dashboard.cjs /tmp
 ```
-(The registration test registers 9876500011/12, so on a reused DB delete those members first, or change the numbers.)
+Notes:
+- The registration test registers 9876500011/12. On a reused DB, delete those members first.
+- The dashboard test also needs 9876500013, a new registrant with no roles. Create it with the snippet in the git history of this file, or register a member and skip B1.
