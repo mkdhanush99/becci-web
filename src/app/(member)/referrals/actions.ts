@@ -2,7 +2,7 @@
 // BECCI Business Growth Tracker (Signature Feature 2) — server actions.
 // Every referral creation and status transition is authenticated, validated and audited.
 import { revalidatePath } from "next/cache";
-import { adminAlert, emailMember } from "@/lib/email";
+import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";

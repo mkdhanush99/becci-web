@@ -2,7 +2,7 @@
 // Business Networking & Community — Phase 2 server actions.
 // All mutations require an authenticated member, validate input on the server, and write to AuditLog.
 import { revalidatePath } from "next/cache";
-import { adminAlert, emailMember } from "@/lib/email";
+import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";

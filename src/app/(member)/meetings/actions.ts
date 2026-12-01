@@ -1,6 +1,6 @@
 "use server";
 import { randomBytes } from "node:crypto";
-import { adminAlert, emailMember } from "@/lib/email";
+import { emailMember } from "@/lib/email";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
