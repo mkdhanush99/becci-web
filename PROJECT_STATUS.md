@@ -22,6 +22,7 @@ _Last updated: 2026-12-01_
 | BECCI Opportunity Engine Phase 2 (`/opportunities`, `/opportunities/[id]`, `/admin/opportunities/**`) | ✅ Done, tested |
 | Startup, Innovation & Manufacturing Hub Phase 3 (`/innovation-hub`, `/innovation-hub/startups/[id]`) | ✅ Done (modular foundation), tested |
 | Marketplace & B2B Commerce Phase 2 (`/marketplace`, `/marketplace/item/[id]`, `/admin/marketplace`) | ✅ Done, tested |
+| Business Networking & Community Phase 2 (`/networking` — discover, connections, communities, discussions, collaborations, referrals) | ✅ Done, tested |
 | External module: Digital Passport presentation | Brief issued (`docs/modules/PASSPORT_BRIEF.md`) — awaiting package |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
 | Admin A01–A10 (Figma U0–U7) | ⏳ Todo. A legacy `/admin` (pre-Figma styling) exists and works |
