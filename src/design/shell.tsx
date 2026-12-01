@@ -17,6 +17,8 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
     { label: "Digital presence", href: "/presence", icon: "link", ready: false },
     { label: "Networking", href: "/networking", icon: "users", ready: false },
     { label: "Referrals", href: "/referrals", icon: "award", ready: true },
+    { label: "Meetings", href: "/meetings", icon: "calendar", ready: true },
+    { label: "Visitors", href: "/visitors", icon: "users", ready: true },
   ] },
   { section: "Share", items: [
     { label: "Passport", href: "/passport", icon: "id-card", ready: false },
