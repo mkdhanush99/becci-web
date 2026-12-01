@@ -1,6 +1,7 @@
 "use server";
 // Figma T4 Account settings — mobile change (OTP to the NEW number), email, sessions, communication, data requests.
 import { cookies } from "next/headers";
+import { emailMember, sendEmail } from "@/lib/email";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -35,6 +36,7 @@ export async function confirmMobileChange(_: { error?: string } | null, fd: Form
   await db.member.update({ where: { id: m.id }, data: { mobile } });
   (await cookies()).delete(CHANGE);
   await audit(m.id, "account.mobile_changed", `member ${m.id}`);
+  emailMember(m.id, "mobileChanged", { masked: `+91 ${mobile.slice(0, 5)} •••${mobile.slice(8)}` }, { entity: `mobile:${mobile}` });
   await notify(m.id, "Mobile number changed", "If you did not do this, contact BECCI support immediately.", "/settings");
   redirect("/settings?done=mobile");
 }
@@ -43,8 +45,12 @@ export async function updateEmail(_: { error?: string } | null, fd: FormData) {
   const m = await requireMember();
   const email = String(fd.get("email") || "").trim().toLowerCase().slice(0, 120);
   if (!EMAIL.test(email)) return { error: "Enter an email address like name@example.com." };
+  const old = m.email;
   await db.member.update({ where: { id: m.id }, data: { email } });
   await audit(m.id, "account.email_changed", `member ${m.id}`);
+  // Security alert to the previous address and the new one.
+  const masked = `${email[0]}•••••@${email.split("@")[1]}`;
+  for (const to of [old, email].filter((x, i, a) => x && a.indexOf(x) === i)) sendEmail("securityAlert", { email: to, name: m.name, memberId: m.id }, { name: m.name, event: "Your email address was changed", detail: `BECCI emails now go to ${masked}.` }, { idem: `email-changed:${m.id}:${to}:${email}` });
   redirect("/settings?done=email");
 }
 
@@ -95,4 +101,17 @@ export async function savePushPrefs(prefs: PushPrefs) {
   await audit(m.id, cleanPrefs.enabled ? "push.enabled" : "push.disabled", `member ${m.id}`);
   revalidatePath("/settings/communication");
   return { ok: true as const, prefs: cleanPrefs };
+}
+
+/** Email preference centre: optional categories only; security, OTP, account and support emails cannot be turned off. */
+export async function saveEmailPrefs(_: { ok?: boolean } | null, fd: FormData) {
+  const m = await requireMember();
+  const { PREF_CATEGORIES } = await import("@/lib/email/preferences");
+  const data = JSON.parse(m.data || "{}");
+  const categories = Object.fromEntries(PREF_CATEGORIES.filter((c) => !c.mandatory).map((c) => [c.key, fd.get(`c_${c.key}`) === "on"]));
+  data.bdp = { ...(data.bdp ?? {}), emailPrefs: { categories, quietHours: fd.get("quietHours") === "on" } };
+  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await audit(m.id, "account.email_prefs", Object.entries(categories).filter(([, v]) => !v).map(([k]) => k).join(",") || "all on");
+  revalidatePath("/settings/communication");
+  return { ok: true };
 }

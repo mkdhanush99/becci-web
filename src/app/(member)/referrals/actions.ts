@@ -2,6 +2,7 @@
 // BECCI Business Growth Tracker (Signature Feature 2) — server actions.
 // Every referral creation and status transition is authenticated, validated and audited.
 import { revalidatePath } from "next/cache";
+import { adminAlert, emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
@@ -31,6 +32,7 @@ export async function createReferral(payload: {
   const ref = await db.referral.create({
     data: { fromId: me.id, toId: payload.toId, prospect, prospectContact, details, estValue, status: "SUBMITTED" },
   });
+  emailMember(payload.toId, "referralReceived", { from: me.name }, { entity: `ref-new:${me.id}:${prospect}` });
   await notify(payload.toId, `${me.name} sent you a referral`, `${prospect} — acknowledge in Referrals.`, "/referrals?tab=received");
   await audit(me.id, "referral.create", `referral ${ref.id} -> ${payload.toId}`);
   revalidatePath("/referrals");
@@ -69,6 +71,8 @@ export async function advanceReferralStatus(
   }
 
   await db.referral.update({ where: { id }, data });
+  if (["WON", "LOST", "CLOSED"].includes(payload.status)) emailMember(r.fromId, "referralClosed", { outcome: REF_STATUS[payload.status] ?? payload.status, other: me.name }, { entity: `ref:${id}:${payload.status}` });
+  else emailMember(r.fromId, "referralStatus", { status: REF_STATUS[payload.status] ?? payload.status, other: me.name }, { entity: `ref:${id}:${payload.status}` });
   await notify(r.fromId, `Referral update: ${r.prospect}`, `${me.name} marked it "${REF_STATUS[payload.status]}"`, "/referrals?tab=given");
   await audit(me.id, `referral.status:${payload.status}`, `referral ${id}`);
   revalidatePath("/referrals");

@@ -1,0 +1,316 @@
+// BECCI email template library (docs/BECCI_EMAIL_TEMPLATE_CATALOGUE.md). Pure: data in → {subject, preview, html, text} out.
+// Each template declares its category; send.ts applies preferences, suppression and duplicate protection.
+import type { Category, Rendered } from "../types";
+import { portal } from "../brand";
+import { button, code, facts, greet, image, layout, lead, list, note, para, signature, type Block } from "../layout";
+
+type T<D> = { category: Category; title: string; sample: D; render: (d: D) => Rendered };
+const OPTIONAL: Category[] = ["membership", "passport", "referrals", "networking", "marketplace", "partnerships", "events", "meetings", "digest", "announcements"];
+export const isOptional = (c: Category) => OPTIONAL.includes(c);
+const u = (path: string) => `${portal()}${path}`;
+const mk = (category: Category, subject: string, preview: string, eyebrow: string, title: string, blocks: Block[]) =>
+  layout({ subject, preview, eyebrow, title, blocks, category, optional: isOptional(category) });
+const def = <D,>(t: T<D>) => t;
+
+type Named = { name: string };
+export const TEMPLATES = {
+  // 1 — OTP verification (email channel)
+  otp: def<Named & { code: string; minutes: number; purpose: string }>({
+    category: "otp", title: "OTP verification", sample: { name: "Lakshmi Murthy", code: "482913", minutes: 10, purpose: "sign in to the BECCI member portal" },
+    render: (d) => mk("otp", `${d.code} is your BECCI verification code`, `Valid for ${d.minutes} minutes. Never share it with anyone.`, "Verification", "Your verification code", [
+      greet(d.name), para(`Use this code to ${d.purpose}.`), code(d.code, "Verification code"),
+      facts([["Valid for", `${d.minutes} minutes`], ["Requested", new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST"]]),
+      note("Never share this code with anyone — BECCI staff will never ask for it. If you did not request it, you can safely ignore this email; your account stays protected.", "warn"),
+      para("Didn't receive the SMS? You can request a new code from the sign-in screen after one minute. Each new code replaces the previous one."),
+      signature("BECCI Security"),
+    ]),
+  }),
+  // 2 — Welcome letter (only sent when membership status is ACTIVE)
+  welcome: def<Named & { memberNo?: string; category?: string }>({
+    category: "account", title: "Welcome letter", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184", category: "Networking Membership" },
+    render: (d) => mk("account", "Welcome to BECCI — your membership is active", "Your membership is now active. Here is how to make the most of it.", "Letter of welcome", `Welcome to BECCI, ${d.name.split(" ")[0]}`, [
+      greet(d.name),
+      lead("On behalf of the Bahujan Entrepreneurs Chamber for Commerce & Industry, it is our privilege to welcome you as a member."),
+      facts([["Member", d.name], ["Membership number", d.memberNo], ["Membership category", d.category], ["Status", "Active"]]),
+      para("BECCI exists to build an economic community where Bahujan entrepreneurs, professionals and aspiring founders grow together — through trusted networks, market access, mentoring and guidance on schemes and finance."),
+      para("As a member you can:"),
+      list(["Build your Digital Business Passport and share it with customers and partners", "Find members, connect, and exchange referrals", "Post and respond to requirements, partnerships and marketplace enquiries", "Discover government schemes and opportunities relevant to you", "Reach the Secretariat through the support centre"]),
+      button("Open the member portal", u("/dashboard")),
+      para("If you need help at any time, write to us through the support centre in the portal."),
+      signature("National Secretariat"),
+    ]),
+  }),
+  // 3 — Registration confirmation (mobile verified, temporary registration ID issued)
+  registration: def<Named & { regId: string }>({
+    category: "account", title: "Registration confirmation", sample: { name: "Lakshmi Murthy", regId: "BDP-TS-2026-000184" },
+    render: (d) => mk("account", `Registration received · ${d.regId}`, "Your mobile is verified and your registration is saved.", "Registration", "Your registration is received", [
+      greet(d.name), para("Thank you for registering with BECCI. Your mobile number is verified and your registration is saved."),
+      facts([["Registration ID", d.regId], ["Next step", "Complete your profile in the member portal"]]),
+      note("Registration is not membership. Membership is confirmed only after BECCI reviews your application."),
+      button("Continue in the member portal", u("/dashboard")), signature(),
+    ]),
+  }),
+  // 4 — Password recovery: BECCI accounts have no passwords. This is the account-recovery (lost mobile) acknowledgement.
+  recovery: def<Named & { reference: string }>({
+    category: "security", title: "Account recovery request", sample: { name: "Lakshmi Murthy", reference: "REC-000012" },
+    render: (d) => mk("security", "We received your account recovery request", "A BECCI officer will verify your request. We will never ask for your OTP.", "Account recovery", "Your recovery request is received", [
+      greet(d.name), para("We received a request to move your BECCI account to a new mobile number. BECCI accounts do not use passwords — access is by a code sent to your registered mobile."),
+      facts([["Reference", d.reference], ["What happens next", "A BECCI officer verifies your identity before any change is made"]]),
+      note("If you did not make this request, reply to grievance@becci.in immediately. Nothing changes until an officer approves it.", "warn"),
+      signature("BECCI Security"),
+    ]),
+  }),
+  // 5 — "Password changed" equivalent: sign-in method changed (mobile number changed)
+  mobileChanged: def<Named & { masked: string }>({
+    category: "security", title: "Sign-in mobile changed", sample: { name: "Lakshmi Murthy", masked: "+91 98480 •••45" },
+    render: (d) => mk("security", "Your BECCI sign-in mobile number was changed", "If this wasn't you, contact BECCI immediately.", "Security", "Your sign-in mobile was changed", [
+      greet(d.name), para("The mobile number used to sign in to your BECCI account was changed. Sign-in codes now go to the new number."),
+      facts([["New number", d.masked], ["Changed", new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST"]]),
+      note("If you did not make this change, write to grievance@becci.in immediately.", "warn"), signature("BECCI Security"),
+    ]),
+  }),
+  // 6 — Membership application received
+  applicationReceived: def<Named & { regId: string }>({
+    category: "account", title: "Membership application received", sample: { name: "Lakshmi Murthy", regId: "BDP-TS-2026-000184" },
+    render: (d) => mk("account", `Membership application received · ${d.regId}`, "Your application is with the Membership Secretariat for review.", "Membership", "Your application is in review", [
+      greet(d.name), para("Your membership application has been submitted and is now with the Membership Secretariat."),
+      facts([["Registration ID", d.regId], ["Status", "Submitted — awaiting review"]]),
+      para("We will email you at each step. If we need anything else, the email will say exactly what."),
+      button("Track your application", u("/dashboard")), signature(),
+    ]),
+  }),
+  // Status updates that need the member to act (clarification / documents)
+  actionNeeded: def<Named & { what: string; note?: string }>({
+    category: "account", title: "Action needed on application", sample: { name: "Lakshmi Murthy", what: "Additional documents are needed", note: "Please upload a clearer copy of your community certificate." },
+    render: (d) => mk("account", `Action needed: ${d.what}`, d.note ?? "Please update your application.", "Membership", d.what, [
+      greet(d.name), para("We reviewed your application and need something from you before we can continue."), ...(d.note ? [note(d.note)] : []),
+      button("Update your application", u("/dashboard")), signature(),
+    ]),
+  }),
+  statusUpdate: def<Named & { label: string; message: string; note?: string }>({
+    category: "account", title: "Application status update", sample: { name: "Lakshmi Murthy", label: "Under verification", message: "Our team is reviewing your details and documents." },
+    render: (d) => mk("account", `Membership update: ${d.label}`, d.message, "Membership", d.label, [
+      greet(d.name), para(d.message), ...(d.note ? [note(d.note)] : []), button("View in the member portal", u("/dashboard")), signature(),
+    ]),
+  }),
+  // 7 — Membership approved
+  approved: def<Named>({
+    category: "account", title: "Membership approved", sample: { name: "Lakshmi Murthy" },
+    render: (d) => mk("account", "Your BECCI membership application is approved", "Choose your membership category to activate your membership.", "Membership", "Your application is approved", [
+      greet(d.name), lead("We are pleased to inform you that your membership application has been approved."),
+      para("To activate your membership, choose your membership category in the portal. Your membership becomes active once activation is complete."),
+      button("Choose your category", u("/dashboard")), signature(),
+    ]),
+  }),
+  // 8 — Membership rejected
+  rejected: def<Named & { reason: string }>({
+    category: "account", title: "Membership rejected", sample: { name: "Lakshmi Murthy", reason: "The community declared could not be matched to the notified lists." },
+    render: (d) => mk("account", "Update on your BECCI membership application", "We could not approve your application at this time.", "Membership", "We could not approve your application", [
+      greet(d.name), para("Thank you for your interest in BECCI. After careful review, we are unable to approve your application at this time."),
+      note(`Reason: ${d.reason}`), para("If you believe this is a mistake or your circumstances change, you may write to grievance@becci.in. Your registration remains on record."),
+      signature(),
+    ]),
+  }),
+  // Suspension / reactivation
+  suspended: def<Named & { reason: string; restored: boolean }>({
+    category: "account", title: "Membership suspended / restored", sample: { name: "Lakshmi Murthy", reason: "Duplicate registration under review.", restored: false },
+    render: (d) => mk("account", d.restored ? "Your BECCI account is restored" : "Your BECCI account is suspended pending review", d.reason, "Membership", d.restored ? "Your account is restored" : "Your account is suspended", [
+      greet(d.name), para(d.restored ? "The suspension on your account has been lifted." : "Your membership is suspended while BECCI reviews a concern. You will be given time to respond."),
+      note(d.reason, d.restored ? "info" : "warn"), button("Open the member portal", u("/dashboard")), signature(),
+    ]),
+  }),
+  // 9 — Membership renewal (template ready; renewal workflow not built yet — no trigger)
+  renewal: def<Named & { expires: string }>({
+    category: "account", title: "Membership renewal reminder", sample: { name: "Lakshmi Murthy", expires: "31 Mar 2027" },
+    render: (d) => mk("account", `Your BECCI membership expires on ${d.expires}`, "Renew to keep your membership benefits.", "Membership", "Time to renew your membership", [
+      greet(d.name), para(`Your membership is valid until ${d.expires}. Renew before then to keep your benefits and Passport active.`), button("Renew membership", u("/dashboard")), signature(),
+    ]),
+  }),
+  // 10 — Certificate issued (template ready; certificates not generated yet — no trigger)
+  certificate: def<Named & { memberNo: string }>({
+    category: "account", title: "Membership certificate issued", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184" },
+    render: (d) => mk("account", "Your BECCI membership certificate is ready", "Download it securely from the member portal.", "Membership", "Your certificate is ready", [
+      greet(d.name), para("Your membership certificate has been issued. For your security it is available only from the member portal, never as an email attachment."),
+      facts([["Membership number", d.memberNo]]), button("Download from the portal", u("/dashboard")), signature(),
+    ]),
+  }),
+  // 11 — Passport published / link generated
+  passportLive: def<Named & { url: string; qrUrl: string; vcardUrl?: string; audience: string }>({
+    category: "passport", title: "Passport published", sample: { name: "Lakshmi Murthy", url: "https://member.becci.in/p/lakshmi-murthy-x7", qrUrl: "https://member.becci.in/api/passport/qr", audience: "Anyone with the link" },
+    render: (d) => mk("passport", "Your BECCI Digital Business Passport link", "Share your Passport with customers and partners.", "Digital Passport", "Your Passport link is ready", [
+      greet(d.name), para("Your Digital Business Passport has a shareable link. What it shows follows your privacy settings — sensitive identifiers are never shown."),
+      facts([["Passport link", d.url], ["Who can open it", d.audience]]),
+      button("Open your Passport", d.url),
+      para("Share it on WhatsApp, print the QR code on visiting cards, or add it to your email signature."),
+      list([`QR code (sign in to download): ${d.qrUrl}`, ...(d.vcardUrl ? [`Contact card (vCard): ${d.vcardUrl}`] : []), `Privacy and publication controls: ${u("/settings/privacy")}`]),
+      signature(),
+    ]),
+  }),
+  // 12 — Passport QR (re)generated — sent when the link is reset (old QR stops working)
+  passportQr: def<Named & { url: string }>({
+    category: "security", title: "Passport link and QR regenerated", sample: { name: "Lakshmi Murthy", url: "https://member.becci.in/p/lakshmi-murthy-k2" },
+    render: (d) => mk("security", "Your Passport link and QR code were reset", "Old links and printed QR codes no longer work.", "Digital Passport", "New Passport link and QR code", [
+      greet(d.name), para("Your Passport link was reset. Old links and previously printed QR codes no longer open your Passport."),
+      facts([["New link", d.url]]), button("Download the new QR code", u("/dashboard")),
+      note("If you did not reset your link, contact BECCI at grievance@becci.in.", "warn"), signature("BECCI Security"),
+    ]),
+  }),
+  // 13 — Passport update (publication paused/resumed)
+  passportUpdate: def<Named & { change: string }>({
+    category: "passport", title: "Passport update", sample: { name: "Lakshmi Murthy", change: "Your Passport is now hidden. The link shows a 'not available' page." },
+    render: (d) => mk("passport", "Your Passport publication changed", d.change, "Digital Passport", "Your Passport was updated", [
+      greet(d.name), para(d.change), button("Review privacy settings", u("/settings/privacy")), signature(),
+    ]),
+  }),
+  // 14 — Referral received
+  referralReceived: def<Named & { from: string }>({
+    category: "referrals", title: "Referral received", sample: { name: "Lakshmi Murthy", from: "Suresh Murthy" },
+    render: (d) => mk("referrals", `New referral from ${d.from}`, "A member has referred a business opportunity to you.", "Referrals", "You have a new referral", [
+      greet(d.name), para(`${d.from} has referred a business opportunity to you. Open it in the portal to see the details and acknowledge it.`),
+      button("View the referral", u("/referrals")), signature("Business Growth Desk"),
+    ]),
+  }),
+  // 15 — Referral status update
+  referralStatus: def<Named & { status: string; other: string }>({
+    category: "referrals", title: "Referral status update", sample: { name: "Lakshmi Murthy", status: "In progress", other: "Suresh Murthy" },
+    render: (d) => mk("referrals", `Referral update: ${d.status}`, `${d.other} updated a referral.`, "Referrals", `Referral: ${d.status}`, [
+      greet(d.name), para(`${d.other} updated the status of a referral to “${d.status}”.`), button("View in Growth Tracker", u("/referrals")), signature("Business Growth Desk"),
+    ]),
+  }),
+  // 16 — Referral closed
+  referralClosed: def<Named & { outcome: string; other: string }>({
+    category: "referrals", title: "Referral closed", sample: { name: "Lakshmi Murthy", outcome: "Won", other: "Suresh Murthy" },
+    render: (d) => mk("referrals", `Referral closed — ${d.outcome}`, "A referral you are part of is closed.", "Referrals", `Referral closed: ${d.outcome}`, [
+      greet(d.name), para(`The referral between you and ${d.other} is closed with the outcome “${d.outcome}”. Thank you for growing the community's business together.`),
+      button("See your Growth Tracker", u("/referrals")), signature("Business Growth Desk"),
+    ]),
+  }),
+  // 17 — Connection request
+  connection: def<Named & { from: string; accepted?: boolean }>({
+    category: "networking", title: "Connection request", sample: { name: "Lakshmi Murthy", from: "Suresh Murthy" },
+    render: (d) => mk("networking", d.accepted ? `${d.from} accepted your connection request` : `${d.from} wants to connect`, "Open BECCI to respond.", "Networking", d.accepted ? "Connection accepted" : "New connection request", [
+      greet(d.name), para(d.accepted ? `${d.from} accepted your connection request. You can now see what they share with connections.` : `${d.from} would like to connect with you on BECCI. Your contact details stay private unless you choose to share them.`),
+      button(d.accepted ? "View connections" : "Respond to the request", u("/community")), signature(),
+    ]),
+  }),
+  // 18 — Partnership request / response
+  partnership: def<Named & { title: string; from: string; kind: "response" | "accepted" | "declined" }>({
+    category: "partnerships", title: "Partnership request", sample: { name: "Lakshmi Murthy", title: "Joint spice packaging unit", from: "Suresh Murthy", kind: "response" },
+    render: (d) => mk("partnerships", d.kind === "response" ? `New response to “${d.title}”` : `Your partnership interest was ${d.kind}`, `${d.from} · ${d.title}`, "Partnerships", d.kind === "response" ? "A member responded to your post" : `Partnership ${d.kind}`, [
+      greet(d.name), para(d.kind === "response" ? `${d.from} responded to “${d.title}”.` : `${d.from} ${d.kind} your interest in “${d.title}”.`),
+      button("Open partnerships", u("/partnerships")), signature(),
+    ]),
+  }),
+  // 19 — Marketplace enquiry received (seller)
+  marketEnquiry: def<Named & { item: string }>({
+    category: "marketplace", title: "Marketplace enquiry", sample: { name: "Lakshmi Murthy", item: "Cold-pressed groundnut oil (5 L)" },
+    render: (d) => mk("marketplace", `New enquiry: ${d.item}`, "A member has sent you an enquiry.", "Marketplace", "You have a new enquiry", [
+      greet(d.name), para(`A member has sent an enquiry about “${d.item}”. The buyer's details are visible to you in the portal only.`),
+      button("Reply to the enquiry", u("/marketplace?tab=enquiries")), signature(),
+    ]),
+  }),
+  // 20 — RFQ response / quotation received (buyer)
+  rfqResponse: def<Named & { title: string }>({
+    category: "marketplace", title: "RFQ response", sample: { name: "Lakshmi Murthy", title: "5000 food-grade glass jars" },
+    render: (d) => mk("marketplace", `New quotation for “${d.title}”`, "A seller replied to your request.", "Marketplace", "You received a quotation", [
+      greet(d.name), para(`A seller has replied to your request “${d.title}”. Compare quotations in the portal.`), button("View quotations", u("/marketplace?tab=enquiries")), signature(),
+    ]),
+  }),
+  // 21 — Event registration (template ready; event registration is not built yet — no trigger)
+  eventRegistration: def<Named & { event: string; when: string; venue: string; regNo: string }>({
+    category: "events", title: "Event registration", sample: { name: "Lakshmi Murthy", event: "BECCI Telangana Business Meet", when: "15 Jan 2027, 10:00 IST", venue: "Begumpet, Hyderabad", regNo: "EVT-2027-0042" },
+    render: (d) => mk("events", `Registration confirmed: ${d.event}`, `${d.when} · ${d.venue}`, "Events", "You're registered", [
+      greet(d.name), facts([["Event", d.event], ["When", d.when], ["Venue", d.venue], ["Registration number", d.regNo]]), button("View event details", u("/meetings")), signature("Events Desk"),
+    ]),
+  }),
+  // 22 — Event QR ticket (meetings/visitors check-in token; QR encodes only an opaque server-validated token)
+  eventTicket: def<Named & { event: string; when: string; venue: string; regNo: string; qrSrc: string }>({
+    category: "meetings", title: "Event QR ticket", sample: { name: "Lakshmi Murthy", event: "Chapter meeting — Hyderabad Central", when: "15 Jan 2027, 07:30 IST", venue: "AltF Green Tower, Begumpet", regNo: "MTG-42", qrSrc: "https://member.becci.in/api/passport/qr" },
+    render: (d) => mk("meetings", `Your entry pass: ${d.event}`, `${d.when} · ${d.venue}`, "Entry pass", d.event, [
+      greet(d.name), facts([["When", d.when], ["Venue", d.venue], ["Reference", d.regNo]]),
+      image(d.qrSrc, "Check-in QR code"), para("Show this QR code at the registration desk. It contains only a check-in reference — no personal details."),
+      signature("Events Desk"),
+    ]),
+  }),
+  // 23 — Event / meeting reminder
+  eventReminder: def<Named & { event: string; when: string; venue: string }>({
+    category: "events", title: "Event reminder", sample: { name: "Lakshmi Murthy", event: "Chapter meeting — Hyderabad Central", when: "Tomorrow, 07:30 IST", venue: "AltF Green Tower, Begumpet" },
+    render: (d) => mk("events", `Reminder: ${d.event} — ${d.when}`, d.venue, "Reminder", d.event, [greet(d.name), facts([["When", d.when], ["Venue", d.venue]]), button("View details", u("/meetings")), signature("Events Desk")]),
+  }),
+  // 24 — Meeting invitation / change
+  meeting: def<Named & { title: string; when: string; venue: string; change: "invited" | "confirmed" | "rescheduled" | "cancelled" }>({
+    category: "meetings", title: "Meeting invitation", sample: { name: "Lakshmi Murthy", title: "One-to-one: packaging partnership", when: "18 Jan 2027, 16:00 IST", venue: "Online", change: "invited" },
+    render: (d) => mk("meetings", d.change === "invited" ? `Meeting invitation: ${d.title}` : `Meeting ${d.change}: ${d.title}`, `${d.when} · ${d.venue}`, "Meetings", d.change === "invited" ? "You're invited to a meeting" : `Meeting ${d.change}`, [
+      greet(d.name), facts([["Meeting", d.title], ["When", d.when], ["Where", d.venue]]), button(d.change === "cancelled" ? "View meetings" : "Respond in the portal", u("/meetings")), signature(),
+    ]),
+  }),
+  // 25 — Visitor invitation (to a non-member; contains only what the inviter entered)
+  visitorInvite: def<Named & { inviter: string; link: string }>({
+    category: "meetings", title: "Visitor invitation", sample: { name: "Ravi Kumar", inviter: "Lakshmi Murthy", link: "https://member.becci.in/register" },
+    render: (d) => mk("meetings", `${d.inviter} invited you to BECCI`, "You're invited to visit a BECCI chapter.", "Invitation", "You're invited to BECCI", [
+      greet(d.name), para(`${d.inviter}, a BECCI member, has invited you to visit and learn about the Bahujan Entrepreneurs Chamber for Commerce & Industry.`),
+      button("Accept the invitation", d.link), para("If you were not expecting this, you can ignore this email. We will not contact you again unless you register."), signature(),
+    ]),
+  }),
+  // 26 — Payment receipt (manual records only; template ready — payments are not built yet, no trigger)
+  paymentReceipt: def<Named & { amount: string; reference: string; method: string; date: string }>({
+    category: "account", title: "Payment receipt (manual record)", sample: { name: "Lakshmi Murthy", amount: "₹1,000", reference: "PAY-2027-0007", method: "Bank transfer (recorded by Secretariat)", date: "02 Jan 2027" },
+    render: (d) => mk("account", `Payment record ${d.reference}`, `${d.amount} recorded by the Secretariat.`, "Payment record", "Payment recorded", [
+      greet(d.name), para("The Secretariat has recorded the following payment against your membership. This is a record of a payment received offline, not an online gateway confirmation."),
+      facts([["Amount", d.amount], ["Reference", d.reference], ["Method", d.method], ["Date", d.date]]), signature("Accounts, National Secretariat"),
+    ]),
+  }),
+  // 27 — Support ticket confirmation
+  ticketReceived: def<Named & { ref: string; subject: string }>({
+    category: "support", title: "Support ticket confirmation", sample: { name: "Lakshmi Murthy", ref: "T-000128", subject: "Unable to upload catalogue photo" },
+    render: (d) => mk("support", `[${d.ref}] We received your request`, d.subject, "Support centre", "We received your request", [
+      greet(d.name), para("Thank you for contacting BECCI. Our support team will respond in the portal."), facts([["Ticket", d.ref], ["Subject", d.subject]]),
+      button("View your ticket", u("/support")), signature("Support Centre"),
+    ]),
+  }),
+  // 28 — Support ticket reply / status
+  ticketUpdate: def<Named & { ref: string; subject: string; status?: string }>({
+    category: "support", title: "Support ticket reply", sample: { name: "Lakshmi Murthy", ref: "T-000128", subject: "Unable to upload catalogue photo" },
+    render: (d) => mk("support", d.status ? `[${d.ref}] Ticket ${d.status}` : `[${d.ref}] New reply from BECCI support`, d.subject, "Support centre", d.status ? `Your ticket is ${d.status}` : "Support replied to your ticket", [
+      greet(d.name), para(d.status ? `Your ticket “${d.subject}” is now ${d.status}.` : `Our support team replied to “${d.subject}”. For your privacy the reply is shown in the portal.`),
+      facts([["Ticket", d.ref]]), button("Open the ticket", u("/support")), signature("Support Centre"),
+    ]),
+  }),
+  // 29 — Account security alert (admin access changes, email change, recovery completed)
+  securityAlert: def<Named & { event: string; detail: string }>({
+    category: "security", title: "Account security alert", sample: { name: "Lakshmi Murthy", event: "Your email address was changed", detail: "Emails now go to l•••••@example.in." },
+    render: (d) => mk("security", `Security alert: ${d.event}`, d.detail, "Security", d.event, [
+      greet(d.name), para(d.detail), facts([["Time", new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST"]]),
+      note("If this wasn't you, write to grievance@becci.in immediately.", "warn"), signature("BECCI Security"),
+    ]),
+  }),
+  // Correction request after moderation (member)
+  moderationNotice: def<Named & { item: string; message: string; removed: boolean }>({
+    category: "account", title: "Moderation notice", sample: { name: "Lakshmi Murthy", item: "Herbal remedy powder", message: "Please remove the unsupported health claim.", removed: false },
+    render: (d) => mk("account", d.removed ? `Removed: ${d.item}` : `Please correct: ${d.item}`, d.message, "Moderation", d.removed ? "An item was removed" : "A correction is requested", [
+      greet(d.name), para(d.removed ? `“${d.item}” was removed by BECCI moderation.` : `“${d.item}” is temporarily hidden until it is corrected.`), note(d.message),
+      para("Moderation is not an endorsement or verification. If you disagree, reply through the support centre."), button("Open the portal", u("/dashboard")), signature("Moderation Desk"),
+    ]),
+  }),
+  // Weekly digest (routine activity grouped)
+  digest: def<Named & { items: string[] }>({
+    category: "digest", title: "Weekly activity digest", sample: { name: "Lakshmi Murthy", items: ["2 new connection requests", "1 reply to your requirement", "3 new opportunities match your profile"] },
+    render: (d) => mk("digest", `Your BECCI week: ${d.items.length} update${d.items.length === 1 ? "" : "s"}`, d.items.slice(0, 2).join(" · "), "Weekly digest", "Your week on BECCI", [
+      greet(d.name), para("Here is what happened on BECCI this week:"), list(d.items), button("Open the portal", u("/notifications")), signature(),
+    ]),
+  }),
+  // 30 — Admin action notification (role-appropriate recipients; never contains member contact data)
+  adminAlert: def<{ name?: string; what: string; detail: string; path: string }>({
+    category: "admin", title: "Admin action notification", sample: { what: "New membership application", detail: "BDP-TS-2026-000184 · submitted 1 Dec 2026", path: "/admin/applications" },
+    render: (d) => mk("admin", `[BECCI Admin] ${d.what}`, d.detail, "Administration", d.what, [
+      para(d.detail), button("Open in the admin console", `${(process.env.ADMIN_SITE_URL || portal()).replace(/\/$/, "")}${d.path}`),
+      para("This alert contains no member contact details. Sign in to the admin console (MFA required) to act."), signature("BECCI platform"),
+    ]),
+  }),
+} as const;
+
+export type TemplateKey = keyof typeof TEMPLATES;
+export type TemplateData<K extends TemplateKey> = Parameters<(typeof TEMPLATES)[K]["render"]>[0];
+export function render<K extends TemplateKey>(key: K, data: TemplateData<K>): Rendered {
+  return (TEMPLATES[key].render as (d: TemplateData<K>) => Rendered)(data);
+}

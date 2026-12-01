@@ -17,7 +17,7 @@ export default async function VerifyOtp({ searchParams }: { searchParams: Promis
       <FlowTopBar phase={signin ? 2 : 2} mobileTitle="Confirm mobile" backHref={signin ? "/sign-in" : "/register/details"} progress={signin ? undefined : 85} showSave={!signin} />
       <FlowColumn overline={signin ? "Sign in" : "Confirm mobile"} title="Enter the 6-digit code"
         lead={<>Sent to {maskMobile(s.mobile)}. <a href={signin ? "/sign-in" : "/register/details"} className="text-text-secondary underline-offset-2 hover:underline">Change number</a></>}>
-        <OtpForm resendIn={s.resendIn} resendsLeft={s.resendsLeft} backHref={signin ? "/sign-in" : "/register/details"} testMode={testOtpEnabled()} />
+        <OtpForm resendIn={s.resendIn} resendsLeft={s.resendsLeft} backHref={signin ? "/sign-in" : "/register/details"} testMode={testOtpEnabled()} emailOption={signin} />
       </FlowColumn>
     </div>
   );

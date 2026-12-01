@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { adminAlert, emailMember } from "@/lib/email";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -27,6 +28,8 @@ export async function createTicket(input: { subject: string; category: string; p
     },
   });
   await audit(me.id, "ticket.create", `#${ticket.id} ${subject}`);
+  emailMember(me.id, "ticketReceived", { ref: `T-${String(ticket.id).padStart(6, "0")}`, subject }, { entity: `ticket:${ticket.id}:new` });
+  adminAlert("support", "New support ticket", `T-${String(ticket.id).padStart(6, "0")} · ${category} · ${priority} priority`, `/admin/support/${ticket.id}`, `ticket:${ticket.id}`);
   revalidatePath("/support");
   revalidatePath("/admin/support");
   return { ok: true as const, id: ticket.id };

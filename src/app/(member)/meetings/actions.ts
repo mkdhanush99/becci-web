@@ -1,5 +1,6 @@
 "use server";
 import { randomBytes } from "node:crypto";
+import { adminAlert, emailMember } from "@/lib/email";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -33,6 +34,7 @@ export async function requestOneToOne(payload: {
   const post = await db.post.create({
     data: { kind: "MEETING_1TO1", title, body: JSON.stringify(body), link: `${me.id}:${peer.id}` },
   });
+  emailMember(peer.id, "meeting", { title, when: dateTime.replace("T", " "), venue: "See details in the portal", change: "invited" }, { entity: `mtg:${me.id}:${dateTime}` });
   await notify(peer.id, `${me.name} requested a 1:1 meeting`, `${title} · ${dateTime.replace("T", " ")}`, "/meetings");
   await audit(me.id, "meeting.request", `1:1 ${post.id} -> ${peer.id}`);
   revalidatePath("/meetings");
@@ -50,6 +52,7 @@ export async function updateOneToOne(id: number, status: OneToOneStatus) {
   const next: OneToOneData = { ...parsed, status };
   await db.post.update({ where: { id }, data: { body: JSON.stringify(next) } });
   const otherId = parsed.fromId === me.id ? parsed.toId : parsed.fromId;
+  if (status === "CONFIRMED" || status === "CANCELLED") emailMember(otherId, "meeting", { title: parsed.title, when: String(parsed.dateTime ?? "").replace("T", " "), venue: parsed.location || "See details in the portal", change: status === "CONFIRMED" ? "confirmed" : "cancelled" }, { entity: `mtg:${id}:${status}` });
   await notify(otherId, `1:1 meeting ${status.toLowerCase()}`, `${me.name}: ${parsed.title}`, "/meetings");
   await audit(me.id, `meeting.${status.toLowerCase()}`, `1:1 ${id}`);
   revalidatePath("/meetings");
@@ -72,6 +75,8 @@ export async function setEventRsvp(eventId: number, choice: RsvpChoice) {
     await db.post.create({ data: { kind: "EVENT_RSVP", title: key, body: JSON.stringify(state), link: String(eventId) } });
   }
   await audit(me.id, `event.rsvp_${choice.toLowerCase()}`, key);
+  // Registration confirmation (no per-person QR: check-in works by scanning the organiser's live QR while signed in).
+  if (choice === "GOING") emailMember(me.id, "eventRegistration", { event: ev.title, when: ev.date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST", venue: ev.location, regNo: `EVT-${eventId}-${me.id.slice(-6).toUpperCase()}` }, { entity: `rsvp:${eventId}` });
   revalidatePath("/meetings");
   revalidatePath("/admin/meetings");
   return { ok: true as const };

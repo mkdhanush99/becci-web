@@ -18,6 +18,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 | Dashboard, completion, notifications, settings, verification placeholder | ✅ verified | `/dashboard`, `/profile/completion`, `/notifications`, `/settings/**`, `/verification` |
 | Privacy centre (P1–P3) + Passport section configurator | ✅ / 🟡 | `/settings/privacy`, `/settings/privacy/visibility`, `/settings/privacy/sections` |
 | Business builder G0–G6 + hours, locations, gallery, documents | ✅ verified | `/businesses/**` |
+| Communication system (Resend email: 35 templates, OTP by email, lifecycle, admin alerts, preferences, digest, webhook, delivery log) | ✅ verified (unit 47/47, `e2e-email.cjs`, `e2e-email-failure.cjs`) · webhook and DNS fixes pending | `src/lib/email/**`, `/settings/communication`, `/admin/communications`, `/api/webhooks/resend`, `/api/cron/digest` |
 | Admin console U0–U7 (MFA sign-in, dashboard, members, record with audited reveal, master data, moderation, audit log, admin users/roles) | ✅ verified (`scripts/e2e-admin.cjs`, production build) | `/admin/sign-in`, `/admin`, `/admin/members/**`, `/admin/moderation`, `/admin/master-data`, `/admin/audit`, `/admin/users`, `/admin/enquiries` |
 | Catalogue H1–H4 | ✅ verified | `/businesses/[id]/catalogue/**` |
 | Digital presence, networking preferences, credentials | ✅ verified | `/presence`, `/networking/**`, `/profile/credentials` |
@@ -88,6 +89,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 - **Data:** SQLite at `/home/u292126229/becci-data/`.
 - **Admin mobile:** 8143735105.
 - **Admin sign-in:** mobile OTP, then an authenticator app (enrolled on first sign-in). If `DATA_ENCRYPTION_KEY` is set or changed later, stored authenticator secrets no longer decrypt; each admin is asked to enrol again (audited).
+- **⚠️ DNS:** the `becci.in` root ALIAS now points to `send.forge.rmta.net` (it was `becci.in.cdn.hstgr.net`), and the Resend `rsend` CNAME is missing. Not changed by Claude; awaiting approval to restore (docs/BECCI_RESEND_PRO_CONFIGURATION.md).
 - **Pending:** set `OTP_SECRET` and `DATA_ENCRYPTION_KEY` in hPanel; rotate the BlackSMS and Resend keys (they were shared in chat).
 
 ## Next priorities

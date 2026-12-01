@@ -5,7 +5,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { statusEmail } from "@/lib/email";
+import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { DISTRICTS, INDIAN_STATES } from "@/lib/regform";
@@ -125,7 +125,8 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     const appRef = `BECCI-APP-${new Date().getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
     await db.member.update({ where: { id: m.id }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: new Date() } });
     const rid = registrationId(tempNo, reg.state ?? "", new Date());
-    await statusEmail(m, "SUBMITTED");
+    await statusEmail({ ...m, tempNo, appRef }, "SUBMITTED");
+    adminAlert("membership", "New membership application", `${rid} · submitted ${new Date().toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
     await notify(m.id, `Registration completed · ${rid}`, "Your mobile is confirmed. Membership is approved separately by BECCI.", "/dashboard");
     await startSession(m.id);
     redirect("/register/complete");
@@ -143,6 +144,18 @@ export async function resendCode(): Promise<OtpState> {
     if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
   }
   return { kind: "info", message: "A new code has been sent." }; // same answer whether or not registered
+}
+
+/** A3 — send the code to the email saved on the account instead of SMS (same rate limits; same code rules). */
+export async function resendCodeByEmail(): Promise<OtpState> {
+  const mobile = await getPendingMobile();
+  if (!mobile) return { kind: "expired", message: "Your session timed out. Start again." };
+  const m = await db.member.findUnique({ where: { mobile }, select: { id: true, status: true } });
+  if (m && m.status !== "OTP_PENDING") {
+    const err = await issueOtp(mobile, "email");
+    if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
+  }
+  return { kind: "info", message: "If an email address is saved on this account, we sent the code there." };
 }
 
 export async function otpStatus() {
@@ -188,6 +201,9 @@ export async function requestRecovery(_: { errors?: FieldErrors; ok?: boolean } 
   if (recent >= 3) return { errors: { form: "Too many requests from this connection today. Contact BECCI support." } };
   const r = await db.recoveryRequest.create({ data: { ...v, ip } });
   await audit(`anon:${ip}`, "recovery.request", `recovery ${r.id}`);
+  const ref = `REC-${String(r.id).padStart(6, "0")}`;
+  if (v.email) sendEmail("recovery", { email: v.email, name: v.name }, { name: v.name, reference: ref }, { entity: `recovery:${r.id}` });
+  adminAlert("membership", "Account recovery request", `${ref} · awaiting officer verification`, "/admin/requests", `recovery:${r.id}`);
   return { ok: true };
 }
 

@@ -2,6 +2,7 @@
 // Business Networking & Community — Phase 2 server actions.
 // All mutations require an authenticated member, validate input on the server, and write to AuditLog.
 import { revalidatePath } from "next/cache";
+import { adminAlert, emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
@@ -36,6 +37,7 @@ export async function sendConnectionRequest(toId: string, message = "") {
   await db.contactRequest.create({
     data: { fromId: me.id, toId, message: clean(message, 300), expiresAt: new Date(Date.now() + 14 * DAY) },
   });
+  emailMember(toId, "connection", { from: me.name }, { entity: `connect:${me.id}` });
   await notify(toId, `${me.name} sent a connection request`, clean(message, 120) || "Review in Community → Connections.", "/community?tab=connections");
   await audit(me.id, "networking.connect_request", toId);
   revalidatePath("/community");
@@ -61,6 +63,7 @@ export async function respondConnection(reqId: number, decision: "approved" | "r
     },
   });
   if (decision === "approved") {
+    emailMember(r.fromId, "connection", { from: me.name, accepted: true }, { entity: `connected:${me.id}` });
     await notify(r.fromId, `${me.name} accepted your connection request`, "You are now connected in BECCI Networking.", "/community?tab=connections");
   }
   await audit(me.id, `networking.connection_${decision}`, `request ${reqId}`);
@@ -162,6 +165,7 @@ export async function sendReferral(payload: { toId: string; prospect: string; pr
   await db.referral.create({
     data: { fromId: me.id, toId: payload.toId, prospect, prospectContact, details, status: "SUBMITTED" },
   });
+  emailMember(payload.toId, "referralReceived", { from: me.name }, { entity: `ref-new:${me.id}:${prospect}` });
   await notify(payload.toId, `${me.name} sent you a business referral`, `${prospect} — review in Community → Collaborate.`, "/community?tab=collaborate");
   await audit(me.id, "networking.referral_send", payload.toId);
   revalidatePath("/community");
@@ -181,6 +185,8 @@ export async function advanceReferral(referralId: number, status: "ACKNOWLEDGED"
       ...(status === "CLOSED" ? { closedAt: new Date() } : {}),
     },
   });
+  if (status === "CLOSED" || status === "WON") emailMember(r.fromId, "referralClosed", { outcome: status === "WON" ? "Won" : "Closed", other: me.name }, { entity: `ref:${referralId}:${status}` });
+  else emailMember(r.fromId, "referralStatus", { status: "Acknowledged", other: me.name }, { entity: `ref:${referralId}:${status}` });
   await notify(r.fromId, `${me.name} updated your referral (${r.prospect})`, `Status: ${status}`, "/community?tab=collaborate");
   await audit(me.id, `networking.referral_${status.toLowerCase()}`, `referral ${referralId}`);
   revalidatePath("/community");

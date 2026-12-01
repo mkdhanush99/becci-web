@@ -77,6 +77,39 @@ model Otp {
   codeHash  String
   expiresAt DateTime
   attempts  Int      @default(0)
+  channel   String   @default("sms") // sms | email
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([mobile, createdAt])
+  @@index([ip, createdAt])
+}
+
+// Communication delivery log (docs/BECCI_EMAIL_SYSTEM_ARCHITECTURE.md). Never stores OTPs, tokens, message bodies or full document links.
+model EmailLog {
+  id          Int       @id @default(autoincrement())
+  idemKey     String    @unique // duplicate-send protection: one row per logical message
+  memberId    String    @default("")
+  recipient   String    @default("") // masked address only, e.g. p•••••@example.in
+  template    String
+  category    String
+  entity      String    @default("") // related record, e.g. ticket:12
+  providerId  String    @default("")
+  status      String    @default("queued") // queued | sent | delivered | delayed | bounced | complained | failed | skipped | suppressed
+  detail      String    @default("") // reason for skipped/failed (no personal data)
+  attempts    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([providerId])
+  @@index([status, createdAt])
+  @@index([memberId, createdAt])
+}
+
+// Addresses that hard-bounced or complained — never emailed again until cleared by an admin.
+model EmailSuppression {
+  email     String   @id // lowercased
+  reason    String   // bounce | complaint
   createdAt DateTime @default(now())
 }
 

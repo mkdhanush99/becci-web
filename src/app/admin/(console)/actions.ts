@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { emailMember } from "@/lib/email";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
@@ -17,7 +18,7 @@ export async function setStatus(status: string, fd: FormData) {
   if (!ALLOWED.includes(status)) return;
   const fail = (msg: string) => redirect(`/admin/m/${id}?err=${encodeURIComponent(msg)}`);
   if (NEEDS_NOTE.includes(status) && !note) fail("Please write a reason in the note box for this action.");
-  const m = await db.member.findUnique({ where: { id }, include: { community: true } });
+  const m = await db.member.findUnique({ where: { id }, include: { community: true, category: true } });
   if (!m) return;
   if (status === "ACTIVE" && !m.categoryId) fail("Member must choose a category first.");
   const data: Record<string, unknown> = { status, statusNote: note };
@@ -27,7 +28,7 @@ export async function setStatus(status: string, fd: FormData) {
     : `Manual: ${JSON.parse(m.data).otherCommunity ?? "unlisted"} · ${note}`;
   await db.member.update({ where: { id }, data });
   if (["HOLD", "CANCELLED"].includes(status)) await db.session.updateMany({ where: { memberId: id, revokedAt: null }, data: status === "CANCELLED" ? { revokedAt: new Date() } : {} });
-  await statusEmail(m, status, note);
+  await statusEmail(m, status, note, m.status);
   await notify(id, `Membership status: ${STATUS[status].label}`, note || STATUS[status].msg, "/app");
   await audit(admin.id, `status:${m.status}→${status}`, `${m.name} (${id})${note ? ` — ${note}` : ""}`);
   redirect(`/admin/m/${id}`);
@@ -89,6 +90,7 @@ export async function setDocStatus(docId: string, status: string, fd: FormData) 
   const note = String(fd.get("note") || "").slice(0, 300);
   const history = [...JSON.parse(d.history), { at: new Date(), status, by: admin.id, note }];
   await db.document.update({ where: { id: docId }, data: { status, note, history: JSON.stringify(history) } });
+  if (d.memberId && ["REJECTED", "REUPLOAD"].includes(status)) emailMember(d.memberId, "actionNeeded", { what: `Document ${status === "REJECTED" ? "rejected" : "needs re-upload"}: ${d.label || d.kind}`, note: note || undefined }, { entity: `doc:${docId}:${status}` });
   if (d.memberId && ["REJECTED", "REUPLOAD"].includes(status)) await notify(d.memberId, `Document ${status === "REJECTED" ? "rejected" : "needs re-upload"}: ${d.label || d.kind}`, note, "/app");
   await audit(admin.id, `document:${status}`, `${d.kind} ${docId} (${d.memberId})`);
   if (d.memberId) revalidatePath(`/admin/m/${d.memberId}`);

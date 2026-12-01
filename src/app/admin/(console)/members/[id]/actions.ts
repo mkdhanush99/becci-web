@@ -59,7 +59,7 @@ export async function setSuspension(_: NoteState, fd: FormData): Promise<NoteSta
     next = "HOLD";
   }
   await db.member.update({ where: { id: memberId }, data: { status: next, statusNote: reason, data: JSON.stringify(data) } });
-  await statusEmail(m, next, reason);
+  await statusEmail(m, next, reason, m.status);
   await notify(memberId, `Account ${restore ? "restored" : "suspended"}`, reason, "/dashboard");
   await audit(a.id, restore ? "member:restore" : "member:suspend", memberId, reason);
   revalidatePath(`/admin/members/${memberId}`);

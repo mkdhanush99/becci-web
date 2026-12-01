@@ -2,6 +2,7 @@
 // Marketplace & B2B Commerce — Phase 2 server actions.
 // All mutations require an authenticated member, validate on the server, rate-limit, and audit.
 import { revalidatePath } from "next/cache";
+import { adminAlert, emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
@@ -83,6 +84,7 @@ export async function sendMarketEnquiry(payload: {
       status: "approved",
     },
   });
+  emailMember(biz.memberId, "marketEnquiry", { item: item.name }, { entity: `enq:${item.id}:${me.id}:${new Date().toISOString().slice(0, 13)}` });
   await notify(biz.memberId, `New marketplace enquiry for ${item.name}`, `${me.name}: ${msg.slice(0, 100)}`, "/marketplace?tab=enquiries");
   await audit(me.id, "market.enquiry_send", `${item.id} -> ${biz.id}`);
   revalidatePath("/marketplace");
@@ -139,6 +141,7 @@ export async function submitRfq(payload: {
     },
   });
   if (targetBiz && targetBiz.memberId !== me.id) {
+    emailMember(targetBiz.memberId, "marketEnquiry", { item: `RFQ: ${title}` }, { entity: `rfq:${me.id}:${title}` });
     await notify(targetBiz.memberId, `New RFQ: ${title}`, `${me.name} requested a quote (${quantity}).`, "/marketplace?tab=enquiries");
   }
   await audit(me.id, "market.rfq_submit", title);
@@ -169,6 +172,7 @@ export async function replyMarketEnquiry(listingId: number, payload: { price?: s
     });
   }
   if (l.memberId !== me.id) {
+    emailMember(l.memberId, "rfqResponse", { title: l.title }, { entity: `quote:${l.id}:${me.id}` });
     await notify(l.memberId, `New quote/reply on "${l.title}"`, `${me.name}: ${notes.slice(0, 100)}`, "/marketplace?tab=enquiries");
   }
   await audit(me.id, "market.enquiry_reply", `listing ${listingId}`);
@@ -206,6 +210,7 @@ export async function reportMarketItem(itemId: string, reason: string) {
     data: { kind: "MARKET_MOD", title: item.id, body: `REPORTED: ${r}`, link: `${me.id}:${item.name}` },
   });
   await audit(me.id, "market.item_reported", `${item.id}: ${r}`);
+  adminAlert("moderation", "Marketplace listing reported", `${item.name.slice(0, 80)} · ${r.slice(0, 80)}`, "/admin/moderation?tab=reported", `report:catalogue:${item.id}`);
   revalidatePath("/marketplace");
   revalidatePath("/admin/marketplace");
   return { ok: true as const };

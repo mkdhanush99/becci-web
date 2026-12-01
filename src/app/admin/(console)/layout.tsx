@@ -7,7 +7,7 @@ import { AdminShell, type AdminNavGroup } from "@/design/admin-shell";
 import { adminSignOut } from "../sign-in/actions";
 
 // U1–U7 pages check their own capability; everything else is a membership-operations page.
-const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories"];
+const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications"];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const a = await requireAnyAdmin();
@@ -25,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       item("Audit log", "/admin/audit", "history", "audit"),
       item("Admin users", "/admin/users", "shield", "admins"),
       item("Enquiry oversight", "/admin/enquiries", "message", "enquiries"),
+      item("Communications", "/admin/communications", "mail", "admins"),
     ] },
     ...(ops ? [
       { section: "Membership operations", items: [

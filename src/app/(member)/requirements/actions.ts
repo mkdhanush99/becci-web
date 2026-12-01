@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { adminAlert, emailMember } from "@/lib/email";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/people";
@@ -159,6 +160,8 @@ export async function respondRequirement(listingId: number, bodyInput: string) {
 
   await db.listingReply.create({ data: { listingId, fromId: me.id, body } });
   if (listing.memberId !== me.id) {
+    // One email per responder per requirement; further replies are in-app only (no email for every reply).
+    emailMember(listing.memberId, "partnership", { title: listing.title, from: me.name, kind: "response" }, { entity: `req-resp:${listingId}:${me.id}` });
     await notify(
       listing.memberId,
       `New response on "${listing.title}"`,
@@ -179,6 +182,7 @@ export async function reportRequirement(listingId: number, reasonInput: string) 
     where: { id: listingId, status: "approved" },
     data: { modNote: `Reported: ${reason}` },
   });
+  adminAlert("moderation", "Requirement reported", `Listing #${listingId} · ${reason.slice(0, 80)}`, "/admin/moderation?tab=reported", `report:listing:${listingId}`);
   await audit(me.id, "listing:report", `listing ${listingId}: ${reason}`);
   revalidatePath("/requirements");
   revalidatePath("/admin/partnerships");

@@ -16,14 +16,33 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const otpHash = (mobile: string, code: string) =>
   createHmac("sha256", process.env.OTP_SECRET || "dev").update(`${mobile}:${code}`).digest("hex");
 
-export async function issueOtp(mobile: string): Promise<string | null> {
-  const recent = await db.otp.findMany({ where: { mobile, createdAt: { gt: new Date(Date.now() - 3600_000) } }, orderBy: { createdAt: "desc" } });
+export const OTP_PER_IP_HOUR = 20;
+/**
+ * Issue a sign-in/verification code by SMS (default) or email. One code is valid at a time: verification only
+ * accepts the newest code, so issuing a new one invalidates the previous. Codes are hashed (HMAC) at rest,
+ * expire in OTP_TTL, allow OTP_MAX_ATTEMPTS tries, and are rate-limited per number and per IP. Never logged.
+ */
+export async function issueOtp(mobile: string, channel: "sms" | "email" = "sms"): Promise<string | null> {
+  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const since = new Date(Date.now() - 3600_000);
+  const recent = await db.otp.findMany({ where: { mobile, createdAt: { gt: since } }, orderBy: { createdAt: "desc" } });
   if (recent[0] && Date.now() - recent[0].createdAt.getTime() < OTP_RESEND_GAP) return "Please wait a minute before requesting another OTP.";
   if (recent.length >= OTP_PER_HOUR) return "Too many OTP requests. Try again in an hour.";
+  if (ip !== "local" && (await db.otp.count({ where: { ip, createdAt: { gt: since } } })) >= OTP_PER_IP_HOUR) return "Too many OTP requests from this connection. Try again in an hour.";
+  let member: { id: string; name: string; email: string } | null = null;
+  if (channel === "email") {
+    member = await db.member.findUnique({ where: { mobile }, select: { id: true, name: true, email: true } });
+    if (!member?.email) return "No email address is saved on this account. Use the SMS code instead.";
+  }
   const code = String(randomInt(100000, 1000000));
-  await db.otp.create({ data: { mobile, codeHash: otpHash(mobile, code), expiresAt: new Date(Date.now() + OTP_TTL) } });
-  try { await sendOtpSms(mobile, code); }
-  catch (e) { console.error("OTP send failed:", (e as Error).message); return "Could not send OTP right now. Please try again shortly."; }
+  const row = await db.otp.create({ data: { mobile, codeHash: otpHash(mobile, code), expiresAt: new Date(Date.now() + OTP_TTL), channel, ip } });
+  try {
+    if (channel === "email" && member) {
+      const { sendNow } = await import("./email/send");
+      const r = await sendNow("otp", { email: member.email, name: member.name, memberId: member.id }, { name: member.name, code, minutes: OTP_TTL / 60_000, purpose: "sign in to the BECCI member portal" }, { idem: `otp:${row.id}`, urgent: true });
+      if (!["sent", "skipped"].includes(r.status)) throw new Error(`email ${r.status}`);
+    } else await sendOtpSms(mobile, code);
+  } catch (e) { console.error(`OTP send failed (${channel}):`, (e as Error).message); return "Could not send OTP right now. Please try again shortly."; }
   return null;
 }
 

@@ -4,14 +4,14 @@ import { useFormStatus } from "react-dom";
 import { Alert, Button, ButtonLink, Icon } from "@/design/ui";
 import { OtpInput } from "@/design/interactive";
 import { FlowActions } from "@/design/flow";
-import { resendCode, verifyCode, type OtpState } from "../register/actions";
+import { resendCode, resendCodeByEmail, verifyCode, type OtpState } from "../register/actions";
 
 function Submit({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return <Button type="submit" icon={pending ? undefined : "arrow-right"} disabled={pending || disabled}>{pending ? "Verifying…" : "Verify and continue"}</Button>;
 }
 
-export default function OtpForm({ resendIn, resendsLeft, backHref, testMode }: { resendIn: number; resendsLeft: number; backHref: string; testMode: boolean }) {
+export default function OtpForm({ resendIn, resendsLeft, backHref, testMode, emailOption = false }: { resendIn: number; resendsLeft: number; backHref: string; testMode: boolean; emailOption?: boolean }) {
   const [state, action] = useActionState<OtpState, FormData>(verifyCode, null);
   const [info, setInfo] = useState<OtpState>(null);
   const [left, setLeft] = useState(resendIn);
@@ -20,8 +20,8 @@ export default function OtpForm({ resendIn, resendsLeft, backHref, testMode }: {
   useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft(left - 1), 1000); return () => clearTimeout(t); }, [left]);
   const s = info?.kind === "limit" ? info : state;
   const blocked = s?.kind === "expired" || s?.kind === "limit";
-  const resend = () => start(async () => {
-    const r = await resendCode(); setInfo(r);
+  const resend = (email = false) => start(async () => {
+    const r = await (email ? resendCodeByEmail() : resendCode()); setInfo(r);
     if (r?.kind === "info") { setLeft(60); setResends((n) => Math.max(0, n - 1)); }
   });
   return (
@@ -36,7 +36,8 @@ export default function OtpForm({ resendIn, resendsLeft, backHref, testMode }: {
         {!blocked && (
           <p className="t-body-s text-text-secondary">
             {left > 0 ? <>Resend code in 0:{String(left).padStart(2, "0")} · {resends} resends left</>
-              : resends > 0 ? <button type="button" onClick={resend} disabled={pending} className="t-label-m text-text-accent hover:underline">{pending ? "Sending…" : "Resend code"}</button>
+              : resends > 0 ? <span className="flex flex-wrap gap-x-4 gap-y-1"><button type="button" onClick={() => resend()} disabled={pending} className="t-label-m text-text-accent hover:underline">{pending ? "Sending…" : "Resend code"}</button>
+                {emailOption && <button type="button" onClick={() => resend(true)} disabled={pending} className="t-label-m text-text-accent hover:underline">Email me the code instead</button>}</span>
               : "No resends left. Try again in an hour."}
           </p>
         )}
@@ -45,7 +46,7 @@ export default function OtpForm({ resendIn, resendsLeft, backHref, testMode }: {
       </section>
       <FlowActions
         back={<ButtonLink href={backHref} variant="secondary">Back</ButtonLink>}
-        primary={blocked ? <Button type="button" icon="arrow-right" onClick={resend} disabled={pending || s?.kind === "limit"}>Send a new code</Button> : <Submit disabled={false} />}
+        primary={blocked ? <Button type="button" icon="arrow-right" onClick={() => resend()} disabled={pending || s?.kind === "limit"}>Send a new code</Button> : <Submit disabled={false} />}
       />
     </form>
   );

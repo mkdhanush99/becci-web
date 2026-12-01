@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { audit, requireMember } from "./auth";
+import { emailMember } from "./email";
 import { ensurePassport, getPassportView, passportUrl, slugFor, sourceOf } from "./passport";
 import { sanitizeConfig } from "./passport-filter";
 import type { PassportConfig } from "./passport-types";
@@ -41,6 +42,7 @@ export async function setPassportStatus(status: "live" | "hidden") {
   const p = await ensurePassport(me);
   await db.passport.update({ where: { id: p.id }, data: { status } });
   await audit(me.id, `passport.${status}`, `passport ${p.id}`);
+  if (p.status !== status) emailMember(me.id, "passportUpdate", { change: status === "hidden" ? "Your Passport is now hidden. Anyone opening your link sees a “not available” page until you show it again." : "Your Passport is visible again to the audience you chose." }, { entity: `passport-status:${status}:${new Date().toISOString().slice(0, 16)}` });
   done();
   return { ok: true as const };
 }
