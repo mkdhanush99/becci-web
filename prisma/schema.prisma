@@ -347,3 +347,20 @@ model Business {
 
   @@index([memberId])
 }
+
+// Catalogue (M07, Figma H1–H4): products and services of a business.
+model CatalogueItem {
+  id         String   @id @default(cuid())
+  businessId String
+  kind       String // product | service
+  name       String
+  groupName  String   @default("")
+  position   Int      @default(0)
+  visibility String   @default("public") // public | members | private
+  featured   Boolean  @default(false)
+  data       String   @default("{}") // see src/lib/catalogue.ts ItemData
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([businessId, kind, position])
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { ago, greeting, memberView, recentActivity } from "@/lib/member-view";
 import { primaryBusiness } from "@/lib/business-server";
+import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
 import { ButtonLink, Card, Icon, Progress, StatusPill, cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
@@ -16,7 +17,7 @@ type Step = { icon: IconName; title: string; sub: string; href?: string; cta: st
 export default async function Dashboard() {
   const m = await requireMember();
   const pb = await primaryBusiness(m.id);
-  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d) } : null);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }) } : null);
   const activity = await recentActivity(m.id);
   const unread = activity.filter((a) => a.unread).length;
 

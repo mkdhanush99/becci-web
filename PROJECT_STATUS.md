@@ -15,6 +15,7 @@ _Last updated: 2026-12-01_
 | T2 completion, T3 notifications, T4 settings (+ mobile change, devices, export, delete request), R0 verification | ✅ Done, tested |
 | M11 Passport back-end (types, `Passport` table, privacy filter, QR, share/revoke, JSON API) | ✅ Done, tested (10 unit + HTTP e2e). PDF rendering pending (needs the package's print page) |
 | M06 Business builder G0–G6 (list, create, identity, category, constitution, registrations encrypted, description) + Passport enterprise/presence | ✅ Done, tested |
+| M07 Catalogue H1–H4 (products drawer, services, groups/order, price visibility) + Passport catalogue/services | ✅ Done, tested |
 | External module: Digital Passport presentation | Brief issued (`docs/modules/PASSPORT_BRIEF.md`) — awaiting package |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
 | Admin A01–A10 (Figma U0–U7) | ⏳ Todo. A legacy `/admin` (pre-Figma styling) exists and works |

@@ -48,6 +48,7 @@ export function BusinessCard({ b }: { b: B }) {
           ) : (<>
             {!b.primary && <button type="button" className={item} disabled={pending} onClick={() => run(() => makePrimary(b.id))}><Icon name="star" size={20} />Make primary business</button>}
             <a href={`/businesses/${b.id}/identity`} className={item}><Icon name="pencil" size={20} />Edit</a>
+            <a href={`/businesses/${b.id}/catalogue`} className={item}><Icon name="package" size={20} />Catalogue</a>
             <button type="button" className={item} disabled={pending} onClick={() => run(() => setBusinessVisibility(b.id, b.visibility === "public" ? "members" : "public"))}>
               <Icon name="eye" size={20} />{b.visibility === "public" ? "Visibility: show to BECCI members only" : "Visibility: make public"}
             </button>

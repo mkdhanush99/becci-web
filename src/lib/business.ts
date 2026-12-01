@@ -12,6 +12,7 @@ export type BizData = {
   categories?: string[]; suggested?: string; constitution?: string;
   shortDesc?: string; fullDesc?: string;
   regs?: Record<string, StoredReg>;
+  catalogueGroups?: string[]; // product groups (Figma H4)
 };
 export const parseBiz = (s: string): BizData => { try { return JSON.parse(s || "{}"); } catch { return {}; } };
 

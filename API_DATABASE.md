@@ -13,6 +13,7 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 | `DataRequest` | **New.** Deactivate/delete requests (T4), reviewed by BECCI |
 | `Passport` | **New.** One per member: `slug` (unique, `{first-last}-{6 random}`), `status` live\|hidden, `audience` public\|members, `linkVersion`, `config` JSON `{leadWith, order[], off[]}`, `lastPdfAt`, `pdfPages` |
 | `Business` | **New.** `memberId`, `name`, `primary`, `visibility` public\|members, `archivedAt`, `data` JSON: kind, brand, website/email/phone/contact + `{field}Vis`, established, teamSize, logoDoc, coverDoc, categories[] (`Group › Item`), suggested, constitution, shortDesc, fullDesc, `regs: {[key]: {ct (AES-GCM), masked, vis, at}}` |
+| `CatalogueItem` | **New.** `businessId`, `kind` product\|service, `name`, `groupName`, `position`, `visibility`, `featured`, `data` JSON: sku, unit, minOrder, availability, seasonal, photos[] (doc ids), category, shortDesc, duration, serviceArea, `price {mode, amount\|from,to}`, priceVis, enquiry |
 | `AuditLog`, `Notification` | Audit trail, in-app notifications |
 
 ## Server actions (`src/app/register/actions.ts`)
@@ -50,3 +51,6 @@ Visibility defaults: services, skills ("offer"), education, place (district, sta
 ## Business builder (`src/app/(member)/businesses/actions.ts`)
 All owner-checked and audited. `createBusiness` (G1; first is primary; max 10 active) · `saveIdentity` (G2) · `saveCategories` (≤3 from TAXONOMY) / `suggestCategory` · `saveConstitution` · `saveRegistration(id, key, number, vis)` (format check → encrypted; returns masked) / `setRegistrationVis` / `removeRegistration` / `finishRegistrations` · `saveDescription` (160 / 1500) · `makePrimary` · `setBusinessVisibility` · `archiveBusiness` / `restoreBusiness`. Validation errors return `{errors, values}` so typed input survives the post-action form reset.
 Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBusiness`, `encryptField`/`decryptField`). Passport: `businessSourceOf()` in `passport-filter.ts` feeds `enterprise`, `about` (short + full description), `presence` (website) and the business headline, gated by business visibility and each field's visibility.
+
+## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
+Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.

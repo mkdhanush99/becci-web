@@ -42,8 +42,8 @@ export function IdentityForm({ id, setup, crumb, primary, v }: { id: string; set
         <WithVis name="phoneVis" value={val("phoneVis")}><TextField id="phone" type="tel" label="Business phone" required={false} defaultValue={val("phone")} error={e.phone} inputMode="tel" /></WithVis>
         <WithVis name="contactVis" value={val("contactVis")}><TextField id="contact" label="Contact person" required={false} defaultValue={val("contact")} maxLength={120} /></WithVis>
         <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
-          <SelectField id="established" label="Established" required={false} placeholder="Select year" options={YEARS} defaultValue={val("established")} />
-          <SelectField id="teamSize" label="Team size" required={false} placeholder="Select" options={TEAM_SIZES} defaultValue={val("teamSize")} />
+          <SelectField key={`established:${sv?.established ?? ""}`} id="established" label="Established" required={false} placeholder="Select year" options={YEARS} defaultValue={val("established")} />
+          <SelectField key={`teamSize:${sv?.teamSize ?? ""}`} id="teamSize" label="Team size" required={false} placeholder="Select" options={TEAM_SIZES} defaultValue={val("teamSize")} />
         </div>
         {primary && <p className="t-body-s flex items-center gap-2 text-text-secondary"><Icon name="star" size={16} />This is your primary business. Change in My businesses.</p>}
       </form>

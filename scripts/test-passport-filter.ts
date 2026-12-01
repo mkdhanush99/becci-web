@@ -94,7 +94,7 @@ test("configFor marks empty sections as hidden automatically", () => {
   const cfg = configFor(src, {});
   const cat = cfg.sections.find((s) => s.key === "catalogue")!;
   assert.equal(cat.on, false);
-  assert.match(cat.note ?? "", /coming soon/);
+  assert.match(cat.note ?? "", /catalogue/);
   assert.equal(cfg.sections.find((s) => s.key === "services")!.on, true);
 });
 
@@ -153,4 +153,41 @@ test("members-only business is hidden from the public, including the headline", 
 test("website set to private is not shown", () => {
   const v = buildView(sourceOf(bizMember, bizRow("public", { websiteVis: "private" })), {}, "member").view;
   assert.equal(v.presence, undefined);
+});
+
+// ---- Catalogue → Passport ----
+const item = (kind: string, name: string, visibility: string, data: Record<string, unknown>, featured = false) => ({ kind, name, groupName: "Pickles", visibility, featured, data: JSON.stringify(data) });
+const catItems = [
+  item("product", "Gongura pickle", "public", { unit: "Jar", price: { mode: "range", from: 180, to: 340 }, priceVis: "public" }),
+  item("product", "Avakaya pickle", "public", { price: { mode: "from", amount: 320 }, priceVis: "members" }, true),
+  item("product", "Bulk order", "members", { price: { mode: "request" } }),
+  item("product", "Secret recipe", "private", { price: { mode: "fixed", amount: 999 } }),
+  item("product", "Tomato pickle", "public", { price: { mode: "fixed", amount: 777 }, priceVis: "private" }),
+  item("service", "Pickle workshop", "public", { shortDesc: "3-hour session", price: { mode: "per_person", amount: 600 }, priceVis: "public", serviceArea: "Hyderabad (in person)" }),
+];
+
+test("catalogue: public sees only public items and public prices", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("public"), catItems), {}, "public").view;
+  assert.deepEqual(v.catalogue?.items.map((i) => i.name), ["Avakaya pickle", "Gongura pickle", "Tomato pickle"]); // featured first
+  assert.equal(v.catalogue?.items[1].price, "₹180 – ₹340");
+  assert.equal(v.catalogue?.items[0].price, null);
+  assert.equal(v.catalogue?.items[0].priceNote, "Price shown to BECCI members");
+  assert.equal(v.catalogue?.totalPublic, 3);
+  const out = json(v);
+  for (const s of ["Secret recipe", "999", "777", "Bulk order", "320"]) assert.ok(!out.includes(s), `leaked ${s}`);
+  assert.equal(v.services?.items[0].detail, "3-hour session · ₹600 per person · Hyderabad (in person)");
+});
+
+test("catalogue: members see members items and prices, never private", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("public"), catItems), {}, "member").view;
+  assert.ok(v.catalogue?.items.some((i) => i.name === "Bulk order" && i.priceNote === "Price on request"));
+  assert.equal(v.catalogue?.items.find((i) => i.name === "Avakaya pickle")?.price, "From ₹320");
+  const out = json(v);
+  assert.ok(!out.includes("Secret recipe") && !out.includes("777"));
+});
+
+test("catalogue: members-only business caps every item", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("members"), catItems), {}, "public").view;
+  assert.equal(v.catalogue, undefined);
+  assert.equal(v.services, undefined);
 });

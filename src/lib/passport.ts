@@ -8,7 +8,11 @@ import { getMember, requireMember } from "./auth";
 import { primaryBusiness } from "./business-server";
 import { buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
 /** Member + primary business → filter input. */
-export async function sourceOf(m: MemberRow) { return sourceOfRow(m, await primaryBusiness(m.id)); }
+export async function sourceOf(m: MemberRow) {
+  const b = await primaryBusiness(m.id);
+  const items = b ? await db.catalogueItem.findMany({ where: { businessId: b.id, visibility: { not: "private" } }, orderBy: { position: "asc" } }) : [];
+  return sourceOfRow(m, b, items);
+}
 import type { PassportConfig, PassportHub, PassportView } from "./passport-types";
 
 type MemberRow = MemberSourceRow & { id: string; status: string };

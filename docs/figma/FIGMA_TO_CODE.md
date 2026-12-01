@@ -42,6 +42,10 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | G4 Constitution (34:1167 / 11:1101) | `/businesses/[id]/constitution` | Businesses | Done |
 | G5 Registrations, conditional and private (11:799 / 34:1789) | `/businesses/[id]/registrations` | Businesses | Done |
 | G6 Description (34:1334 / 11:1156) | `/businesses/[id]/description` | Businesses | Done |
+| H1 Catalogue overview (12:16 / 37:2816) | `/businesses/[id]/catalogue[?tab=services]` | Businesses | Done |
+| H2 Product form — drawer / full-screen task (12:437 / 37:3004) | drawer on `/businesses/[id]/catalogue` | Businesses | Done |
+| H3 Service form (37:1123 / 24:3003) | `/businesses/[id]/catalogue/service/{new\|id}` | Businesses | Done |
+| H4 Manage catalogue — groups and order (37:1428 / 12:1175) | `/businesses/[id]/catalogue/manage` | Businesses | Done |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
@@ -69,6 +73,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 16. **Business sections rail.** Figma G2–G6 have no section navigation. A "Sections" list was added at the right on screens ≥1280 px. In set-up mode Save moves to the next section (G1→G2→…→G6), as the frames' order implies.
 17. **Registrations edit.** Figma G5 shows rows with "Add" but no editor. Add/Edit opens a Dialog (number + visibility). Visibility changes on a row save immediately; the page Save continues.
 18. **G0 catalogue counts** ("Catalogue: 12 items") are omitted until the catalogue module exists. The category names are shown in their place.
+20. **Catalogue reorder.** Figma offers drag or "⋯ → Move up / Move down"; only the keyboard-accessible menu is built (no drag).
+21. **Product availability.** H1 shows In stock / Seasonal / Made to order / Out of stock but H2 has only a Seasonal toggle; an Availability select was added to the drawer.
+22. **Featured star** uses the warning tone, not gold (gold is reserved for the Passport signature).
 19. **Category browse.** With an empty search, group chips let the member browse (Figma shows search results only).
 
 ## Validation (registration module)
@@ -82,6 +89,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 
 ## Validation (G0–G6 Business builder)
 `scripts/e2e-business.cjs` at 1440 and 390: create → identity (logo upload, validation keeps typed values) → category search (2 picked) → constitution → registrations (FSSAI format error, FSSAI public, PAN fixed "Never shown", plain numbers absent from page and DB) → description → My businesses at 100% / Primary. Passport shows the enterprise and only the public registration; members-only hides it publicly. Archive/restore, visibility sheet, other member gets 404 on the business URL, no horizontal scroll at 390, no page errors.
+
+## Validation (H1–H4 Catalogue)
+`scripts/e2e-catalogue.cjs` at 1440 and 390: groups created in H4 → product drawer (empty-name and range errors keep typed values incl. selects, photo upload, featured) → private product → edit prefill → Move down → feature toggle → group filter → service form (validation, per-person price) → Passport: featured first, private item and its price absent, service listed → move item between groups → delete with confirm → another member gets 404 on the catalogue and the photo → no horizontal scroll at 390, no page errors.
 
 ## Validation (T2/T3/T4/R0)
 `node scripts/e2e-account.cjs <outdir>` at 1440 and 390: all four pages render; email validation and save; communication toggle; sign out everywhere else (the second device is signed out); JSON data export; mobile change via OTP and back; deactivation request (idempotent). Result: no page errors.

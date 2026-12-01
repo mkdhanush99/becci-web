@@ -1,6 +1,7 @@
 // Figma G0 · My businesses (11:9 desktop, 24:3873 mobile sheet).
 import { requireMember } from "@/lib/auth";
 import { listBusinesses } from "@/lib/business-server";
+import { db } from "@/lib/db";
 import { bizCompletion, categoryGroup, categoryItem, initials } from "@/lib/business";
 import { ButtonLink, Card, EmptyState, Icon, PageHeader } from "@/design/ui";
 import Link from "next/link";
@@ -12,11 +13,14 @@ export default async function Businesses() {
   const me = await requireMember();
   const all = await listBusinesses(me.id);
   const reg = JSON.parse(me.data || "{}").reg ?? {};
+  const counts = await db.catalogueItem.groupBy({ by: ["businessId", "kind"], where: { businessId: { in: all.map((b) => b.id) } }, _count: true });
+  const count = (id: string, kind: string) => counts.find((c) => c.businessId === id && c.kind === kind)?._count ?? 0;
+  const catLabel = (id: string) => { const p = count(id, "product"), s = count(id, "service"); return p || s ? `Catalogue: ${[p && `${p} item${p === 1 ? "" : "s"}`, s && `${s} service${s === 1 ? "" : "s"}`].filter(Boolean).join(", ")}` : null; };
   const active = all.filter((b) => !b.archivedAt), archived = all.filter((b) => b.archivedAt);
   const card = (b: (typeof all)[number]) => ({
     id: b.id, name: b.name, primary: b.primary, initials: initials(b.name), visibility: b.visibility as "public" | "members", archived: !!b.archivedAt,
     meta: [b.d.categories?.[0] ? categoryGroup(b.d.categories[0]) : null, b.d.constitution?.replace(/ \(.*\)$/, ""), reg.district].filter(Boolean).join(" · "),
-    detail: b.d.categories?.length ? b.d.categories.map(categoryItem).join(", ") : null,
+    detail: catLabel(b.id) ?? (b.d.categories?.length ? b.d.categories.map(categoryItem).join(", ") : null),
     pct: bizCompletion(b.name, b.d).pct,
   });
   return (
