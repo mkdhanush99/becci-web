@@ -77,7 +77,8 @@ function NavLink({ item, path }: { item: NavItem; path: string }) {
 export function MemberShell({ name, subtitle, children, signOut }: { name: string; subtitle: string; children: ReactNode; signOut: () => void }) {
   const path = usePathname() ?? "";
   const [more, setMore] = useState(false);
-  useEffect(() => setMore(false), [path]);
+  const [quick, setQuick] = useState(false);
+  useEffect(() => { setMore(false); setQuick(false); }, [path]);
   return (
     <div className="bdp flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-border-default bg-bg-surface px-4 py-6 lg:flex">
@@ -98,7 +99,23 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
         <form action={signOut}><button className="t-label-m ds-motion flex h-10 w-full items-center gap-3 rounded-ds-md px-3 text-text-secondary hover:bg-bg-subtle"><Icon name="log-out" size={20} />Sign out</button></form>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col pb-[64px] lg:pb-0">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col pb-[64px] lg:pb-0">
+        {/* Mobile app header — below 1024px */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border-default bg-bg-surface/95 px-4 backdrop-blur lg:hidden">
+          <Link href="/dashboard" className="flex items-center gap-2"><Logo className="h-5 w-[82px]" /></Link>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setQuick(true)} aria-label="Quick actions"
+              className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
+              <Icon name="plus" size={22} />
+            </button>
+            <Link href="/notifications" aria-label="Notifications"
+              className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
+              <Icon name="bell" size={22} />
+            </Link>
+          </div>
+        </header>
+        {children}
+      </div>
 
       {/* Shell/Mobile tab bar — below 1024px */}
       <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-border-default bg-bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
@@ -112,6 +129,21 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
         })}
         <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}><Icon name="menu" size={24} />More</button>
       </nav>
+
+      {quick && (
+        <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setQuick(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Quick actions" className="elev-overlay absolute inset-x-0 bottom-0 rounded-t-ds-lg bg-bg-surface p-4 pb-8 animate-[ds-rise_180ms_ease-out]">
+            <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
+            <p className="t-overline px-3 pb-2 text-text-tertiary">Quick actions</p>
+            <div className="flex flex-col gap-1">
+              <Link href="/businesses/new" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="building" size={20} />Add a business</Link>
+              <Link href="/notifications" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="bell" size={20} />Notification centre</Link>
+              <Link href="/settings/communication" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="sliders" size={20} />Push &amp; alert settings</Link>
+              <Link href="/verification" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="shield" size={20} />Verification status</Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {more && (
         <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>

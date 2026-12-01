@@ -198,34 +198,78 @@ export function OtpInput({ name = "code", length = 6, error, disabled, autoFocus
   );
 }
 
-/* Upload tile — State=Empty|Uploading|Done|Failed */
+/* Upload tile — State=Empty|Uploading|Done|Failed; mobile camera capture + XHR progress + local preview */
 export function UploadTile({ label, hint = "JPG, PNG or PDF · up to 5 MB", accept = "image/jpeg,image/png,application/pdf", purpose, name, onUploaded, required }: { label: string; hint?: string; accept?: string; purpose: string; name: string; onUploaded?: (id: string) => void; required?: boolean }) {
   const [state, setState] = useState<"empty" | "uploading" | "done" | "failed">("empty");
-  const [file, setFile] = useState<{ id: string; name: string } | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [file, setFile] = useState<{ id: string; name: string; preview?: string } | null>(null);
   const [err, setErr] = useState("");
   const inputId = useId();
-  async function pick(f: File | undefined) {
+  const camId = useId();
+
+  useEffect(() => () => { if (file?.preview) URL.revokeObjectURL(file.preview); }, [file?.preview]);
+
+  function pick(f: File | undefined) {
     if (!f) return;
+    const allowed = accept.split(",").map((s) => s.trim()).filter(Boolean);
+    if (allowed.length && !allowed.some((t) => f.type === t || (t.endsWith("/*") && f.type.startsWith(t.slice(0, -1))))) {
+      setState("failed"); setErr("Unsupported file type. Use JPG, PNG or PDF."); return;
+    }
     if (f.size > 5 * 1024 * 1024) { setState("failed"); setErr("File is larger than 5 MB."); return; }
-    setState("uploading"); setErr("");
+
+    setState("uploading"); setProgress(10); setErr("");
     const fd = new FormData(); fd.append("file", f); fd.append("kind", purpose);
-    try {
-      const r = await fetch("/api/upload", { method: "POST", body: fd });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.id) throw new Error(j.error || "Upload failed. Try again.");
-      setFile({ id: j.id, name: f.name }); setState("done"); onUploaded?.(j.id);
-    } catch (e) { setState("failed"); setErr((e as Error).message); }
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload");
+    xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) setProgress(Math.max(10, Math.round((ev.loaded / ev.total) * 95))); };
+    xhr.onload = () => {
+      try {
+        const j = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && j.id) {
+          const preview = f.type.startsWith("image/") ? URL.createObjectURL(f) : undefined;
+          setFile({ id: j.id, name: f.name, preview });
+          setProgress(100);
+          setState("done");
+          onUploaded?.(j.id);
+        } else {
+          setState("failed"); setErr(j.error || "Upload failed. Tap to try again.");
+        }
+      } catch {
+        setState("failed"); setErr("Upload failed. Tap to try again.");
+      }
+    };
+    xhr.onerror = () => { setState("failed"); setErr("Network error during upload. Check connection and try again."); };
+    xhr.send(fd);
   }
+
   return (
-    <div className={cx("ds-motion relative flex min-h-[148px] w-full flex-col items-center justify-center gap-2 rounded-ds-lg border border-dashed p-4 text-center",
-      state === "failed" ? "border-status-error bg-status-error-bg" : state === "done" ? "border-solid border-border-default bg-bg-surface" : "border-border-strong bg-bg-subtle hover:bg-bg-muted")}>
-      <input id={inputId} type="file" accept={accept} className="absolute inset-0 cursor-pointer opacity-0" aria-label={label} onChange={(e) => pick(e.target.files?.[0])} disabled={state === "uploading"} />
-      {file && <input type="hidden" name={name} value={file.id} />}
-      {required && !file && <input tabIndex={-1} aria-hidden className="pointer-events-none absolute bottom-0 h-px w-px opacity-0" required value="" onChange={() => {}} />}
-      <Icon name={state === "done" ? "check-circle" : state === "failed" ? "alert-circle" : state === "uploading" ? "refresh" : "upload"} size={24}
-        className={cx(state === "done" ? "text-status-success" : state === "failed" ? "text-status-error" : "text-text-accent", state === "uploading" && "animate-spin")} />
-      <p className="t-label-m text-text-primary">{state === "done" ? file?.name : state === "uploading" ? "Uploading…" : label}</p>
-      <p className={cx("t-caption", state === "failed" ? "text-status-error" : "text-text-secondary")}>{state === "failed" ? err : state === "done" ? "Uploaded · tap to replace" : hint}</p>
+    <div className="flex flex-col gap-2">
+      <div className={cx("ds-motion relative flex min-h-[148px] w-full flex-col items-center justify-center gap-2 rounded-ds-lg border border-dashed p-4 text-center",
+        state === "failed" ? "border-status-error bg-status-error-bg" : state === "done" ? "border-solid border-border-default bg-bg-surface" : "border-border-strong bg-bg-subtle hover:bg-bg-muted")}>
+        <input id={inputId} type="file" accept={accept} className="absolute inset-0 cursor-pointer opacity-0" aria-label={label} onChange={(e) => pick(e.target.files?.[0])} disabled={state === "uploading"} />
+        {file && <input type="hidden" name={name} value={file.id} />}
+        {required && !file && <input tabIndex={-1} aria-hidden className="pointer-events-none absolute bottom-0 h-px w-px opacity-0" required value="" onChange={() => {}} />}
+        {file?.preview && state === "done" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={file.preview} alt="Selected preview" className="h-16 w-16 rounded-ds-md object-cover border border-border-default" />
+        ) : (
+          <Icon name={state === "done" ? "check-circle" : state === "failed" ? "alert-circle" : state === "uploading" ? "refresh" : "upload"} size={24}
+            className={cx(state === "done" ? "text-status-success" : state === "failed" ? "text-status-error" : "text-text-accent", state === "uploading" && "animate-spin")} />
+        )}
+        <p className="t-label-m text-text-primary">{state === "done" ? file?.name : state === "uploading" ? `Uploading… ${progress}%` : label}</p>
+        {state === "uploading" && (
+          <div className="h-1.5 w-40 overflow-hidden rounded-full bg-border-subtle" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-1.5 rounded-full bg-action-primary transition-all" style={{ width: `${progress}%` }} />
+          </div>
+        )}
+        <p className={cx("t-caption", state === "failed" ? "text-status-error" : "text-text-secondary")}>{state === "failed" ? err : state === "done" ? "Uploaded · tap to replace" : hint}</p>
+      </div>
+      {accept.includes("image/") && state !== "uploading" && (
+        <label htmlFor={camId} className="t-label-s inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 self-start rounded-ds-md border border-border-default bg-bg-surface px-3 py-1.5 text-text-accent hover:bg-bg-subtle sm:hidden">
+          <input id={camId} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+          <Icon name="image" size={16} />Take photo with camera
+        </label>
+      )}
     </div>
   );
 }
