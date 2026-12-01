@@ -284,3 +284,21 @@ model Document {
 
   @@index([memberId])
 }
+
+// Figma A5 — account recovery request, reviewed by a BECCI officer (never resolved automatically).
+model RecoveryRequest {
+  id         Int      @id @default(autoincrement())
+  regId      String   @default("")
+  name       String
+  oldMobile  String
+  newMobile  String
+  email      String   @default("")
+  status     String   @default("OPEN") // OPEN | RESOLVED | REJECTED
+  note       String   @default("")
+  ip         String   @default("")
+  createdAt  DateTime @default(now())
+  resolvedBy String   @default("")
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
+}

@@ -1,0 +1,326 @@
+
+===  1:6 05 — Registration &amp; Onboarding
+8:2 | A1 · Registration landing — Desktop 1440 | 1440x960
+8:74 | A2 · Basic registration, step 1 of 3 (You) — Desktop 1440 | 1440x989
+8:191 | A2 · Step 2 of 3 (Contact) — validation error — Desktop 1440 | 1440x965
+8:286 | A2-R · Review and consent — Desktop 1440 | 1440x1318
+8:391 | A3 · OTP verification — Desktop 1440 | 1440x960
+8:460 | A4 · Registration completed — Desktop 1440 | 1440x960
+9:183 | B1 · Profession selection (multi-role) — Desktop 1440 | 1440x1097
+9:374 | B2 · Aspirations — Desktop 1440 | 1440x960
+9:480 | A1 · Registration landing — Mobile 390 | 390x844
+9:498 | A2 · Step 3 of 3 (Where you live) — community search, inline results (no sticky overlap) — Mobile 390 | 390x844
+9:562 | A3 · OTP — Mobile 390 | 390x844
+9:600 | A3 · OTP — wrong code / expired / limit — Mobile 390 | 390x844
+9:663 | A3-D · Mobile already registered — Mobile 390 | 390x844
+9:705 | A4 · Registration completed — Mobile 390 | 390x844
+9:749 | B1 · Profession selection — Mobile 390 | 390x844
+9:833 | A0 · Sign in — Mobile 390 | 390x844
+24:1328 | A5 · Account recovery request (statement-band pattern) — Mobile 390 | 390x1044
+24:1390 | A3 · OTP — verifying (loading) and resend sent (success) — Mobile 390 | 390x844
+30:655 | A0 · Sign in — Desktop 1440 | 1440x960
+30:730 | A3-D · Mobile already registered — Desktop 1440 | 1440x960
+30:809 | A5 · Account recovery request — Desktop 1440 | 1440x1243
+30:921 | A2-R · Review and consent — Mobile 390 | 390x1267
+30:1002 | B2 · Aspirations — Mobile 390 | 390x1016
+
+===  1:7 06 — Professional Profiles
+10:2 | C1 · Student — Education — Desktop 1440 | 1440x1143
+10:169 | D1 · Homemaker — Home-based activity — Desktop 1440 | 1440x1067
+10:293 | E1 · Artisan / Traditional occupation — Identity — Desktop 1440 | 1440x1095
+10:460 | F1 · Salaried — Employment details — Desktop 1440 | 1440x983
+10:621 | C2 · Student — Aspirations — Mobile 390 | 390x844
+10:681 | C3 · Student — Entrepreneurial interest — Mobile 390 | 390x844
+10:730 | D3 · Homemaker — Support you need — Mobile 390 | 390x844
+10:792 | E2 · Self-employed — Services and skills — Mobile 390 | 390x844
+10:861 | E3 · Professional — Aspirations — Mobile 390 | 390x844
+10:926 | F2 · Salaried — Career aspirations — Mobile 390 | 390x844
+24:1963 | D2 · Homemaker — Business interests and readiness — Mobile 390 | 390x844
+24:2015 | B1 · Remove a role — confirmation (data kept) — Desktop overlay | 1440x960
+31:591 | C2 · Student — Aspirations — Desktop 1440 | 1440x960
+31:734 | C3 · Student — Entrepreneurial interest — Desktop 1440 | 1440x960
+31:867 | D2 · Homemaker — Business interests — Desktop 1440 | 1440x960
+31:992 | D3 · Homemaker — Support you need — Desktop 1440 | 1440x960
+31:1124 | E2 · Self-employed / Artisan — Services and skills — Desktop 1440 | 1440x960
+31:1290 | E3 · Professional / Artisan — Aspirations — Desktop 1440 | 1440x960
+31:1456 | F2 · Salaried — Career aspirations — Desktop 1440 | 1440x960
+31:1577 | C1 · Student — Education — Mobile 390 | 390x1394
+31:1687 | D1 · Homemaker — Home-based activity — Mobile 390 | 390x1074
+31:1763 | E1 · Artisan — Your craft — Mobile 390 | 390x1236
+31:1861 | F1 · Salaried — Employment — Mobile 390 | 390x1302
+
+===  1:8 07 — Business Builder
+11:9 | G0 · My businesses — Desktop 1440 | 1440x1024
+11:265 | G* · Business home — section checklist — Desktop 1440 | 1440x1344
+11:555 | G2 · Business identity (with uploads + visibility) — Desktop 1440 | 1440x1192
+11:799 | G5 · Registrations and identifiers (conditional, private) — Desktop 1440 | 1440x1024
+11:1002 | G1 · Create business — Mobile 390 | 390x844
+11:1041 | G3 · Category (hierarchical, multi) — Mobile 390 | 390x844
+11:1101 | G4 · Constitution — Mobile 390 | 390x844
+11:1156 | G6 · Description — Mobile 390 | 390x844
+24:3873 | G0 · My businesses — make primary (sheet) — Mobile 390 | 390x844
+34:847 | G1 · Create business — Desktop 1440 | 1440x1024
+34:998 | G3 · Category — Desktop 1440 | 1440x1024
+34:1167 | G4 · Constitution — Desktop 1440 | 1440x1024
+34:1334 | G6 · Description — Desktop 1440 | 1440x1024
+34:1480 | G2 · Business identity — Mobile 390 | 390x1354
+34:1613 | G* · Business home — Mobile 390 | 390x1364
+34:1789 | G5 · Registrations — stacked cards — Mobile 390 | 390x844
+
+===  1:9 08 — Catalogue &amp; Portfolio
+12:16 | H1 · Catalogue overview — Desktop 1440 | 1440x1024
+12:437 | H2 · Product form (drawer) — Desktop 1440 | 1440x1024
+12:711 | J1 · Operating hours — Desktop 1440 | 1440x1024
+12:927 | L1 · Gallery and portfolio — Desktop 1440 | 1440x1024
+12:1175 | H4 · Manage catalogue — reorder and groups — Mobile 390 | 390x844
+12:1258 | I1 · Documents and rate cards — Mobile 390 | 390x844
+12:1322 | K1/K2 · Locations and service area — Mobile 390 | 390x844
+12:1391 | M1 · Credentials and achievements — Mobile 390 | 390x844
+24:3003 | H3 · Service form — Mobile 390 | 390x1120
+24:3099 | L2 · Album / portfolio item detail — Mobile 390 | 390x844
+37:1123 | H3 · Service form — Desktop 1440 | 1440x1232
+37:1428 | H4 · Manage catalogue — groups and order — Desktop 1440 | 1440x1024
+37:1713 | I1 · Documents and rate cards — Desktop 1440 | 1440x1024
+37:1981 | K1/K2 · Locations and service area — Desktop 1440 | 1440x1024
+37:2249 | L2 · Album detail — Desktop 1440 | 1440x1024
+37:2537 | M1 · Credentials and achievements — Desktop 1440 | 1440x1024
+37:2816 | H1 · Catalogue — Mobile 390 | 390x866
+37:3004 | H2 · Product form (full-screen task) — Mobile 390 | 390x1475
+37:3155 | J1 · Operating hours — Mobile 390 | 390x1199
+37:3257 | L1 · Gallery — Mobile 390 | 390x844
+
+===  1:12 11 — Digital Passport
+16:2 | S2 · Public Passport — Business owner — Desktop 1440 | 1440x2359
+17:254 | S2 · Public Passport — Student (adaptive: no business, empty sections omitted) — Mobile 390 | 390x1298
+17:340 | S2 · Public Passport — Business owner — Mobile 390 | 390x1282
+17:435 | S3 · Member-only Passport (signed-in BECCI member) — Mobile 390 | 390x1126
+17:535 | S2-Pr · Members-only Passport — visitor not signed in — Mobile 390 | 390x844
+17:576 | S2-Pr · Passport not available (hidden, suspended or link regenerated) — Mobile 390 | 390x844
+17:601 | S4 · Share controls (bottom sheet) — Mobile 390 | 390x844
+17:661 | S5 · QR code — Mobile 390 | 390x844
+18:648 | S0 · Passport hub — Desktop 1440 | 1440x1024
+18:1132 | S1 · Configure Passport + live preview — Desktop 1440 | 1440x1024
+19:1324 | S6 · PDF page 1 of 3 — Cover (Business owner) | 595x842
+19:1555 | S6 · PDF page 2 of 3 — Enterprise and catalogue | 595x842
+19:1625 | S6 · PDF page 3 of 3 — Networking, credentials, presence | 595x842
+19:1668 | S6 · PDF page 1 of 2 — Cover (Student variant, adaptive) | 595x842
+19:1690 | S6 · PDF preview and download — Desktop 1440 | 1440x1024
+40:1677 | S2 · Public Passport — Student (adaptive) — Desktop 1440 | 1440x1357
+40:2127 | S3 · Member-only Passport — Desktop 1440 | 1440x2705
+40:2586 | S2-Pr · Members-only gate — Desktop 1440 | 1440x960
+40:2612 | S2-Pr · Passport not available — Desktop 1440 | 1440x960
+40:2633 | S4 · Share controls (dialog) — Desktop 1440 | 1440x1024
+40:2745 | S5 · QR code (dialog) — Desktop 1440 | 1440x1024
+41:3057 | S0 · Passport hub — Mobile 390 | 390x844
+41:3380 | S1 · Configure Passport — Mobile 390 | 390x971
+41:3599 | S6 · PDF Passport — settings first — Mobile 390 | 390x844
+
+===  1:14 13 — Administration
+23:2 | U0 · Admin sign-in with MFA — Desktop 1440 | 1440x960
+23:27 | U1 · Admin dashboard — Desktop 1440 | 1440x1024
+23:178 | U2 · Member search and filters — Desktop 1440 | 1440x1024
+23:343 | U3 · Member record — masked data, reveal with reason — Desktop 1440 | 1440x1024
+24:185 | U4 · Master data — versioned list editor — Desktop 1440 | 1440x1024
+24:355 | U5 · Content moderation queue and review — Desktop 1440 | 1440x1046
+24:479 | U6 · Audit log — Desktop 1440 | 1440x1024
+24:594 | U7 · Admin users and role permissions — Desktop 1440 | 1440x1024
+44:2012 | U2 · Member search — phone, read-only — Mobile 390 | 390x844
+44:2087 | U* · Admin action needs a larger screen — Mobile 390 | 390x844
+
+===  1:15 14 — Responsive Variants
+25:2 | Responsive rules | 1400x508
+25:34 | S2 · Public Passport — Wide 1920 (content max 1200, centred) | 1920x2359
+25:200 | S2 · Public Passport — Laptop 1024 | 1024x2507
+25:618 | S2 · Public Passport — Tablet 768 (rail becomes bottom bar) | 768x2821
+25:1032 | S2 · Public Passport — Phone 360 | 360x1282
+25:1089 | S2 · Public Passport — Phone 430 | 430x1254
+25:1146 | A2 · Registration step 1 — Tablet 768 | 768x987
+25:1206 | A2 · Step 3 — Phone 360 | 360x844
+25:1233 | T1 · Dashboard — Tablet 768 (bottom nav below 1024) | 768x1024
+25:1263 | U2 · Member search — Laptop 1024 (low-priority columns hidden) | 1024x1024
+
+===  1:16 15 — Prototype &amp; States
+25:1893 | State board | 1800x2873
+45:6096 | ▶D A1 · A1 · Registration landing — Desktop 1440 | 1440x960
+45:6142 | ▶D A2 · A2 · Basic registration, step 1 of 3 (You) — Desktop 1440 | 1440x989
+45:6197 | ▶D A2b · A2 · Step 2 of 3 (Contact) — validation error — Desktop 1440 | 1440x965
+45:6247 | ▶D A2R · A2-R · Review and consent — Desktop 1440 | 1440x1318
+45:6326 | ▶D A3 · A3 · OTP verification — Desktop 1440 | 1440x960
+45:6379 | ▶D A3D · A3-D · Mobile already registered — Desktop 1440 | 1440x960
+45:6422 | ▶D A4 · A4 · Registration completed — Desktop 1440 | 1440x960
+45:6465 | ▶D A0 · A0 · Sign in — Desktop 1440 | 1440x960
+45:6505 | ▶D A5 · A5 · Account recovery request — Desktop 1440 | 1440x1243
+45:6550 | ▶D B1 · B1 · Profession selection (multi-role) — Desktop 1440 | 1440x1097
+45:6598 | ▶D RoleDlg · B1 · Remove a role — confirmation (data kept) — Desktop overlay | 1440x960
+45:6600 | ▶D B2 · B2 · Aspirations — Desktop 1440 | 1440x960
+45:6661 | ▶D C1 · C1 · Student — Education — Desktop 1440 | 1440x1143
+45:6733 | ▶D C2 · C2 · Student — Aspirations — Desktop 1440 | 1440x960
+45:6803 | ▶D C3 · C3 · Student — Entrepreneurial interest — Desktop 1440 | 1440x960
+45:6869 | ▶D D1 · D1 · Homemaker — Home-based activity — Desktop 1440 | 1440x1067
+45:6935 | ▶D D2 · D2 · Homemaker — Business interests — Desktop 1440 | 1440x960
+45:7002 | ▶D D3 · D3 · Homemaker — Support you need — Desktop 1440 | 1440x960
+45:7072 | ▶D E1 · E1 · Artisan / Traditional occupation — Identity — Desktop 1440 | 1440x1095
+45:7155 | ▶D E2 · E2 · Self-employed / Artisan — Services and skills — Desktop 1440 | 1440x960
+45:7237 | ▶D E3 · E3 · Professional / Artisan — Aspirations — Desktop 1440 | 1440x960
+45:7321 | ▶D F1 · F1 · Salaried — Employment details — Desktop 1440 | 1440x983
+45:7386 | ▶D F2 · F2 · Salaried — Career aspirations — Desktop 1440 | 1440x960
+45:7448 | ▶D T1 · T1 · Member dashboard — returning member — Desktop 1440 | 1440x1024
+45:7541 | ▶D T2 · T2 · Profile completion breakdown — Desktop 1440 | 1440x1024
+45:7638 | ▶D T3 · T3 · Notifications and account activity — Desktop 1440 | 1440x1024
+45:7680 | ▶D T4 · T4 · Account settings — Desktop 1440 | 1440x1024
+45:7739 | ▶D R0 · R0 · Verification — not available yet — Desktop 1440 | 1440x1024
+45:7771 | ▶D G0 · G0 · My businesses — Desktop 1440 | 1440x1024
+45:7822 | ▶D G1 · G1 · Create business — Desktop 1440 | 1440x1024
+45:7840 | ▶D Gh · G* · Business home — section checklist — Desktop 1440 | 1440x1344
+45:7973 | ▶D G2 · G2 · Business identity (with uploads + visibility) — Desktop 1440 | 1440x1192
+45:8008 | ▶D G3 · G3 · Category — Desktop 1440 | 1440x1024
+45:8040 | ▶D G4 · G4 · Constitution — Desktop 1440 | 1440x1024
+45:8064 | ▶D G5 · G5 · Registrations and identifiers (conditional, private) — Desktop 1440 | 1440x1024
+45:8125 | ▶D G6 · G6 · Description — Desktop 1440 | 1440x1024
+45:8150 | ▶D H1 · H1 · Catalogue overview — Desktop 1440 | 1440x1024
+45:8260 | ▶D H2 · H2 · Product form (drawer) — Desktop 1440 | 1440x1024
+45:8315 | ▶D H3 · H3 · Service form — Desktop 1440 | 1440x1232
+45:8343 | ▶D H4 · H4 · Manage catalogue — groups and order — Desktop 1440 | 1440x1024
+45:8378 | ▶D I1 · I1 · Documents and rate cards — Desktop 1440 | 1440x1024
+45:8411 | ▶D J1 · J1 · Operating hours — Desktop 1440 | 1440x1024
+45:8479 | ▶D K1 · K1/K2 · Locations and service area — Desktop 1440 | 1440x1024
+45:8506 | ▶D L1 · L1 · Gallery and portfolio — Desktop 1440 | 1440x1024
+45:8568 | ▶D L2 · L2 · Album detail — Desktop 1440 | 1440x1024
+45:8599 | ▶D M1 · M1 · Credentials and achievements — Desktop 1440 | 1440x1024
+45:8629 | ▶D N1 · N1 · Digital presence — Desktop 1440 | 1440x1024
+45:8692 | ▶D O12 · O1–O2 · Networking: what I offer and seek — Desktop 1440 | 1440x1024
+45:8746 | ▶D O3 · O3 · Availability — Desktop 1440 | 1440x1024
+45:8770 | ▶D O4 · O4 · Scope and visibility — Desktop 1440 | 1440x1024
+45:8798 | ▶D P1 · P1 · Privacy overview (section level, defaults, preview) — Desktop 1440 | 1440x1552
+45:8928 | ▶D P2 · P2 · Field privacy — visibility menu open — Desktop 1440 | 1440x1024
+45:8954 | ▶D P3 · P3 · Profile visibility + hide confirmation — Desktop 1440 | 1440x1024
+45:8977 | ▶D Q1 · Q1 · Enquiry form (public) — Desktop 1440 | 1440x1326
+45:9004 | ▶D Q1ok · Q1 · Enquiry sent — Desktop 1440 | 1440x960
+45:9015 | ▶D Q2 · Q2 + Q3 · Enquiry inbox with detail and reply — Desktop 1440 | 1440x1024
+45:9083 | ▶D S0 · S0 · Passport hub — Desktop 1440 | 1440x1024
+45:9160 | ▶D S1 · S1 · Configure Passport + live preview — Desktop 1440 | 1440x1024
+45:9274 | ▶D S2 · S2 · Public Passport — Business owner — Desktop 1440 | 1440x2359
+45:9440 | ▶D S2s · S2 · Public Passport — Student (adaptive) — Desktop 1440 | 1440x1357
+45:9524 | ▶D S3 · S3 · Member-only Passport — Desktop 1440 | 1440x2705
+45:9713 | ▶D S2pr · S2-Pr · Members-only gate — Desktop 1440 | 1440x960
+45:9724 | ▶D S2na · S2-Pr · Passport not available — Desktop 1440 | 1440x960
+45:9734 | ▶D S4 · S4 · Share controls (dialog) — Desktop 1440 | 1440x1024
+45:9836 | ▶D S5 · S5 · QR code (dialog) — Desktop 1440 | 1440x1024
+45:9925 | ▶D S6 · S6 · PDF preview and download — Desktop 1440 | 1440x1024
+45:9961 | ▶D PDF1 · S6 · PDF page 1 of 3 — Cover (Business owner) | 595x842
+45:9993 | ▶D PDF2 · S6 · PDF page 2 of 3 — Enterprise and catalogue | 595x842
+45:10049 | ▶D PDF3 · S6 · PDF page 3 of 3 — Networking, credentials, presence | 595x842
+45:10087 | ▶D U0 · U0 · Admin sign-in with MFA — Desktop 1440 | 1440x960
+45:10095 | ▶D U1 · U1 · Admin dashboard — Desktop 1440 | 1440x1024
+45:10210 | ▶D U2 · U2 · Member search and filters — Desktop 1440 | 1440x1024
+45:10302 | ▶D U3 · U3 · Member record — masked data, reveal with reason — Desktop 1440 | 1440x1024
+45:10398 | ▶D U4 · U4 · Master data — versioned list editor — Desktop 1440 | 1440x1024
+45:10525 | ▶D U5 · U5 · Content moderation queue and review — Desktop 1440 | 1440x1046
+45:10590 | ▶D U6 · U6 · Audit log — Desktop 1440 | 1440x1024
+45:10670 | ▶D U7 · U7 · Admin users and role permissions — Desktop 1440 | 1440x1024
+45:19210 | ▶M A1 · A1 · Registration landing — Mobile 390 | 390x844
+45:19219 | ▶M A2 · A2 · Step 3 of 3 (Where you live) — community search, inline results (no sticky overlap) — Mobile 390 | 390x844
+45:19246 | ▶M A2R · A2-R · Review and consent — Mobile 390 | 390x1267
+45:19302 | ▶M A3 · A3 · OTP — Mobile 390 | 390x844
+45:19331 | ▶M A3load · A3 · OTP — verifying (loading) and resend sent (success) — Mobile 390 | 390x844
+45:19353 | ▶M A3err · A3 · OTP — wrong code / expired / limit — Mobile 390 | 390x844
+45:19384 | ▶M A3D · A3-D · Mobile already registered — Mobile 390 | 390x844
+45:19404 | ▶M A4 · A4 · Registration completed — Mobile 390 | 390x844
+45:19427 | ▶M A0 · A0 · Sign in — Mobile 390 | 390x844
+45:19444 | ▶M A5 · A5 · Account recovery request (statement-band pattern) — Mobile 390 | 390x1044
+45:19456 | ▶M B1 · B1 · Profession selection — Mobile 390 | 390x844
+45:19476 | ▶M B2 · B2 · Aspirations — Mobile 390 | 390x1016
+45:19513 | ▶M C1 · C1 · Student — Education — Mobile 390 | 390x1394
+45:19546 | ▶M C2 · C2 · Student — Aspirations — Mobile 390 | 390x844
+45:19577 | ▶M C3 · C3 · Student — Entrepreneurial interest — Mobile 390 | 390x844
+45:19602 | ▶M D1 · D1 · Homemaker — Home-based activity — Mobile 390 | 390x1074
+45:19629 | ▶M D2 · D2 · Homemaker — Business interests and readiness — Mobile 390 | 390x844
+45:19651 | ▶M D3 · D3 · Homemaker — Support you need — Mobile 390 | 390x844
+45:19682 | ▶M E1 · E1 · Artisan — Your craft — Mobile 390 | 390x1236
+45:19714 | ▶M E2 · E2 · Self-employed — Services and skills — Mobile 390 | 390x844
+45:19745 | ▶M E3 · E3 · Professional — Aspirations — Mobile 390 | 390x844
+45:19778 | ▶M F1 · F1 · Salaried — Employment — Mobile 390 | 390x1302
+45:19807 | ▶M F2 · F2 · Salaried — Career aspirations — Mobile 390 | 390x844
+45:19832 | ▶M T1 · T1 · Dashboard — Mobile 390 | 390x844
+45:19862 | ▶M T1new · T1 · Dashboard — new registrant (empty, first-run) — Mobile 390 | 390x844
+45:19895 | ▶M T2 · T2 · Profile completion — Mobile 390 | 390x853
+45:19943 | ▶M T3 · T3 · Notifications and account activity — Mobile 390 | 390x844
+45:19980 | ▶M T4 · T4 · Account settings — Mobile 390 | 390x844
+45:20034 | ▶M R0 · R0 · Verification — not available yet (P1 placeholder) — Mobile 390 | 390x844
+45:20061 | ▶M G0 · G0 · My businesses — make primary (sheet) — Mobile 390 | 390x844
+45:20095 | ▶M G1 · G1 · Create business — Mobile 390 | 390x844
+45:20113 | ▶M Gh · G* · Business home — Mobile 390 | 390x1364
+45:20233 | ▶M G2 · G2 · Business identity — Mobile 390 | 390x1354
+45:20264 | ▶M G3 · G3 · Category (hierarchical, multi) — Mobile 390 | 390x844
+45:20296 | ▶M G4 · G4 · Constitution — Mobile 390 | 390x844
+45:20320 | ▶M G5 · G5 · Registrations — stacked cards — Mobile 390 | 390x844
+45:20369 | ▶M G6 · G6 · Description — Mobile 390 | 390x844
+45:20394 | ▶M H1 · H1 · Catalogue — Mobile 390 | 390x866
+45:20455 | ▶M H2 · H2 · Product form (full-screen task) — Mobile 390 | 390x1475
+45:20502 | ▶M H3 · H3 · Service form — Mobile 390 | 390x1120
+45:20526 | ▶M H4 · H4 · Manage catalogue — reorder and groups — Mobile 390 | 390x844
+45:20560 | ▶M I1 · I1 · Documents and rate cards — Mobile 390 | 390x844
+45:20590 | ▶M J1 · J1 · Operating hours — Mobile 390 | 390x1199
+45:20654 | ▶M K1 · K1/K2 · Locations and service area — Mobile 390 | 390x844
+45:20680 | ▶M L1 · L1 · Gallery — Mobile 390 | 390x844
+45:20714 | ▶M L2 · L2 · Album / portfolio item detail — Mobile 390 | 390x844
+45:20741 | ▶M M1 · M1 · Credentials and achievements — Mobile 390 | 390x844
+45:20768 | ▶M N1 · N1 · Digital presence — list — Mobile 390 | 390x844
+45:20805 | ▶M N1add · N1 · Add link (sheet) — Mobile 390 | 390x844
+45:20822 | ▶M O12 · O1–O2 · Offer and seek — Mobile 390 | 390x1172
+45:20872 | ▶M O3 · O3 · Availability — Mobile 390 | 390x844
+45:20895 | ▶M O4 · O4 · Scope and visibility of preferences — Mobile 390 | 390x844
+45:20922 | ▶M P1 · P1 · Privacy overview — Mobile 390 | 390x1656
+45:21029 | ▶M P2 · P2 · Field privacy — mode picker sheet — Mobile 390 | 390x844
+45:21042 | ▶M P3 · P3 · Profile visibility — hide confirmation — Mobile 390 | 390x844
+45:21066 | ▶M Q1 · Q1 · Enquiry form (public visitor) — Mobile 390 | 390x844
+45:21087 | ▶M Q1err · Q1 · Enquiry — validation and rate-limit errors — Mobile 390 | 390x844
+45:21100 | ▶M Q1ok · Q1 · Enquiry sent (success) — Mobile 390 | 390x844
+45:21118 | ▶M Q2 · Q2 · Enquiry inbox — list — Mobile 390 | 390x844
+45:21155 | ▶M Q2e · Q2 · Enquiries — empty state — Mobile 390 | 390x844
+45:21162 | ▶M Q3 · Q3 · Enquiry detail and status — Mobile 390 | 390x844
+45:21180 | ▶M S0 · S0 · Passport hub — Mobile 390 | 390x844
+45:21231 | ▶M S1 · S1 · Configure Passport — Mobile 390 | 390x971
+45:21298 | ▶M S2 · S2 · Public Passport — Business owner — Mobile 390 | 390x1282
+45:21355 | ▶M S2s · S2 · Public Passport — Student (adaptive: no business, empty sections omitted) — Mobile 390 | 390x1298
+45:21412 | ▶M S3 · S3 · Member-only Passport (signed-in BECCI member) — Mobile 390 | 390x1126
+45:21466 | ▶M S2pr · S2-Pr · Members-only Passport — visitor not signed in — Mobile 390 | 390x844
+45:21477 | ▶M S2na · S2-Pr · Passport not available (hidden, suspended or link regenerated) — Mobile 390 | 390x844
+45:21485 | ▶M S4 · S4 · Share controls (bottom sheet) — Mobile 390 | 390x844
+45:21511 | ▶M S5 · S5 · QR code — Mobile 390 | 390x844
+45:21528 | ▶M S6 · S6 · PDF Passport — settings first — Mobile 390 | 390x844
+45:21555 | ▶M PDF1 · S6 · PDF page 1 of 3 — Cover (Business owner) | 595x842
+45:21587 | ▶M PDF2 · S6 · PDF page 2 of 3 — Enterprise and catalogue | 595x842
+45:21643 | ▶M PDF3 · S6 · PDF page 3 of 3 — Networking, credentials, presence | 595x842
+45:21681 | ▶M U2 · U2 · Member search — phone, read-only — Mobile 390 | 390x844
+45:21715 | ▶M Usm · U* · Admin action needs a larger screen — Mobile 390 | 390x844
+
+===  1:11 10 — Privacy &amp; Enquiries
+20:16 | P1 · Privacy overview (section level, defaults, preview) — Desktop 1440 | 1440x1552
+20:447 | P2 · Field privacy — visibility menu open — Desktop 1440 | 1440x1024
+21:457 | Q2 + Q3 · Enquiry inbox with detail and reply — Desktop 1440 | 1440x1024
+21:656 | Q1 · Enquiry form (public visitor) — Mobile 390 | 390x844
+21:735 | Q1 · Enquiry sent (success) — Mobile 390 | 390x844
+21:770 | Q1 · Enquiry — validation and rate-limit errors — Mobile 390 | 390x844
+21:832 | Q2 · Enquiries — empty state — Mobile 390 | 390x844
+21:896 | Q3 · Enquiry detail and status — Mobile 390 | 390x844
+21:965 | P3 · Profile visibility — hide confirmation — Mobile 390 | 390x844
+39:834 | P3 · Profile visibility + hide confirmation — Desktop 1440 | 1440x1024
+39:994 | Q1 · Enquiry form (public) — Desktop 1440 | 1440x1326
+39:1071 | Q1 · Enquiry sent — Desktop 1440 | 1440x960
+39:1087 | P1 · Privacy overview — Mobile 390 | 390x1656
+39:1328 | P2 · Field privacy — mode picker sheet — Mobile 390 | 390x844
+39:1394 | Q2 · Enquiry inbox — list — Mobile 390 | 390x844
+
+===  1:13 12 — Member Dashboard
+22:2 | T1 · Member dashboard — returning member — Desktop 1440 | 1440x1024
+22:507 | T2 · Profile completion breakdown — Desktop 1440 | 1440x1024
+22:728 | T1 · Dashboard — Mobile 390 | 390x844
+22:819 | T1 · Dashboard — new registrant (empty, first-run) — Mobile 390 | 390x844
+22:893 | T3 · Notifications and account activity — Mobile 390 | 390x844
+22:986 | T4 · Account settings — Mobile 390 | 390x844
+22:1083 | R0 · Verification — not available yet (P1 placeholder) — Mobile 390 | 390x844
+44:766 | T3 · Notifications and account activity — Desktop 1440 | 1440x1024
+44:992 | T4 · Account settings — Desktop 1440 | 1440x1024
+44:1225 | R0 · Verification — not available yet — Desktop 1440 | 1440x1024
+44:1450 | T2 · Profile completion — Mobile 390 | 390x853

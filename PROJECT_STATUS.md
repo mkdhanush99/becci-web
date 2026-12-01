@@ -1,0 +1,19 @@
+# PROJECT_STATUS
+_Last updated: 2026-12-01_
+
+**Stack:** Next.js 15 (App Router) + React 19 + Tailwind v4 + Prisma (SQLite locally, PostgreSQL in production). Server actions + `/api/*` routes.
+**Branch:** `claude/sleepy-sagan-ns1ovd`
+
+| Module | State |
+|---|---|
+| Figma design system import (tokens, fonts, 57 icons, logo, 25 components) | ✅ Done |
+| M01 Registration (A1, A2 ×3 steps, A2-R) incl. Aadhaar + community document upload | ✅ Done, tested |
+| M02 OTP auth (A3 states, A3-D, A0 sign in, A5 recovery request, dev OTP 1234) | ✅ Done, tested |
+| M03 Profession selection (B1 multi-role + primary) + B2 aspirations | ✅ Done, tested |
+| M04 Profession-specific onboarding (C–F) | ⏳ Next |
+| Member shell (Sidebar, mobile tab bar) + T1 dashboard | ⏳ Todo |
+| M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
+| Admin A01–A10 (Figma U0–U7) | ⏳ Todo. A legacy `/admin` (pre-Figma styling) exists and works |
+| Integrations (IDSpay, Resend, Razorpay, SMS, Opportunity Engine, IndiaSales) | Adapters partly exist (`src/lib/idspay.ts`, `sms.ts`, `email.ts`). Integration Centre Todo |
+
+**Legacy code:** `/join`, `/login`, `/verify` and `/app/*` are the pre-Figma member flow. They still work and share the same DB and auth. They will be retired as each Figma module replaces them; do not extend them.

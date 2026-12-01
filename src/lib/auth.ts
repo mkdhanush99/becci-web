@@ -4,9 +4,11 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { sendOtpSms } from "./sms";
+import { TEST_OTP, testOtpEnabled } from "./bdp";
 
 const COOKIE = "becci_session";
-const OTP_TTL = 5 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
+// Figma A3: codes work for 10 minutes; limited tries; resend after a cool-down.
+export const OTP_TTL = 10 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
 const SESSION_DAYS = 365; // "stay logged in" — revocable per device
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -24,7 +26,33 @@ export async function issueOtp(mobile: string): Promise<string | null> {
   return null;
 }
 
+export type OtpFail = { kind: "wrong" | "expired" | "limit"; message: string; triesLeft?: number };
+
+// Structured result for the Figma A3 states (wrong code / expired / too many attempts).
+export async function verifyOtpCode(mobile: string, code: string): Promise<OtpFail | null> {
+  const c = code.trim();
+  // Development/testing only: 1234 is accepted (never in production — see bdp.testOtpEnabled). Not logged.
+  if (testOtpEnabled() && c === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
+  const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
+  if (!otp || otp.expiresAt < new Date()) return { kind: "expired", message: "Codes work for 10 minutes. Request a new one." };
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) return { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." };
+  if (otp.codeHash !== otpHash(mobile, c)) {
+    await db.otp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+    const left = OTP_MAX_ATTEMPTS - otp.attempts - 1;
+    return left <= 0 ? { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." } : { kind: "wrong", message: `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.`, triesLeft: left };
+  }
+  await db.otp.deleteMany({ where: { mobile } });
+  return null;
+}
+
+export async function otpMeta(mobile: string) {
+  const recent = await db.otp.findMany({ where: { mobile, createdAt: { gt: new Date(Date.now() - 3600_000) } }, orderBy: { createdAt: "desc" } });
+  const last = recent[0];
+  return { resendIn: last ? Math.max(0, Math.ceil((OTP_RESEND_GAP - (Date.now() - last.createdAt.getTime())) / 1000)) : 0, resendsLeft: Math.max(0, OTP_PER_HOUR - recent.length) };
+}
+
 export async function checkOtp(mobile: string, code: string): Promise<string | null> {
+  if (testOtpEnabled() && code.trim() === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
   const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
   if (!otp || otp.expiresAt < new Date()) return "OTP expired. Request a new one.";
   if (otp.attempts >= OTP_MAX_ATTEMPTS) return "Too many wrong attempts. Request a new OTP.";
@@ -61,7 +89,7 @@ export async function getMember() {
 
 export async function requireMember() {
   const m = await getMember();
-  if (!m) redirect("/login");
+  if (!m) redirect("/sign-in");
   return m;
 }
 

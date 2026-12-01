@@ -45,3 +45,4 @@ uploads/
 prisma/*.db*
 idspay-sample.json
 .claude/settings.local.json
+!.env.example

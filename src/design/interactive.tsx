@@ -1,0 +1,231 @@
+"use client";
+// Interactive pieces of the Figma design system (Checkbox, Radio, Toggle, Chip, Role card, Visibility menu,
+// Dialog, Sheet, Toast, Tab, OTP input, Upload tile). Native inputs underneath for accessibility.
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Icon, VIS, VisibilityPill, cx, type Vis } from "./ui";
+import type { IconName } from "./icon-data";
+
+/* Checkbox — State=Off|On|Disabled; 44px row */
+export function Checkbox({ name, label, defaultChecked, checked, onChange, disabled, required, value = "on" }: { name?: string; label: ReactNode; defaultChecked?: boolean; checked?: boolean; onChange?: (v: boolean) => void; disabled?: boolean; required?: boolean; value?: string }) {
+  return (
+    <label className={cx("group flex min-h-11 cursor-pointer items-center gap-3", disabled && "cursor-not-allowed opacity-40")}>
+      <input type="checkbox" name={name} value={value} className="peer sr-only" defaultChecked={defaultChecked} checked={checked} onChange={(e) => onChange?.(e.target.checked)} disabled={disabled} required={required} />
+      <span className="ds-motion flex size-5 shrink-0 items-center justify-center rounded-ds-sm border-[1.5px] border-border-strong bg-bg-surface text-text-on-inverse peer-checked:border-action-primary peer-checked:bg-action-primary peer-focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-border-focus)] [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
+        <Icon name="check" size={16} />
+      </span>
+      <span className="t-body-m flex-1 text-text-primary">{label}</span>
+    </label>
+  );
+}
+
+/* Radio — State=Off|On */
+export function Radio({ name, value, label, sub, defaultChecked, checked, onChange, required }: { name: string; value: string; label: ReactNode; sub?: ReactNode; defaultChecked?: boolean; checked?: boolean; onChange?: (v: string) => void; required?: boolean }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <input type="radio" name={name} value={value} className="peer sr-only" defaultChecked={defaultChecked} checked={checked} onChange={() => onChange?.(value)} required={required} />
+      <span className="ds-motion flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-bg-surface peer-checked:border-action-primary peer-focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-border-focus)] [&>span]:scale-0 peer-checked:[&>span]:scale-100">
+        <span className="ds-motion size-2.5 rounded-full bg-action-primary" />
+      </span>
+      <span className="flex flex-1 flex-col"><span className="t-body-m text-text-primary">{label}</span>{sub && <span className="t-body-s text-text-secondary">{sub}</span>}</span>
+    </label>
+  );
+}
+
+/* Toggle — 40×24 track, border/strong off, action/primary on */
+export function Toggle({ name, label, defaultChecked, checked, onChange }: { name?: string; label: ReactNode; defaultChecked?: boolean; checked?: boolean; onChange?: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <input type="checkbox" role="switch" name={name} className="peer sr-only" defaultChecked={defaultChecked} checked={checked} onChange={(e) => onChange?.(e.target.checked)} />
+      <span className="ds-motion relative h-6 w-10 shrink-0 rounded-full bg-border-strong peer-checked:bg-action-primary peer-focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-border-focus)] peer-checked:[&>span]:translate-x-4">
+        <span className="ds-motion absolute left-[3px] top-[3px] size-[18px] rounded-full bg-white" />
+      </span>
+      <span className="t-body-m flex-1 text-text-primary">{label}</span>
+    </label>
+  );
+}
+
+/* Chip — Selected=Off|On (multi-select) */
+export function Chip({ label, selected, onToggle, name, value }: { label: string; selected: boolean; onToggle: () => void; name?: string; value?: string }) {
+  return (
+    <button type="button" aria-pressed={selected} onClick={onToggle}
+      className={cx("ds-motion t-label-m inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2",
+        selected ? "border-[1.5px] border-action-primary bg-bg-accent-soft px-[15px] text-text-accent" : "border border-border-default bg-bg-surface text-text-primary hover:border-border-strong")}>
+      {selected && <Icon name="check" size={16} />}{label}
+      {selected && name && <input type="hidden" name={name} value={value ?? label} />}
+    </button>
+  );
+}
+export function ChipGroup({ name, options, defaultValue = [], max, onChange }: { name: string; options: string[]; defaultValue?: string[]; max?: number; onChange?: (v: string[]) => void }) {
+  const [sel, setSel] = useState<string[]>(defaultValue);
+  const toggle = (o: string) => {
+    const next = sel.includes(o) ? sel.filter((x) => x !== o) : max && sel.length >= max ? sel : [...sel, o];
+    setSel(next); onChange?.(next);
+  };
+  return <div className="flex flex-wrap gap-2">{options.map((o) => <Chip key={o} label={o} selected={sel.includes(o)} onToggle={() => toggle(o)} name={name} />)}</div>;
+}
+
+/* Role card — State=Off|On|Primary */
+export function RoleCard({ icon, title, description, state, onToggle, onMakePrimary }: { icon: IconName; title: string; description: string; state: "off" | "on" | "primary"; onToggle: () => void; onMakePrimary?: () => void }) {
+  const on = state !== "off";
+  return (
+    <div className={cx("ds-motion relative flex flex-col gap-3 rounded-ds-lg p-4 text-left", on ? "border-2 border-action-primary bg-bg-accent-soft p-[15px]" : "border border-border-default bg-bg-surface hover:border-border-strong")}>
+      <button type="button" role="checkbox" aria-checked={on} onClick={onToggle} className="absolute inset-0 rounded-ds-lg" aria-label={`${title}: ${description}`} />
+      <div className="pointer-events-none flex items-center">
+        <Icon name={icon} size={24} className={on ? "text-text-accent" : "text-text-secondary"} />
+        <span className="flex-1" />
+        <span className={cx("flex size-5 items-center justify-center rounded-ds-sm", on ? "bg-action-primary text-text-on-inverse" : "border-[1.5px] border-border-strong bg-bg-surface")}>{on && <Icon name="check" size={16} />}</span>
+      </div>
+      <p className="t-h4 pointer-events-none text-text-primary">{title}</p>
+      <p className="t-body-s pointer-events-none text-text-secondary">{description}</p>
+      {state === "primary" && <p className="t-label-s pointer-events-none flex items-center gap-1 text-text-accent"><Icon name="star" size={14} />Primary role</p>}
+      {state === "on" && onMakePrimary && (
+        <button type="button" onClick={onMakePrimary} className="t-label-s relative z-10 self-start text-text-accent underline-offset-2 hover:underline">Make primary</button>
+      )}
+    </div>
+  );
+}
+
+/* Visibility menu — pill opens a menu with one line of explanation per mode */
+export function VisibilityMenu({ name, value, onChange, allowed = ["public", "members", "request", "private"], locked }: { name?: string; value: Vis; onChange?: (v: Vis) => void; allowed?: Vis[]; locked?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState<Vis>(value);
+  const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close); document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+  if (locked || v === "never") return <VisibilityPill mode="never" chevron={false} />;
+  return (
+    <div ref={ref} className="relative inline-block">
+      {name && <input type="hidden" name={name} value={v} />}
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="rounded-full">
+        <VisibilityPill mode={v} />
+      </button>
+      {open && (
+        <div id={id} role="menu" className="elev-overlay absolute right-0 z-30 mt-2 w-[340px] max-w-[calc(100vw-32px)] rounded-ds-lg border border-border-default bg-bg-surface p-2">
+          <p className="t-overline px-3 pb-1 pt-2 text-text-tertiary">Who can see this</p>
+          {allowed.map((m) => (
+            <button key={m} type="button" role="menuitemradio" aria-checked={v === m} onClick={() => { setV(m); onChange?.(m); setOpen(false); }}
+              className={cx("ds-motion flex w-full items-start gap-3 rounded-ds-md px-3 py-2.5 text-left hover:bg-bg-subtle", v === m && "bg-bg-accent-soft")}>
+              <Icon name={VIS[m].icon} size={20} className="mt-0.5 text-text-secondary" />
+              <span className="flex flex-1 flex-col"><span className="t-label-m text-text-primary">{VIS[m].label}</span><span className="t-caption text-text-secondary">{VIS[m].help}</span></span>
+              {v === m && <Icon name="check" size={18} className="mt-0.5 text-text-accent" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Dialog — Tone=Default|Destructive (desktop); becomes Sheet on mobile */
+export function Dialog({ open, onClose, title, children, actions, tone = "default" }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; actions?: ReactNode; tone?: "default" | "destructive" }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", k);
+    return () => { document.removeEventListener("keydown", k); prev?.focus(); };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-bg-inverse/50 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} tabIndex={-1} role={tone === "destructive" ? "alertdialog" : "dialog"} aria-modal="true" aria-label={typeof title === "string" ? title : undefined}
+        className="elev-overlay flex w-full flex-col gap-4 rounded-t-ds-lg bg-bg-surface p-6 outline-none md:w-[480px] md:rounded-ds-lg animate-[ds-rise_180ms_ease-out]">
+        <span className="mx-auto h-1 w-10 rounded-full bg-border-default md:hidden" aria-hidden />
+        <h2 className="t-h3 text-text-primary">{title}</h2>
+        {children && <div className="t-body-m text-text-secondary">{children}</div>}
+        {actions && <div className="flex flex-col-reverse gap-3 pt-2 md:flex-row md:justify-end">{actions}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* Toast — 44px dark pill, auto-dismiss */
+export function Toast({ message, onDone }: { message: string | null; onDone: () => void }) {
+  useEffect(() => { if (!message) return; const t = setTimeout(onDone, 3200); return () => clearTimeout(t); }, [message, onDone]);
+  if (!message) return null;
+  return (
+    <div role="status" className="t-label-m fixed bottom-24 left-1/2 z-50 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-ds-md bg-bg-inverse px-4 text-text-on-inverse elev-overlay md:bottom-8 animate-[ds-rise_180ms_ease-out]">
+      <Icon name="check-circle" size={18} />{message}
+    </div>
+  );
+}
+
+/* Tab — Selected=Off|On */
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="tablist" className="flex gap-1 border-b border-border-default">
+      {tabs.map((t) => (
+        <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
+          className={cx("ds-motion t-label-m -mb-px min-h-[38px] border-b-2 px-3 py-2", value === t.value ? "border-action-primary text-text-accent" : "border-transparent text-text-secondary hover:text-text-primary")}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* OTP input — 6 boxes (one real input underneath for paste/autofill) */
+export function OtpInput({ name = "code", length = 6, error, disabled, autoFocus = true }: { name?: string; length?: number; error?: boolean; disabled?: boolean; autoFocus?: boolean }) {
+  const [v, setV] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="relative" onClick={() => ref.current?.focus()}>
+      <input ref={ref} name={name} value={v} disabled={disabled} autoFocus={autoFocus} inputMode="numeric" autoComplete="one-time-code" aria-label="Verification code" aria-invalid={error || undefined}
+        maxLength={length} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, length))}
+        className="peer absolute inset-0 z-10 h-full w-full cursor-text opacity-0" />
+      <div className="flex gap-2 sm:gap-3" aria-hidden>
+        {Array.from({ length }).map((_, i) => {
+          const active = i === Math.min(v.length, length - 1);
+          return (
+            <span key={i} className={cx("ds-motion t-h2 flex h-14 w-12 items-center justify-center rounded-ds-md bg-bg-surface text-text-primary sm:w-14",
+              error ? "border-2 border-status-error" : active ? "border border-border-strong peer-focus:border-2 peer-focus:border-border-focus" : "border border-border-strong",
+              active && !error && "[.peer:focus~div_&]:border-2 [.peer:focus~div_&]:border-border-focus")}>
+              {v[i] ?? ""}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* Upload tile — State=Empty|Uploading|Done|Failed */
+export function UploadTile({ label, hint = "JPG, PNG or PDF · up to 5 MB", accept = "image/jpeg,image/png,application/pdf", purpose, name, onUploaded, required }: { label: string; hint?: string; accept?: string; purpose: string; name: string; onUploaded?: (id: string) => void; required?: boolean }) {
+  const [state, setState] = useState<"empty" | "uploading" | "done" | "failed">("empty");
+  const [file, setFile] = useState<{ id: string; name: string } | null>(null);
+  const [err, setErr] = useState("");
+  const inputId = useId();
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { setState("failed"); setErr("File is larger than 5 MB."); return; }
+    setState("uploading"); setErr("");
+    const fd = new FormData(); fd.append("file", f); fd.append("kind", purpose);
+    try {
+      const r = await fetch("/api/upload", { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.id) throw new Error(j.error || "Upload failed. Try again.");
+      setFile({ id: j.id, name: f.name }); setState("done"); onUploaded?.(j.id);
+    } catch (e) { setState("failed"); setErr((e as Error).message); }
+  }
+  return (
+    <div className={cx("ds-motion relative flex min-h-[148px] w-full flex-col items-center justify-center gap-2 rounded-ds-lg border border-dashed p-4 text-center",
+      state === "failed" ? "border-status-error bg-status-error-bg" : state === "done" ? "border-solid border-border-default bg-bg-surface" : "border-border-strong bg-bg-subtle hover:bg-bg-muted")}>
+      <input id={inputId} type="file" accept={accept} className="absolute inset-0 cursor-pointer opacity-0" aria-label={label} onChange={(e) => pick(e.target.files?.[0])} disabled={state === "uploading"} />
+      {file && <input type="hidden" name={name} value={file.id} />}
+      {required && !file && <input tabIndex={-1} aria-hidden className="pointer-events-none absolute bottom-0 h-px w-px opacity-0" required value="" onChange={() => {}} />}
+      <Icon name={state === "done" ? "check-circle" : state === "failed" ? "alert-circle" : state === "uploading" ? "refresh" : "upload"} size={24}
+        className={cx(state === "done" ? "text-status-success" : state === "failed" ? "text-status-error" : "text-text-accent", state === "uploading" && "animate-spin")} />
+      <p className="t-label-m text-text-primary">{state === "done" ? file?.name : state === "uploading" ? "Uploading…" : label}</p>
+      <p className={cx("t-caption", state === "failed" ? "text-status-error" : "text-text-secondary")}>{state === "failed" ? err : state === "done" ? "Uploaded · tap to replace" : hint}</p>
+    </div>
+  );
+}

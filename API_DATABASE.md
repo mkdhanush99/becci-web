@@ -1,0 +1,29 @@
+# API_DATABASE
+Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_session` cookie (sha256-hashed session row) plus `becci_otp_mobile` (a 15-minute pending-OTP cookie).
+
+## Key tables (registration scope)
+| Table | Used for |
+|---|---|
+| `Member` | One row per registrant. `status` (`OTP_PENDING` → `SUBMITTED` → … → `ACTIVE`), `memberType`/`type` (`INDIVIDUAL`/`BUSINESS`), `tempNo` (→ `BDP-…` ID), `appRef`, `communityId`, `data` JSON: `{ reg: {…form, docs, consentRecord}, bdp: { roles[], primaryRole, aspirations[], aspirationsOther } }` |
+| `Otp` | HMAC-hashed codes, `expiresAt` (10 min), `attempts` |
+| `Session` | Device sessions (revocable) |
+| `Document` | Private uploads (`kind`: `aadhaar`, `community_certificate`, `business_authorisation`, …). `memberId` is null until the OTP succeeds |
+| `Community` | Master list (TG/AP, central/state classification, aliases, reference) |
+| `RecoveryRequest` | **New.** A5 account recovery requests for officer review |
+| `AuditLog`, `Notification` | Audit trail, in-app notifications |
+
+## Server actions (`src/app/register/actions.ts`)
+| Action | Input | Result |
+|---|---|---|
+| `validateRegistration(v, step)` | form values, step 1/2/3/"all" | `FieldErrors` map |
+| `submitRegistration(v)` | all values + consents | errors, or saves `Member` (OTP_PENDING), sends OTP, → `/verify-otp` (or `/register/already-registered`) |
+| `verifyCode(state, fd)` | `code` | `{kind: wrong\|expired\|limit\|info, message}`, or on success: tempNo/appRef, docs linked, status SUBMITTED, session → `/register/complete` (sign-in → `/dashboard`, admin → `/admin`) |
+| `resendCode()` | – | info or limit (same reply whether or not the number is registered) |
+| `signIn(prev, fd)` | `mobile` | → `/verify-otp?mode=signin` (no account enumeration) |
+| `requestRecovery(prev, fd)` | regId?, name, oldMobile, newMobile, email? | `{ok}` or errors. Max 3 per IP per day. Audited |
+| `saveRoles(roles, primary)` | role keys | → `/onboarding/aspirations` |
+| `saveAspirations(fd)` | `aspiration[]`, `other` | → `/onboarding/{primaryRole}` |
+
+## REST routes in use
+`POST /api/upload` (multipart `file`, `kind` → `{id}`; anonymous uploads limited to 10 per hour per IP) · `GET /api/communities?state=TG|AP&q=` (≥3 chars) · `GET /api/doc` (authorised document view).
+Versioned `/api/v1/*` for the mobile apps is planned for Phase 3/4 and will reuse these server functions.

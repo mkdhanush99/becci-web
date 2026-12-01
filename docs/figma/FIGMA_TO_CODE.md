@@ -1,0 +1,52 @@
+# Figma → code mapping and completion report
+
+Source of truth: Figma file **BECCI Digital Passport** (`y1VDrC77dlWtHoWtphn4qO`). There are 17 pages; the full frame list is in `frame-inventory.txt`.
+Reference renders of the imported frames are in `docs/figma/frames/`.
+Status: **Done** = built, wired to the backend and tested in the browser at 1440 and 390 · **Partial** = UI built, logic partly done · **Todo** = not started.
+
+## Design system (page 04)
+| Figma | Code | Status |
+|---|---|---|
+| Colour / type / spacing / radius variables | `src/app/globals.css` (`@theme` tokens named 1:1, `t-*` text-style utilities) | Done |
+| Fonts: Onest (UI), Source Serif 4 (display) | `src/app/layout.tsx` (next/font) | Done |
+| Icon/* (57, Lucide-derived 1.75 stroke) | SVGs in `src/design/figma-assets/icons/`; generated into `src/design/icon-data.ts`; rendered by `<Icon>` | Done |
+| Brand/Logo navy + white | `public/brand/becci-logo-{navy,white}.svg`, `<Logo>` | Done |
+| Button, Field (Text/Select/Search), Visibility, Status, Alert, Trust note, Progress, Avatar, List row, Empty state, Skeleton, Statement band | `src/design/ui.tsx` | Done |
+| Checkbox, Radio, Toggle, Chip, Role card, Visibility menu, Dialog (sheet on mobile), Toast, Tab, OTP input, Upload tile | `src/design/interactive.tsx` | Done |
+| Registration top bar + phase rail, mobile top bar + progress | `src/design/flow.tsx` | Done |
+| Shell/Sidebar, Mobile tab bar, Mobile top bar | — (member shell) | Todo (next module) |
+
+## Screens → routes
+| Figma screen (desktop / mobile) | Route | Module | Status |
+|---|---|---|---|
+| A1 Registration landing (8:2 / 9:480) | `/register` | Registration | Done |
+| A2 Step 1 You (8:74), Step 2 Contact + errors (8:191), Step 3 Where you live + community search (9:498) | `/register/details` | Registration | Done |
+| A2-R Review and consent (8:286 / 30:921) | `/register/details` (step 4) | Registration | Done |
+| A3 OTP, errors, loading/resend (8:391 / 9:562, 9:600, 24:1390) | `/verify-otp` | Authentication | Done |
+| A3-D Mobile already registered (30:730 / 9:663) | `/register/already-registered` | Authentication | Done |
+| A4 Registration completed (8:460 / 9:705) | `/register/complete` | Registration | Done |
+| A0 Sign in (30:655 / 9:833) | `/sign-in` | Authentication | Done |
+| A5 Account recovery (30:809 / 24:1328) | `/account-recovery` | Authentication | Done (request stored; admin queue Todo) |
+| B1 Profession selection + remove-role dialog (9:183 / 9:749, 24:2015) | `/onboarding/profession` | Onboarding | Done |
+| B2 Aspirations (9:374 / 30:1002) | `/onboarding/aspirations` | Onboarding | Done |
+| C1–C3 Student · D1–D3 Homemaker · E1–E3 Professional/Artisan · F1–F2 Salaried | `/onboarding/[role]` | Onboarding | Todo |
+| T1 Dashboard (returning, new registrant), T2 Profile completion, T3 Notifications, T4 Account settings, R0 Verification | `/dashboard`, `/profile/completion`, `/notifications`, `/settings`, `/verification` | Member | Todo |
+| G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
+| H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
+| N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
+| P1–P3 Privacy · Q1–Q3 Enquiries | `/settings/privacy`, `/enquiries`, `/p/[slug]/enquire` | Privacy | Todo |
+| S0 Passport hub, S1 Configure, S2 Public, S2-Pr gates, S3 Member-only, S4 Share, S5 QR, S6 PDF | `/passport`, `/passport/configure`, `/p/[slug]`, `/passport/share`, `/passport/qr`, `/passport/pdf` | Passport | Todo |
+| U0 Admin MFA sign-in, U1 Dashboard, U2 Member search, U3 Member record, U4 Master data, U5 Moderation, U6 Audit, U7 Admin users/roles | `/admin/sign-in`, `/admin`, `/admin/members`, `/admin/members/[id]`, `/admin/master-data`, `/admin/moderation`, `/admin/audit`, `/admin/users` | Administration | Todo (restyle of existing `/admin`) |
+| (no Figma frame) Verification centre queues | `/admin/verifications` | Admin | Todo, built from U3/U5 patterns |
+
+## Implementation gaps and deviations (smallest corrections)
+1. **Documents in registration.** Figma A2 has no upload step. The client brief makes the Aadhaar document and community certificate mandatory for individual applicants. They were added to A2 step 3 as a "Documents for membership review" card, built from the Figma Upload tile and Trust note components.
+2. **Individual or business applicant.** Figma has no selector. A "Registering as" radio was added to step 1; business applicants also give the business name and their role, and upload a business proof or authorisation letter in place of Aadhaar.
+3. **Address fields.** A2-R shows "Address · Private — 4 lines", but the step-3 frame shows only state, district and community. Four address fields were added: street, area, city and PIN code.
+4. **OTP length.** Figma uses a 6-digit code (production). The development test code is `1234`. It is accepted only outside `APP_ENV=production`, and staging needs `ALLOW_TEST_OTP=true`.
+5. **A2-R privacy checkbox.** In Figma the label overflows the card. It now wraps.
+6. **Retired role.** The Figma note says "awaiting BECCI decision Q6". It is included as a client-approved MVP role.
+7. **Gold.** Used only as the signature line, as Figma specifies. Never on buttons or chrome.
+
+## Validation (registration module)
+`node scripts/e2e-registration.cjs <outdir>` was run against `next dev` at 1440×960 and 390×844. It covers: the full flow, the step-1 and step-2 error summaries, community search, both uploads, required consent, wrong-OTP state, test OTP, the completion ID, B1 multi-role with primary, and B2 chips. Result: no console errors. Visual check against the frames in `docs/figma/frames/`: layout, type, colour and spacing match.

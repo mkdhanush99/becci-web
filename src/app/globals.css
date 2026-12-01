@@ -50,3 +50,86 @@
   .shadow-pop { box-shadow: 0 8px 24px -4px rgba(7, 24, 50, 0.08), 0 2px 6px -1px rgba(7, 24, 50, 0.04); }
 }
 
+
+/* ───────────────────────────────────────────────────────────────────────────
+   BECCI Digital Passport design system — imported from Figma
+   "04 — BECCI Design System" (file y1VDrC77dlWtHoWtphn4qO). Names mirror the
+   Figma variables 1:1 (bg/page → --color-bg-page → `bg-bg-page`).
+   Scoped use: member/admin portal screens wrap content in `.bdp`.
+   ─────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Surfaces */
+  --color-bg-page: #F7F5EF;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-subtle: #FBFAF6;
+  --color-bg-muted: #EFEBE1;
+  --color-bg-accent-soft: #E6EDF5;
+  --color-bg-inverse: #081A30;
+  --color-bg-inverse-raised: #10243B;
+  /* Text & action */
+  --color-text-primary: #121826;
+  --color-text-secondary: #4A5568;
+  --color-text-tertiary: #5E6878;
+  --color-text-accent: #174A78;
+  --color-text-gold: #7A5C22;
+  --color-text-on-inverse: #FFFFFF;
+  --color-text-on-inverse-muted: #AAB8C8;
+  --color-action-primary: #10365C;
+  --color-action-primary-hover: #081A30;
+  /* Borders & signature */
+  --color-border-subtle: #E6ECF2;
+  --color-border-default: #D9E2EC;
+  --color-border-strong: #7D8A9C;
+  --color-border-focus: #174A78;
+  --color-signature-gold: #C6A15B;
+  --color-signature-gold-deep: #A9874C;
+  /* Status (always with icon + text) */
+  --color-status-success: #1F6B4A;
+  --color-status-success-bg: #E3F1EA;
+  --color-status-warning: #8A6516;
+  --color-status-warning-bg: #F6EEDB;
+  --color-status-error: #A23B2A;
+  --color-status-error-bg: #F7E4E0;
+  --color-status-info: #174A78;
+  --color-status-info-bg: #E3ECF6;
+  /* Type */
+  --font-onest: var(--font-onest-var), system-ui, sans-serif;
+  --font-serif4: var(--font-serif4-var), Georgia, serif;
+  /* Radius (4 / 8 / 12 / full) */
+  --radius-ds-sm: 4px;
+  --radius-ds-md: 8px;
+  --radius-ds-lg: 12px;
+}
+
+@layer base {
+  .bdp { font-family: var(--font-onest); color: var(--color-text-primary); background: var(--color-bg-page); font-size: 16px; line-height: 24px; }
+  .bdp h1, .bdp h2, .bdp h3, .bdp h4, .bdp button, .bdp label { font-family: var(--font-onest); color: inherit; font-weight: inherit; letter-spacing: normal; }
+  /* Focus: 2px white + 2px sapphire ring on every interactive element */
+  .bdp :focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-border-focus); }
+  @media (prefers-reduced-motion: reduce) { .bdp *, .bdp *::before, .bdp *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+}
+
+/* Figma text styles */
+@utility t-display-xl { font-family: var(--font-serif4); font-weight: 600; font-size: 48px; line-height: 56px; letter-spacing: -0.25px; }
+@utility t-display-l { font-family: var(--font-serif4); font-weight: 600; font-size: 36px; line-height: 44px; letter-spacing: -0.25px; }
+@utility t-display-m { font-family: var(--font-serif4); font-weight: 600; font-size: 28px; line-height: 36px; }
+@utility t-quote { font-family: var(--font-serif4); font-style: italic; font-size: 18px; line-height: 28px; }
+@utility t-h1 { font-weight: 600; font-size: 28px; line-height: 36px; letter-spacing: -0.25px; }
+@utility t-h2 { font-weight: 600; font-size: 22px; line-height: 30px; }
+@utility t-h3 { font-weight: 600; font-size: 18px; line-height: 26px; }
+@utility t-h4 { font-weight: 600; font-size: 16px; line-height: 24px; }
+@utility t-body-l { font-size: 18px; line-height: 28px; }
+@utility t-body-m { font-size: 16px; line-height: 24px; }
+@utility t-body-m-strong { font-size: 16px; line-height: 24px; font-weight: 500; }
+@utility t-body-s { font-size: 14px; line-height: 20px; }
+@utility t-body-s-strong { font-size: 14px; line-height: 20px; font-weight: 500; }
+@utility t-label-m { font-size: 14px; line-height: 20px; font-weight: 500; }
+@utility t-label-s { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.2px; }
+@utility t-overline { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; }
+@utility t-caption { font-size: 12px; line-height: 16px; }
+/* Elevation (overlays and the Passport document only) */
+@utility elev-overlay { box-shadow: 0 12px 32px -8px rgba(8, 26, 48, 0.18), 0 2px 6px rgba(8, 26, 48, 0.06); }
+@utility elev-document { box-shadow: 0 24px 48px -16px rgba(8, 26, 48, 0.18), 0 2px 8px rgba(8, 26, 48, 0.06); }
+/* Motion: 150–200ms ease-out for state changes */
+@utility ds-motion { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, opacity 160ms ease-out, transform 180ms ease-out; }
+@keyframes ds-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

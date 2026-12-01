@@ -1,0 +1,264 @@
+// BECCI Digital Passport component library — translated from Figma "04 — BECCI Design System".
+// Each export notes its Figma component set. Server-safe (no hooks); interactive pieces live in ./interactive.tsx.
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+import { ICONS, type IconName } from "./icon-data";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+/* Icon/* — Lucide-derived 24px outline, 1.75 stroke, recoloured via currentColor */
+export function Icon({ name, size = 20, className, label }: { name: IconName; size?: number; className?: string; label?: string }) {
+  return (
+    <svg
+      width={size} height={size} viewBox="0 0 24 24" fill="none" className={cx("shrink-0", className)}
+      aria-hidden={label ? undefined : true} role={label ? "img" : undefined} aria-label={label}
+      dangerouslySetInnerHTML={{ __html: ICONS[name] }}
+    />
+  );
+}
+
+/* Brand/Logo — official kit, never recoloured: navy on light, white on navy */
+export function Logo({ tone = "navy", className = "h-6 w-[98px]" }: { tone?: "navy" | "white"; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={tone === "white" ? "/brand/becci-logo-white.svg" : "/brand/becci-logo-navy.svg"} alt="BECCI" className={className} />;
+}
+
+/* Button — Style=Primary|Secondary|Ghost|Danger; 48px min height; gold never used */
+type BtnStyle = "primary" | "secondary" | "ghost" | "danger";
+const BTN: Record<BtnStyle, string> = {
+  primary: "bg-action-primary text-text-on-inverse hover:bg-action-primary-hover",
+  secondary: "bg-bg-surface border border-border-strong text-text-primary hover:bg-bg-muted",
+  ghost: "text-text-accent hover:bg-bg-muted",
+  danger: "bg-status-error text-text-on-inverse hover:brightness-95",
+};
+export const btnClass = (v: BtnStyle = "primary", extra?: string) =>
+  cx("ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md px-6 py-3 whitespace-nowrap disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40", BTN[v], extra);
+
+export function Button({ variant = "primary", icon, iconLeft, className, children, ...p }: ComponentProps<"button"> & { variant?: BtnStyle; icon?: IconName; iconLeft?: IconName }) {
+  return (
+    <button className={btnClass(variant, className)} {...p}>
+      {iconLeft && <Icon name={iconLeft} size={18} />}
+      {children}
+      {icon && <Icon name={icon} size={18} />}
+    </button>
+  );
+}
+export function ButtonLink({ variant = "primary", icon, iconLeft, className, children, ...p }: ComponentProps<typeof Link> & { variant?: BtnStyle; icon?: IconName; iconLeft?: IconName }) {
+  return (
+    <Link className={btnClass(variant, className)} {...p}>
+      {iconLeft && <Icon name={iconLeft} size={18} />}
+      {children}
+      {icon && <Icon name={icon} size={18} />}
+    </Link>
+  );
+}
+
+/* Field — Kind=Text|Select|Search; label always visible; Required/Optional explicit; error = 2px red border + icon + message */
+export function FieldShell({ id, label, required = true, hint, error, children, className }: { id: string; label: ReactNode; required?: boolean; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
+  return (
+    <div className={cx("flex w-full flex-col gap-2", className)}>
+      <div className="flex items-center gap-2">
+        <label htmlFor={id} className="t-label-m flex-1 text-text-primary">{label}</label>
+        <span className="t-caption text-text-secondary">{required ? "Required" : "Optional"}</span>
+      </div>
+      {children}
+      {error ? (
+        <p id={`${id}-err`} className="t-caption flex items-center gap-1 text-status-error"><Icon name="alert-circle" size={16} />{error}</p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="t-caption text-text-secondary">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+export const inputClass = (error?: boolean) =>
+  cx(
+    "ds-motion t-body-m block min-h-12 w-full rounded-ds-md bg-bg-surface px-4 py-3 text-text-primary placeholder:text-text-tertiary outline-none",
+    "disabled:bg-bg-muted disabled:opacity-60",
+    error ? "border-2 border-status-error px-[15px]" : "border border-border-strong focus:border-2 focus:border-border-focus focus:px-[15px]",
+  );
+
+export function TextField({ id, label, required = true, hint, error, className, ...p }: Omit<ComponentProps<"input">, "id"> & { id: string; label: ReactNode; hint?: ReactNode; error?: string | null }) {
+  return (
+    <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
+      <input id={id} name={id} required={required} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} className={inputClass(!!error)} {...p} />
+    </FieldShell>
+  );
+}
+
+export function SelectField({ id, label, required = true, hint, error, options, placeholder, className, ...p }: Omit<ComponentProps<"select">, "id"> & { id: string; label: ReactNode; hint?: ReactNode; error?: string | null; options: (string | { value: string; label: string })[]; placeholder?: string }) {
+  return (
+    <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
+      <div className="relative">
+        <select id={id} name={id} required={required} aria-invalid={!!error || undefined} className={cx(inputClass(!!error), "appearance-none pr-11")} {...p}>
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {options.map((o) => typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <Icon name="chevron-down" size={20} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-text-primary" />
+      </div>
+    </FieldShell>
+  );
+}
+
+/* Visibility — Public | BECCI members | Contact on request | Private | Never shown (system) */
+export type Vis = "public" | "members" | "request" | "private" | "never";
+export const VIS: Record<Vis, { label: string; icon: IconName; cls: string; help: string }> = {
+  public: { label: "Public", icon: "globe", cls: "bg-status-success-bg text-status-success", help: "Anyone with your Passport link or QR can see this." },
+  members: { label: "BECCI members", icon: "users", cls: "bg-status-info-bg text-status-info", help: "Only signed-in BECCI members can see this." },
+  request: { label: "Contact on request", icon: "message", cls: "bg-status-warning-bg text-status-warning", help: "Hidden until you accept an enquiry. Visitors can send a message." },
+  private: { label: "Private", icon: "lock", cls: "bg-bg-muted text-text-secondary", help: "Only you and authorised BECCI staff can see this." },
+  never: { label: "Never shown", icon: "shield", cls: "bg-bg-muted text-text-secondary", help: "Protected by BECCI policy. This is never shown on your Passport." },
+};
+export function VisibilityPill({ mode, chevron = true, className }: { mode: Vis; chevron?: boolean; className?: string }) {
+  const v = VIS[mode];
+  return (
+    <span className={cx("t-label-s inline-flex min-h-7 items-center gap-1 rounded-full px-2 py-1 whitespace-nowrap", v.cls, className)}>
+      <Icon name={v.icon} size={16} />{v.label}{chevron && mode !== "never" && <Icon name="chevron-down" size={14} />}
+    </span>
+  );
+}
+
+/* Status — always dot + text; Self-declared = outline tone */
+export type Tone = "neutral" | "info" | "success" | "warning" | "error" | "self";
+const TONE: Record<Tone, [string, string]> = {
+  neutral: ["bg-bg-muted text-text-secondary", "bg-text-tertiary"],
+  info: ["bg-status-info-bg text-status-info", "bg-status-info"],
+  success: ["bg-status-success-bg text-status-success", "bg-status-success"],
+  warning: ["bg-status-warning-bg text-status-warning", "bg-status-warning"],
+  error: ["bg-status-error-bg text-status-error", "bg-status-error"],
+  self: ["bg-bg-surface border border-border-default text-text-secondary", "bg-text-tertiary"],
+};
+export function StatusPill({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+  return (
+    <span className={cx("t-label-s inline-flex items-center gap-1 rounded-ds-sm px-2 py-[2px] whitespace-nowrap", TONE[tone][0], className)}>
+      <span className={cx("size-1.5 rounded-full", TONE[tone][1])} aria-hidden />{children}
+    </span>
+  );
+}
+
+/* Alert — Tone=Info|Success|Warning|Error */
+const ALERT: Record<"info" | "success" | "warning" | "error", [string, string, IconName]> = {
+  info: ["bg-status-info-bg", "text-status-info", "info"],
+  success: ["bg-status-success-bg", "text-status-success", "check-circle"],
+  warning: ["bg-status-warning-bg", "text-status-warning", "alert-circle"],
+  error: ["bg-status-error-bg", "text-status-error", "alert-circle"],
+};
+export function Alert({ tone = "info", title, children, className, id }: { tone?: keyof typeof ALERT; title: ReactNode; children?: ReactNode; className?: string; id?: string }) {
+  const [bg, fg, ic] = ALERT[tone];
+  return (
+    <div id={id} role={tone === "error" ? "alert" : "status"} tabIndex={tone === "error" ? -1 : undefined} className={cx("flex items-start gap-3 rounded-ds-md px-4 py-3", bg, className)}>
+      <Icon name={ic} size={20} className={fg} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1 t-body-s">
+        <p className="font-medium text-text-primary">{title}</p>
+        {children && <div className="text-text-secondary">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* Trust note — what BECCI does and does not do with data, before the sensitive step */
+export function TrustNote({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cx("flex items-start gap-3 rounded-ds-md border border-border-default bg-bg-subtle px-4 py-3", className)}>
+      <Icon name="shield" size={20} className="text-text-secondary" />
+      <p className="t-body-s flex-1 text-text-secondary">{children}</p>
+    </div>
+  );
+}
+
+/* Progress */
+export function Progress({ label, value, className }: { label: ReactNode; value: number; className?: string }) {
+  const v = Math.max(0, Math.min(100, Math.round(value)));
+  return (
+    <div className={cx("flex flex-col gap-2", className)}>
+      <div className="t-label-m flex"><span className="flex-1 text-text-primary">{label}</span><span className="text-text-accent">{v}%</span></div>
+      <div className="h-1.5 overflow-hidden rounded-[3px] bg-border-subtle" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
+        <div className="ds-motion h-1.5 rounded-[3px] bg-action-primary" style={{ width: `${v}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/* Avatar — Size=S(40)|M(64)|L(120) */
+export function Avatar({ name, src, size = "s", className }: { name: string; src?: string | null; size?: "s" | "m" | "l"; className?: string }) {
+  const px = { s: "size-10 t-label-s", m: "size-16 t-h3", l: "size-[120px] t-display-m" }[size];
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
+  return src
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={src} alt="" className={cx("shrink-0 rounded-full object-cover", px, className)} />
+    : <span aria-hidden className={cx("inline-flex shrink-0 items-center justify-center rounded-full bg-bg-accent-soft text-text-accent", px, className)}>{initials}</span>;
+}
+
+/* Card surface — 1px border/default hairline, radius 12, no shadow */
+export function Card({ className, children, as: As = "div", ...p }: { className?: string; children: ReactNode; as?: "div" | "section" | "article" } & Record<string, unknown>) {
+  return <As className={cx("rounded-ds-lg border border-border-default bg-bg-surface", className)} {...p}>{children}</As>;
+}
+
+/* Page header — overline + H1 + lead, actions right */
+export function PageHeader({ overline, title, lead, actions }: { overline?: ReactNode; title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex max-w-[680px] flex-col gap-1.5">
+        {overline && <p className="t-label-s text-text-tertiary">{overline}</p>}
+        <h1 className="t-h1 text-text-primary">{title}</h1>
+        {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+    </header>
+  );
+}
+
+/* List row — Trailing=Chevron|Visibility|Value */
+export function ListRow({ icon, title, sub, trailing, href }: { icon?: IconName; title: ReactNode; sub?: ReactNode; trailing?: ReactNode; href?: string }) {
+  const inner = (
+    <>
+      {icon && <span className="flex size-10 items-center justify-center rounded-ds-md bg-bg-accent-soft text-text-accent"><Icon name={icon} size={20} /></span>}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="t-body-m-strong truncate text-text-primary">{title}</span>
+        {sub && <span className="t-body-s truncate text-text-secondary">{sub}</span>}
+      </span>
+      {trailing ?? (href && <Icon name="chevron-right" size={20} className="text-text-tertiary" />)}
+    </>
+  );
+  const cls = "ds-motion flex min-h-[75px] items-center gap-4 border-b border-border-subtle px-4 py-4 last:border-b-0";
+  return href ? <Link href={href} className={cx(cls, "hover:bg-bg-subtle")}>{inner}</Link> : <div className={cls}>{inner}</div>;
+}
+
+/* Empty state */
+export function EmptyState({ icon = "info", title, children, action }: { icon?: IconName; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-bg-accent-soft text-text-accent"><Icon name={icon} size={24} /></span>
+      <p className="t-h3 text-text-primary">{title}</p>
+      {children && <p className="t-body-s max-w-sm text-text-secondary">{children}</p>}
+      {action && <div className="pt-2">{action}</div>}
+    </div>
+  );
+}
+
+/* Skeleton/List */
+export function SkeletonList({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4">
+          <span className="size-10 animate-pulse rounded-ds-md bg-bg-muted" />
+          <span className="flex flex-1 flex-col gap-2"><span className="h-3 w-1/2 animate-pulse rounded bg-bg-muted" /><span className="h-3 w-1/3 animate-pulse rounded bg-bg-muted" /></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Statement band — navy band with serif statement + gold signature line (Size=Mobile|Desktop) */
+export function StatementBand({ overline, statement, children }: { overline?: ReactNode; statement: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 bg-bg-inverse px-4 py-8 md:px-12 md:py-12">
+      {overline && <p className="t-overline text-text-on-inverse-muted">{overline}</p>}
+      <p className="t-display-m md:t-display-l max-w-[720px] text-text-on-inverse">{statement}</p>
+      <span className="h-0.5 w-12 bg-signature-gold" aria-hidden />
+      {children && <div className="t-body-m max-w-[640px] text-text-on-inverse-muted">{children}</div>}
+    </section>
+  );
+}
+
+export { cx };
