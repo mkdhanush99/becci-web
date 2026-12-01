@@ -54,3 +54,6 @@ Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBu
 
 ## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
 Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.
+
+## Business Networking & Community (`src/app/(member)/networking`)
+Uses existing `Member`, `Business`, `Passport`, `ContactRequest`, `Listing`/`ListingReply`, `Referral`, `Post` (`kind: "COMMUNITY:<groupId>"`) and `Notification` models — no schema changes. `src/lib/networking.ts` projects directory-safe member profiles on the server (no Aadhaar, DOB, community, street/PIN, salary or PAN). Actions in `src/app/(member)/networking/actions.ts` (`sendConnectionRequest`, `respondConnection`, `toggleCommunity`, `postDiscussion`, `createCollaboration`, `replyCollaboration`, `sendReferral`, `advanceReferral`) are rate-limited, authenticated and audited.
