@@ -8,7 +8,7 @@ const LINKS: NavLink[] = [
   { label: "Support", href: "/admin/support", icon: "support" }, { label: "Marketplace", href: "/admin/marketplace", icon: "marketplace" },
   { label: "Networking", href: "/admin/networking", icon: "networking" }, { label: "Referrals", href: "/admin/referrals", icon: "networking" }, { label: "Meetings", href: "/admin/meetings", icon: "events" }, { label: "Visitors", href: "/admin/visitors", icon: "invite" }, { label: "Verify company", href: "/admin/verify", icon: "verify" },
   { label: "Requests", href: "/admin/requests", icon: "support" },
-  { label: "Content", href: "/admin/content", icon: "content" }, { label: "Audit log", href: "/admin/audit", icon: "audit" },
+  { label: "Content", href: "/admin/content", icon: "content" }, { label: "Reports", href: "/admin/reports", icon: "audit" }, { label: "Audit log", href: "/admin/audit", icon: "audit" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -12,6 +12,8 @@ export type NavItem = { label: string; href: string; icon: IconName; ready: bool
 export const NAV: { section?: string; items: NavItem[] }[] = [
   { items: [
     { label: "Home", href: "/dashboard", icon: "home", ready: true },
+    { label: "Biz Connect", href: "/biz-connect", icon: "users", ready: true },
+    { label: "Growth Tracker", href: "/growth-tracker", icon: "award", ready: true },
     { label: "My profile", href: "/profile", icon: "user", ready: true },
     { label: "Businesses", href: "/businesses", icon: "building", ready: true },
     { label: "Connections", href: "/connections", icon: "users", ready: true },
@@ -28,6 +30,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
   { section: "Inbox", items: [
     { label: "Enquiries", href: "/enquiries", icon: "message", ready: false },
     { label: "Notifications", href: "/notifications", icon: "bell", ready: true },
+    { label: "Support", href: "/support", icon: "message", ready: true },
   ] },
   { section: "Account", items: [
     { label: "Verification", href: "/verification", icon: "shield", ready: true },
