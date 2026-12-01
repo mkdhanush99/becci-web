@@ -1,0 +1,116 @@
+import "server-only";
+// Digital Passport data service (M11). Pages read data only through these functions.
+// All privacy filtering happens here (via passport-filter) before data reaches any component.
+import { randomBytes } from "node:crypto";
+import QRCode from "qrcode";
+import { db } from "./db";
+import { getMember, requireMember } from "./auth";
+import { buildView, configFor, sourceOf, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
+export { sourceOf };
+import type { PassportConfig, PassportHub, PassportView } from "./passport-types";
+
+type MemberRow = MemberSourceRow & { id: string; status: string };
+type PassportRow = { id: string; memberId: string; slug: string; status: string; audience: string; linkVersion: number; config: string; lastPdfAt: Date | null; pdfPages: number | null; updatedAt: Date };
+
+export type PassportLookup =
+  | { kind: "view"; view: PassportView; owner: boolean }
+  | { kind: "members-only" }
+  | { kind: "not-available" };
+
+const GONE = ["REJECTED", "CANCELLED", "EXPIRED", "OTP_PENDING", "DRAFT"];
+
+export function passportUrl(slug: string) {
+  const base = process.env.PASSPORT_BASE_URL || `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/p`;
+  return `${base.replace(/\/$/, "")}/${slug}`;
+}
+
+/** QR encodes only the Passport URL. Dependency: `qrcode` (MIT) — see DECISIONS.md. */
+export async function passportQrSvg(url: string) {
+  return QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: { dark: "#000000", light: "#ffffff" } });
+}
+export async function passportQrPng(url: string, width = 1024) {
+  return QRCode.toBuffer(url, { type: "png", errorCorrectionLevel: "M", margin: 2, width });
+}
+
+const ALPHA = "abcdefghjkmnpqrstuvwxyz23456789"; // no 0/o/1/l/i
+/** `{first-last}-{6 random chars}`: unguessable suffix (≈30 bits); a new suffix is drawn on revoke. */
+export function slugFor(name: string) {
+  const base = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().split(/\s+/).slice(0, 2).join("-").slice(0, 32) || "member";
+  return `${base}-${Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join("")}`;
+}
+
+const cfgOf = (p: PassportRow): StoredConfig => { try { return JSON.parse(p.config || "{}"); } catch { return {}; } };
+
+export async function ensurePassport(m: { id: string; name: string }): Promise<PassportRow> {
+  const found = await db.passport.findUnique({ where: { memberId: m.id } });
+  if (found) return found;
+  for (let i = 0; i < 5; i++) {
+    try { return await db.passport.create({ data: { memberId: m.id, slug: slugFor(m.name) } }); }
+    catch (e) {
+      const raced = await db.passport.findUnique({ where: { memberId: m.id } }); // concurrent first request created it
+      if (raced) return raced;
+      if (i === 4) throw e; // else slug collision: retry with a new suffix
+    }
+  }
+  throw new Error("Could not create Passport");
+}
+
+function statusOf(m: MemberRow, p: PassportRow): PassportView["status"] {
+  if (m.status === "HOLD") return "suspended";
+  if (!m.tempNo || GONE.includes(m.status)) return "revoked";
+  return p.status === "hidden" ? "hidden" : "live";
+}
+
+async function assemble(m: MemberRow, p: PassportRow, audience: Audience) {
+  const built = buildView(sourceOf(m), cfgOf(p), audience);
+  const url = passportUrl(p.slug);
+  const view: PassportView = { ...built.view, status: statusOf(m, p), slug: p.slug, url, qrSvg: await passportQrSvg(url) };
+  return { view, built };
+}
+
+/**
+ * Public/member Passport by slug. Audience is decided by the server from the session, never by the client.
+ * `preview` is honoured only for the owner (S1 live preview, S3 member preview).
+ */
+export async function getPassportView(slug: string, opts: { preview?: Audience } = {}): Promise<PassportLookup> {
+  if (!/^[a-z0-9-]{3,60}$/.test(slug)) return { kind: "not-available" };
+  const p = await db.passport.findUnique({ where: { slug } });
+  if (!p) return { kind: "not-available" };
+  const m = await db.member.findUnique({ where: { id: p.memberId } });
+  if (!m) return { kind: "not-available" };
+  const viewer = await getMember();
+  const owner = viewer?.id === m.id;
+  if (owner) return { kind: "view", owner, view: (await assemble(m, p, opts.preview ?? "public")).view };
+  if (statusOf(m, p) !== "live") return { kind: "not-available" };
+  const audience: Audience = viewer && viewer.tempNo && !GONE.includes(viewer.status) && viewer.status !== "HOLD" ? "member" : "public";
+  if (p.audience === "members" && audience === "public") return { kind: "members-only" };
+  return { kind: "view", owner, view: (await assemble(m, p, audience)).view };
+}
+
+const countItems = (v: PassportView) =>
+  (v.about ? 1 : 0) + (v.services?.items.length ?? 0) + (v.networking ? v.networking.offer.length + v.networking.seek.length + (v.networking.availability ? 1 : 0) : 0) +
+  (v.education ? 1 : 0) + (v.membersOnly?.fields.length ?? 0) + (v.catalogue?.items.length ?? 0) + (v.credentials?.items.length ?? 0) + (v.presence?.links.length ?? 0);
+
+/** S0 hub for the signed-in member. */
+export async function getPassportHub(): Promise<PassportHub> {
+  const me = await requireMember();
+  const p = await ensurePassport(me);
+  const { view, built } = await assemble(me, p, "public");
+  const members = buildView(sourceOf(me), cfgOf(p), "member").view as PassportView;
+  const extra = countItems(members) - countItems(view);
+  return {
+    view, sharedCount: countItems(view), privateCount: built.privateCount,
+    lastChanged: p.updatedAt.toISOString(),
+    pdf: { lastGenerated: p.lastPdfAt?.toISOString() ?? null, pages: p.pdfPages },
+    audienceSummary: p.audience === "members"
+      ? "Only signed-in BECCI members can open your Passport"
+      : `Anyone with your link or QR${extra > 0 ? ` · BECCI members see ${extra} more detail${extra === 1 ? "" : "s"}` : ""}`,
+  };
+}
+
+/** S1 configuration for the signed-in member. */
+export async function getPassportConfig(): Promise<PassportConfig> {
+  const me = await requireMember();
+  const p = await ensurePassport(me);
+  return configFor(sourceOf(me), cfgOf(p));
+}

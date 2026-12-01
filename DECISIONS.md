@@ -11,6 +11,11 @@ Format: date · decision · reason / source. Items marked **OPEN** need a client
 - 2026-12-01 · After the OTP, registration status = `SUBMITTED` (feeds the existing admin review queue). Membership is approved separately.
 - 2026-12-01 · Roles follow Figma B1 (8 roles, incl. Artisan and Retired). Multi-select with one primary. Removing a saved role asks first and keeps the data.
 - 2026-12-01 · The registration draft is kept in localStorage on the device ("Saved on this device", per Figma) until the OTP succeeds, then cleared. No tokens or OTPs are stored there.
+- 2026-12-01 · Passport QR uses the `qrcode` npm package (MIT, no native deps, server-side SVG/PNG). Writing our own encoder was rejected as error-prone. `tsx` (dev only) runs the filter unit tests. · M11.
+- 2026-12-01 · Passport slug = `{first-last}-{6 random chars}` (≈30 bits). Unguessable, so links are not enumerable. "Regenerate link" draws a new suffix; the old link and QR return "not available". Brief example `lakshmi-murthy` had no suffix. · Revocation + privacy.
+- 2026-12-01 · Passport "place" = district + state. City and the other address lines are never shown. · Address is private (A2-R).
+- 2026-12-01 · `getPassportView` returns a `PassportLookup` (view / members-only / not-available) instead of a bare `PassportView`, so the gate frames (S2-Pr) need no data. Package pages are adapted at adoption. · Brief §4.
+- 2026-12-01 · Passport is "not available" publicly unless the member is registered and not rejected/cancelled/expired; `HOLD` shows as suspended. Owners can always preview. · PRD privacy.
 - **OPEN Q4** · Parent's name policy (Figma note "Policy pending BECCI decision Q4"). Currently required: father or mother.
 - **OPEN Q2** · Use of gold beyond the Passport signature line (Figma note). Currently the signature line only.
 - **OPEN** · Exact retention period and deletion process for Aadhaar documents. Legal review needed.

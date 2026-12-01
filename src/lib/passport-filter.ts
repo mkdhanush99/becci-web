@@ -1,0 +1,183 @@
+// Digital Passport privacy filter (pure — no DB, no request state; unit-tested in scripts/test-passport-filter.ts).
+// Rule: the API filters before returning. Only items whose visibility admits the audience are copied into
+// PassportView. Protected fields (DOB, gender, parent's name, community, Aadhaar, address, private contact,
+// salary) are never read here, so they cannot leak.
+import { registrationId, roleTitle } from "./bdp";
+import type { PassportConfig, PassportSectionKey, PassportView } from "./passport-types";
+
+export type Audience = "public" | "member";
+type ItemVis = "public" | "members" | "request" | "private" | "never";
+type Profile = Record<string, unknown>;
+
+/** Member data the filter may read. Assembled by passport.ts from Member + Member.data — nothing else. */
+export type PassportSource = {
+  name: string;
+  passportId: string;
+  district: string;
+  state: string;
+  registeredAt: Date;
+  roles: string[];
+  primaryRole: string;
+  profiles: Record<string, Profile>;
+  aspirations: string[];
+};
+export type MemberSourceRow = { name: string; tempNo: number | null; submittedAt: Date | null; createdAt: Date; data: string };
+/** Raw Member row → the only fields the Passport may use. DOB, gender, parent, community, documents, address lines and contact are not copied. */
+export function sourceOf(m: MemberSourceRow): PassportSource {
+  const data = JSON.parse(m.data || "{}");
+  const reg = data.reg ?? {}, bdp = data.bdp ?? {};
+  return {
+    name: m.name, passportId: registrationId(m.tempNo, reg.state ?? "", m.submittedAt ?? m.createdAt),
+    district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
+    registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
+    profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [],
+  };
+}
+export type StoredConfig = { leadWith?: string; order?: PassportSectionKey[]; off?: PassportSectionKey[] };
+
+export const SECTION_LABELS: Record<PassportSectionKey, string> = {
+  about: "About", enterprise: "Enterprise", catalogue: "Catalogue", services: "Services and products", hours: "Hours and service area",
+  locations: "Locations", networking: "Networking", credentials: "Credentials", presence: "Digital presence", education: "Education", membersOnly: "For BECCI members",
+};
+export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
+// Sections fed by modules that are not built yet (Business builder, catalogue, credentials, presence).
+const LATER: Partial<Record<PassportSectionKey, string>> = {
+  enterprise: "Comes from your business profile (coming soon)", catalogue: "Comes from your catalogue (coming soon)",
+  hours: "Comes from your business profile (coming soon)", locations: "Comes from your business profile (coming soon)",
+  credentials: "Comes from your credentials (coming soon)", presence: "Comes from your digital presence (coming soon)",
+};
+
+const allows = (vis: ItemVis, a: Audience) => vis === "public" || (vis === "members" && a === "member");
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean) : []);
+const vis = (p: Profile | undefined, k: string, d: ItemVis): ItemVis => {
+  const v = str(p?.[k]);
+  return (["public", "members", "request", "private", "never"].includes(v) ? v : d) as ItemVis;
+};
+const uniq = (xs: string[]) => [...new Set(xs)];
+
+export function leadRole(src: PassportSource, cfg: StoredConfig) {
+  return cfg.leadWith && src.roles.includes(cfg.leadWith) ? cfg.leadWith : src.primaryRole || src.roles[0] || "";
+}
+
+export function headline(src: PassportSource, role: string): string {
+  const p = src.profiles[role] ?? {};
+  switch (role) {
+    case "professional":
+    case "artisan": {
+      const occ = str(p.occupation), spec = str(p.specialisation);
+      return [occ || roleTitle(role), spec].filter(Boolean).join(" · ");
+    }
+    case "student": {
+      const c = str(p.course), i = str(p.institution);
+      return c ? `${c} student${i ? `, ${i}` : ""}` : "Student";
+    }
+    case "salaried": {
+      const d = str(p.designation) || "Salaried professional", e = str(p.employer);
+      return e && vis(p, "employerVis", "members") === "public" ? `${d}, ${e}` : d;
+    }
+    case "retired": return str(p.previous) ? `Retired ${str(p.previous)}` : "Retired";
+    case "other": return str(p.occupation) || "BECCI member";
+    default: return role ? roleTitle(role) : "BECCI member";
+  }
+}
+
+/** Every candidate section, before audience filtering, with item-level visibility. */
+function candidates(src: PassportSource) {
+  const P = src.profiles;
+  const services: { name: string; detail: string | null; vis: ItemVis }[] = [];
+  for (const r of ["professional", "artisan"] as const) for (const s of list(P[r]?.services)) services.push({ name: s, detail: null, vis: "public" });
+  if (str(P.homemaker?.offer)) services.push({ name: str(P.homemaker.offer), detail: str(P.homemaker.duration) || null, vis: "public" });
+
+  const offer = uniq([...Object.values(P).flatMap((p) => list(p.skills)), ...list(P.retired?.contribute)]);
+  const seek = uniq([...src.aspirations, ...list(P.student?.looking)]);
+  const availability = str(P.retired?.availability) || null;
+
+  const about: { title: string; body: string; vis: ItemVis }[] = [];
+  const text = (role: string, k: string, title: string) => { const b = str(P[role]?.[k]); if (b) about.push({ title, body: b, vis: vis(P[role], `${k}Vis`, "private") }); };
+  text("student", "idea", "My business idea"); text("professional", "plan", "What's next"); text("artisan", "plan", "What's next"); text("other", "interests", "About me");
+
+  const st = P.student;
+  const education = st && str(st.institution) ? { institution: str(st.institution), course: [str(st.course), str(st.specialisation)].filter(Boolean).join(" · ") || null, completion: str(st.completion) ? `Expected ${str(st.completion)}` : null } : null;
+
+  const mo: { label: string; value: string; vis: ItemVis }[] = [];
+  const exp = str(P.professional?.experience) || str(P.artisan?.experience) || str(P.salaried?.experience) || str(P.retired?.years);
+  if (exp) mo.push({ label: "Experience", value: exp, vis: "members" });
+  if (str(P.salaried?.employer)) { const v = vis(P.salaried, "employerVis", "members"); if (v === "members") mo.push({ label: "Employer", value: str(P.salaried.employer), vis: "members" }); }
+  const brand = str(P.professional?.brandName) || str(P.artisan?.brandName);
+  if (brand) mo.push({ label: "Works as", value: brand, vis: "members" });
+  return { services, offer, seek, availability, about, education, mo };
+}
+
+export type Built = { view: Omit<PassportView, "status" | "slug" | "url" | "qrSvg">; counts: Record<PassportSectionKey, number>; privateCount: number };
+
+export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audience): Built {
+  const c = candidates(src);
+  const lead = leadRole(src, cfg);
+  const counts = Object.fromEntries(SECTION_KEYS.map((k) => [k, 0])) as Record<PassportSectionKey, number>;
+  const off = new Set(cfg.off ?? []);
+  const view: Built["view"] = {
+    audience, passportId: src.passportId, enquiryHref: null, sections: [],
+    person: {
+      name: src.name, headline: headline(src, lead), place: [src.district, src.state].filter(Boolean).join(", ") || null,
+      avatarUrl: null, roles: uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle),
+      registeredSince: src.registeredAt.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
+    },
+  };
+  const ab = c.about.filter((x) => allows(x.vis, audience));
+  counts.about = c.about.filter((x) => allows(x.vis, "member")).length;
+  if (ab.length) view.about = { title: ab[0].title, body: ab.map((x) => x.body).join("\n\n") };
+
+  const sv = c.services.filter((x) => allows(x.vis, audience));
+  counts.services = c.services.length;
+  if (sv.length) view.services = { items: sv.map(({ name, detail }) => ({ name, detail })) };
+
+  const seek = audience === "member" ? c.seek : []; // "Looking for" is members-only by default
+  counts.networking = c.offer.length + c.seek.length + (c.availability ? 1 : 0);
+  if (c.offer.length || seek.length || c.availability) view.networking = { offer: c.offer, seek, availability: c.availability };
+
+  counts.education = c.education ? 1 : 0;
+  if (c.education) view.education = c.education;
+
+  counts.membersOnly = c.mo.length;
+  if (audience === "member" && c.mo.length) view.membersOnly = { fields: c.mo.map(({ label, value }) => ({ label, value })) };
+
+  const order = sectionOrder(cfg, lead);
+  view.sections = order.filter((k) => !off.has(k) && view[k as keyof typeof view] !== undefined);
+  for (const k of off) delete (view as Record<string, unknown>)[k];
+  const privateCount = c.about.filter((x) => !allows(x.vis, "member")).length;
+  return { view, counts, privateCount };
+}
+
+export function sectionOrder(cfg: StoredConfig, lead: string): PassportSectionKey[] {
+  const base: PassportSectionKey[] = lead === "student"
+    ? ["education", "about", "networking", "services", "credentials", "presence", "membersOnly", "enterprise", "catalogue", "hours", "locations"]
+    : ["about", "enterprise", "catalogue", "services", "hours", "locations", "networking", "credentials", "presence", "education", "membersOnly"];
+  const saved = (cfg.order ?? []).filter((k) => SECTION_KEYS.includes(k));
+  return uniq([...saved, ...base]) as PassportSectionKey[];
+}
+
+export function configFor(src: PassportSource, cfg: StoredConfig): PassportConfig {
+  const lead = leadRole(src, cfg);
+  const { counts } = buildView(src, cfg, "member");
+  const off = new Set(cfg.off ?? []);
+  return {
+    leadWith: lead,
+    sections: sectionOrder(cfg, lead).map((key) => ({
+      key, label: SECTION_LABELS[key], on: !off.has(key) && counts[key] > 0, count: counts[key] || null,
+      note: LATER[key] ?? (counts[key] ? (key === "membersOnly" ? "Only signed-in BECCI members see this" : null) : "Nothing to show yet — hidden automatically"),
+    })),
+  };
+}
+
+/** Validate a config posted by the client: known keys only, leadWith must be one of the member's roles.
+ *  Empty sections are not recorded as "off", so they appear automatically once they have content. */
+export function sanitizeConfig(input: PassportConfig, src: PassportSource): StoredConfig {
+  const { counts } = buildView(src, {}, "member");
+  const secs = (Array.isArray(input?.sections) ? input.sections : []).filter((s) => SECTION_KEYS.includes(s?.key));
+  return {
+    leadWith: src.roles.includes(input?.leadWith) ? input.leadWith : undefined,
+    order: uniq(secs.map((s) => s.key)) as PassportSectionKey[],
+    off: uniq(secs.filter((s) => s.on === false && counts[s.key] > 0).map((s) => s.key)) as PassportSectionKey[],
+  };
+}

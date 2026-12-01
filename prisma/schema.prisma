@@ -317,3 +317,18 @@ model DataRequest {
   @@index([memberId])
   @@index([status, createdAt])
 }
+
+// Digital Passport (M11) — one per member. Revoking regenerates the slug: old links and QR codes stop working.
+model Passport {
+  id          String    @id @default(cuid())
+  memberId    String    @unique
+  slug        String    @unique
+  status      String    @default("live") // live | hidden (member choice). suspended/revoked derive from membership.
+  audience    String    @default("public") // public | members — who may open the link at all
+  linkVersion Int       @default(1)
+  config      String    @default("{}") // { leadWith, order[], off[] }
+  lastPdfAt   DateTime?
+  pdfPages    Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}

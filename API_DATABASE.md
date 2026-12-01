@@ -11,6 +11,7 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 | `Community` | Master list (TG/AP, central/state classification, aliases, reference) |
 | `RecoveryRequest` | **New.** A5 account recovery requests for officer review |
 | `DataRequest` | **New.** Deactivate/delete requests (T4), reviewed by BECCI |
+| `Passport` | **New.** One per member: `slug` (unique, `{first-last}-{6 random}`), `status` live\|hidden, `audience` public\|members, `linkVersion`, `config` JSON `{leadWith, order[], off[]}`, `lastPdfAt`, `pdfPages` |
 | `AuditLog`, `Notification` | Audit trail, in-app notifications |
 
 ## Server actions (`src/app/register/actions.ts`)
@@ -33,5 +34,14 @@ Versioned `/api/v1/*` for the mobile apps is planned for Phase 3/4 and will reus
 ## Account actions (`src/app/(member)/settings/actions.ts`)
 `startMobileChange` (OTP to the NEW number, pending number in the httpOnly `becci_mobile_change` cookie) · `confirmMobileChange` (re-checks uniqueness, updates, audits, notifies) · `updateEmail` · `revokeSessions(id | "others")` · `updateCommunication` (consent record updated) · `requestDataAction` (one open request at a time). `GET /settings/download` → JSON export of the member's own records (no file contents, no admin notes; audited).
 
-## Passport contract
-`PassportView` / `PassportHub` / `PassportConfig` are defined in `docs/modules/PASSPORT_BRIEF.md` §5. They become `src/lib/passport-types.ts` at adoption.
+## Passport (M11 back-end)
+Types: `src/lib/passport-types.ts` (= brief §5, unchanged). Privacy filter: `src/lib/passport-filter.ts` (pure; `sourceOf` copies only allowed fields from `Member`). Service: `src/lib/passport.ts` (server-only).
+| Function / route | Returns |
+|---|---|
+| `getPassportView(slug, {preview?})` | `PassportLookup` = `{kind:"view", view, owner}` \| `{kind:"members-only"}` \| `{kind:"not-available"}`. Audience from the session (registered member → `member`, else `public`). `preview` only for the owner |
+| `getPassportHub()` / `getPassportConfig()` | `PassportHub` / `PassportConfig` for the signed-in member (creates the Passport on first call) |
+| Server actions `src/lib/passport-actions.ts` | `savePassportConfig(config)`, `regeneratePassportLink()` (new slug; old link + QR → not available), `setPassportStatus(live\|hidden)`, `setPassportAudience(public\|members)`, `previewPassport(public\|member)`. All audited |
+| `GET /api/passport/{slug}` | Same filtered view as JSON. 200 / 403 members-only / 404 |
+| `GET` / `POST /api/passport/me` | Hub + config / `{action: config\|regenerate\|status\|audience}` (same-origin only) |
+| `GET /api/passport/qr[?format=png]` | Owner's QR (SVG or 1024 px PNG) encoding only the Passport URL |
+Visibility defaults: services, skills ("offer"), education, place (district, state) → public. "Looking for", experience, employer, brand name → members. Free-text answers → private unless the member chose otherwise (`{field}Vis`). Salary, DOB, gender, parent, community, Aadhaar, documents, address lines, mobile, email → never read.

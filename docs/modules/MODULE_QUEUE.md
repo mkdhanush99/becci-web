@@ -3,7 +3,7 @@ Owner of architecture and integration: Claude Code (senior engineer). External p
 
 | # | Module | Brief | Built by | Status | Notes |
 |---|---|---|---|---|---|
-| 1 | Digital Passport — presentation (S0–S6 views) | `PASSPORT_BRIEF.md` | ChatGPT (UI), Astra (assets) | **Brief issued — awaiting package** | Claude Code builds the data/privacy/QR/PDF services in parallel against the same `PassportView` contract |
+| 1 | Digital Passport — presentation (S0–S6 views) | `PASSPORT_BRIEF.md` | ChatGPT (UI), Astra (assets) | **Brief issued — awaiting package** | Back-end done (`src/lib/passport*.ts`, `/api/passport/*`). At adoption: delete `passport.stub.ts`; pages call `getPassportView` and switch on `PassportLookup.kind`; wire share/regenerate/config to `src/lib/passport-actions.ts`, QR download to `/api/passport/qr` |
 | 2 | Email templates (Resend): registration, status, correction, approval, security | — | Astra/ChatGPT | Proposed | No Figma frames. Brief to follow |
 | 3 | Admin verification centre (no Figma frame; extends U3/U5 patterns) | — | ChatGPT | Proposed | After admin U0–U7 lands |
 | 4 | Illustrations for empty states + Passport cover pattern | — | Astra | Proposed | SVG, tokens only |
