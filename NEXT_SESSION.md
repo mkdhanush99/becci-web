@@ -1,4 +1,5 @@
 # NEXT_SESSION
+> **Handover to Antigravity:** read `docs/ANTIGRAVITY_MASTER_HANDOFF.md` first. It is the authoritative state, roadmap and queue.
 _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 
 ## Completed

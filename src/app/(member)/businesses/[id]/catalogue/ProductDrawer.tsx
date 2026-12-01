@@ -1,7 +1,7 @@
 "use client";
 // Figma H2 · Product form — right drawer on desktop (12:437), full-screen task on mobile (37:3004).
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Alert, Button, FieldShell, Icon, SelectField, TextField, cx, inputClass, type Vis } from "@/design/ui";
+import { Alert, Button, Icon, SelectField, TextField, cx, type Vis } from "@/design/ui";
 import { Chip, Toggle, VisibilityMenu } from "@/design/interactive";
 import { AVAILABILITY, MAX_PHOTOS, PRODUCT_PRICING, UNITS, type ItemData, type ItemVis, type PriceMode } from "@/lib/catalogue";
 import { saveProduct, type ItemResult } from "./actions";
