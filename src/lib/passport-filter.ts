@@ -5,6 +5,7 @@
 import { registrationId, roleTitle } from "./bdp";
 import { REGISTRATIONS, categoryItem, parseBiz } from "./business";
 import { hasPrice, itemSub, parseItem, priceText, type ItemData, type ItemKind } from "./catalogue";
+import { platform, scopeLabel, type Networking, type StoredLink } from "./presence";
 import type { PassportConfig, PassportSectionKey, PassportView } from "./passport-types";
 
 export type Audience = "public" | "member";
@@ -23,22 +24,24 @@ export type PassportSource = {
   profiles: Record<string, Profile>;
   aspirations: string[];
   business?: BusinessSource | null;
+  links?: StoredLink[]; // N1 digital presence (personal + business-owned)
+  networking?: Networking | null; // O1–O4; null = never configured (fall back to profile-derived lists)
 };
 /** Primary business (Business builder). Only masked registration values; contact fields are never copied. */
 export type BusinessSource = {
-  name: string; visibility: "public" | "members"; categories: string[]; constitution: string | null; established: string | null;
+  id: string | null; name: string; visibility: "public" | "members"; categories: string[]; constitution: string | null; established: string | null;
   shortDesc: string | null; fullDesc: string | null; website: string | null; websiteVis: ItemVis; regs: { label: string; masked: string; vis: ItemVis }[];
   items: CatalogueSource[];
 };
 /** Catalogue item as the filter sees it (already in display order). */
 export type CatalogueSource = { kind: ItemKind; name: string; sub: string; vis: ItemVis; featured: boolean; d: ItemData };
 export type CatalogueRow = { kind: string; name: string; groupName: string; visibility: string; featured: boolean; data: string };
-export type BusinessRow = { name: string; visibility: string; data: string };
+export type BusinessRow = { id?: string; name: string; visibility: string; data: string };
 export function businessSourceOf(b: BusinessRow | null | undefined, items: CatalogueRow[] = []): BusinessSource | null {
   if (!b) return null;
   const d = parseBiz(b.data);
   return {
-    name: b.name, visibility: b.visibility === "members" ? "members" : "public", categories: (d.categories ?? []).map(categoryItem),
+    id: b.id ?? null, name: b.name, visibility: b.visibility === "members" ? "members" : "public", categories: (d.categories ?? []).map(categoryItem),
     constitution: d.constitution || null, established: d.established || null, shortDesc: d.shortDesc || null, fullDesc: d.fullDesc || null,
     website: d.website || null, websiteVis: (d.websiteVis as ItemVis) ?? "public",
     regs: REGISTRATIONS.filter((r) => d.regs?.[r.key]).map((r) => ({ label: r.label, masked: d.regs![r.key].masked, vis: r.fixedVis ?? d.regs![r.key].vis })),
@@ -55,6 +58,7 @@ export function sourceOf(m: MemberSourceRow, business?: BusinessRow | null, item
     district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
     registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
     profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [], business: businessSourceOf(business, items),
+    links: Array.isArray(bdp.presence) ? bdp.presence : [], networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
   };
 }
 export type StoredConfig = { leadWith?: string; order?: PassportSectionKey[]; off?: PassportSectionKey[] };
@@ -182,9 +186,20 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
     totalPublic: pub.length, viewAllHref: null,
   };
 
-  const seek = audience === "member" ? c.seek : []; // "Looking for" is members-only by default
-  counts.networking = c.offer.length + c.seek.length + (c.availability ? 1 : 0);
-  if (c.offer.length || seek.length || c.availability) view.networking = { offer: c.offer, seek, availability: c.availability };
+  const n = src.networking;
+  if (n) {
+    // O1–O4: member-chosen lists, each with its own visibility and on/off switch.
+    const pick = (list: string[] | undefined, on: boolean | undefined, v: ItemVis, a: Audience) => (on !== false && allows(v, a) ? list ?? [] : []);
+    const avail = (a: Audience) => (allows(n.availabilityVis ?? "public", a) ? [...(n.availability ?? []), scopeLabel(n.scope, src.district, src.state)].filter(Boolean).join(" · ") || c.availability : c.availability);
+    const net = (a: Audience) => ({ offer: pick(n.offer, n.offerOn, n.offerVis ?? "public", a), seek: pick(n.seek, n.seekOn, n.seekVis ?? "members", a), availability: avail(a) });
+    const mine = net("member"), theirs = net(audience);
+    counts.networking = mine.offer.length + mine.seek.length + (mine.availability ? 1 : 0);
+    if (theirs.offer.length || theirs.seek.length || theirs.availability) view.networking = theirs;
+  } else {
+    const seek = audience === "member" ? c.seek : []; // "Looking for" is members-only by default
+    counts.networking = c.offer.length + c.seek.length + (c.availability ? 1 : 0);
+    if (c.offer.length || seek.length || c.availability) view.networking = { offer: c.offer, seek, availability: c.availability };
+  }
 
   const b = c.b;
   counts.enterprise = b ? 1 + b.regs.filter((r) => allows(r.vis, "member")).length : 0;
@@ -195,10 +210,15 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
       registrations: b.regs.filter((r) => allows(r.vis, audience)).map((r) => ({ label: r.label, maskedValue: r.masked, badge: { kind: "self-declared" as const, label: "Self-declared" } })),
     };
   }
-  counts.presence = b?.website && allows(b.websiteVis, "member") ? 1 : 0;
-  if (b?.website && allows(b.visibility, audience) && allows(b.websiteVis, audience)) {
-    view.presence = { links: [{ label: "Website", display: b.website.replace(/^https?:\/\//, ""), href: b.website }] };
-  }
+  // N1: business website (G2) + links owned by the member or the primary business. "Contact on request" and private never appear.
+  const presence = (a: Audience) => [
+    ...(b?.website && allows(b.visibility, a) && allows(b.websiteVis, a) ? [{ label: "Website", display: b.website.replace(/^https?:\/\//, ""), href: b.website }] : []),
+    ...(src.links ?? []).filter((l) => (l.belongsTo === "me" || (b?.id && l.belongsTo === b.id && allows(b.visibility, a))) && allows(l.vis as ItemVis, a) && /^https:\/\//.test(l.url))
+      .map((l) => ({ label: l.label || platform(l.platform)?.label || "Link", display: l.display, href: l.url })),
+  ];
+  counts.presence = presence("member").length;
+  const pres = presence(audience);
+  if (pres.length) view.presence = { links: pres };
 
   counts.education = c.education ? 1 : 0;
   if (c.education) view.education = c.education;

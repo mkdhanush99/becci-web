@@ -46,6 +46,10 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | H2 Product form — drawer / full-screen task (12:437 / 37:3004) | drawer on `/businesses/[id]/catalogue` | Businesses | Done |
 | H3 Service form (37:1123 / 24:3003) | `/businesses/[id]/catalogue/service/{new\|id}` | Businesses | Done |
 | H4 Manage catalogue — groups and order (37:1428 / 12:1175) | `/businesses/[id]/catalogue/manage` | Businesses | Done |
+| N1 Digital presence + add-link sheet (13:9 / 37:4547, 13:653) | `/presence` | Digital presence | Done |
+| O1–O2 Networking offer and seek (13:317 / 37:4388) | `/networking` | Networking | Done |
+| O3 Availability (37:3838 / 13:541) | `/networking/availability` | Networking | Done |
+| O4 Scope and visibility (37:4101 / 13:585) | `/networking/scope` | Networking | Done |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
@@ -76,6 +80,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 20. **Catalogue reorder.** Figma offers drag or "⋯ → Move up / Move down"; only the keyboard-accessible menu is built (no drag).
 21. **Product availability.** H1 shows In stock / Seasonal / Made to order / Out of stock but H2 has only a Seasonal toggle; an Availability select was added to the drawer.
 22. **Featured star** uses the warning tone, not gold (gold is reserved for the Passport signature).
+23. **Link check.** Figma N1 says "We check the link opens". No outbound request is made (it would allow server-side request forgery); links are format-checked and rebuilt on the platform's own domain, and the copy says "We check the link format". The Figma "link did not open" error becomes a format error.
+24. **Networking entry to O3/O4.** O1 has no link to O3/O4; two rows ("What are you open to right now?", "Where and who") were added under the cards.
+25. **Business website in N1** is the G2 identity field: N1 shows it and changes its visibility; editing goes to Business identity.
 19. **Category browse.** With an empty search, group chips let the member browse (Figma shows search results only).
 
 ## Validation (registration module)
@@ -92,6 +99,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 
 ## Validation (H1–H4 Catalogue)
 `scripts/e2e-catalogue.cjs` at 1440 and 390: groups created in H4 → product drawer (empty-name and range errors keep typed values incl. selects, photo upload, featured) → private product → edit prefill → Move down → feature toggle → group filter → service form (validation, per-person price) → Passport: featured first, private item and its price absent, service listed → move item between groups → delete with confirm → another member gets 404 on the catalogue and the photo → no horizontal scroll at 390, no page errors.
+
+## Validation (N1 + O1–O4)
+`scripts/e2e-presence.cjs` at 1440 and 390: business website listed, Not-added rows, add-link validation (misspelt host), Facebook (business), WhatsApp (contact on request, masked; full number never in page), LinkedIn personal set to BECCI members; Passport: public sees Website + Facebook only, no wa.me, member sees LinkedIn; remove link; offer/seek chips + Save, availability, scope; Passport networking = chosen offer, members-only seek hidden, "Accepting orders · South India"; no horizontal scroll, no page errors.
 
 ## Validation (T2/T3/T4/R0)
 `node scripts/e2e-account.cjs <outdir>` at 1440 and 390: all four pages render; email validation and save; communication toggle; sign out everywhere else (the second device is signed out); JSON data export; mobile change via OTP and back; deactivation request (idempotent). Result: no page errors.

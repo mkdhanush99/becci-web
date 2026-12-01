@@ -191,3 +191,50 @@ test("catalogue: members-only business caps every item", () => {
   assert.equal(v.catalogue, undefined);
   assert.equal(v.services, undefined);
 });
+
+// ---- Digital presence (N1) + networking (O1–O4) ----
+import { normaliseLink } from "../src/lib/presence";
+
+test("normaliseLink accepts platform links and rejects foreign hosts", () => {
+  assert.deepEqual(normaliseLink("instagram", "@lakshmis.kitchen"), { url: "https://instagram.com/lakshmis.kitchen", display: "@lakshmis.kitchen" });
+  assert.equal((normaliseLink("instagram", "https://www.instagram.com/abc/") as { url: string }).url, "https://instagram.com/abc");
+  assert.ok("error" in normaliseLink("facebook", "facebok.com/lakshmi"));
+  assert.ok("error" in normaliseLink("linkedin", "https://evil.example/in/x"));
+  assert.ok("error" in normaliseLink("website", "javascript:alert(1)"));
+  assert.ok("error" in normaliseLink("website", "https://user:pass@example.in"));
+  assert.equal((normaliseLink("whatsapp", "+91 98480 12345") as { url: string }).url, "https://wa.me/919848012345");
+  assert.ok("error" in normaliseLink("whatsapp", "12345"));
+});
+
+const pm = (bdp: Record<string, unknown>) => member({ roles: ["business"], primaryRole: "business", profiles: { professional: { skills: ["Compliance"] } }, aspirations: ["Mentoring"], ...bdp });
+const links = [
+  { id: "a", platform: "instagram", url: "https://instagram.com/lk", display: "@lk", label: "", belongsTo: "biz1", vis: "public" },
+  { id: "b", platform: "linkedin", url: "https://linkedin.com/in/lk", display: "linkedin.com/in/lk", label: "", belongsTo: "me", vis: "members" },
+  { id: "c", platform: "whatsapp", url: "https://wa.me/919848012345", display: "+91 98480 •••45", label: "", belongsTo: "biz1", vis: "request" },
+  { id: "d", platform: "facebook", url: "https://facebook.com/other", display: "facebook.com/other", label: "", belongsTo: "biz2", vis: "public" },
+];
+
+test("presence: visibility, contact-on-request and other businesses' links are filtered", () => {
+  const src = sourceOf(pm({ presence: links }), { ...bizRow("public"), id: "biz1" });
+  const pub = buildView(src, {}, "public").view.presence?.links.map((l) => l.label);
+  assert.deepEqual(pub, ["Website", "Instagram"]);
+  const mem = buildView(src, {}, "member").view.presence?.links.map((l) => l.label);
+  assert.deepEqual(mem, ["Website", "Instagram", "LinkedIn"]);
+  assert.ok(!json(buildView(src, {}, "member")).includes("wa.me"), "contact-on-request WhatsApp leaked");
+  assert.ok(!json(buildView(src, {}, "member")).includes("facebook.com/other"), "non-primary business link leaked");
+  const hidden = buildView(sourceOf(pm({ presence: links }), { ...bizRow("members"), id: "biz1" }), {}, "public").view.presence;
+  assert.equal(hidden, undefined, "members-only business links shown publicly");
+});
+
+test("networking: configured lists replace derived ones and respect visibility and switches", () => {
+  const n = { offer: ["Products", "Training"], offerVis: "public", seek: ["Distributors"], seekVis: "members", availability: ["Accepting orders"], availabilityVis: "public", scope: "south" };
+  const src = sourceOf(pm({ networking: n }));
+  const pub = buildView(src, {}, "public").view.networking;
+  assert.deepEqual(pub?.offer, ["Products", "Training"]);
+  assert.deepEqual(pub?.seek, []);
+  assert.equal(pub?.availability, "Accepting orders · South India");
+  assert.deepEqual(buildView(src, {}, "member").view.networking?.seek, ["Distributors"]);
+  const off = buildView(sourceOf(pm({ networking: { ...n, offerOn: false, availabilityVis: "private" } })), {}, "public").view.networking;
+  assert.equal(off, undefined);
+  assert.ok(!json(buildView(src, {}, "public")).includes("Compliance"), "derived skills shown despite configured preferences");
+});

@@ -54,3 +54,6 @@ Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBu
 
 ## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
 Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.
+
+## Digital presence and networking
+`src/app/(member)/presence/actions.ts`: `saveLink`, `setLinkVisibility`, `removeLink`, `setBusinessWebsiteVisibility`. `src/app/(member)/networking/actions.ts`: `saveOfferSeek`, `saveAvailability`, `saveScope`. Data: `Member.data.bdp.presence: StoredLink[]`, `bdp.networking: Networking` (`src/lib/presence.ts`); helper `src/lib/member-data.ts` (`readBdp`, `updateBdp`). Passport: `presence` and `networking` sections in `passport-filter.ts`.
