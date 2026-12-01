@@ -54,3 +54,6 @@ Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBu
 
 ## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
 Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.
+
+## Mobile Experience & PWA (`src/app/manifest.ts`, `public/sw.js`, `src/components/PwaManager.tsx`)
+PWA manifest (`display: "standalone"`, `theme_color: "#081A30"`, `background_color: "#F7F5EF"`), privacy-safe service worker (caches only `/offline`, brand icons and `/_next/static/*`; never caches `/api/*`, `/dashboard`, `/businesses`, `/p/*`, `/admin` or private documents), `UploadTile` XHR progress + camera capture + local preview, `ShareButton` (Web Share API + clipboard fallback), Notification Centre categories (`/notifications?cat=...`), and `savePushPrefs` on `Member.data.bdp.pushPrefs`.

@@ -8,6 +8,7 @@ import { primaryBusiness } from "@/lib/business-server";
 import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
 import { ButtonLink, Card, Icon, Progress, StatusPill, cx } from "@/design/ui";
+import { ShareButton } from "@/design/ShareButton";
 import type { IconName } from "@/design/icon-data";
 
 export const metadata: Metadata = { title: "Home" };
@@ -17,8 +18,11 @@ type Step = { icon: IconName; title: string; sub: string; href?: string; cta: st
 export default async function Dashboard() {
   const m = await requireMember();
   const pb = await primaryBusiness(m.id);
-  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }) } : null);
-  const activity = await recentActivity(m.id);
+  const [v, activity, passport] = await Promise.all([
+    Promise.resolve(memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }) } : null)),
+    recentActivity(m.id),
+    db.passport.findUnique({ where: { memberId: m.id }, select: { slug: true, status: true, audience: true } }),
+  ]);
   const unread = activity.filter((a) => a.unread).length;
 
   const steps: Step[] = [];
@@ -110,6 +114,9 @@ export default async function Dashboard() {
               <span className="flex size-16 items-center justify-center rounded-ds-md border border-dashed border-border-strong text-text-tertiary"><Icon name="qr-code" size={28} /></span>
               <div className="flex flex-col items-start gap-1"><StatusPill tone="neutral">Not published</StatusPill><p className="t-caption text-text-secondary">Your Passport will show only what you choose. Set-up opens with the Passport module.</p></div>
             </div>
+            {passport?.status === "live" && (
+              <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share Passport link" />
+            )}
           </Card>
           <Card as="section" aria-labelledby="activity" className="flex flex-col gap-4 p-5">
             <div className="flex items-center"><h2 id="activity" className="t-h3 flex-1">Recent activity</h2>{unread > 0 ? <StatusPill tone="info">{unread} new</StatusPill> : <Link href="/notifications" className="t-label-m text-text-accent hover:underline">All</Link>}</div>
