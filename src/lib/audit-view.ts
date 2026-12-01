@@ -1,0 +1,68 @@
+import "server-only";
+// Figma U6 — audit log view: filters, readable actions and targets. Entries are append-only (no edit/delete anywhere).
+import { db } from "./db";
+import { level } from "./admin-roles";
+import { registrationId } from "./bdp";
+
+export const ACTION_GROUPS: Record<string, { label: string; prefixes: string[] }> = {
+  reveal: { label: "sensitive reveal", prefixes: ["reveal:"] },
+  moderation: { label: "moderation", prefixes: ["moderation:", "market.", "listing:"] },
+  members: { label: "member status", prefixes: ["member:", "status:", "document:", "community:"] },
+  masterdata: { label: "master data", prefixes: ["category:", "community:", "masterdata:"] },
+  admins: { label: "admin access", prefixes: ["admin:", "adminuser:"] },
+  export: { label: "export", prefixes: ["members:export", "audit:export", "export"] },
+};
+const RANGES: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
+
+const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^reveal:(\w+)$/, (m) => `Revealed field: ${m[1]}`],
+  [/^moderation:hide$/, () => "Moderation: hide + request correction"],
+  [/^moderation:(\w+)$/, (m) => `Moderation: ${m[1]}`],
+  [/^member:suspend$/, () => "Account suspended"], [/^member:restore$/, () => "Account restored"],
+  [/^member:flag_duplicate$/, () => "Flagged possible duplicate"], [/^member:note$/, () => "Internal note added"],
+  [/^status:(\w+)→(\w+)$/, (m) => `Status ${m[1].toLowerCase()} → ${m[2].toLowerCase()}`],
+  [/^admin:signin$/, () => "Admin signed in"], [/^admin:mfa_enrolled$/, () => "Authenticator enrolled"], [/^admin:mfa_failed$/, () => "Authenticator code failed"],
+  [/^adminuser:(\w+)$/, (m) => `Admin user: ${m[1].replace(/_/g, " ")}`],
+  [/^members:export$/, () => "Member list exported"], [/^audit:export$/, () => "Audit log exported"],
+];
+export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const m = a.match(re); if (m) return f(m); } return a; };
+
+export type AuditFilter = { range?: string; actor?: string; action?: string; member?: string };
+
+export async function auditRows(viewer: { id: string; adminRole: string }, f: AuditFilter, take = 300) {
+  const own = level(viewer.adminRole, "audit") === "own";
+  const days = RANGES[f.range ?? "7d"];
+  const group = f.action ? ACTION_GROUPS[f.action] : undefined;
+  let memberIds: string[] | null = null;
+  if (f.member?.trim()) {
+    const q = f.member.trim();
+    const all = await db.member.findMany({ where: { role: "member" }, select: { id: true, name: true, tempNo: true, data: true, submittedAt: true, createdAt: true } });
+    memberIds = all.filter((m) => { const reg = JSON.parse(m.data || "{}").reg ?? {}; return [m.id, m.name, registrationId(m.tempNo, reg.state || reg.addrState || "", m.submittedAt ?? m.createdAt)].join(" ").toLowerCase().includes(q.toLowerCase()); }).map((m) => m.id);
+  }
+  const logs = await db.auditLog.findMany({
+    where: {
+      ...(days ? { at: { gte: new Date(Date.now() - days * 864e5) } } : {}),
+      ...(own ? { actorId: viewer.id } : f.actor ? { actorId: f.actor } : {}),
+      AND: [
+        ...(group ? [{ OR: group.prefixes.map((p) => ({ action: { startsWith: p } })) }] : []),
+        ...(memberIds ? [{ OR: memberIds.length ? memberIds.map((id) => ({ target: { contains: id } })) : [{ id: -1 }] }] : []),
+      ],
+    },
+    orderBy: { at: "desc" }, take,
+  });
+  const ids = [...new Set(logs.flatMap((l) => [l.actorId, ...(l.target.match(/c[a-z0-9]{20,}/g) ?? [])]))];
+  const ms = await db.member.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, role: true, adminRole: true, tempNo: true, data: true, submittedAt: true, createdAt: true } });
+  const by = new Map(ms.map((m) => [m.id, m]));
+  const regOf = (id: string) => { const m = by.get(id); if (!m) return null; const reg = JSON.parse(m.data || "{}").reg ?? {}; return m.role === "admin" ? m.name : registrationId(m.tempNo, reg.state || reg.addrState || "", m.submittedAt ?? m.createdAt) || m.name; };
+  return logs.map((l) => {
+    const actor = by.get(l.actorId);
+    return {
+      id: l.id, at: l.at,
+      actor: !actor ? "System" : actor.role === "admin" ? `${actor.name}${actor.adminRole ? ` (${actor.adminRole.replace(/_/g, " ")})` : ""}` : `Member · ${regOf(actor.id)}`,
+      action: humanAction(l.action),
+      target: l.target.replace(/c[a-z0-9]{20,}/g, (id) => regOf(id) ?? id),
+      reason: l.reason,
+    };
+  });
+}
+export const auditActors = () => db.member.findMany({ where: { role: "admin" }, select: { id: true, name: true }, orderBy: { name: "asc" } });

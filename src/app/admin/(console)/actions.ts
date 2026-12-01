@@ -34,7 +34,7 @@ export async function setStatus(status: string, fd: FormData) {
 }
 
 export async function saveCategory(fd: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("masterdata");
   const id = Number(fd.get("id")) || 0, name = String(fd.get("name") || "").trim();
   const fee = Math.max(0, Number(fd.get("fee")) || 0), features = fd.getAll("f").map(String).join(",");
   if (!name) return;
@@ -45,7 +45,7 @@ export async function saveCategory(fd: FormData) {
 }
 
 export async function saveCommunity(fd: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("masterdata");
   const s = (k: string) => String(fd.get(k) || "").trim();
   const id = Number(s("id")) || 0;
   if (id) {

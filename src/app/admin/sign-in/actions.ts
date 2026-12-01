@@ -1,0 +1,80 @@
+"use server";
+// Figma U0 — admin sign-in. Step 1: registered mobile + SMS OTP (the platform has no passwords).
+// Step 2: 6-digit authenticator (TOTP) code. MFA is required for every admin; sessions only reach the console after both.
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { audit, endSession, getPendingMobile, issueOtp, pendingAdmin, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
+import { testOtpEnabled } from "@/lib/bdp";
+import { decryptField, encryptField } from "@/lib/business-server";
+import { newTotpSecret, verifyTotp } from "@/lib/totp";
+
+export type St = { error?: string } | null;
+const MAX_FAILS = 5, LOCK_MS = 30 * 60_000;
+// Development/testing only (same policy as the 1234 SMS test code): never accepted when APP_ENV=production.
+const TEST_TOTP = "000000";
+
+export async function sendAdminOtp(_: St, fd: FormData): Promise<St> {
+  const mobile = String(fd.get("mobile") || "").replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(mobile)) return { error: "Enter a valid 10-digit mobile number." };
+  const m = await db.member.findUnique({ where: { mobile } });
+  if (m && m.role === "admin" && m.adminActive) {
+    const err = await issueOtp(mobile);
+    if (err && !err.startsWith("Please wait")) return { error: err };
+  }
+  // Same response whether or not the number belongs to an admin (no account enumeration).
+  await setPendingMobile(mobile);
+  redirect("/admin/sign-in?step=otp");
+}
+
+export async function checkAdminOtp(_: St, fd: FormData): Promise<St> {
+  const mobile = await getPendingMobile();
+  if (!mobile) redirect("/admin/sign-in");
+  const m = await db.member.findUnique({ where: { mobile } });
+  const fail = await verifyOtpCode(mobile, String(fd.get("code") || ""));
+  if (fail) return { error: fail.message };
+  if (!m || m.role !== "admin" || !m.adminActive) return { error: "This number does not have admin access. Members sign in at the member portal." };
+  await startSession(m.id);
+  await audit(m.id, "admin:signin_step1", m.id);
+  redirect("/admin/sign-in");
+}
+
+/** The member's TOTP secret, creating one for first-time enrolment. A secret that no longer decrypts (key rotated) restarts enrolment. */
+export async function ensureSecret(memberId: string): Promise<{ secret: string; enrolled: boolean }> {
+  const m = await db.member.findUniqueOrThrow({ where: { id: memberId } });
+  if (m.mfaSecret) {
+    try { return { secret: decryptField(m.mfaSecret), enrolled: !!m.mfaAt }; }
+    catch { await audit(m.id, "admin:mfa_reset", m.id, "Stored secret could not be decrypted (encryption key changed); re-enrolment required"); }
+  }
+  const secret = newTotpSecret();
+  await db.member.update({ where: { id: m.id }, data: { mfaSecret: encryptField(secret), mfaAt: null, mfaLastStep: 0 } });
+  return { secret, enrolled: false };
+}
+
+export async function checkTotp(_: St, fd: FormData): Promise<St> {
+  const p = await pendingAdmin();
+  if (!p) redirect("/admin/sign-in");
+  const m = await db.member.findUniqueOrThrow({ where: { id: p.member.id } });
+  if (m.mfaLockedUntil && m.mfaLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or contact the Super admin." };
+  const code = String(fd.get("code") || "").replace(/\s/g, "");
+  const { secret, enrolled } = await ensureSecret(m.id);
+  let step = verifyTotp(secret, code);
+  if (step === null && testOtpEnabled() && code === TEST_TOTP) step = m.mfaLastStep + 1;
+  if (step === null || step <= m.mfaLastStep) {
+    const fails = m.mfaFails + 1;
+    await db.member.update({ where: { id: m.id }, data: fails >= MAX_FAILS ? { mfaFails: 0, mfaLockedUntil: new Date(Date.now() + LOCK_MS) } : { mfaFails: fails } });
+    await audit(m.id, "admin:mfa_failed", m.id, fails >= MAX_FAILS ? "Locked for 30 minutes" : `${fails} of ${MAX_FAILS}`);
+    if (fails >= MAX_FAILS) return { error: "Too many failed attempts. This account is locked for 30 minutes." };
+    const left = MAX_FAILS - fails;
+    return { error: step !== null ? "That code was already used. Wait for the next code." : `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.` };
+  }
+  const now = new Date();
+  await db.member.update({ where: { id: m.id }, data: { mfaLastStep: step, mfaFails: 0, mfaLockedUntil: null, ...(enrolled ? {} : { mfaAt: now }) } });
+  await db.session.update({ where: { id: p.session.id }, data: { mfaAt: now } });
+  await audit(m.id, enrolled ? "admin:signin" : "admin:mfa_enrolled", m.id);
+  redirect("/admin");
+}
+
+export async function adminSignOut() {
+  await endSession();
+  redirect("/admin/sign-in");
+}

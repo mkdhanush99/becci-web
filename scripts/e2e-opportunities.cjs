@@ -19,7 +19,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.goto(`${B}/sign-in`); await p.fill('#mobile', mobile);
     await p.getByRole('button', { name: 'Send code' }).click(); await p.waitForURL('**/verify-otp**');
     await p.getByLabel('Verification code').fill('1234'); await p.getByRole('button', { name: 'Verify and continue' }).click();
-    await p.waitForURL(expectUrl); return { ctx, p, errs };
+    await p.waitForURL(/admin$/.test(expectUrl) ? '**/admin/sign-in' : expectUrl); if (/admin$/.test(expectUrl)) { await p.fill('#totp', '000000'); await p.getByRole('button', { name: 'Verify and sign in' }).click(); await p.waitForURL(expectUrl); }; return { ctx, p, errs };
   };
 
   // 1. Admin creates and publishes an opportunity

@@ -55,8 +55,10 @@ async function main() {
   if (admin) await db.member.upsert({
     where: { mobile: admin },
     update: { role: "admin" },
-    create: { mobile: admin, email: "", name: "BECCI Admin", dob: "", type: "INDIVIDUAL", status: "ACTIVE", role: "admin" },
+    create: { mobile: admin, email: "", name: "BECCI Admin", dob: "", type: "INDIVIDUAL", status: "ACTIVE", role: "admin", adminRole: "super_admin" },
   });
+  // The bootstrap admin is always a Super admin (Figma U7) and cannot be locked out by role edits.
+  if (admin) await db.member.updateMany({ where: { mobile: admin, adminRole: "" }, data: { adminRole: "super_admin", adminActive: true } });
   console.log("seed done");
 }
 main().finally(() => db.$disconnect());

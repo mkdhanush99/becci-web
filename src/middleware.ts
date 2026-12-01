@@ -10,11 +10,13 @@ export function middleware(req: NextRequest) {
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(":")[0].toLowerCase();
   const { pathname } = req.nextUrl;
   const portal = host.startsWith("admin.") ? "/admin" : host.startsWith("member.") ? "/dashboard" : null;
-  if (!portal) return NextResponse.next();
+  // The admin console layout needs the path to apply role checks to operations pages.
+  const pass = () => { const h = new Headers(req.headers); h.set("x-pathname", pathname); return NextResponse.next({ request: { headers: h } }); };
+  if (!portal) return pass();
   if (pathname === "/") return NextResponse.redirect(new URL(portal, req.url));
   // Marketing pages live on becci.in only.
   if (PUBLIC_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.redirect(`https://becci.in${pathname}`);
-  return NextResponse.next();
+  return pass();
 }
 
 export const config = { matcher: ["/((?!_next/|api/|favicon|.*\\.(?:svg|png|jpg|jpeg|ico|webp|js|css|txt|json|webmanifest)$).*)"] };

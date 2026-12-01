@@ -83,7 +83,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-slate">Quick queues:</span>
               {([["Submitted", "SUBMITTED"], ["Under verification", "UNDER_VERIFICATION"], ["Docs required", "DOCS_REQUIRED"], ["Recommended", "RECOMMENDED"], ["Approved / fee", "APPROVED"], ["Phase 1 only", "TEMPORARY"]] as const).map(([l, s]) => (
-                <Link key={s} href={`/admin?status=${s}`} className={`inline-flex min-h-8 items-center rounded-md px-2 font-semibold ${status === s ? "bg-navy text-white" : "bg-tint text-navy hover:bg-[#DFE8FF]"}`}>{l} ({count((r) => r.status === s)})</Link>))}
+                <Link key={s} href={`/admin/applications?status=${s}`} className={`inline-flex min-h-8 items-center rounded-md px-2 font-semibold ${status === s ? "bg-navy text-white" : "bg-tint text-navy hover:bg-[#DFE8FF]"}`}>{l} ({count((r) => r.status === s)})</Link>))}
               <span className="ml-auto text-xs text-slate">Showing {list.length} of {rows.length}</span>
             </div>
           </form>

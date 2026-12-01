@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { FEATURES } from "@/lib/org";
 import { saveCategory } from "../actions";
 
 export default async function Categories() {
+  await requireAdmin("masterdata", "see");
   const cats = await db.category.findMany({ orderBy: { id: "asc" } });
   return (
     <div>

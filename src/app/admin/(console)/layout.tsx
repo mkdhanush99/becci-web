@@ -1,0 +1,45 @@
+// Admin console layout — Figma 13 · Administration. Every page/action also checks its own capability server-side.
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { requireAnyAdmin } from "@/lib/auth";
+import { ADMIN_ROLES, canSee, type Capability } from "@/lib/admin-roles";
+import { AdminShell, type AdminNavGroup } from "@/design/admin-shell";
+import { adminSignOut } from "../sign-in/actions";
+
+// U1–U7 pages check their own capability; everything else is a membership-operations page.
+const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories"];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const a = await requireAnyAdmin();
+  const path = (await headers()).get("x-pathname") ?? "";
+  const legacy = path !== "/admin" && path.startsWith("/admin") && !CONSOLE.some((p) => path === p || path.startsWith(`${p}/`));
+  if (legacy && !canSee(a.adminRole, "operations")) redirect("/admin?denied=1");
+  const item = (label: string, href: string, icon: AdminNavGroup["items"][number]["icon"], cap?: Capability) => ({ label, href, icon, locked: cap ? !canSee(a.adminRole, cap) : false });
+  const ops = canSee(a.adminRole, "operations");
+  const groups: AdminNavGroup[] = [
+    { items: [
+      item("Dashboard", "/admin", "dashboard"),
+      item("Members", "/admin/members", "users", "members.view"),
+      item("Moderation", "/admin/moderation", "flag", "moderation"),
+      item("Master data", "/admin/master-data", "database", "masterdata"),
+      item("Audit log", "/admin/audit", "history", "audit"),
+      item("Admin users", "/admin/users", "shield", "admins"),
+      item("Enquiry oversight", "/admin/enquiries", "message", "enquiries"),
+    ] },
+    ...(ops ? [
+      { section: "Membership operations", items: [
+        item("Applications", "/admin/applications", "file-text"), item("Verify company", "/admin/verify", "check-circle"),
+        item("Requests", "/admin/requests", "refresh"), item("Support", "/admin/support", "message"),
+        item("Categories & access", "/admin/categories", "sliders"), item("Communities", "/admin/castes", "users"),
+      ] },
+      { section: "Programmes", items: [
+        item("Schemes", "/admin/schemes", "award"), item("Opportunities", "/admin/opportunities", "briefcase"),
+        item("Marketplace", "/admin/marketplace", "package"), item("Networking", "/admin/networking", "users"),
+        item("Meetings", "/admin/meetings", "calendar"), item("Visitors", "/admin/visitors", "user"),
+        item("Referrals", "/admin/referrals", "star"), item("Exchange & partners", "/admin/partnerships", "link"),
+        item("Reports", "/admin/reports", "download"), item("Content", "/admin/content", "file-text"),
+      ] },
+    ] : []),
+  ];
+  return <AdminShell groups={groups} name={a.name} role={ADMIN_ROLES[a.adminRole]} signOut={adminSignOut}>{children}</AdminShell>;
+}

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 import { sendOtpSms } from "./sms";
 import { TEST_OTP, testOtpEnabled } from "./bdp";
+import { canAct, canSee, isAdminRole, type AdminRole, type Capability } from "./admin-roles";
 
 const COOKIE = "becci_session";
 // Figma A3: codes work for 10 minutes; limited tries; resend after a cool-down.
@@ -78,13 +79,17 @@ export async function currentSessionId() {
   return t ? sha(t) : null;
 }
 
-export async function getMember() {
+async function currentSession() {
   const sid = await currentSessionId();
   if (!sid) return null;
   const s = await db.session.findUnique({ where: { id: sid }, include: { member: { include: { category: true, community: true } } } });
   if (!s || s.revokedAt || s.member.status === "CANCELLED") return null;
   if (Date.now() - s.lastSeen.getTime() > 3600_000) await db.session.update({ where: { id: sid }, data: { lastSeen: new Date() } });
-  return s.member;
+  return s;
+}
+
+export async function getMember() {
+  return (await currentSession())?.member ?? null;
 }
 
 export async function requireMember() {
@@ -93,10 +98,36 @@ export async function requireMember() {
   return m;
 }
 
-export async function requireAdmin() {
-  const m = await getMember();
-  if (!m || m.role !== "admin") redirect("/login");
-  return m;
+// Admin console (Figma U0/U7): an admin session needs the mobile OTP *and* the authenticator code (session.mfaAt).
+// A legacy admin with no adminRole is treated as Super admin (the bootstrap ADMIN_MOBILE account).
+export const roleOf = (m: { adminRole: string }): AdminRole => (isAdminRole(m.adminRole) ? m.adminRole : "super_admin");
+
+export async function getAdmin() {
+  const s = await currentSession();
+  if (!s || s.member.role !== "admin" || !s.member.adminActive || !s.mfaAt) return null;
+  return { ...s.member, adminRole: roleOf(s.member) };
+}
+
+/** Server-side guard for every admin page, action and route. `act` (default) needs full access; `see` allows view-level access. */
+export async function requireAdmin(cap: Capability = "operations", mode: "act" | "see" = "act") {
+  const a = await getAdmin();
+  if (!a) redirect("/admin/sign-in");
+  if (!(mode === "act" ? canAct(a.adminRole, cap) : canSee(a.adminRole, cap))) redirect("/admin?denied=1");
+  return a;
+}
+
+/** Any signed-in admin with MFA complete (used by the console layout). */
+export async function requireAnyAdmin() {
+  const a = await getAdmin();
+  if (!a) redirect("/admin/sign-in");
+  return a;
+}
+
+/** Signed-in admin who still has to complete the second factor (U0 step 2). */
+export async function pendingAdmin() {
+  const s = await currentSession();
+  if (!s || s.member.role !== "admin" || !s.member.adminActive) return null;
+  return { session: s, member: s.member };
 }
 
 export async function endSession() {
@@ -112,7 +143,7 @@ export function can(m: { status: string; role: string; category: { features: str
   return m.category.features.split(",").includes(feature);
 }
 
-export const audit = (actorId: string, action: string, target: string) => db.auditLog.create({ data: { actorId, action, target } });
+export const audit = (actorId: string, action: string, target: string, reason = "") => db.auditLog.create({ data: { actorId, action, target, reason: reason.slice(0, 500) } });
 
 // Mobile awaiting OTP — kept in a short-lived httpOnly cookie, not the URL.
 export async function setPendingMobile(mobile: string) {

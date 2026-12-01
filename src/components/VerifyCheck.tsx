@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { checkVerification, type VerifyKind, type VerifyState } from "@/app/admin/verify/actions";
+import { checkVerification, type VerifyKind, type VerifyState } from "@/app/admin/(console)/verify/actions";
 
 const META: Record<VerifyKind, { label: string; placeholder: string; cost: string; max: number }> = {
   cin: { label: "Company CIN", placeholder: "U94110TS2026NPL222589", cost: "₹1.50", max: 21 },

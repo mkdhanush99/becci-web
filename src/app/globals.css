@@ -135,3 +135,16 @@
 /* Motion: 150–200ms ease-out for state changes */
 @utility ds-motion { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, opacity 160ms ease-out, transform 180ms ease-out; }
 @keyframes ds-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Admin console (Figma 13): legacy operations pages inherit the design-system look inside the new shell. */
+@layer components {
+  .bdp-admin h1:not([class*="t-"]) { font-size: 28px; line-height: 36px; font-weight: 600; color: var(--color-text-primary); }
+  .bdp-admin h2:not([class*="t-"]) { color: var(--color-text-primary); }
+  .bdp-admin .card { border-radius: 8px; border-color: var(--color-border-default); box-shadow: none; }
+  .bdp-admin .btn { border-radius: 8px; background: var(--color-action-primary); }
+  .bdp-admin .btn:hover { background: var(--color-action-primary-hover); }
+  .bdp-admin .btn-ghost { border-radius: 8px; border-color: var(--color-border-strong); color: var(--color-text-primary); }
+  .bdp-admin .field { border-radius: 8px; border-color: var(--color-border-strong); background: var(--color-bg-surface); }
+  .bdp-admin .th { background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+  .bdp-admin .shadow-pop { box-shadow: none; }
+}

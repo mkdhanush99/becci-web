@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { STATES, classification } from "@/lib/org";
 import { saveCommunity } from "../actions";
 
 export default async function Castes({ searchParams }: { searchParams: Promise<{ state?: string; q?: string }> }) {
+  await requireAdmin("masterdata", "see");
   const { state = "TG", q = "" } = await searchParams;
   const rows = await db.community.findMany({ where: { state, ...(q ? { name: { contains: q } } : {}) }, orderBy: { name: "asc" } });
   return (

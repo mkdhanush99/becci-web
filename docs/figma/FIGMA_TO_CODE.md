@@ -63,7 +63,7 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
 | P1–P3 Privacy · Q1–Q3 Enquiries | `/settings/privacy`, `/enquiries`, `/p/[slug]/enquire` | Privacy | Todo |
 | S0 Passport hub, S1 Configure, S2 Public, S2-Pr gates, S3 Member-only, S4 Share, S5 QR, S6 PDF | `/passport`, `/passport/configure`, `/p/[slug]`, `/passport/share`, `/passport/qr`, `/passport/pdf` | Passport | Todo |
-| U0 Admin MFA sign-in, U1 Dashboard, U2 Member search, U3 Member record, U4 Master data, U5 Moderation, U6 Audit, U7 Admin users/roles | `/admin/sign-in`, `/admin`, `/admin/members`, `/admin/members/[id]`, `/admin/master-data`, `/admin/moderation`, `/admin/audit`, `/admin/users` | Administration | Todo (restyle of existing `/admin`) |
+| U0 Admin MFA sign-in, U1 Dashboard, U2 Member search, U3 Member record, U4 Master data, U5 Moderation, U6 Audit, U7 Admin users/roles, U* phone guard | `/admin/sign-in`, `/admin`, `/admin/members`, `/admin/members/[id]`, `/admin/master-data`, `/admin/moderation`, `/admin/audit`, `/admin/users` (+ `/admin/enquiries`) | Administration | Done (deviations 31–35) |
 | (no Figma frame) Verification centre queues | `/admin/verifications` | Admin | Todo, built from U3/U5 patterns |
 
 ## Implementation gaps and deviations (smallest corrections)
@@ -118,3 +118,11 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 
 ## Validation (T2/T3/T4/R0)
 `node scripts/e2e-account.cjs <outdir>` at 1440 and 390: all four pages render; email validation and save; communication toggle; sign out everywhere else (the second device is signed out); JSON data export; mobile change via OTP and back; deactivation request (idempotent). Result: no page errors.
+
+## Administration (U0–U7) deviations
+
+31. **U0 step 1 is the registered mobile and SMS OTP, not a password.** The platform has no passwords. Step 2 is a real TOTP authenticator code (RFC 6238). It has replay protection, and accounts lock for 30 minutes after 5 failures. First sign-in shows an enrolment QR. The secret is stored AES-GCM encrypted.
+32. **U4 master data.** Communities and Membership categories are database lists, live and editable (audited). The other lists ship with the release and are read-only. The versioned draft/publish store is pending decision Q6, and "Import CSV" is omitted until then. Export works for every list.
+33. **U5 Links tab.** No member or visitor reporting route exists yet for presence links, so the tab shows an honest empty state. The sources are reported listings and catalogue items, new pending listings and escalations.
+34. **U7 permission matrix.** It is enforced server-side exactly as shown, from `src/lib/admin-roles.ts`. The legacy operations pages (applications, programmes) are limited to Super admin and Membership officer.
+35. **Legacy admin pages.** They are now inside the U-series shell under "Membership operations" and "Programmes", and restyled through scoped `.bdp-admin` overrides. The old Applications queue moved from `/admin` to `/admin/applications`.

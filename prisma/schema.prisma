@@ -46,6 +46,14 @@ model Member {
   status           String     @default("OTP_PENDING")
   statusNote       String     @default("")
   role             String     @default("member") // member | admin
+  // Admin console (Figma U0/U7). adminRole only applies when role = "admin".
+  adminRole        String     @default("") // super_admin | membership_officer | moderator | data_steward | support | auditor
+  adminActive      Boolean    @default(true)
+  mfaSecret        String     @default("") // TOTP secret, AES-GCM encrypted; set at enrolment
+  mfaAt            DateTime?  // enrolment confirmed
+  mfaLastStep      Int        @default(0) // last accepted TOTP time-step (replay protection)
+  mfaFails         Int        @default(0)
+  mfaLockedUntil   DateTime?
   data             String     @default("{}") // remaining form fields as JSON
   community        Community? @relation(fields: [communityId], references: [id])
   communityId      Int?
@@ -80,6 +88,7 @@ model Session {
   createdAt DateTime  @default(now())
   lastSeen  DateTime  @default(now())
   revokedAt DateTime?
+  mfaAt     DateTime? // admin second factor completed for this session
 }
 
 model Scheme {
@@ -135,7 +144,44 @@ model AuditLog {
   actorId String
   action  String
   target  String
+  reason  String   @default("")
   at      DateTime @default(now())
+
+  @@index([at])
+}
+
+// Figma U3 — internal admin notes and duplicate flags on a member record (never shown to the member).
+model AdminNote {
+  id        Int      @id @default(autoincrement())
+  memberId  String
+  authorId  String
+  kind      String   @default("note") // note | duplicate
+  body      String
+  open      Boolean  @default(true) // duplicate flags: open until resolved
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
+  @@index([kind, open])
+}
+
+// Figma U5 — moderation cases. Moderation is not endorsement or verification.
+model ModerationCase {
+  id         Int       @id @default(autoincrement())
+  source     String    // reported | new | link | escalated
+  itemKind   String    // listing | gallery | catalogue | link | requirement | partnership | other
+  itemRef    String    // id of the item in its own table
+  memberId   String    @default("") // owner of the item
+  title      String
+  reason     String    @default("")
+  reporterId String    @default("")
+  status     String    @default("open") // open | approved | hidden | removed | escalated
+  message    String    @default("") // message to the member (hide + correction)
+  decidedBy  String    @default("")
+  decidedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([status, source])
+  @@unique([itemKind, itemRef, source])
 }
 
 // Paid API calls (IDSpay bills per 200/422 response) — for cost tracking, caching and rate limits.

@@ -18,6 +18,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 | Dashboard, completion, notifications, settings, verification placeholder | ✅ verified | `/dashboard`, `/profile/completion`, `/notifications`, `/settings/**`, `/verification` |
 | Privacy centre (P1–P3) + Passport section configurator | ✅ / 🟡 | `/settings/privacy`, `/settings/privacy/visibility`, `/settings/privacy/sections` |
 | Business builder G0–G6 + hours, locations, gallery, documents | ✅ verified | `/businesses/**` |
+| Admin console U0–U7 (MFA sign-in, dashboard, members, record with audited reveal, master data, moderation, audit log, admin users/roles) | ✅ verified (`scripts/e2e-admin.cjs`, production build) | `/admin/sign-in`, `/admin`, `/admin/members/**`, `/admin/moderation`, `/admin/master-data`, `/admin/audit`, `/admin/users`, `/admin/enquiries` |
 | Catalogue H1–H4 | ✅ verified | `/businesses/[id]/catalogue/**` |
 | Digital presence, networking preferences, credentials | ✅ verified | `/presence`, `/networking/**`, `/profile/credentials` |
 | Community (discovery, connections, groups, collaboration) | ✅ verified | `/community`, `/connections` |
@@ -86,12 +87,13 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 - **Addresses:** `https://member.becci.in` and `https://admin.becci.in`, served by one Hostinger Node.js site on the client account `u292126229` (`admin.` is a parked alias). Branch `integration/antigravity`.
 - **Data:** SQLite at `/home/u292126229/becci-data/`.
 - **Admin mobile:** 8143735105.
+- **Admin sign-in:** mobile OTP, then an authenticator app (enrolled on first sign-in). If `DATA_ENCRYPTION_KEY` is set or changed later, stored authenticator secrets no longer decrypt; each admin is asked to enrol again (audited).
 - **Pending:** set `OTP_SECRET` and `DATA_ENCRYPTION_KEY` in hPanel; rotate the BlackSMS and Resend keys (they were shared in chat).
 
 ## Next priorities
 
-1. Review `integration/antigravity` and approve merging it into `claude/sleepy-sagan-ns1ovd`.
+1. BECCI to confirm the U7 permission matrix (Q15) and the master-data versioning (Q6).
 2. Consolidate the duplicate entry points (risk 1) and regroup the navigation (risk 7).
 3. Adopt the Passport UI package and build PDF rendering.
 4. Build Enquiries Q1–Q3.
-5. Membership management: admin roles, then validity and renewal, then the approval UI.
+5. Membership management: validity and renewal, then the approval UI (admin roles are done).

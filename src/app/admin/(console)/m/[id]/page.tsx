@@ -140,7 +140,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
               <button key={s} formAction={setStatus.bind(null, s)} className={["APPROVED", "RECOMMENDED", "UNDER_VERIFICATION", "ACTIVE"].includes(s) && !danger ? "btn bg-deep" : ["REJECTED", "HOLD", "CANCELLED"].includes(s) ? "btn border border-red-200 bg-red-50 text-red-800 hover:bg-red-100" : "btn border border-[#C5D3F5] bg-[#E8EEFF] text-navy hover:bg-tint"}>{l}</button>))}
           </div>
           <p className="break-all text-xs text-slate">Mobile {m.mobile} · {m.email}</p>
-          <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-bluetext">← Review queue</Link>
+          <Link href="/admin/applications" className="inline-flex min-h-11 items-center text-sm font-semibold text-bluetext">← Review queue</Link>
         </form>
         <section className="card shadow-pop">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate">Review history log</p>

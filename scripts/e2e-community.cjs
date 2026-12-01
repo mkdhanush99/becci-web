@@ -70,7 +70,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u1.p.fill('#collab-loc', 'Hyderabad');
   await u1.p.fill('#collab-desc', 'Seeking a partner with FSSAI-certified packing line.');
   await u1.p.getByRole('button', { name: 'Publish' }).click();
-  await u1.p.getByText('Joint spice packaging unit').waitFor();
+  await u1.p.getByRole('heading', { name: 'Joint spice packaging unit' }).waitFor();
   console.log('collaboration post OK');
 
   // Member 2: Accept connection + reply to collaboration
