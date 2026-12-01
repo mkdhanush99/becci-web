@@ -16,7 +16,9 @@ export async function POST(req: Request) {
   const kind = String(fd.get("kind") || "other").replace(/[^a-z0-9_]/gi, "").slice(0, 40);
   const label = String(fd.get("label") || "").slice(0, 120);
   let file = "";
-  try { file = await saveUpload(fd.get("file"), true); } catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
+  const rule = kind === "business_document" ? { mb: 20, only: ["pdf"] } : ["gallery_photo", "catalogue_photo", "business_logo", "business_cover"].includes(kind) ? { mb: 5, only: ["jpg", "png"] } : { mb: 5, only: undefined };
+  if (!m && rule.only) return Response.json({ error: "Sign in required" }, { status: 401 });
+  try { file = await saveUpload(fd.get("file"), true, rule.mb, rule.only); } catch (e) { return Response.json({ error: (e as Error).message }, { status: 400 }); }
   const doc = await db.document.create({ data: { memberId: m?.id ?? null, kind, label, file, history: JSON.stringify([{ at: new Date(), status: "UPLOADED" }]) } });
   await db.auditLog.create({ data: { actorId: m?.id ?? `anon:${ip}`, action: "upload", target: `${kind} ${doc.id}` } });
   return Response.json({ id: doc.id });

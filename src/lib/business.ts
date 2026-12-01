@@ -13,7 +13,21 @@ export type BizData = {
   shortDesc?: string; fullDesc?: string;
   regs?: Record<string, StoredReg>;
   catalogueGroups?: string[]; // product groups (Figma H4)
+  albums?: Album[]; // Figma L1/L2
+  documents?: BizDocument[]; // Figma I1
 };
+export type Photo = { doc: string; caption: string; vis: "public" | "members" | "private" };
+export type Album = { id: string; name: string; video: string; vis: "public" | "members" | "private"; photos: Photo[] };
+export type BizDocument = { id: string; title: string; doc?: string; url?: string; size?: number; at: string; vis: "public" | "members" | "private" };
+export const DEFAULT_ALBUMS = ["Products", "Facilities", "Events", "Awards"];
+export const MAX_PHOTOS_TOTAL = 60, MAX_DOCUMENTS = 20;
+/** YouTube video link → canonical watch URL, or null. */
+export function youtubeVideo(v: string): string | null {
+  const s = v.trim();
+  if (!s) return "";
+  const m = s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/);
+  return m ? `https://www.youtube.com/watch?v=${m[1]}` : null;
+}
 export const parseBiz = (s: string): BizData => { try { return JSON.parse(s || "{}"); } catch { return {}; } };
 
 export const KINDS: { value: BizKind; label: string }[] = [

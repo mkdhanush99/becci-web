@@ -10,11 +10,11 @@ const MAGIC: Record<string, number[]> = { pdf: [0x25, 0x50, 0x44, 0x46], jpg: [0
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 
 // Returns stored file name, "" if no file, or throws a user-facing message.
-export async function saveUpload(f: FormDataEntryValue | null, required = false): Promise<string> {
+export async function saveUpload(f: FormDataEntryValue | null, required = false, maxMb = 5, only?: string[]): Promise<string> {
   if (!(f instanceof File) || f.size === 0) { if (required) throw new Error("Please upload the required document."); return ""; }
   const ext = OK[f.type];
-  if (!ext) throw new Error("Documents must be PDF, JPG or PNG.");
-  if (f.size > 5 * 1024 * 1024) throw new Error("Each file must be 5 MB or smaller.");
+  if (!ext || (only && !only.includes(ext))) throw new Error(only?.length === 1 && only[0] === "pdf" ? "Only PDF files are accepted. Save it as PDF and try again." : "Documents must be PDF, JPG or PNG.");
+  if (f.size > maxMb * 1024 * 1024) throw new Error(`Each file must be ${maxMb} MB or smaller.`);
   const buf = Buffer.from(await f.arrayBuffer());
   if (!MAGIC[ext].every((b, i) => buf[i] === b)) throw new Error("The file content does not match its type.");
   await mkdir(UPLOAD_DIR, { recursive: true });
