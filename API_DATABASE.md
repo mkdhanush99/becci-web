@@ -54,3 +54,6 @@ Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBu
 
 ## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
 Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.
+
+## Marketplace & B2B Commerce (`src/app/(member)/marketplace`, `src/app/admin/marketplace`)
+Consumes existing `CatalogueItem`, `Business`, `Passport`, `Member` (for district/state and `savedMarketItems`/`savedSuppliers`), `Listing`/`ListingReply` (for `ENQUIRY` and `RFQ` workflows + quotation comparison), `Post` (`kind: "MARKET_MOD"` for reported/hidden catalogue items), `Notification`, and `AuditLog` — zero schema changes. No payments, escrow, commissions, or shipping integrations are included.
