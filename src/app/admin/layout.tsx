@@ -3,7 +3,7 @@ import Shell, { type NavLink } from "@/components/Shell";
 import { logout } from "../login/actions";
 
 const LINKS: NavLink[] = [
-  { label: "Applications", href: "/admin", icon: "apps" }, { label: "Categories & access", href: "/admin/categories", icon: "categories" },
+  { label: "Applications", href: "/admin", icon: "apps" }, { label: "Membership", href: "/admin/membership", icon: "apps" }, { label: "Categories & access", href: "/admin/categories", icon: "categories" },
   { label: "Communities", href: "/admin/castes", icon: "castes" }, { label: "Schemes", href: "/admin/schemes", icon: "schemes" },
   { label: "Support", href: "/admin/support", icon: "support" }, { label: "Marketplace", href: "/admin/marketplace", icon: "marketplace" },
   { label: "Networking", href: "/admin/networking", icon: "networking" }, { label: "Verify company", href: "/admin/verify", icon: "verify" },

@@ -26,6 +26,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
     { label: "Notifications", href: "/notifications", icon: "bell", ready: true },
   ] },
   { section: "Account", items: [
+    { label: "My Membership", href: "/my-membership", icon: "award", ready: true },
     { label: "Verification", href: "/verification", icon: "shield", ready: true },
     { label: "Settings", href: "/settings", icon: "sliders", ready: true },
   ] },
