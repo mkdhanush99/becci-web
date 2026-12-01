@@ -51,6 +51,7 @@ export function PrivacyForm({ passport, person, initial, businesses }: { passpor
             <VisibilityPill mode={PASS[passport].vis} chevron={false} />
             <Icon name="chevron-right" size={20} className="text-text-tertiary" />
           </Link>
+          <Link href="/settings/privacy/sections" className="ds-motion -mt-3 flex items-center gap-2 self-start t-label-m text-text-accent hover:underline">Choose which Passport sections appear<Icon name="chevron-right" size={16} /></Link>
           <section className="flex flex-col gap-2"><h2 className="t-overline text-text-tertiary">Personal</h2>
             <ul className={list}>
               <Row title="Name" sub={person.name}><span className="t-caption hidden text-text-tertiary sm:inline">Always on your Passport</span><VisibilityPill mode="public" chevron={false} /></Row>

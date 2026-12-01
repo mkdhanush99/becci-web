@@ -20,6 +20,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
     { label: "Opportunities", href: "/opportunities", icon: "briefcase", ready: true },
     { label: "Innovation hub", href: "/innovation-hub", icon: "award", ready: true },
     { label: "Marketplace", href: "/marketplace", icon: "package", ready: true },
+    { label: "Referrals", href: "/referrals", icon: "award", ready: true },
   ] },
   { section: "Share", items: [
     { label: "Passport", href: "/passport", icon: "id-card", ready: false },

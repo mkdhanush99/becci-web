@@ -7,7 +7,7 @@ const LINKS: NavLink[] = [
   { label: "Communities", href: "/admin/castes", icon: "castes" }, { label: "Schemes", href: "/admin/schemes", icon: "schemes" },
   { label: "Opportunities", href: "/admin/opportunities", icon: "schemes" },
   { label: "Support", href: "/admin/support", icon: "support" }, { label: "Marketplace", href: "/admin/marketplace", icon: "marketplace" },
-  { label: "Networking", href: "/admin/networking", icon: "networking" }, { label: "Verify company", href: "/admin/verify", icon: "verify" },
+  { label: "Networking", href: "/admin/networking", icon: "networking" }, { label: "Referrals", href: "/admin/referrals", icon: "networking" }, { label: "Verify company", href: "/admin/verify", icon: "verify" },
   { label: "Content", href: "/admin/content", icon: "content" }, { label: "Audit log", href: "/admin/audit", icon: "audit" },
 ];
 
