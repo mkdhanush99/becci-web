@@ -1,4 +1,5 @@
 import "server-only";
+import { testOtpEnabled } from "./bdp";
 // OTP SMS. Pick with SMS_PROVIDER = blacksms (temporary, pre-DLT) | msg91 | fast2sms (DLT).
 // Never log the code or the provider response body (it can echo the message).
 
@@ -48,6 +49,9 @@ const PROVIDERS: Record<string, Send> = { blacksms, msg91, fast2sms };
 export async function sendOtpSms(mobile: string, code: string) {
   const p = PROVIDERS[process.env.SMS_PROVIDER || ""];
   if (p && (process.env.SMS_API_KEY || process.env.NODE_ENV === "production")) return p(mobile, code);
+  // Staging preview without an SMS provider: the test code is explicitly enabled (never when APP_ENV=production),
+  // so skip sending. The real code is not logged.
+  if (testOtpEnabled()) return;
   // No provider: dev prints to the server terminal; production refuses rather than silently dropping the OTP.
   if (process.env.NODE_ENV === "production") throw new Error("SMS_PROVIDER not configured");
   console.log(`\n[DEV SMS → ${mobile}] ${code} is your BECCI verification code. Valid for 5 minutes.\n`);
