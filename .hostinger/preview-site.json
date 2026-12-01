@@ -1,0 +1,10 @@
+{
+  "domain": "member.becci.in",
+  "aliases": ["admin.becci.in"],
+  "username": "u292126229",
+  "type": "nodejs",
+  "branch": "integration/antigravity",
+  "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive app.zip (git archive HEAD)" },
+  "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads) — outside the site folder",
+  "mode": "staging preview: APP_ENV=staging, ALLOW_TEST_OTP=true. Set OTP_SECRET and DATA_ENCRYPTION_KEY in hPanel."
+}
