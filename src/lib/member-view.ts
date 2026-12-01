@@ -21,7 +21,7 @@ export function membershipLabel(status: string): { label: string; tone: Tone } {
 
 export type RoleProgress = { role: RoleKey; title: string; primary: boolean; pct: number; done: number; total: number; nextHref: string | null; nextStep: string | null };
 
-export type BizSummary = { id: string; name: string; pct: number; core: boolean; catalogue?: number; website?: boolean } | null;
+export type BizSummary = { id: string; name: string; pct: number; core: boolean; catalogue?: number; website?: boolean; photos?: number } | null;
 
 export function memberView(m: M, biz: BizSummary = null) {
   const data = JSON.parse(m.data || "{}");
@@ -78,8 +78,8 @@ export function completionSections(roles: string[], rp: RoleProgress[], register
   const bizSections: [string, string, number][] = [["business", "Business identity", 15], ["catalogue", "Catalogue", 15], ["hours", "Operating hours", 5], ["locations", "Locations", 5], ["gallery", "Gallery", 10]];
   for (const [key, title, w] of bizSections) out.push({
     key, title, appliesTo: hasBiz ? "Business owner" : "Business owner only — not counted", weight: hasBiz ? w : 0, notCounted: !hasBiz,
-    done: (key === "business" && !!biz?.core) || (key === "catalogue" && (biz?.catalogue ?? 0) > 0),
-    href: !hasBiz ? null : key === "business" ? (biz ? `/businesses/${biz.id}/identity` : "/businesses/new") : key === "catalogue" && biz ? `/businesses/${biz.id}/catalogue` : null,
+    done: (key === "business" && !!biz?.core) || (key === "catalogue" && (biz?.catalogue ?? 0) > 0) || (key === "gallery" && (biz?.photos ?? 0) > 0),
+    href: !hasBiz ? null : key === "business" ? (biz ? `/businesses/${biz.id}/identity` : "/businesses/new") : key === "catalogue" && biz ? `/businesses/${biz.id}/catalogue` : key === "gallery" && biz ? `/businesses/${biz.id}/gallery` : null,
   });
   out.push(
     { key: "credentials", title: "Credentials", appliesTo: "All roles", weight: 5, done: !!extra.credentials, href: "/profile/credentials" },

@@ -10,6 +10,7 @@ _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 - M11 Passport back-end: `src/lib/passport-types.ts`, `passport-filter.ts`, `passport.ts`, `passport-actions.ts`, `/api/passport/{slug|me|qr}`, `Passport` table. 10 filter unit tests + HTTP e2e pass.
 - M06 Business builder G0–G6 (`/businesses/**`, `Business` table, `src/lib/business*.ts`), feeding the Passport. `scripts/e2e-business.cjs` passes.
 - M07 Catalogue H1–H4 (`/businesses/[id]/catalogue/**`, `CatalogueItem` table, `src/lib/catalogue.ts`), feeding Passport `catalogue` + `services`. `scripts/e2e-catalogue.cjs` passes.
+- L1/L2 Gallery + I1 Documents (`/businesses/[id]/gallery/**`, `/documents`), `scripts/e2e-gallery.cjs`.
 - P1–P3 Privacy centre (`/settings/privacy/**`), `scripts/e2e-privacy.cjs`.
 - M1 Credentials (`/profile/credentials`), Passport `credentials`.
 - N1 Digital presence + O1–O4 Networking (`/presence`, `/networking/**`), feeding Passport `presence`/`networking`. `scripts/e2e-presence.cjs` passes.
@@ -43,7 +44,7 @@ npx tsc --noEmit && npx eslint src --quiet
 # dev server: set -a; . ./.env; set +a; npx next dev   (port 3000)
 node scripts/e2e-registration.cjs /tmp && node scripts/e2e-onboarding.cjs /tmp
 set -a; . ./.env; set +a; node scripts/seed-e2e-new-registrant.cjs
-node scripts/e2e-dashboard.cjs /tmp && node scripts/e2e-account.cjs /tmp && node scripts/e2e-passport.cjs && node scripts/e2e-business.cjs /tmp && node scripts/e2e-catalogue.cjs /tmp && node scripts/e2e-presence.cjs /tmp && node scripts/e2e-privacy.cjs /tmp
+node scripts/e2e-dashboard.cjs /tmp && node scripts/e2e-account.cjs /tmp && node scripts/e2e-passport.cjs && node scripts/e2e-business.cjs /tmp && node scripts/e2e-catalogue.cjs /tmp && node scripts/e2e-presence.cjs /tmp && node scripts/e2e-privacy.cjs /tmp && node scripts/e2e-gallery.cjs /tmp
 npm run test:passport   # privacy filter unit tests (no server needed)
 ```
 (Repeated sign-ins hit the 5-per-hour OTP limit: the business test clears OTP rows for its two test numbers; for others delete `Otp` rows for 9876500011/13 in the dev DB. The registration test registers 9876500011/12. On a reused DB, delete those members first.)

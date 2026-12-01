@@ -17,7 +17,7 @@ type Step = { icon: IconName; title: string; sub: string; href?: string; cta: st
 export default async function Dashboard() {
   const m = await requireMember();
   const pb = await primaryBusiness(m.id);
-  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private" } : null);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0) } : null);
   const activity = await recentActivity(m.id);
   const unread = activity.filter((a) => a.unread).length;
 

@@ -50,6 +50,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | O1–O2 Networking offer and seek (13:317 / 37:4388) | `/networking` | Networking | Done |
 | O3 Availability (37:3838 / 13:541) | `/networking/availability` | Networking | Done |
 | O4 Scope and visibility (37:4101 / 13:585) | `/networking/scope` | Networking | Done |
+| L1 Gallery and portfolio (12:927 / 37:3257) | `/businesses/[id]/gallery` | Businesses | Done |
+| L2 Album detail (37:2249 / 24:3099) | `/businesses/[id]/gallery/[albumId]` | Businesses | Done |
+| I1 Documents and rate cards (37:1713 / 12:1258) | `/businesses/[id]/documents` | Businesses | Done |
 | P1 Privacy overview + P2 visibility menu (20:16 / 39:1087, 20:447 / 39:1328) | `/settings/privacy` | Privacy | Done |
 | P3 Profile visibility + hide confirmation (39:834 / 21:965) | `/settings/privacy/visibility` | Privacy | Done |
 | M1 Credentials and achievements (37:2537 / 12:1391) | `/profile/credentials` (reached from Profile completion; My profile nav is still Soon) | Home | Done |
@@ -88,6 +91,9 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 25. **Business website in N1** is the G2 identity field: N1 shows it and changes its visibility; editing goes to Business identity.
 26. **P1 rows follow real data.** "Name and photo" is shown as Name, locked Public (the Passport always carries the name; no photo upload yet). Mobile/email allow Contact on request / Private only (never on the Passport). "Business address" is omitted until locations (K1/K2) exist. Registrations link to G5 instead of one pill. "Preview as visitor" is omitted until the Passport UI is adopted.
 27. **Active nav = most specific match** (`/settings/privacy` lights Privacy, not Settings).
+28. **Gallery and documents are owner-only for now.** Photos and PDFs are served only to the owner (`/api/media/{id}`) because file checking/virus scanning does not exist yet (Figma Upload tile note); visibility choices are stored and will apply once public serving is built. The Passport contract has no gallery or documents section, so nothing is sent there.
+29. **Upload progress** shows a spinner/indeterminate bar, not a percentage (uploads use `fetch`, which has no upload progress). Figma's "then checking for viruses" copy is omitted because no scan runs.
+30. **I1 page action** is "Done" (returns to My businesses): each document saves immediately, so there is nothing to Cancel/Save in bulk.
 19. **Category browse.** With an empty search, group chips let the member browse (Figma shows search results only).
 
 ## Validation (registration module)
