@@ -50,6 +50,7 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | O1–O2 Networking offer and seek (13:317 / 37:4388) | `/networking` | Networking | Done |
 | O3 Availability (37:3838 / 13:541) | `/networking/availability` | Networking | Done |
 | O4 Scope and visibility (37:4101 / 13:585) | `/networking/scope` | Networking | Done |
+| M1 Credentials and achievements (37:2537 / 12:1391) | `/profile/credentials` (reached from Profile completion; My profile nav is still Soon) | Home | Done |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |

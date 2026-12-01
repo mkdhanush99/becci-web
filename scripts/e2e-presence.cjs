@@ -8,7 +8,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const out = process.argv[2] || '.';
   const db = new PrismaClient();
   const owner = await db.member.findUnique({ where: { mobile: '9876500011' } });
-  const data = JSON.parse(owner.data); delete data.bdp.presence; delete data.bdp.networking;
+  const data = JSON.parse(owner.data); delete data.bdp.presence; delete data.bdp.networking; delete data.bdp.credentials;
   await db.member.update({ where: { id: owner.id }, data: { data: JSON.stringify(data) } });
   const biz = await db.business.findFirst({ where: { memberId: owner.id, archivedAt: null }, orderBy: { primary: 'desc' } });
   ok(biz, 'no business — run scripts/e2e-business.cjs first');
@@ -84,8 +84,25 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   ok(pub.view.networking.availability === 'Accepting orders · South India', 'availability ' + pub.view.networking.availability);
   console.log('networking OK');
 
+  // M1 credentials
+  await p.goto(`${B}/profile/credentials`); await p.getByText('No credentials yet').waitFor();
+  await p.getByRole('button', { name: 'Add credential' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
+  await p.getByText('at least 3 characters').first().waitFor();
+  await p.fill('#cred-title', 'FSSAI hygiene training certificate'); await p.fill('#cred-issuer', 'FSSAI'); await p.selectOption('#cred-year', '2024');
+  await p.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
+  await p.getByRole('button', { name: 'Add credential' }).click(); await p.fill('#cred-title', 'Members-only award'); await p.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
+  await p.getByRole('dialog').waitFor({ state: 'detached' });
+  const row = p.locator('div.flex.items-center.gap-2', { hasText: 'Self-declared' }).nth(1);
+  await row.getByRole('button', { name: /^Public/ }).click(); await p.getByRole('menuitemradio', { name: /BECCI members/ }).click();
+  await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.getByText('Your credentials are up to date.').waitFor();
+  await shot('M1-desktop');
+  pub = await (await anon.get(`${B}/api/passport/${slug}`)).json();
+  ok(JSON.stringify(pub.view.credentials.items.map((c) => c.title)) === '["FSSAI hygiene training certificate"]', 'credentials ' + JSON.stringify(pub.view.credentials));
+  ok(pub.view.credentials.items[0].badge.kind === 'self-declared', 'badge');
+  console.log('credentials OK');
+
   const m = await signIn('9876500011', { width: 390, height: 844 });
-  for (const [n, path] of [['N1-mobile', '/presence'], ['O1-mobile', '/networking'], ['O3-mobile', '/networking/availability'], ['O4-mobile', '/networking/scope']]) {
+  for (const [n, path] of [['N1-mobile', '/presence'], ['O1-mobile', '/networking'], ['O3-mobile', '/networking/availability'], ['O4-mobile', '/networking/scope'], ['M1-mobile', '/profile/credentials']]) {
     await m.p.goto(B + path); await m.p.waitForLoadState('networkidle');
     const sw = await m.p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 390, `${n} horizontal scroll ${sw}`);
     await m.p.screenshot({ path: `${out}/${n}.png`, fullPage: true });

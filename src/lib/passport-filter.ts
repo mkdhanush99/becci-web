@@ -5,7 +5,7 @@
 import { registrationId, roleTitle } from "./bdp";
 import { REGISTRATIONS, categoryItem, parseBiz } from "./business";
 import { hasPrice, itemSub, parseItem, priceText, type ItemData, type ItemKind } from "./catalogue";
-import { platform, scopeLabel, type Networking, type StoredLink } from "./presence";
+import { platform, scopeLabel, type Credential, type Networking, type StoredLink } from "./presence";
 import type { PassportConfig, PassportSectionKey, PassportView } from "./passport-types";
 
 export type Audience = "public" | "member";
@@ -25,6 +25,7 @@ export type PassportSource = {
   aspirations: string[];
   business?: BusinessSource | null;
   links?: StoredLink[]; // N1 digital presence (personal + business-owned)
+  credentials?: Credential[]; // M1, self-declared
   networking?: Networking | null; // O1–O4; null = never configured (fall back to profile-derived lists)
 };
 /** Primary business (Business builder). Only masked registration values; contact fields are never copied. */
@@ -58,7 +59,7 @@ export function sourceOf(m: MemberSourceRow, business?: BusinessRow | null, item
     district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
     registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
     profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [], business: businessSourceOf(business, items),
-    links: Array.isArray(bdp.presence) ? bdp.presence : [], networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
+    links: Array.isArray(bdp.presence) ? bdp.presence : [], credentials: Array.isArray(bdp.credentials) ? bdp.credentials : [], networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
   };
 }
 export type StoredConfig = { leadWith?: string; order?: PassportSectionKey[]; off?: PassportSectionKey[] };
@@ -72,7 +73,7 @@ export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
 const LATER: Partial<Record<PassportSectionKey, string>> = {
   enterprise: "Add a business in My businesses", catalogue: "Add products in your business catalogue",
   hours: "Comes from your business profile (coming soon)", locations: "Comes from your business profile (coming soon)",
-  credentials: "Comes from your credentials (coming soon)", presence: "Comes from your digital presence (coming soon)",
+  credentials: "Add them in My profile → Credentials", presence: "Comes from your digital presence (coming soon)",
 };
 
 /** The stricter of two visibilities (business-level visibility caps each item). */
@@ -216,6 +217,11 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
     ...(src.links ?? []).filter((l) => (l.belongsTo === "me" || (b?.id && l.belongsTo === b.id && allows(b.visibility, a))) && allows(l.vis as ItemVis, a) && /^https:\/\//.test(l.url))
       .map((l) => ({ label: l.label || platform(l.platform)?.label || "Link", display: l.display, href: l.url })),
   ];
+  // M1: credentials are always "self-declared" in P0 — a "verified" badge needs real verification.
+  const creds = (a: Audience) => (src.credentials ?? []).filter((x) => x.title && allows(x.vis as ItemVis, a));
+  counts.credentials = creds("member").length;
+  const cr = creds(audience);
+  if (cr.length) view.credentials = { items: cr.map((x) => ({ title: x.title, issuer: x.issuer || null, year: x.year || null, badge: { kind: "self-declared" as const, label: "Self-declared" } })) };
   counts.presence = presence("member").length;
   const pres = presence(audience);
   if (pres.length) view.presence = { links: pres };

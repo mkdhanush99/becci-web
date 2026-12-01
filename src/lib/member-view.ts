@@ -45,7 +45,7 @@ export function memberView(m: M, biz: BizSummary = null) {
   });
   const links = (Array.isArray(bdp.presence) ? bdp.presence : []) as { vis?: string }[];
   const net = (bdp.networking ?? {}) as { offer?: string[]; seek?: string[] };
-  const extra = { presence: links.some((l) => l.vis !== "private") || !!biz?.website, networking: (net.offer?.length ?? 0) + (net.seek?.length ?? 0) > 0 };
+  const extra = { credentials: (Array.isArray(bdp.credentials) ? bdp.credentials : []).length > 0, presence: links.some((l) => l.vis !== "private") || !!biz?.website, networking: (net.offer?.length ?? 0) + (net.seek?.length ?? 0) > 0 };
   const sections = completionSections(roles, roleProgress, !!m.tempNo, biz, extra);
   const counted = sections.filter((x) => x.weight > 0);
   const total = counted.reduce((a, x) => a + x.weight, 0);
@@ -66,7 +66,7 @@ export function memberView(m: M, biz: BizSummary = null) {
 // Figma T2 — weighted sections counted only when they apply to the member's roles.
 // Weights are the Figma proposal ("for BECCI to confirm, PRD §11"); verification never affects completion.
 export type Section = { key: string; title: string; appliesTo: string; weight: number; done: boolean; href: string | null; notCounted?: boolean };
-export function completionSections(roles: string[], rp: RoleProgress[], registered: boolean, biz: BizSummary = null, extra: { presence?: boolean; networking?: boolean } = {}): Section[] {
+export function completionSections(roles: string[], rp: RoleProgress[], registered: boolean, biz: BizSummary = null, extra: { credentials?: boolean; presence?: boolean; networking?: boolean } = {}): Section[] {
   const hasBiz = roles.includes("business");
   const out: Section[] = [
     { key: "basic", title: "Basic details", appliesTo: "All roles", weight: 15, done: registered, href: null },
@@ -82,7 +82,7 @@ export function completionSections(roles: string[], rp: RoleProgress[], register
     href: !hasBiz ? null : key === "business" ? (biz ? `/businesses/${biz.id}/identity` : "/businesses/new") : key === "catalogue" && biz ? `/businesses/${biz.id}/catalogue` : null,
   });
   out.push(
-    { key: "credentials", title: "Credentials", appliesTo: "All roles", weight: 5, done: false, href: null },
+    { key: "credentials", title: "Credentials", appliesTo: "All roles", weight: 5, done: !!extra.credentials, href: "/profile/credentials" },
     { key: "presence", title: "Digital presence", appliesTo: "All roles", weight: 10, done: !!extra.presence, href: "/presence" },
     { key: "networking", title: "Networking preferences", appliesTo: "All roles", weight: 10, done: !!extra.networking, href: "/networking" },
   );

@@ -10,6 +10,7 @@ _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 - M11 Passport back-end: `src/lib/passport-types.ts`, `passport-filter.ts`, `passport.ts`, `passport-actions.ts`, `/api/passport/{slug|me|qr}`, `Passport` table. 10 filter unit tests + HTTP e2e pass.
 - M06 Business builder G0–G6 (`/businesses/**`, `Business` table, `src/lib/business*.ts`), feeding the Passport. `scripts/e2e-business.cjs` passes.
 - M07 Catalogue H1–H4 (`/businesses/[id]/catalogue/**`, `CatalogueItem` table, `src/lib/catalogue.ts`), feeding Passport `catalogue` + `services`. `scripts/e2e-catalogue.cjs` passes.
+- M1 Credentials (`/profile/credentials`), Passport `credentials`.
 - N1 Digital presence + O1–O4 Networking (`/presence`, `/networking/**`), feeding Passport `presence`/`networking`. `scripts/e2e-presence.cjs` passes.
 - `docs/modules/CODEX_PASSPORT_PROMPT.md` (paste-ready prompt for the Passport UI package).
 - Team workflow: `docs/modules/MODULE_QUEUE.md`, `docs/modules/PASSPORT_BRIEF.md` (issued to ChatGPT/Astra), `docs/EXTERNAL_DESIGN_PACKAGES.md`.

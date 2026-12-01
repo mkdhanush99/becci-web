@@ -95,3 +95,8 @@ export const scopes = (district: string, state: string) => [
 ];
 export const scopeLabel = (v: string | undefined, district: string, state: string) => scopes(district, state).find((s) => s.value === v)?.label.replace(/^My district \((.+)\)$/, "$1") ?? null;
 export const onlyFrom = (list: string[], allowed: string[]) => [...new Set((Array.isArray(list) ? list : []).filter((x) => allowed.includes(x)))];
+
+// Figma M1 — credentials and achievements (self-declared; verification is P1).
+export type Credential = { id: string; title: string; issuer: string; year: string; vis: Vis };
+export const MAX_CREDENTIALS = 30;
+export const CREDENTIAL_YEARS = Array.from({ length: 60 }, (_, i) => String(new Date().getFullYear() - i));

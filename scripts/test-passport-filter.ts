@@ -238,3 +238,18 @@ test("networking: configured lists replace derived ones and respect visibility a
   assert.equal(off, undefined);
   assert.ok(!json(buildView(src, {}, "public")).includes("Compliance"), "derived skills shown despite configured preferences");
 });
+
+test("credentials: self-declared only, visibility respected", () => {
+  const creds = [
+    { id: "a1", title: "FSSAI hygiene training certificate", issuer: "FSSAI", year: "2024", vis: "public" },
+    { id: "a2", title: "Women Entrepreneurs Fair award", issuer: "", year: "2025", vis: "members" },
+    { id: "a3", title: "Private note certificate", issuer: "", year: "", vis: "private" },
+  ];
+  const src = sourceOf(pm({ credentials: creds }));
+  const pub = buildView(src, {}, "public").view.credentials?.items;
+  assert.deepEqual(pub?.map((c) => c.title), ["FSSAI hygiene training certificate"]);
+  assert.equal(pub?.[0].badge.kind, "self-declared");
+  assert.equal(buildView(src, {}, "member").view.credentials?.items.length, 2);
+  assert.ok(!json(buildView(src, {}, "member")).includes("Private note"));
+  assert.ok(!json(buildView(src, {}, "member")).includes('"verified"'));
+});

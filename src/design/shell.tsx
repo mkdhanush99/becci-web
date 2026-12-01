@@ -36,7 +36,7 @@ const TABS: { label: string; href: string; icon: IconName }[] = [
   { label: "Passport", href: "/passport", icon: "id-card" }, { label: "Enquiries", href: "/enquiries", icon: "message" },
 ];
 // Sub-pages that belong to another section in Figma (T2 completion is reached from Home).
-const SECTION_OF: Record<string, string> = { "/profile/completion": "/dashboard" };
+const SECTION_OF: Record<string, string> = { "/profile/completion": "/dashboard", "/profile/credentials": "/dashboard" };
 const isActive = (path: string, href: string) => {
   const p = SECTION_OF[path] ?? path;
   return p === href || (href !== "/dashboard" && p.startsWith(`${href}/`));
