@@ -13,8 +13,9 @@ type Row = { at: Date; title: string; sub: string; icon: IconName; href?: string
 const iconFor = (t: string): IconName => /enquir/i.test(t) ? "message" : /privacy|visib/i.test(t) ? "lock" : /pdf/i.test(t) ? "file-text" : /mobile|sign/i.test(t) ? "smartphone" : /registration|membership|application/i.test(t) ? "shield" : "bell";
 const device = (ua: string) => /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "a browser";
 
-export default async function Notifications() {
+export default async function Notifications({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
   const m = await requireMember();
+  const cat = (await searchParams).cat ?? "";
   const [notes, sessions] = await Promise.all([
     db.notification.findMany({ where: { memberId: m.id }, orderBy: { createdAt: "desc" }, take: 60 }),
     db.session.findMany({ where: { memberId: m.id, revokedAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
@@ -31,15 +32,31 @@ export default async function Notifications() {
     ...rows.filter((r) => isAccount(r.title)),
   ].sort((a, b) => +b.at - +a.at);
   const other = rows.filter((r) => !isAccount(r.title));
+  const matchCat = (r: Row) => !cat || (cat === "unread" ? !!r.unread : cat === "enquiries" ? r.icon === "message" : cat === "membership" ? r.icon === "shield" : true);
   const groups: [string, Row[]][] = [
-    ["Today", other.filter((r) => r.at >= startOfDay)],
-    ["This week", other.filter((r) => r.at < startOfDay && r.at >= weekAgo)],
-    ["Earlier", other.filter((r) => r.at < weekAgo)],
-    ["Account activity", account],
+    ...(cat === "account" ? [] : [
+      ["Today", other.filter((r) => r.at >= startOfDay && matchCat(r))],
+      ["This week", other.filter((r) => r.at < startOfDay && r.at >= weekAgo && matchCat(r))],
+      ["Earlier", other.filter((r) => r.at < weekAgo && matchCat(r))],
+    ]),
+    ...(!cat || cat === "account" ? [["Account activity", account.filter(matchCat)]] : []),
   ].filter(([, r]) => r.length) as [string, Row[]][];
+
+  const cats = [["", "All"], ["unread", "Unread"], ["membership", "Membership"], ["enquiries", "Enquiries"], ["account", "Account"]];
 
   return (
     <MemberPage crumb="Notifications" title="Notifications" lead="Enquiries, privacy changes, PDFs and sign-in activity.">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {cats.map(([k, l]) => (
+            <Link key={k} href={k ? `/notifications?cat=${k}` : "/notifications"}
+              className={cx("t-label-s inline-flex min-h-9 items-center rounded-full border px-3 py-1", cat === k ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-subtle")}>
+              {l}
+            </Link>
+          ))}
+        </div>
+        <Link href="/settings/communication" className="t-label-s text-text-accent hover:underline">Push &amp; alert settings</Link>
+      </div>
       <Card as="section" className="px-4 py-2 sm:px-5">
         {groups.length === 0 ? <EmptyState icon="bell" title="No notifications yet">Updates about your registration, membership and account appear here.</EmptyState> : groups.map(([g, list]) => (
           <div key={g}>

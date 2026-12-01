@@ -57,3 +57,6 @@ Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors
 
 ## Hours & locations (`src/app/(member)/businesses/[id]/{hours,locations}`)
 Stored on `Business.data` (`hours`, `locations[]`, `serviceArea`; `src/lib/business.ts`). Actions in `src/app/(member)/businesses/actions.ts` (`saveHours`, `saveLocation`, `removeLocation`, `saveServiceArea`), all owner-checked and audited. `cleanLocation` forces any location matching the member's registered home address to `kind: "home"` and strips street, area, city and PIN. `passport-filter.ts` feeds `hours`, `locations` and `enterprise.serves` capped by `business.visibility`.
+
+## Mobile Experience & PWA (`src/app/manifest.ts`, `public/sw.js`, `src/components/PwaManager.tsx`)
+PWA manifest (`display: "standalone"`, `theme_color: "#081A30"`, `background_color: "#F7F5EF"`), privacy-safe service worker (caches only `/offline`, brand icons and `/_next/static/*`; never caches `/api/*`, `/dashboard`, `/businesses`, `/p/*`, `/admin` or private documents), `UploadTile` XHR progress + camera capture + local preview, `ShareButton` (Web Share API + clipboard fallback), Notification Centre categories (`/notifications?cat=...`), and `savePushPrefs` on `Member.data.bdp.pushPrefs`.

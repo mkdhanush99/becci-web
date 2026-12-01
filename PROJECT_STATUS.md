@@ -17,6 +17,7 @@ _Last updated: 2026-12-01_
 | M06 Business builder G0–G6 (list, create, identity, category, constitution, registrations encrypted, description) + Passport enterprise/presence | ✅ Done, tested |
 | M07 Catalogue H1–H4 (products drawer, services, groups/order, price visibility) + Passport catalogue/services | ✅ Done, tested |
 | J1 Operating hours + K1/K2 Locations & service area (`/businesses/[id]/{hours,locations}`) + Passport hours/locations | ✅ Done, tested |
+| Mobile Experience & PWA Phase 4 (`manifest.ts`, `sw.js`, `/offline`, mobile nav + quick actions, push preferences, mobile `UploadTile`, `ShareButton`) | ✅ Done, tested |
 | External module: Digital Passport presentation | Brief issued (`docs/modules/PASSPORT_BRIEF.md`) — awaiting package |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
 | Admin A01–A10 (Figma U0–U7) | ⏳ Todo. A legacy `/admin` (pre-Figma styling) exists and works |

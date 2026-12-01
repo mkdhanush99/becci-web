@@ -76,3 +76,23 @@ export async function requestDataAction(_: { error?: string } | null, fd: FormDa
   await notify(m.id, kind === "DELETE" ? "Deletion request received" : "Deactivation request received", "BECCI will review it within 30 days and contact you.", "/settings");
   redirect("/settings?done=request");
 }
+
+export type PushPrefs = { enabled: boolean; categories: { enquiries: boolean; membership: boolean; security: boolean } };
+
+export async function savePushPrefs(prefs: PushPrefs) {
+  const m = await requireMember();
+  const data = JSON.parse(m.data || "{}");
+  const cleanPrefs: PushPrefs = {
+    enabled: !!prefs.enabled,
+    categories: {
+      enquiries: !!prefs.categories?.enquiries,
+      membership: !!prefs.categories?.membership,
+      security: !!prefs.categories?.security,
+    },
+  };
+  data.bdp = { ...(data.bdp ?? {}), pushPrefs: cleanPrefs };
+  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await audit(m.id, cleanPrefs.enabled ? "push.enabled" : "push.disabled", `member ${m.id}`);
+  revalidatePath("/settings/communication");
+  return { ok: true as const, prefs: cleanPrefs };
+}
