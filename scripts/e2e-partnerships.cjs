@@ -10,6 +10,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const b = await chromium.launch();
 
   await db.listing.deleteMany({ where: { title: { in: ["E2E Corrugated Packaging Need", "E2E Corrugated Packaging Need Updated", "E2E Telangana Distribution Network"] } } });
+  await db.post.deleteMany({ where: { kind: "PARTNER_REQ", body: { contains: "E2E Telangana Distribution Network" } } });
   await db.otp.deleteMany({ where: { mobile: { in: ["9876500011", "9876500013", "9999999999"] } } });
 
   const signIn = async (mobile, vp, expectUrl = "**/dashboard") => {
@@ -79,6 +80,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u2.p.getByRole("button", { name: "Express interest" }).first().click();
   await u2.p.fill("#pt-req-msg", "We operate 3 warehouses in Hyderabad and Warangal.");
   await u2.p.getByRole("button", { name: "Send collaboration request" }).click();
+  await u2.p.getByText("Collaboration request sent").waitFor();
   await u2.p.fill("#pt-discuss", "What is the minimum order commitment?");
   await u2.p.getByRole("button", { name: "Post" }).click();
   await u2.p.getByText("What is the minimum order commitment?").first().waitFor();

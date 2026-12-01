@@ -151,7 +151,7 @@ export function PartnershipsClient({
   }, [rows, tab, meId, typeFilter, catFilter, locFilter, query]);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 overflow-x-hidden px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         overline="BECCI Biz Connect"
         title="Business Partnerships & Collaboration"
@@ -159,7 +159,7 @@ export function PartnershipsClient({
         actions={<Button type="button" iconLeft="plus" onClick={() => { setCreateOpen(true); setErr(""); }}>Publish opportunity</Button>}
       />
 
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="w-full overflow-x-auto">
         <Tabs
           value={tab}
           onChange={setTab}
