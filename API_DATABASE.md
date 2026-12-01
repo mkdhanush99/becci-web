@@ -57,3 +57,5 @@ Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors
 
 ## Digital presence and networking
 `src/app/(member)/presence/actions.ts`: `saveLink`, `setLinkVisibility`, `removeLink`, `setBusinessWebsiteVisibility`. `src/app/(member)/networking/actions.ts`: `saveOfferSeek`, `saveAvailability`, `saveScope`. Data: `Member.data.bdp.presence: StoredLink[]`, `bdp.networking: Networking` (`src/lib/presence.ts`); helper `src/lib/member-data.ts` (`readBdp`, `updateBdp`). Passport: `presence` and `networking` sections in `passport-filter.ts`.
+## Hours & locations (`src/app/(member)/businesses/[id]/{hours,locations}`)
+Stored on `Business.data` (`hours`, `locations[]`, `serviceArea`; `src/lib/business.ts`). Actions in `src/app/(member)/businesses/actions.ts` (`saveHours`, `saveLocation`, `removeLocation`, `saveServiceArea`), all owner-checked and audited. `cleanLocation` forces any location matching the member's registered home address to `kind: "home"` and strips street, area, city and PIN. `passport-filter.ts` feeds `hours`, `locations` and `enterprise.serves` capped by `business.visibility`.

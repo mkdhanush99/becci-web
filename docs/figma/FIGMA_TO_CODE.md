@@ -56,8 +56,10 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | P1 Privacy overview + P2 visibility menu (20:16 / 39:1087, 20:447 / 39:1328) | `/settings/privacy` | Privacy | Done |
 | P3 Profile visibility + hide confirmation (39:834 / 21:965) | `/settings/privacy/visibility` | Privacy | Done |
 | M1 Credentials and achievements (37:2537 / 12:1391) | `/profile/credentials` (reached from Profile completion; My profile nav is still Soon) | Home | Done |
+| J1 Operating hours (12:711 / 37:3155) | `/businesses/[id]/hours` | Businesses | Done (pattern-matched; Figma PNG not available) |
+| K1/K2 Locations and service area (37:1981 / 12:1322) | `/businesses/[id]/locations` | Businesses | Done (pattern-matched; Figma PNG not available) |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
-| H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
+| I1, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
 | P1–P3 Privacy · Q1–Q3 Enquiries | `/settings/privacy`, `/enquiries`, `/p/[slug]/enquire` | Privacy | Todo |
 | S0 Passport hub, S1 Configure, S2 Public, S2-Pr gates, S3 Member-only, S4 Share, S5 QR, S6 PDF | `/passport`, `/passport/configure`, `/p/[slug]`, `/passport/share`, `/passport/qr`, `/passport/pdf` | Passport | Todo |

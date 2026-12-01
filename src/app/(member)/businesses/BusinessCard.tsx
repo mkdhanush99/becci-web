@@ -49,6 +49,8 @@ export function BusinessCard({ b }: { b: B }) {
             {!b.primary && <button type="button" className={item} disabled={pending} onClick={() => run(() => makePrimary(b.id))}><Icon name="star" size={20} />Make primary business</button>}
             <a href={`/businesses/${b.id}/identity`} className={item}><Icon name="pencil" size={20} />Edit</a>
             <a href={`/businesses/${b.id}/catalogue`} className={item}><Icon name="package" size={20} />Catalogue</a>
+            <a href={`/businesses/${b.id}/hours`} className={item}><Icon name="clock" size={20} />Operating hours</a>
+            <a href={`/businesses/${b.id}/locations`} className={item}><Icon name="map-pin" size={20} />Locations & service area</a>
             <a href={`/businesses/${b.id}/gallery`} className={item}><Icon name="image" size={20} />Gallery</a>
             <a href={`/businesses/${b.id}/documents`} className={item}><Icon name="file-text" size={20} />Documents and rate cards</a>
             <button type="button" className={item} disabled={pending} onClick={() => run(() => setBusinessVisibility(b.id, b.visibility === "public" ? "members" : "public"))}>

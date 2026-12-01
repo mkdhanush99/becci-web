@@ -8,7 +8,7 @@ import { SECTIONS, type SectionKey } from "@/lib/business";
 
 export function BizFrame({ crumb, title, lead, mobileTitle, cancelHref = "/businesses", formId, pending, setup, saveLabel = "Save", mobileLabel, sections, children, width = "md" }: {
   crumb: string; title: ReactNode; lead?: ReactNode; mobileTitle: string; cancelHref?: string; formId: string; pending?: boolean; setup?: boolean;
-  saveLabel?: string; mobileLabel?: string; sections?: { id: string; current: SectionKey | "catalogue" | "gallery" | "documents" }; children: ReactNode; width?: "md" | "lg";
+  saveLabel?: string; mobileLabel?: string; sections?: { id: string; current: SectionKey | "catalogue" | "hours" | "locations" | "gallery" | "documents" }; children: ReactNode; width?: "md" | "lg";
 }) {
   const busy = pending ? "Saving…" : saveLabel;
   return (
@@ -37,7 +37,7 @@ export function BizFrame({ crumb, title, lead, mobileTitle, cancelHref = "/busin
         {sections && (
           <nav aria-label="Business sections" className="sticky top-8 hidden h-fit w-[200px] shrink-0 flex-col gap-1 xl:flex">
             <p className="t-overline pb-1 text-text-tertiary">Sections</p>
-            {[...SECTIONS, { key: "catalogue" as const, label: "Catalogue" }, { key: "gallery" as const, label: "Gallery" }, { key: "documents" as const, label: "Documents" }].map((s) => (
+            {[...SECTIONS, { key: "catalogue" as const, label: "Catalogue" }, { key: "hours" as const, label: "Operating hours" }, { key: "locations" as const, label: "Locations" }, { key: "gallery" as const, label: "Gallery" }, { key: "documents" as const, label: "Documents" }].map((s) => (
               <Link key={s.key} href={`/businesses/${sections.id}/${s.key}`} aria-current={s.key === sections.current ? "page" : undefined}
                 className={cx("t-body-s ds-motion rounded-ds-md px-3 py-2", s.key === sections.current ? "bg-bg-accent-soft text-text-accent" : "text-text-secondary hover:bg-bg-subtle")}>{s.label}</Link>
             ))}

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Profile completion" };
 export default async function Completion() {
   const m = await requireMember();
   const pb = await primaryBusiness(m.id);
-  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0) } : null);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
   return (
     <MemberPage crumb="Home" back="/dashboard" title="Profile completion" lead="Counted only for sections that apply to your roles. Verification is shown separately and never lowers this number."
       aside={<>

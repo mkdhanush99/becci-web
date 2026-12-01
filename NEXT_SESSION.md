@@ -14,6 +14,7 @@ _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 - P1–P3 Privacy centre (`/settings/privacy/**`), `scripts/e2e-privacy.cjs`.
 - M1 Credentials (`/profile/credentials`), Passport `credentials`.
 - N1 Digital presence + O1–O4 Networking (`/presence`, `/networking/**`), feeding Passport `presence`/`networking`. `scripts/e2e-presence.cjs` passes.
+- J1 Operating hours + K1/K2 Locations and service area (`/businesses/[id]/{hours,locations}`), feeding Passport `hours` + `locations` (home address never emitted). `scripts/e2e-hours-locations.cjs` and 21/21 filter unit tests pass.
 - `docs/modules/CODEX_PASSPORT_PROMPT.md` (paste-ready prompt for the Passport UI package).
 - Team workflow: `docs/modules/MODULE_QUEUE.md`, `docs/modules/PASSPORT_BRIEF.md` (issued to ChatGPT/Astra), `docs/EXTERNAL_DESIGN_PACKAGES.md`.
 
@@ -22,11 +23,11 @@ _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 - The external Passport presentation package is awaited (see the queue). Do not build a competing Passport UI. When it arrives, follow the adoption checklist in `MODULE_QUEUE.md`.
 
 ## Files and modules involved
-- `src/app/(member)/{dashboard,notifications,verification,profile/completion,settings/**}`, `src/lib/member-view.ts` (completion sections), `src/design/ui.tsx` (`MemberPage`, `GroupList`), `src/design/shell.tsx` (`NAV` ready flags, `SECTION_OF`), `prisma/schema.prisma` (`DataRequest`).
+- `src/app/(member)/{dashboard,notifications,verification,profile/completion,settings/**}`, `src/lib/member-view.ts` (completion sections), `src/design/ui.tsx` (`MemberPage`, `GroupList`), `src/design/shell.tsx` (`NAV` ready flags, `SECTION_OF`), `prisma/schema.prisma` (`DataRequest`), `src/app/(member)/businesses/[id]/{hours,locations}/**`.
 
 ## Unfinished
 - Nav items still "Soon": My profile, Digital presence, Networking, Passport, Privacy, Enquiries.
-- Figma page 08 still to build: J1 operating hours, K1/K2 locations and service area, L1/L2 gallery and album, I1 documents and rate cards, M1 credentials.
+- Figma page 08 still to build: L1/L2 gallery and album, I1 documents and rate cards, M1 credentials.
 - No admin queues yet for `RecoveryRequest` and `DataRequest`.
 
 ## Known errors / blockers
