@@ -3,7 +3,10 @@
 // PassportView. Protected fields (DOB, gender, parent's name, community, Aadhaar, address, private contact,
 // salary) are never read here, so they cannot leak.
 import { registrationId, roleTitle } from "./bdp";
-import { REGISTRATIONS, categoryItem, parseBiz } from "./business";
+import {
+  REGISTRATIONS, categoryItem, closureLines, hasHours, hoursLines, locationLine, parseBiz, serviceAreaText,
+  type BizHours, type BizLocation, type BizServiceArea,
+} from "./business";
 import { hasPrice, itemSub, parseItem, priceText, type ItemData, type ItemKind } from "./catalogue";
 import type { PassportConfig, PassportSectionKey, PassportView } from "./passport-types";
 
@@ -28,6 +31,7 @@ export type PassportSource = {
 export type BusinessSource = {
   name: string; visibility: "public" | "members"; categories: string[]; constitution: string | null; established: string | null;
   shortDesc: string | null; fullDesc: string | null; website: string | null; websiteVis: ItemVis; regs: { label: string; masked: string; vis: ItemVis }[];
+  hours: BizHours | null; locations: BizLocation[]; serviceArea: BizServiceArea | null;
   items: CatalogueSource[];
 };
 /** Catalogue item as the filter sees it (already in display order). */
@@ -37,11 +41,15 @@ export type BusinessRow = { name: string; visibility: string; data: string };
 export function businessSourceOf(b: BusinessRow | null | undefined, items: CatalogueRow[] = []): BusinessSource | null {
   if (!b) return null;
   const d = parseBiz(b.data);
+  const locations = (Array.isArray(d.locations) ? d.locations : []).map((l) =>
+    l.kind === "home" ? { ...l, name: "", line1: "", area: "", city: "", pin: "" } : l,
+  );
   return {
     name: b.name, visibility: b.visibility === "members" ? "members" : "public", categories: (d.categories ?? []).map(categoryItem),
     constitution: d.constitution || null, established: d.established || null, shortDesc: d.shortDesc || null, fullDesc: d.fullDesc || null,
     website: d.website || null, websiteVis: (d.websiteVis as ItemVis) ?? "public",
     regs: REGISTRATIONS.filter((r) => d.regs?.[r.key]).map((r) => ({ label: r.label, masked: d.regs![r.key].masked, vis: r.fixedVis ?? d.regs![r.key].vis })),
+    hours: hasHours(d.hours) ? d.hours! : null, locations, serviceArea: d.serviceArea ?? null,
     items: items.map((it) => { const id = parseItem(it.data); return { kind: it.kind as ItemKind, name: it.name, sub: itemSub(it.kind as ItemKind, it.groupName, id), vis: (["public", "members"].includes(it.visibility) ? it.visibility : "private") as ItemVis, featured: it.featured, d: id }; }),
   };
 }
@@ -67,7 +75,7 @@ export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
 // Sections fed by modules that are not built yet (Business builder, catalogue, credentials, presence).
 const LATER: Partial<Record<PassportSectionKey, string>> = {
   enterprise: "Add a business in My businesses", catalogue: "Add products in your business catalogue",
-  hours: "Comes from your business profile (coming soon)", locations: "Comes from your business profile (coming soon)",
+  hours: "Add operating hours in your business", locations: "Add locations in your business",
   credentials: "Comes from your credentials (coming soon)", presence: "Comes from your digital presence (coming soon)",
 };
 
@@ -187,14 +195,25 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
   if (c.offer.length || seek.length || c.availability) view.networking = { offer: c.offer, seek, availability: c.availability };
 
   const b = c.b;
+  const serves = b?.serviceArea && allows(minVis(b.serviceArea.vis, b.visibility), audience) ? serviceAreaText(b.serviceArea) : null;
   counts.enterprise = b ? 1 + b.regs.filter((r) => allows(r.vis, "member")).length : 0;
   if (b && allows(b.visibility, audience)) {
     view.enterprise = {
       name: b.name, category: b.categories.join(", ") || null, constitution: b.constitution?.replace(/ \(.*\)$/, "") ?? null,
-      established: b.established, serves: null,
+      established: b.established, serves,
       registrations: b.regs.filter((r) => allows(r.vis, audience)).map((r) => ({ label: r.label, maskedValue: r.masked, badge: { kind: "self-declared" as const, label: "Self-declared" } })),
     };
   }
+  const hrVis = b?.hours ? minVis(b.hours.vis, b.visibility) : "private";
+  const saVis = b?.serviceArea ? minVis(b.serviceArea.vis, b.visibility) : "private";
+  counts.hours = (b?.hours && allows(hrVis, "member") ? 1 : 0) + (b?.serviceArea && allows(saVis, "member") ? 1 : 0);
+  const hrLines = b?.hours && allows(hrVis, audience) ? [...hoursLines(b.hours), ...closureLines(b.hours.closures)] : [];
+  if (hrLines.length || serves) view.hours = { lines: hrLines, serviceArea: serves };
+
+  const locs = b ? b.locations.filter((l) => allows(minVis(l.vis, b.visibility), audience)).map(locationLine) : [];
+  counts.locations = b ? b.locations.filter((l) => allows(minVis(l.vis, b.visibility), "member")).length : 0;
+  if (locs.length) view.locations = { lines: locs };
+
   counts.presence = b?.website && allows(b.websiteVis, "member") ? 1 : 0;
   if (b?.website && allows(b.visibility, audience) && allows(b.websiteVis, audience)) {
     view.presence = { links: [{ label: "Website", display: b.website.replace(/^https?:\/\//, ""), href: b.website }] };

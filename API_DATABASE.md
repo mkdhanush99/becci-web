@@ -54,3 +54,6 @@ Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBu
 
 ## Catalogue (`src/app/(member)/businesses/[id]/catalogue/actions.ts`)
 Owner-checked via the business; audited. `saveProduct` (drawer; returns `{errors, values}` or `{ok}`) · `saveService` · `toggleFeatured` · `setItemVisibility` · `moveItem(±1)` · `deleteItem` · `saveCatalogueOrder(groups, order)` (H4). `GET /api/media/{docId}` — owner-only image preview (logo, cover, catalogue photos). Domain: `src/lib/catalogue.ts` (pricing modes, `priceText`, availability). Passport: `businessSourceOf(b, items)` feeds `catalogue` and business `services`.
+
+## Hours & locations (`src/app/(member)/businesses/[id]/{hours,locations}`)
+Stored on `Business.data` (`hours`, `locations[]`, `serviceArea`; `src/lib/business.ts`). Actions in `src/app/(member)/businesses/actions.ts` (`saveHours`, `saveLocation`, `removeLocation`, `saveServiceArea`), all owner-checked and audited. `cleanLocation` forces any location matching the member's registered home address to `kind: "home"` and strips street, area, city and PIN. `passport-filter.ts` feeds `hours`, `locations` and `enterprise.serves` capped by `business.visibility`.

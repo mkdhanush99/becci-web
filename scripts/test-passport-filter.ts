@@ -191,3 +191,67 @@ test("catalogue: members-only business caps every item", () => {
   assert.equal(v.catalogue, undefined);
   assert.equal(v.services, undefined);
 });
+
+// ---- Operating hours + Locations & service area → Passport ----
+import { cleanLocation } from "../src/lib/business";
+
+const hoursData = {
+  mode: "set", vis: "public", note: "Lunch break 1–2 pm",
+  closures: [{ date: "2099-08-15", label: "Independence Day" }, { date: "2020-01-01", label: "Old closure" }],
+  days: {
+    mon: { open: true, slots: [{ from: "09:30", to: "18:30" }] }, tue: { open: true, slots: [{ from: "09:30", to: "18:30" }] },
+    wed: { open: true, slots: [{ from: "09:30", to: "18:30" }] }, thu: { open: true, slots: [{ from: "09:30", to: "18:30" }] },
+    fri: { open: true, slots: [{ from: "09:30", to: "18:30" }] }, sat: { open: true, slots: [{ from: "10:00", to: "14:00" }] },
+    sun: { open: false, slots: [] },
+  },
+};
+const locData = [
+  { id: "loc1", name: "Begumpet Kitchen", kind: "unit", line1: "Plot 12, Prakash Nagar", area: "Begumpet", city: "Hyderabad", district: "Hyderabad", state: "Telangana", pin: "500016", show: "area", vis: "public" },
+  { id: "loc2", name: "Secret Home", kind: "home", line1: "Flat 4B", area: "Road No. 12", city: "Banjara Hills", district: "Hyderabad", state: "Telangana", pin: "500034", show: "full", vis: "public" },
+  { id: "loc3", name: "Godown", kind: "warehouse", line1: "Plot 88, IDA", area: "Jeedimetla", city: "Hyderabad", district: "Medchal-Malkajgiri", state: "Telangana", pin: "500055", show: "full", vis: "members" },
+  { id: "loc4", name: "Private Store", kind: "shop", line1: "99 Hidden St", area: "Hidden Area", city: "Hyderabad", district: "Hyderabad", state: "Telangana", pin: "500001", show: "full", vis: "private" },
+];
+const saData = { scope: "state", places: ["Telangana", "Andhra Pradesh"], delivery: true, vis: "public" };
+
+test("hours & locations: grouped hours, upcoming closures, home address stripped", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("public", { hours: hoursData, locations: locData, serviceArea: saData })), {}, "public").view;
+  assert.ok(v.sections.includes("hours") && v.sections.includes("locations"));
+  assert.equal(v.hours?.lines[0], "Mon – Fri · 9:30 am – 6:30 pm");
+  assert.equal(v.hours?.lines[1], "Sat · 10:00 am – 2:00 pm");
+  assert.equal(v.hours?.lines[2], "Sun · Closed");
+  assert.equal(v.hours?.lines[3], "Lunch break 1–2 pm");
+  assert.ok(v.hours?.lines.some((l) => l.includes("Independence Day")) && !v.hours?.lines.some((l) => l.includes("Old closure")));
+  assert.equal(v.hours?.serviceArea, "Across Telangana, Andhra Pradesh · Delivers or travels to customers");
+  assert.equal(v.enterprise?.serves, v.hours?.serviceArea);
+  assert.deepEqual(v.locations?.lines, ["Begumpet Kitchen · Begumpet, Hyderabad", "Home-based business · Hyderabad, Telangana"]);
+  const out = json(v);
+  for (const s of ["Plot 12", "500016", "Flat 4B", "Banjara Hills", "500034", "Secret Home", "Godown", "Jeedimetla", "Private Store", "99 Hidden St"]) {
+    assert.ok(!out.includes(s), `public view leaked ${s}`);
+  }
+});
+
+test("hours & locations: members see members-only locations, never private or home address", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("public", { hours: { ...hoursData, vis: "members" }, locations: locData, serviceArea: { ...saData, vis: "private" } })), {}, "member").view;
+  assert.ok(v.hours && v.hours.lines.length > 0 && v.hours.serviceArea === null);
+  assert.ok(v.locations?.lines.some((l) => l.includes("Godown · Plot 88, IDA, Jeedimetla, Hyderabad 500055")));
+  const out = json(v);
+  for (const s of ["Flat 4B", "Banjara Hills", "Private Store", "99 Hidden St", "Across Telangana"]) assert.ok(!out.includes(s), `member view leaked ${s}`);
+});
+
+test("hours & locations: members-only business hides hours and locations from public", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("members", { hours: hoursData, locations: locData, serviceArea: saData })), {}, "public").view;
+  assert.equal(v.hours, undefined);
+  assert.equal(v.locations, undefined);
+});
+
+test("cleanLocation forces home-address match to home and drops street/city/pin", () => {
+  const r = cleanLocation(
+    { kind: "office", name: "My Flat", line1: "Flat 4B, Road No 12", area: "Banjara Hills", city: "Hyderabad", district: "Hyderabad", state: "Telangana", pin: "500034", show: "full", vis: "public" },
+    { street: "Flat 4B, Road No 12", area: "Banjara Hills", city: "Hyderabad", pin: "500034" },
+    ["Telangana"],
+  );
+  assert.equal(r.becameHome, true);
+  assert.equal(r.location.kind, "home");
+  assert.equal(r.location.line1, "");
+  assert.equal(r.location.pin, "");
+});

@@ -27,3 +27,4 @@ Format: date · decision · reason / source. Items marked **OPEN** need a client
 - **OPEN Q2** · Use of gold beyond the Passport signature line (Figma note). Currently the signature line only.
 - **OPEN** · Exact retention period and deletion process for Aadhaar documents. Legal review needed.
 - **OPEN** · Account-recovery response time ("2 working days (to be confirmed by BECCI)").
+- 2026-12-01 · Home-based business locations (`kind: "home"` or matching the member's registered residential address) strip street, area, city and PIN on the server, emitting only `"Home-based business · district, state"` on the Passport. · Privacy rule + K1/K2.

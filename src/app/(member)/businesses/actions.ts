@@ -5,8 +5,11 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { encryptField, ownBusiness } from "@/lib/business-server";
+import { randomBytes } from "node:crypto";
+import { INDIAN_STATES } from "@/lib/regform";
 import {
-  CATEGORY_IDS, CONSTITUTIONS, KINDS, MAX_CATEGORIES, TEAM_SIZES, YEARS, nextSection, normaliseReg, regDef, safeWebsite,
+  CATEGORY_IDS, CONSTITUTIONS, KINDS, MAX_CATEGORIES, MAX_LOCATIONS, TEAM_SIZES, YEARS,
+  cleanHours, cleanLocation, cleanServiceArea, nextSection, normaliseReg, regDef, safeWebsite,
   type BizData, type RegVis, type SectionKey,
 } from "@/lib/business";
 import type { Vis } from "@/design/ui";
@@ -193,4 +196,53 @@ export async function restoreBusiness(id: string) {
   await audit(me.id, "business.restore", `business ${id}`);
   revalidatePath("/businesses", "layout");
   return { ok: true as const };
+}
+
+/** J1 — operating hours and closures. */
+export async function saveHours(id: string, payload: unknown) {
+  const { me, b } = await load(id);
+  const { hours, errors } = cleanHours(payload);
+  if (Object.keys(errors).length) return { errors };
+  await save(id, me, { ...b.d, hours }, {}, "business.hours");
+  revalidatePath("/dashboard");
+  revalidatePath("/profile/completion");
+  return { ok: true as const, hours };
+}
+
+/** K1 — add or update a business location. Any match with the member's home address is stripped to district/state. */
+export async function saveLocation(id: string, payload: unknown) {
+  const { me, b } = await load(id);
+  const reg = (() => { try { return JSON.parse(me.data || "{}").reg ?? {}; } catch { return {}; } })();
+  const { location, errors, becameHome } = cleanLocation(payload, { street: reg.street, area: reg.area, city: reg.city, pin: reg.pin }, INDIAN_STATES);
+  if (Object.keys(errors).length) return { errors };
+  const list = [...(b.d.locations ?? [])];
+  const idx = location.id ? list.findIndex((x) => x.id === location.id) : -1;
+  if (idx >= 0) list[idx] = location;
+  else {
+    if (list.length >= MAX_LOCATIONS) return { errors: { form: `You can add up to ${MAX_LOCATIONS} locations.` } };
+    list.push({ ...location, id: randomBytes(6).toString("hex") });
+  }
+  await save(id, me, { ...b.d, locations: list }, {}, "business.location");
+  revalidatePath("/dashboard");
+  revalidatePath("/profile/completion");
+  return { ok: true as const, locations: list, becameHome };
+}
+export async function removeLocation(id: string, locId: string) {
+  const { me, b } = await load(id);
+  const locations = (b.d.locations ?? []).filter((x) => x.id !== locId);
+  await save(id, me, { ...b.d, locations }, {}, "business.location_removed");
+  revalidatePath("/dashboard");
+  revalidatePath("/profile/completion");
+  return { ok: true as const, locations };
+}
+
+/** K2 — service area. */
+export async function saveServiceArea(id: string, payload: unknown) {
+  const { me, b } = await load(id);
+  const { serviceArea, errors } = cleanServiceArea(payload, INDIAN_STATES);
+  if (Object.keys(errors).length) return { errors };
+  await save(id, me, { ...b.d, serviceArea }, {}, "business.service_area");
+  revalidatePath("/dashboard");
+  revalidatePath("/profile/completion");
+  return { ok: true as const, serviceArea };
 }

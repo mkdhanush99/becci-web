@@ -46,8 +46,10 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | H2 Product form — drawer / full-screen task (12:437 / 37:3004) | drawer on `/businesses/[id]/catalogue` | Businesses | Done |
 | H3 Service form (37:1123 / 24:3003) | `/businesses/[id]/catalogue/service/{new\|id}` | Businesses | Done |
 | H4 Manage catalogue — groups and order (37:1428 / 12:1175) | `/businesses/[id]/catalogue/manage` | Businesses | Done |
+| J1 Operating hours (12:711 / 37:3155) | `/businesses/[id]/hours` | Businesses | Done (pattern-matched; Figma PNG not available) |
+| K1/K2 Locations and service area (37:1981 / 12:1322) | `/businesses/[id]/locations` | Businesses | Done (pattern-matched; Figma PNG not available) |
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
-| H1–H4, I1, J1, K1/K2, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
+| I1, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
 | P1–P3 Privacy · Q1–Q3 Enquiries | `/settings/privacy`, `/enquiries`, `/p/[slug]/enquire` | Privacy | Todo |
 | S0 Passport hub, S1 Configure, S2 Public, S2-Pr gates, S3 Member-only, S4 Share, S5 QR, S6 PDF | `/passport`, `/passport/configure`, `/p/[slug]`, `/passport/share`, `/passport/qr`, `/passport/pdf` | Passport | Todo |
