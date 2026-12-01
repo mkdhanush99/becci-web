@@ -332,3 +332,18 @@ model Passport {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
+
+// Business builder (M06, Figma G0–G6). A member may own several; one is primary (leads the Passport).
+model Business {
+  id         String    @id @default(cuid())
+  memberId   String
+  name       String
+  primary    Boolean   @default(false)
+  visibility String    @default("public") // public | members — whole business on the Passport
+  data       String    @default("{}") // see src/lib/business.ts BizData; registration numbers stored encrypted
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([memberId])
+}

@@ -1,0 +1,196 @@
+"use server";
+// Business builder mutations (G0–G6). Every action re-checks ownership; numbers are validated and encrypted here.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { audit, requireMember } from "@/lib/auth";
+import { encryptField, ownBusiness } from "@/lib/business-server";
+import {
+  CATEGORY_IDS, CONSTITUTIONS, KINDS, MAX_CATEGORIES, TEAM_SIZES, YEARS, nextSection, normaliseReg, regDef, safeWebsite,
+  type BizData, type RegVis, type SectionKey,
+} from "@/lib/business";
+import type { Vis } from "@/design/ui";
+
+export type FormState = { errors?: Record<string, string>; values?: Record<string, string>; ok?: boolean } | null;
+/** Echo text inputs back on a validation error so React's post-action form reset keeps what the member typed. */
+const echo = (fd: FormData) => Object.fromEntries([...fd.entries()].filter(([k, v]) => typeof v === "string" && !k.startsWith("$") && !k.endsWith("Doc")).map(([k, v]) => [k, String(v).slice(0, 2000)]));
+const MAX_BUSINESSES = 10;
+const VIS_OK: Vis[] = ["public", "members", "request", "private"];
+const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const vis = (v: unknown, d: Vis): Vis => (VIS_OK.includes(v as Vis) ? (v as Vis) : d);
+
+async function load(id: string) {
+  const me = await requireMember();
+  const b = await ownBusiness(me.id, id);
+  if (!b) redirect("/businesses");
+  return { me, b };
+}
+async function save(id: string, me: { id: string }, d: BizData, extra: { name?: string } = {}, action = "business.update") {
+  await db.business.update({ where: { id }, data: { data: JSON.stringify(d), ...extra } });
+  await audit(me.id, action, `business ${id}`);
+  revalidatePath("/businesses", "layout");
+}
+function after(id: string, section: SectionKey, setup: boolean) {
+  const n = setup ? nextSection(section) : null;
+  redirect(n ? `/businesses/${id}/${n}?setup=1` : "/businesses");
+}
+
+/** G1 — name + kind. First business becomes primary. */
+export async function createBusiness(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireMember();
+  const name = clean(fd.get("name"), 120);
+  const kind = String(fd.get("kind") ?? "");
+  const errors: Record<string, string> = {};
+  if (name.length < 2) errors.name = "Enter the business name, as registered or as customers know it.";
+  if (!KINDS.some((k) => k.value === kind)) errors.kind = "Choose what kind of business it is.";
+  if (Object.keys(errors).length) return { errors, values: echo(fd) };
+  const count = await db.business.count({ where: { memberId: me.id, archivedAt: null } });
+  if (count >= MAX_BUSINESSES) return { errors: { name: `You can add up to ${MAX_BUSINESSES} businesses. Archive one first.` }, values: echo(fd) };
+  const b = await db.business.create({ data: { memberId: me.id, name, primary: count === 0, data: JSON.stringify({ kind }) } });
+  await audit(me.id, "business.create", `business ${b.id}`);
+  revalidatePath("/businesses", "layout");
+  redirect(`/businesses/${b.id}/identity?setup=1`);
+}
+
+/** G2 — identity, contact fields with per-field visibility. */
+export async function saveIdentity(id: string, setup: boolean, _: FormState, fd: FormData): Promise<FormState> {
+  const { me, b } = await load(id);
+  const name = clean(fd.get("name"), 120);
+  const website = safeWebsite(String(fd.get("website") ?? ""));
+  const email = clean(fd.get("email"), 120).toLowerCase();
+  const phone = clean(fd.get("phone"), 20);
+  const errors: Record<string, string> = {};
+  if (name.length < 2) errors.name = "Enter the business name.";
+  if (website === null) errors.website = "Enter a website address like example.in.";
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = "Enter an email address like name@example.in.";
+  if (phone && !/^\+?[\d\s-]{8,16}$/.test(phone)) errors.phone = "Enter a phone number with area code.";
+  const established = String(fd.get("established") ?? ""), teamSize = String(fd.get("teamSize") ?? "");
+  if (Object.keys(errors).length) return { errors, values: echo(fd) };
+  const own = async (doc: FormDataEntryValue | null, kind: string) => {
+    const docId = String(doc ?? "");
+    if (!docId) return undefined;
+    const d = await db.document.findFirst({ where: { id: docId, memberId: me.id, kind } });
+    return d ? d.id : undefined;
+  };
+  const d: BizData = {
+    ...b.d, brand: clean(fd.get("brand"), 120), website: website ?? "", websiteVis: vis(fd.get("websiteVis"), "public"),
+    email, emailVis: vis(fd.get("emailVis"), "request"), phone, phoneVis: vis(fd.get("phoneVis"), "request"),
+    contact: clean(fd.get("contact"), 120), contactVis: vis(fd.get("contactVis"), "members"),
+    established: YEARS.includes(established) ? established : "", teamSize: TEAM_SIZES.includes(teamSize) ? teamSize : "",
+    logoDoc: (await own(fd.get("logoDoc"), "business_logo")) ?? b.d.logoDoc, coverDoc: (await own(fd.get("coverDoc"), "business_cover")) ?? b.d.coverDoc,
+  };
+  await save(id, me, d, { name });
+  after(id, "identity", setup);
+  return null;
+}
+
+/** G3 — up to 3 categories from the master list. */
+export async function saveCategories(id: string, setup: boolean, categories: string[]) {
+  const { me, b } = await load(id);
+  const picked = [...new Set((Array.isArray(categories) ? categories : []).filter((c) => CATEGORY_IDS.includes(c)))].slice(0, MAX_CATEGORIES);
+  await save(id, me, { ...b.d, categories: picked });
+  after(id, "category", setup);
+}
+export async function suggestCategory(id: string, text: string) {
+  const { me, b } = await load(id);
+  const s = clean(text, 80);
+  if (s.length < 3) return { error: "Describe the category in a few words." };
+  await save(id, me, { ...b.d, suggested: s }, {}, "business.category_suggested");
+  return { ok: true as const };
+}
+
+/** G4 — constitution. */
+export async function saveConstitution(id: string, setup: boolean, _: FormState, fd: FormData): Promise<FormState> {
+  const { me, b } = await load(id);
+  const c = String(fd.get("constitution") ?? "");
+  if (!CONSTITUTIONS.includes(c)) return { errors: { constitution: "Choose how the business is set up." } };
+  await save(id, me, { ...b.d, constitution: c });
+  after(id, "constitution", setup);
+  return null;
+}
+
+/** G5 — add/replace a number (format check only, stored encrypted, returned masked). */
+export async function saveRegistration(id: string, key: string, number: string, v: RegVis) {
+  const { me, b } = await load(id);
+  const def = regDef(key);
+  if (!def) return { error: "Unknown registration." };
+  const n = normaliseReg(number);
+  if (!def.re.test(n)) return { error: `That doesn't look like a valid ${def.label}. Example: ${def.example}.` };
+  const visOut: RegVis = def.fixedVis ?? (["public", "members", "private"].includes(v) ? v : "private");
+  const regs = { ...(b.d.regs ?? {}), [key]: { ct: encryptField(n), masked: def.mask(n), vis: visOut, at: new Date().toISOString() } };
+  await save(id, me, { ...b.d, regs }, {}, `business.registration_${key}`);
+  return { ok: true as const, masked: def.mask(n), vis: visOut };
+}
+export async function setRegistrationVis(id: string, key: string, v: RegVis) {
+  const { me, b } = await load(id);
+  const def = regDef(key), r = b.d.regs?.[key];
+  if (!def || !r || def.fixedVis) return { error: "Not allowed." };
+  if (!["public", "members", "private"].includes(v)) return { error: "Not allowed." };
+  await save(id, me, { ...b.d, regs: { ...b.d.regs, [key]: { ...r, vis: v } } }, {}, `business.registration_vis_${key}`);
+  return { ok: true as const };
+}
+export async function removeRegistration(id: string, key: string) {
+  const { me, b } = await load(id);
+  const regs = { ...(b.d.regs ?? {}) };
+  delete regs[key];
+  await save(id, me, { ...b.d, regs }, {}, `business.registration_removed_${key}`);
+  return { ok: true as const };
+}
+export async function finishRegistrations(id: string, setup: boolean) {
+  await load(id);
+  after(id, "registrations", setup);
+}
+
+/** G6 — descriptions. */
+export async function saveDescription(id: string, setup: boolean, _: FormState, fd: FormData): Promise<FormState> {
+  const { me, b } = await load(id);
+  const shortDesc = clean(fd.get("shortDesc"), 160);
+  const fullDesc = String(fd.get("fullDesc") ?? "").trim().slice(0, 1500);
+  const errors: Record<string, string> = {};
+  if (shortDesc.length < 10) errors.shortDesc = "Write a short description of at least 10 characters.";
+  if (fullDesc.length < 30) errors.fullDesc = "Write a full description of at least 30 characters.";
+  if (Object.keys(errors).length) return { errors, values: echo(fd) };
+  await save(id, me, { ...b.d, shortDesc, fullDesc });
+  after(id, "description", setup);
+  return null;
+}
+
+/** G0 sheet — make primary / visibility / archive / restore. */
+export async function makePrimary(id: string) {
+  const { me, b } = await load(id);
+  if (b.archivedAt) return { error: "Restore the business first." };
+  await db.$transaction([
+    db.business.updateMany({ where: { memberId: me.id }, data: { primary: false } }),
+    db.business.update({ where: { id }, data: { primary: true } }),
+  ]);
+  await audit(me.id, "business.primary", `business ${id}`);
+  revalidatePath("/businesses", "layout");
+  return { ok: true as const };
+}
+export async function setBusinessVisibility(id: string, v: "public" | "members") {
+  const { me } = await load(id);
+  if (v !== "public" && v !== "members") return { error: "Not allowed." };
+  await db.business.update({ where: { id }, data: { visibility: v } });
+  await audit(me.id, `business.visibility_${v}`, `business ${id}`);
+  revalidatePath("/businesses", "layout");
+  return { ok: true as const };
+}
+export async function archiveBusiness(id: string) {
+  const { me, b } = await load(id);
+  await db.business.update({ where: { id }, data: { archivedAt: new Date(), primary: false } });
+  if (b.primary) {
+    const next = await db.business.findFirst({ where: { memberId: me.id, archivedAt: null }, orderBy: { createdAt: "asc" } });
+    if (next) await db.business.update({ where: { id: next.id }, data: { primary: true } });
+  }
+  await audit(me.id, "business.archive", `business ${id}`);
+  revalidatePath("/businesses", "layout");
+  return { ok: true as const };
+}
+export async function restoreBusiness(id: string) {
+  const { me } = await load(id);
+  const hasPrimary = await db.business.count({ where: { memberId: me.id, archivedAt: null, primary: true } });
+  await db.business.update({ where: { id }, data: { archivedAt: null, primary: hasPrimary === 0 } });
+  await audit(me.id, "business.restore", `business ${id}`);
+  revalidatePath("/businesses", "layout");
+  return { ok: true as const };
+}

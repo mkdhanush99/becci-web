@@ -12,7 +12,7 @@ const done = () => { revalidatePath("/passport", "layout"); revalidatePath("/p/[
 export async function savePassportConfig(config: PassportConfig) {
   const me = await requireMember();
   const p = await ensurePassport(me);
-  const clean = sanitizeConfig(config, sourceOf(me));
+  const clean = sanitizeConfig(config, await sourceOf(me));
   await db.passport.update({ where: { id: p.id }, data: { config: JSON.stringify(clean) } });
   await audit(me.id, "passport.config", `passport ${p.id}`);
   done();

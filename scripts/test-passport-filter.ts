@@ -103,3 +103,54 @@ test("new registrant with no roles still yields a valid minimal view", () => {
   assert.deepEqual(v.sections, []);
   assert.equal(v.person.headline, "BECCI member");
 });
+
+// ---- Business builder → Passport ----
+const bizRow = (visibility: string, over: Record<string, unknown> = {}) => ({
+  name: "Sri Lakshmi Home Foods", visibility,
+  data: JSON.stringify({
+    kind: "products", brand: "Lakshmi's Kitchen", website: "https://lakshmiskitchen.example.in", websiteVis: "public",
+    email: "orders@lakshmiskitchen.example.in", emailVis: "request", phone: "+91 40 5555 2211", phoneVis: "request", contact: "Lakshmi Murthy (Owner)", contactVis: "members",
+    categories: ["Food processing › Pickles & condiments"], constitution: "Proprietorship", established: "2019",
+    shortDesc: "Homemade Andhra pickles and podis.", fullDesc: "Started in 2019 from our home kitchen.",
+    regs: {
+      fssai: { ct: "CIPHERTEXT-FSSAI", masked: "1362•••••••408", vis: "public", at: "" },
+      udyam: { ct: "CIPHERTEXT-UDYAM", masked: "UDYAM-TS-02-•••••89", vis: "private", at: "" },
+      pan: { ct: "CIPHERTEXT-PAN", masked: "•••••1234F", vis: "public", at: "" }, // stored vis ignored: PAN is fixed "never"
+      gstin: { ct: "CIPHERTEXT-GST", masked: "36•••••••••Z5", vis: "members", at: "" },
+    }, ...over,
+  }),
+});
+const bizMember = member({ roles: ["business"], primaryRole: "business", profiles: {} });
+
+test("public business appears with only public registrations", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("public")), {}, "public").view;
+  assert.equal(v.person.headline, "Owner, Sri Lakshmi Home Foods");
+  assert.equal(v.enterprise?.name, "Sri Lakshmi Home Foods");
+  assert.equal(v.enterprise?.category, "Pickles & condiments");
+  assert.deepEqual(v.enterprise?.registrations.map((r) => r.label), ["FSSAI licence"]);
+  assert.equal(v.enterprise?.registrations[0].badge.kind, "self-declared");
+  assert.equal(v.about?.title, "Homemade Andhra pickles and podis.");
+  assert.equal(v.presence?.links[0].href, "https://lakshmiskitchen.example.in");
+  assert.ok(v.sections.includes("enterprise") && v.sections.includes("presence"));
+});
+
+test("member view adds members-only registrations; PAN and private never", () => {
+  const out = json(buildView(sourceOf(bizMember, bizRow("public")), {}, "member"));
+  assert.ok(out.includes("GSTIN"));
+  for (const s of ["1234F", "UDYAM", "CIPHERTEXT", "orders@", "5555", "Lakshmi Murthy (Owner)"]) assert.ok(!out.includes(s), `leaked ${s}`);
+});
+
+test("members-only business is hidden from the public, including the headline", () => {
+  const pub = buildView(sourceOf(bizMember, bizRow("members")), {}, "public").view;
+  assert.equal(pub.enterprise, undefined);
+  assert.equal(pub.presence, undefined);
+  assert.equal(pub.about, undefined);
+  assert.equal(pub.person.headline, "Business owner");
+  assert.ok(!json(pub).includes("Sri Lakshmi"));
+  assert.equal(buildView(sourceOf(bizMember, bizRow("members")), {}, "member").view.enterprise?.name, "Sri Lakshmi Home Foods");
+});
+
+test("website set to private is not shown", () => {
+  const v = buildView(sourceOf(bizMember, bizRow("public", { websiteVis: "private" })), {}, "member").view;
+  assert.equal(v.presence, undefined);
+});

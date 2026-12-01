@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { ago, greeting, memberView, recentActivity } from "@/lib/member-view";
+import { primaryBusiness } from "@/lib/business-server";
+import { bizCompletion } from "@/lib/business";
 import { ButtonLink, Card, Icon, Progress, StatusPill, cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 
@@ -13,14 +15,16 @@ type Step = { icon: IconName; title: string; sub: string; href?: string; cta: st
 
 export default async function Dashboard() {
   const m = await requireMember();
-  const v = memberView(m);
+  const pb = await primaryBusiness(m.id);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d) } : null);
   const activity = await recentActivity(m.id);
   const unread = activity.filter((a) => a.unread).length;
 
   const steps: Step[] = [];
   if (!v.roles.length) steps.push({ icon: "briefcase", title: "Tell us what you do", sub: "Choose your roles · 1 min", href: "/onboarding/profession", cta: "Start" });
   if (v.resume) steps.push({ icon: "user", title: `Complete your ${v.resume.title.toLowerCase()} profile`, sub: `Next: ${v.resume.nextStep} · ${v.resume.done} of ${v.resume.total} steps done`, href: v.resume.nextHref!, cta: v.resume.done ? "Continue" : "Start" });
-  if (v.hasBusinessRole) steps.push({ icon: "building", title: "Add your business", sub: "Name, category and description — the Business builder opens soon", cta: "Soon" });
+  if (v.hasBusinessRole && !v.business) steps.push({ icon: "building", title: "Add your business", sub: "Name, category and description · 5 min", href: "/businesses/new", cta: "Start" });
+  else if (v.business && !v.business.core) steps.push({ icon: "building", title: `Complete ${v.business.name}`, sub: `${v.business.pct}% complete · category, set-up and description`, href: `/businesses/${v.business.id}/identity`, cta: "Continue" });
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.unshift({ icon: "alert-circle", title: "BECCI needs more information", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Review" });
   steps.push({ icon: "lock", title: "Review privacy and publish your Passport", sub: "You decide what is public · available soon", cta: "Soon" });
 
@@ -88,9 +92,9 @@ export default async function Dashboard() {
                   <li key={r.role} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-6">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="t-body-m-strong">{r.title}{r.primary ? " (primary)" : ""}</span>
-                      <span className="t-body-s text-text-secondary">{r.role === "business" ? "Business profile opens with the Business builder" : r.nextHref ? <Link href={r.nextHref} className="text-text-accent hover:underline">Continue: {r.nextStep}</Link> : "Profile complete"}</span>
+                      <span className="t-body-s text-text-secondary">{r.role === "business" ? (r.nextHref ? <Link href={r.nextHref} className="text-text-accent hover:underline">{v.business ? `Continue: ${v.business.name}` : "Add your business"}</Link> : <Link href="/businesses" className="text-text-accent hover:underline">{v.business?.name ?? "My businesses"}</Link>) : r.nextHref ? <Link href={r.nextHref} className="text-text-accent hover:underline">Continue: {r.nextStep}</Link> : "Profile complete"}</span>
                     </span>
-                    {r.role !== "business" && <Progress label="Complete" value={r.pct} className="sm:w-[150px]" />}
+                    {(r.role !== "business" || v.business) && <Progress label="Complete" value={r.pct} className="sm:w-[150px]" />}
                   </li>
                 ))}
               </ul>

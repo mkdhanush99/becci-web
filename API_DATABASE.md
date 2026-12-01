@@ -12,6 +12,7 @@ Single database (`prisma/schema.prisma`). Single auth: an httpOnly `becci_sessio
 | `RecoveryRequest` | **New.** A5 account recovery requests for officer review |
 | `DataRequest` | **New.** Deactivate/delete requests (T4), reviewed by BECCI |
 | `Passport` | **New.** One per member: `slug` (unique, `{first-last}-{6 random}`), `status` live\|hidden, `audience` public\|members, `linkVersion`, `config` JSON `{leadWith, order[], off[]}`, `lastPdfAt`, `pdfPages` |
+| `Business` | **New.** `memberId`, `name`, `primary`, `visibility` public\|members, `archivedAt`, `data` JSON: kind, brand, website/email/phone/contact + `{field}Vis`, established, teamSize, logoDoc, coverDoc, categories[] (`Group › Item`), suggested, constitution, shortDesc, fullDesc, `regs: {[key]: {ct (AES-GCM), masked, vis, at}}` |
 | `AuditLog`, `Notification` | Audit trail, in-app notifications |
 
 ## Server actions (`src/app/register/actions.ts`)
@@ -45,3 +46,7 @@ Types: `src/lib/passport-types.ts` (= brief §5, unchanged). Privacy filter: `sr
 | `GET` / `POST /api/passport/me` | Hub + config / `{action: config\|regenerate\|status\|audience}` (same-origin only) |
 | `GET /api/passport/qr[?format=png]` | Owner's QR (SVG or 1024 px PNG) encoding only the Passport URL |
 Visibility defaults: services, skills ("offer"), education, place (district, state) → public. "Looking for", experience, employer, brand name → members. Free-text answers → private unless the member chose otherwise (`{field}Vis`). Salary, DOB, gender, parent, community, Aadhaar, documents, address lines, mobile, email → never read.
+
+## Business builder (`src/app/(member)/businesses/actions.ts`)
+All owner-checked and audited. `createBusiness` (G1; first is primary; max 10 active) · `saveIdentity` (G2) · `saveCategories` (≤3 from TAXONOMY) / `suggestCategory` · `saveConstitution` · `saveRegistration(id, key, number, vis)` (format check → encrypted; returns masked) / `setRegistrationVis` / `removeRegistration` / `finishRegistrations` · `saveDescription` (160 / 1500) · `makePrimary` · `setBusinessVisibility` · `archiveBusiness` / `restoreBusiness`. Validation errors return `{errors, values}` so typed input survives the post-action form reset.
+Reads: `src/lib/business-server.ts` (`ownBusiness`, `listBusinesses`, `primaryBusiness`, `encryptField`/`decryptField`). Passport: `businessSourceOf()` in `passport-filter.ts` feeds `enterprise`, `about` (short + full description), `presence` (website) and the business headline, gated by business visibility and each field's visibility.

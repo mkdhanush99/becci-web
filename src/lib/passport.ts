@@ -5,8 +5,10 @@ import { randomBytes } from "node:crypto";
 import QRCode from "qrcode";
 import { db } from "./db";
 import { getMember, requireMember } from "./auth";
-import { buildView, configFor, sourceOf, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
-export { sourceOf };
+import { primaryBusiness } from "./business-server";
+import { buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
+/** Member + primary business → filter input. */
+export async function sourceOf(m: MemberRow) { return sourceOfRow(m, await primaryBusiness(m.id)); }
 import type { PassportConfig, PassportHub, PassportView } from "./passport-types";
 
 type MemberRow = MemberSourceRow & { id: string; status: string };
@@ -62,7 +64,7 @@ function statusOf(m: MemberRow, p: PassportRow): PassportView["status"] {
 }
 
 async function assemble(m: MemberRow, p: PassportRow, audience: Audience) {
-  const built = buildView(sourceOf(m), cfgOf(p), audience);
+  const built = buildView(await sourceOf(m), cfgOf(p), audience);
   const url = passportUrl(p.slug);
   const view: PassportView = { ...built.view, status: statusOf(m, p), slug: p.slug, url, qrSvg: await passportQrSvg(url) };
   return { view, built };
@@ -96,7 +98,7 @@ export async function getPassportHub(): Promise<PassportHub> {
   const me = await requireMember();
   const p = await ensurePassport(me);
   const { view, built } = await assemble(me, p, "public");
-  const members = buildView(sourceOf(me), cfgOf(p), "member").view as PassportView;
+  const members = buildView(await sourceOf(me), cfgOf(p), "member").view as PassportView;
   const extra = countItems(members) - countItems(view);
   return {
     view, sharedCount: countItems(view), privateCount: built.privateCount,
@@ -112,5 +114,5 @@ export async function getPassportHub(): Promise<PassportHub> {
 export async function getPassportConfig(): Promise<PassportConfig> {
   const me = await requireMember();
   const p = await ensurePassport(me);
-  return configFor(sourceOf(me), cfgOf(p));
+  return configFor(await sourceOf(me), cfgOf(p));
 }

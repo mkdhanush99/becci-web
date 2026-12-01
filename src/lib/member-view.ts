@@ -21,7 +21,9 @@ export function membershipLabel(status: string): { label: string; tone: Tone } {
 
 export type RoleProgress = { role: RoleKey; title: string; primary: boolean; pct: number; done: number; total: number; nextHref: string | null; nextStep: string | null };
 
-export function memberView(m: M) {
+export type BizSummary = { id: string; name: string; pct: number; core: boolean } | null;
+
+export function memberView(m: M, biz: BizSummary = null) {
   const data = JSON.parse(m.data || "{}");
   const reg = data.reg ?? {};
   const bdp = data.bdp ?? {};
@@ -36,12 +38,12 @@ export function memberView(m: M) {
     const nextIdx = steps.findIndex((s) => !profiles[r]?.done?.includes(s.key));
     return {
       role: r as RoleKey, title: roleTitle(r), primary: r === primary, total: steps.length, done,
-      pct: steps.length ? Math.round((done / steps.length) * 100) : 0, // business role: completed in the Business builder
-      nextHref: nextIdx >= 0 && schema ? `/onboarding/${r}?step=${nextIdx + 1}` : null,
-      nextStep: nextIdx >= 0 ? steps[nextIdx].nav : null,
+      pct: r === "business" ? (biz?.pct ?? 0) : steps.length ? Math.round((done / steps.length) * 100) : 0, // business role: Business builder
+      nextHref: r === "business" ? (biz ? (biz.core ? null : `/businesses/${biz.id}/identity`) : "/businesses/new") : nextIdx >= 0 && schema ? `/onboarding/${r}?step=${nextIdx + 1}` : null,
+      nextStep: r === "business" ? (biz ? (biz.core ? null : "Business details") : "Add your business") : nextIdx >= 0 ? steps[nextIdx].nav : null,
     };
   });
-  const sections = completionSections(roles, roleProgress, !!m.tempNo);
+  const sections = completionSections(roles, roleProgress, !!m.tempNo, biz);
   const counted = sections.filter((x) => x.weight > 0);
   const total = counted.reduce((a, x) => a + x.weight, 0);
   const completion = total ? Math.round((counted.filter((x) => x.done).reduce((a, x) => a + x.weight, 0) / total) * 100) : 0;
@@ -53,7 +55,7 @@ export function memberView(m: M) {
     registered: !!m.tempNo,
     membership: membershipLabel(m.status),
     roles, primary, roleProgress, completion, sections, resume,
-    hasBusinessRole: roles.includes("business"),
+    hasBusinessRole: roles.includes("business"), business: biz,
     newRegistrant: !roles.length || profDone === 0,
   };
 }
@@ -61,8 +63,8 @@ export function memberView(m: M) {
 // Figma T2 — weighted sections counted only when they apply to the member's roles.
 // Weights are the Figma proposal ("for BECCI to confirm, PRD §11"); verification never affects completion.
 export type Section = { key: string; title: string; appliesTo: string; weight: number; done: boolean; href: string | null; notCounted?: boolean };
-export function completionSections(roles: string[], rp: RoleProgress[], registered: boolean): Section[] {
-  const biz = roles.includes("business");
+export function completionSections(roles: string[], rp: RoleProgress[], registered: boolean, biz: BizSummary = null): Section[] {
+  const hasBiz = roles.includes("business");
   const out: Section[] = [
     { key: "basic", title: "Basic details", appliesTo: "All roles", weight: 15, done: registered, href: null },
     { key: "roles", title: "Roles and aspirations", appliesTo: "All roles", weight: 10, done: roles.length > 0, href: "/onboarding/profession" },
@@ -71,7 +73,10 @@ export function completionSections(roles: string[], rp: RoleProgress[], register
     out.push({ key: `role-${p.role}`, title: `${p.title} profile`, appliesTo: p.title, weight: 15, done: p.total > 0 && p.done === p.total, href: p.nextHref ?? `/onboarding/${p.role}` });
   }
   const bizSections: [string, string, number][] = [["business", "Business identity", 15], ["catalogue", "Catalogue", 15], ["hours", "Operating hours", 5], ["locations", "Locations", 5], ["gallery", "Gallery", 10]];
-  for (const [key, title, w] of bizSections) out.push({ key, title, appliesTo: biz ? "Business owner" : "Business owner only — not counted", weight: biz ? w : 0, done: false, href: null, notCounted: !biz });
+  for (const [key, title, w] of bizSections) out.push({
+    key, title, appliesTo: hasBiz ? "Business owner" : "Business owner only — not counted", weight: hasBiz ? w : 0, notCounted: !hasBiz,
+    done: key === "business" && !!biz?.core, href: key === "business" && hasBiz ? (biz ? `/businesses/${biz.id}/identity` : "/businesses/new") : null,
+  });
   out.push(
     { key: "credentials", title: "Credentials", appliesTo: "All roles", weight: 5, done: false, href: null },
     { key: "presence", title: "Digital presence", appliesTo: "All roles", weight: 10, done: false, href: null },

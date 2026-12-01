@@ -3,13 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { memberView } from "@/lib/member-view";
+import { primaryBusiness } from "@/lib/business-server";
+import { bizCompletion } from "@/lib/business";
 import { Card, Icon, MemberPage, Progress, StatusPill, cx } from "@/design/ui";
 
 export const metadata: Metadata = { title: "Profile completion" };
 
 export default async function Completion() {
   const m = await requireMember();
-  const v = memberView(m);
+  const pb = await primaryBusiness(m.id);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d) } : null);
   return (
     <MemberPage crumb="Home" back="/dashboard" title="Profile completion" lead="Counted only for sections that apply to your roles. Verification is shown separately and never lowers this number."
       aside={<>

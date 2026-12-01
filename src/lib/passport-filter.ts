@@ -3,6 +3,7 @@
 // PassportView. Protected fields (DOB, gender, parent's name, community, Aadhaar, address, private contact,
 // salary) are never read here, so they cannot leak.
 import { registrationId, roleTitle } from "./bdp";
+import { REGISTRATIONS, categoryItem, parseBiz } from "./business";
 import type { PassportConfig, PassportSectionKey, PassportView } from "./passport-types";
 
 export type Audience = "public" | "member";
@@ -20,17 +21,34 @@ export type PassportSource = {
   primaryRole: string;
   profiles: Record<string, Profile>;
   aspirations: string[];
+  business?: BusinessSource | null;
 };
+/** Primary business (Business builder). Only masked registration values; contact fields are never copied. */
+export type BusinessSource = {
+  name: string; visibility: "public" | "members"; categories: string[]; constitution: string | null; established: string | null;
+  shortDesc: string | null; fullDesc: string | null; website: string | null; websiteVis: ItemVis; regs: { label: string; masked: string; vis: ItemVis }[];
+};
+export type BusinessRow = { name: string; visibility: string; data: string };
+export function businessSourceOf(b: BusinessRow | null | undefined): BusinessSource | null {
+  if (!b) return null;
+  const d = parseBiz(b.data);
+  return {
+    name: b.name, visibility: b.visibility === "members" ? "members" : "public", categories: (d.categories ?? []).map(categoryItem),
+    constitution: d.constitution || null, established: d.established || null, shortDesc: d.shortDesc || null, fullDesc: d.fullDesc || null,
+    website: d.website || null, websiteVis: (d.websiteVis as ItemVis) ?? "public",
+    regs: REGISTRATIONS.filter((r) => d.regs?.[r.key]).map((r) => ({ label: r.label, masked: d.regs![r.key].masked, vis: r.fixedVis ?? d.regs![r.key].vis })),
+  };
+}
 export type MemberSourceRow = { name: string; tempNo: number | null; submittedAt: Date | null; createdAt: Date; data: string };
 /** Raw Member row → the only fields the Passport may use. DOB, gender, parent, community, documents, address lines and contact are not copied. */
-export function sourceOf(m: MemberSourceRow): PassportSource {
+export function sourceOf(m: MemberSourceRow, business?: BusinessRow | null): PassportSource {
   const data = JSON.parse(m.data || "{}");
   const reg = data.reg ?? {}, bdp = data.bdp ?? {};
   return {
     name: m.name, passportId: registrationId(m.tempNo, reg.state ?? "", m.submittedAt ?? m.createdAt),
     district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
     registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
-    profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [],
+    profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [], business: businessSourceOf(business),
   };
 }
 export type StoredConfig = { leadWith?: string; order?: PassportSectionKey[]; off?: PassportSectionKey[] };
@@ -42,7 +60,7 @@ export const SECTION_LABELS: Record<PassportSectionKey, string> = {
 export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
 // Sections fed by modules that are not built yet (Business builder, catalogue, credentials, presence).
 const LATER: Partial<Record<PassportSectionKey, string>> = {
-  enterprise: "Comes from your business profile (coming soon)", catalogue: "Comes from your catalogue (coming soon)",
+  enterprise: "Add a business in My businesses", catalogue: "Comes from your catalogue (coming soon)",
   hours: "Comes from your business profile (coming soon)", locations: "Comes from your business profile (coming soon)",
   credentials: "Comes from your credentials (coming soon)", presence: "Comes from your digital presence (coming soon)",
 };
@@ -60,9 +78,13 @@ export function leadRole(src: PassportSource, cfg: StoredConfig) {
   return cfg.leadWith && src.roles.includes(cfg.leadWith) ? cfg.leadWith : src.primaryRole || src.roles[0] || "";
 }
 
-export function headline(src: PassportSource, role: string): string {
+export function headline(src: PassportSource, role: string, audience: Audience = "public"): string {
   const p = src.profiles[role] ?? {};
   switch (role) {
+    case "business": {
+      const b = src.business;
+      return b && allows(b.visibility, audience) ? `Owner, ${b.name}` : "Business owner";
+    }
     case "professional":
     case "artisan": {
       const occ = str(p.occupation), spec = str(p.specialisation);
@@ -95,6 +117,8 @@ function candidates(src: PassportSource) {
 
   const about: { title: string; body: string; vis: ItemVis }[] = [];
   const text = (role: string, k: string, title: string) => { const b = str(P[role]?.[k]); if (b) about.push({ title, body: b, vis: vis(P[role], `${k}Vis`, "private") }); };
+  const b = src.business;
+  if (b?.fullDesc) about.push({ title: b.shortDesc ?? `About ${b.name}`, body: b.fullDesc, vis: b.visibility });
   text("student", "idea", "My business idea"); text("professional", "plan", "What's next"); text("artisan", "plan", "What's next"); text("other", "interests", "About me");
 
   const st = P.student;
@@ -106,7 +130,7 @@ function candidates(src: PassportSource) {
   if (str(P.salaried?.employer)) { const v = vis(P.salaried, "employerVis", "members"); if (v === "members") mo.push({ label: "Employer", value: str(P.salaried.employer), vis: "members" }); }
   const brand = str(P.professional?.brandName) || str(P.artisan?.brandName);
   if (brand) mo.push({ label: "Works as", value: brand, vis: "members" });
-  return { services, offer, seek, availability, about, education, mo };
+  return { services, offer, seek, availability, about, education, mo, b };
 }
 
 export type Built = { view: Omit<PassportView, "status" | "slug" | "url" | "qrSvg">; counts: Record<PassportSectionKey, number>; privateCount: number };
@@ -119,7 +143,7 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
   const view: Built["view"] = {
     audience, passportId: src.passportId, enquiryHref: null, sections: [],
     person: {
-      name: src.name, headline: headline(src, lead), place: [src.district, src.state].filter(Boolean).join(", ") || null,
+      name: src.name, headline: headline(src, lead, audience), place: [src.district, src.state].filter(Boolean).join(", ") || null,
       avatarUrl: null, roles: uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle),
       registeredSince: src.registeredAt.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
     },
@@ -135,6 +159,20 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
   const seek = audience === "member" ? c.seek : []; // "Looking for" is members-only by default
   counts.networking = c.offer.length + c.seek.length + (c.availability ? 1 : 0);
   if (c.offer.length || seek.length || c.availability) view.networking = { offer: c.offer, seek, availability: c.availability };
+
+  const b = c.b;
+  counts.enterprise = b ? 1 + b.regs.filter((r) => allows(r.vis, "member")).length : 0;
+  if (b && allows(b.visibility, audience)) {
+    view.enterprise = {
+      name: b.name, category: b.categories.join(", ") || null, constitution: b.constitution?.replace(/ \(.*\)$/, "") ?? null,
+      established: b.established, serves: null,
+      registrations: b.regs.filter((r) => allows(r.vis, audience)).map((r) => ({ label: r.label, maskedValue: r.masked, badge: { kind: "self-declared" as const, label: "Self-declared" } })),
+    };
+  }
+  counts.presence = b?.website && allows(b.websiteVis, "member") ? 1 : 0;
+  if (b?.website && allows(b.visibility, audience) && allows(b.websiteVis, audience)) {
+    view.presence = { links: [{ label: "Website", display: b.website.replace(/^https?:\/\//, ""), href: b.website }] };
+  }
 
   counts.education = c.education ? 1 : 0;
   if (c.education) view.education = c.education;
@@ -165,7 +203,7 @@ export function configFor(src: PassportSource, cfg: StoredConfig): PassportConfi
     leadWith: lead,
     sections: sectionOrder(cfg, lead).map((key) => ({
       key, label: SECTION_LABELS[key], on: !off.has(key) && counts[key] > 0, count: counts[key] || null,
-      note: LATER[key] ?? (counts[key] ? (key === "membersOnly" ? "Only signed-in BECCI members see this" : null) : "Nothing to show yet — hidden automatically"),
+      note: counts[key] ? (key === "membersOnly" ? "Only signed-in BECCI members see this" : null) : LATER[key] ?? "Nothing to show yet — hidden automatically",
     })),
   };
 }

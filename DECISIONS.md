@@ -16,6 +16,11 @@ Format: date · decision · reason / source. Items marked **OPEN** need a client
 - 2026-12-01 · Passport "place" = district + state. City and the other address lines are never shown. · Address is private (A2-R).
 - 2026-12-01 · `getPassportView` returns a `PassportLookup` (view / members-only / not-available) instead of a bare `PassportView`, so the gate frames (S2-Pr) need no data. Package pages are adapted at adoption. · Brief §4.
 - 2026-12-01 · Passport is "not available" publicly unless the member is registered and not rejected/cancelled/expired; `HOLD` shows as suspended. Owners can always preview. · PRD privacy.
+- 2026-12-01 · Business registration numbers (Udyam, GSTIN, PAN, FSSAI, …) are stored AES-256-GCM encrypted with `DATA_ENCRYPTION_KEY` (32 bytes; required when `APP_ENV=production`, dev falls back to a derived local key). Only masked values are sent to the browser or the Passport. Format checks only — never "verified". · Figma G5 alert + master prompt.
+- 2026-12-01 · PAN on a business is fixed "Never shown" (Figma Visibility note). Other registrations default to Private; member may choose Public or BECCI members.
+- 2026-12-01 · Business completion weights (no Figma spec): name 10, logo 10, a contact field 10, category 20, constitution 15, description 25, any registration 10. The T2 "Business identity" section counts as done when name, category, constitution and both descriptions exist. · Proposal, for BECCI to confirm.
+- 2026-12-01 · Business email/phone/contact person are never placed on the Passport (no field in the contract); "Contact on request" will be served by Enquiries. Logo/cover are stored privately and not shown publicly until file checking exists (Figma Upload tile note). · Privacy.
+- 2026-12-01 · Business category list (`src/lib/business.ts` TAXONOMY, 13 groups) is provisional; members can suggest a category (stored on the business, audited) for BECCI to review. · Figma G3.
 - **OPEN Q4** · Parent's name policy (Figma note "Policy pending BECCI decision Q4"). Currently required: father or mother.
 - **OPEN Q2** · Use of gold beyond the Passport signature line (Figma note). Currently the signature line only.
 - **OPEN** · Exact retention period and deletion process for Aadhaar documents. Legal review needed.
