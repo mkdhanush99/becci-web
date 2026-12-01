@@ -35,7 +35,9 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 | My profile (unified page) | 🟡 `/profile` exists (ops branch); nav still "Soon" | `/profile` |
 | Admin U0–U7 Figma restyle, roles/permissions, MFA | ❌ | legacy `/admin` works |
 | Membership management (see below) | 🟠 legacy only | `/admin/verify`, `/admin/m/[id]`, `/app/*` |
-| Integrations: SMS, Resend, payments, IDSpay | ⛔ not live | adapters only |
+| OTP SMS (BlackSMS) | ✅ live on preview (real OTP delivered; test code 1234 off) | `src/lib/sms.ts`, env `SMS_PROVIDER/SMS_API_KEY/SMS_SENDER_ID` |
+| Email (Resend, `becci.in` verified) | ✅ live on preview (test email delivered) | `src/lib/email.ts`, env `RESEND_API_KEY/EMAIL_FROM` |
+| Payments, IDSpay | ⛔ not live | adapters only |
 
 ## Incomplete workflows and known risks
 
@@ -78,6 +80,13 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
   3. PDF renderer decision (shared with the Passport PDF);
   4. payment gateway (blocked).
 - **Ready to start now:** steps 1–2, plus the admin approval/rejection/suspension UI on the existing data.
+
+## Preview deployment
+
+- **Addresses:** `https://member.becci.in` and `https://admin.becci.in`, served by one Hostinger Node.js site on the client account `u292126229` (`admin.` is a parked alias). Branch `integration/antigravity`.
+- **Data:** SQLite at `/home/u292126229/becci-data/`.
+- **Admin mobile:** 8143735105.
+- **Pending:** set `OTP_SECRET` and `DATA_ENCRYPTION_KEY` in hPanel; rotate the BlackSMS and Resend keys (they were shared in chat).
 
 ## Next priorities
 
