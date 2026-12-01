@@ -19,6 +19,7 @@ _Last updated: 2026-12-01_
 | L1/L2 Gallery + I1 Documents (owner-only files until scanning exists) | ✅ Done, tested |
 | P1–P3 Privacy centre + N1 Digital presence + O1–O4 Networking preferences + M1 Credentials + Passport presence/networking/credentials | ✅ Done, tested |
 | J1 Operating hours + K1/K2 Locations & service area (`/businesses/[id]/{hours,locations}`) + Passport hours/locations | ✅ Done, tested |
+| BECCI Opportunity Engine Phase 2 (`/opportunities`, `/opportunities/[id]`, `/admin/opportunities/**`) | ✅ Done, tested |
 | External module: Digital Passport presentation | Brief issued (`docs/modules/PASSPORT_BRIEF.md`) — awaiting package |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
 | Admin A01–A10 (Figma U0–U7) | ⏳ Todo. A legacy `/admin` (pre-Figma styling) exists and works |
