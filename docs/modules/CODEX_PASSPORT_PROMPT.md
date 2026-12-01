@@ -12,12 +12,12 @@ Rules:
 1. Work on a new branch `codex/passport-ui`. Do not touch `main`.
 2. Only create files at the paths listed in brief §4 (components under `src/design/passport/`) and the pages listed there (`src/app/(member)/passport/**`, `src/app/p/[slug]/**`).
 3. Use the TypeScript contract in brief §5 verbatim. Put it in `src/lib/passport-types.ts`. Do not rename or add fields.
-4. Feed pages from a mock file `src/design/passport/mock.ts` exporting sample `PassportView`, `PassportHub`, `PassportConfig` objects. Pages import data through ONE function per page (`loadView`, `loadHub`, `loadConfig`) defined in `src/design/passport/data.ts` that currently returns the mocks. Claude Code will replace that file only.
+4. Sample data goes in `src/design/passport/fixtures.ts` (brief §4). Each page reads data through ONE call imported from `@/lib/passport` (`getPassportView`, `getPassportHub`, `getPassportConfig`). Ship `src/lib/passport.stub.ts` returning the fixtures (and point the import at it via a re-export in your notes). Claude Code replaces it with the real module.
 5. Reuse existing components from `src/design/ui.tsx`, `src/design/interactive.tsx`, `src/design/flow.tsx`, `src/design/shell.tsx` and tokens from `src/app/globals.css`. Do not duplicate them. Do not edit them.
-6. Do not edit any protected file listed in brief §11. Do not edit `prisma/`, `src/lib/` (except creating `passport-types.ts`), `src/app/register/**`, `src/app/onboarding/**`, `package.json`, or lockfiles.
-7. No new npm dependencies. No database, server actions, API routes, QR generation, PDF generation, auth, or fetch calls. Render QR as a placeholder `<div>` slot with prop `qrSvg?: string`.
+6. Do not edit any protected file listed in brief §11. Do not edit `prisma/`, `src/lib/` (except creating `passport-types.ts` and `passport.stub.ts`), `src/app/register/**`, `src/app/onboarding/**`, `package.json`, or lockfiles.
+7. No new npm dependencies. No database, server actions, API routes, QR generation, PDF generation, auth, or fetch calls. `QrPanel` renders the server-supplied `qrSvg` string; fixtures use a placeholder SVG.
 8. Never render fields marked protected in brief §7 (Aadhaar, caste/community certificate, private mobile/email, residential address). Public page `/p/[slug]` shows only what `PassportView` contains.
-9. No verified badge unless `view.verified === true` (or the equivalent field in §5).
+9. Badges render from `Badge.kind` only; fixtures use `"self-declared"` (no `"verified"` in P0).
 10. Responsive: 360, 768, 1024, 1440 px (brief §8). Keyboard focus visible, AA contrast, reduced motion respected.
 11. Must pass: `npx tsc --noEmit` and `npx eslint .` with zero errors.
 
