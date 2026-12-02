@@ -81,6 +81,9 @@ function Back({ d }: { d: CardData }) {
 
 export function MembershipCard({ d }: { d: CardData }) {
   const [flipped, setFlipped] = useState(false);
+  // Replay: a new key remounts the stage, so its CSS animations run again from the start.
+  const [take, setTake] = useState(0);
+  const replay = useCallback(() => { setFlipped(false); setTake((t) => t + 1); }, []);
   const flip = useCallback(() => setFlipped((f) => !f), []);
 
   // Print: only the card (front and back), via the print rules in globals.css.
@@ -95,7 +98,7 @@ export function MembershipCard({ d }: { d: CardData }) {
 
   return (
     <>
-    <section aria-labelledby="mc-title" className="mc-play w-full max-w-[1320px] overflow-hidden rounded-ds-lg bg-bg-inverse text-text-on-inverse">
+    <section key={take} aria-labelledby="mc-title" className="mc-play w-full max-w-[1320px] overflow-hidden rounded-ds-lg bg-bg-inverse text-text-on-inverse">
       <div className="grid min-h-[min(760px,calc(100vh-112px))] grid-cols-1 items-center gap-10 px-6 py-10 md:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6 lg:py-12 xl:px-14">
         {/* Copy */}
         <div className="order-2 flex flex-col gap-5 lg:order-1">
@@ -109,6 +112,7 @@ export function MembershipCard({ d }: { d: CardData }) {
               {flipped ? "Show front" : "Show reverse"}
             </Button>
             <Button type="button" variant="secondary" className="!border-transparent" onClick={print} iconLeft="download">Print card</Button>
+            <Button type="button" variant="ghost" className="!text-text-on-inverse hover:!bg-bg-inverse-raised motion-reduce:hidden" onClick={replay} iconLeft="refresh">Replay</Button>
             {d.passport && <ShareButton title={`${d.name} · BECCI Digital Passport`} url={d.passport.url} label="Share Passport" />}
           </div>
           <p className="mc-copy font-[family-name:var(--font-serif4)] t-quote text-text-on-inverse-muted" style={{ ["--i" as string]: 4 }}>Where Community Meets Commerce.</p>

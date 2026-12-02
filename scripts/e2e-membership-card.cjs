@@ -68,6 +68,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     await p.pdf({ path: `${out}/card-print.pdf`, format: 'A4', printBackground: true });
     await p.emulateMedia({ media: 'screen' });
     await p.evaluate(() => document.documentElement.classList.remove('mc-printing'));
+    // Replay restarts the reveal (the card animates again)
+    await p.getByRole('button', { name: 'Replay' }).click(); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => getComputedStyle(document.querySelector('.mc-rise')).opacity) < 1, 'replay did not restart the reveal');
+    await p.waitForTimeout(2400);
     // Share button exists (Passport live)
     await p.getByRole('button', { name: 'Share Passport' }).waitFor();
     // Widths
@@ -91,6 +95,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const rp = await rm.newPage(); await rp.goto(`${B}/profile/card`); await rp.waitForTimeout(100);
     const anim = await rp.evaluate(() => getComputedStyle(document.querySelector('.mc-rise')).animationName);
     ok(anim === 'none', 'animation runs under reduced motion: ' + anim);
+    ok(!(await rp.getByRole('button', { name: 'Replay' }).isVisible()), 'Replay shown under reduced motion');
     await rp.screenshot({ path: `${out}/card-reduced-motion-100ms.png` });
     // Pending member: honest status, no membership number, no QR
     const pm = await signIn(PENDING);
