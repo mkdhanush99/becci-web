@@ -1,51 +1,51 @@
-// Figma U6 · Audit log — Desktop 1440 (24:479)
-import Link from "next/link";
+// Figma U6 · Audit log — Desktop 1440 (24:479). Paged on the server, 50 entries per page (design audit F3).
 import { requireAdmin } from "@/lib/auth";
 import { level } from "@/lib/admin-roles";
 import { ACTION_GROUPS, auditActors, auditRows } from "@/lib/audit-view";
+import { when } from "@/lib/format";
 import { AdminHeader } from "@/design/admin-shell";
-import { EmptyState, btnClass, cx } from "@/design/ui";
+import { FilterBar, FilterSearch, FilterSelect, Pager, TD, TR, Table } from "@/design/admin-list";
+import { EmptyState, btnClass } from "@/design/ui";
 
 export const metadata = { title: "Audit log" };
+const PER = 50;
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const a = await requireAdmin("audit", "see");
   const sp = await searchParams;
   const f = { range: sp.range ?? "7d", actor: sp.actor ?? "", action: sp.action ?? "", member: sp.member ?? "" };
+  const page = Math.max(1, Math.min(200, Number(sp.page) || 1));
   const own = level(a.adminRole, "audit") === "own";
-  const [rows, actors] = await Promise.all([auditRows(a, f), own ? Promise.resolve([]) : auditActors()]);
+  // One extra row tells whether a next page exists without counting the whole log.
+  const [fetched, actors] = await Promise.all([auditRows(a, f, PER + 1, (page - 1) * PER), own ? Promise.resolve([]) : auditActors()]);
+  const rows = fetched.slice(0, PER);
+  const more = fetched.length > PER;
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
-  const pill = (name: string, value: string, opts: [string, string][], any: string) => (
-    <label className={cx("t-label-m flex h-10 items-center rounded-full border px-4", value && value !== "all" ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-primary")}>
-      <select name={name} defaultValue={value} aria-label={any} className="appearance-none bg-transparent outline-none">{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-    </label>
-  );
+  const href = (p: number) => `/admin/audit?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(qs)), page: String(p) })}`;
   return (
     <>
       <AdminHeader title="Audit log" lead={`Immutable record of administrative and sensitive actions.${own ? " Your role sees only your own entries." : " Filter by actor, action, member and date."}`}
         actions={!own && <a href={`/admin/audit/export?${qs}`} className={btnClass("secondary")}>Export (audited)</a>} />
-      <form className="flex flex-wrap items-center gap-3" action="/admin/audit">
-        {pill("range", f.range, [["7d", "Last 7 days"], ["30d", "Last 30 days"], ["90d", "Last 90 days"], ["all", "All time"]], "Date range")}
-        {!own && pill("actor", f.actor, [["", "Actor: any"], ...actors.map((x) => [x.id, `Actor: ${x.name}`] as [string, string])], "Actor")}
-        {pill("action", f.action, [["", "Action: any"], ...Object.entries(ACTION_GROUPS).map(([k, v]) => [k, `Action: ${v.label}`] as [string, string])], "Action")}
-        <input name="member" defaultValue={f.member} placeholder="Member: any (ID or name)" aria-label="Member" className="t-label-m h-10 w-[220px] rounded-full border border-border-default bg-bg-surface px-4 outline-none focus:border-border-focus" />
-        <button className={btnClass("primary", "!min-h-10")}>Apply</button>
-        <Link href="/admin/audit" className="t-label-m text-text-accent">Clear all</Link>
-      </form>
-      {!rows.length ? <EmptyState icon="history" title="No entries">Nothing matches these filters.</EmptyState> : (
-        <div className="mt-5 overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface">
-          <table className="t-body-m w-full min-w-[900px]">
-            <thead className="t-label-s bg-bg-subtle text-left text-text-secondary"><tr>{["Time", "Actor", "Action", "Target", "Reason / change"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={r.id} className="border-t border-border-subtle align-top">
-                <td className="whitespace-nowrap px-4 py-3">{r.at.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
-                <td className="px-4 py-3">{r.actor}</td><td className="px-4 py-3">{r.action}</td>
-                <td className="max-w-[260px] break-words px-4 py-3">{r.target}</td><td className="max-w-[320px] break-words px-4 py-3">{r.reason}</td>
-              </tr>))}</tbody>
-          </table>
-        </div>
+      <FilterBar action="/admin/audit">
+        <FilterSelect name="range" value={f.range === "7d" ? "" : f.range} label="Date" anyLabel="Date: last 7 days" options={[["30d", "last 30 days"], ["90d", "last 90 days"], ["all", "all time"]]} />
+        {!own && <FilterSelect name="actor" value={f.actor} label="Actor" options={actors.map((x) => [x.id, x.name])} />}
+        <FilterSelect name="action" value={f.action} label="Action" options={Object.entries(ACTION_GROUPS).map(([k, v]) => [k, v.label])} />
+        <FilterSearch name="member" value={f.member} placeholder="Member ID or name" label="Member" />
+      </FilterBar>
+      {!rows.length ? <div className="mt-5"><EmptyState icon="history" title="No entries">Nothing matches these filters.</EmptyState></div> : (
+        <>
+          <Table className="mt-5" min={900} head={["Time", "Actor", "Action", "Target", "Reason or change"]}>
+            {rows.map((r) => (
+              <tr key={r.id} className={TR}>
+                <td className={`${TD} whitespace-nowrap`}>{when(r.at)}</td>
+                <td className={TD}>{r.actor}</td><td className={TD}>{r.action}</td>
+                <td className={`${TD} max-w-[260px] break-words`}>{r.target}</td><td className={`${TD} max-w-[320px] break-words`}>{r.reason || "—"}</td>
+              </tr>))}
+          </Table>
+          <Pager page={page} hasNext={more} per={PER} href={href} />
+        </>
       )}
-      <p className="t-caption mt-3 text-text-secondary">Entries cannot be edited or deleted from the interface. Showing up to 300 entries.</p>
+      <p className="t-caption mt-3 text-text-secondary">Entries cannot be edited or deleted from the interface.</p>
     </>
   );
 }

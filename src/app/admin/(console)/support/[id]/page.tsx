@@ -5,6 +5,7 @@ import { people } from "@/lib/people";
 import { TICKET_STATUS } from "@/lib/tickets";
 import TicketThread from "@/components/TicketThread";
 import { staffUpdate } from "../actions";
+import { when } from "@/lib/format";
 
 export default async function AdminTicket({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -16,7 +17,7 @@ export default async function AdminTicket({ params }: { params: Promise<{ id: st
       <div className="space-y-4">
         <Link href="/admin/support" className="text-sm text-bluetext">← Tickets</Link>
         <h1 className="text-2xl">#{t.id} {t.subject}</h1>
-        <p className="text-sm text-slate">{who[t.memberId]?.name} (#{who[t.memberId]?.memberNo}) · {t.category} · opened {t.createdAt.toLocaleString("en-IN")}</p>
+        <p className="text-sm text-slate">{who[t.memberId]?.name} (#{who[t.memberId]?.memberNo}) · {t.category} · opened {when(t.createdAt)}</p>
         <TicketThread messages={t.messages} />
       </div>
       <form action={staffUpdate.bind(null, t.id)} className="card space-y-3 self-start">

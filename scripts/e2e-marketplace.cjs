@@ -52,7 +52,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   global.__p = uBuyer.p;
   await uBuyer.p.getByRole('link', { name: 'Marketplace', exact: true }).first().click();
   await uBuyer.p.waitForURL('**/marketplace');
-  await uBuyer.p.getByText('Featured listings').waitFor();
+  await uBuyer.p.getByText(/listings?, featured first/).waitFor();
   await uBuyer.p.screenshot({ path: `${out}/marketplace-desktop.png`, fullPage: true });
 
   await uBuyer.p.getByRole('link', { name: 'View & enquire' }).first().click();

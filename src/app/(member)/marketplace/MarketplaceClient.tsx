@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, EmptyState, Icon, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
-import { Chip, Dialog, Tabs, Toast } from "@/design/interactive";
+import { Dialog, Tabs, Toast } from "@/design/interactive";
 import { MARKET_CATEGORIES, type MarketListing, type MarketSupplier, type QuoteReplyMeta, type RfqQuoteMeta } from "@/lib/marketplace";
 import { replyMarketEnquiry, submitRfq, toggleSaveMarketItem, toggleSaveSupplier, updateEnquiryStatus } from "./actions";
 
@@ -66,7 +66,8 @@ export function MarketplaceClient({
     });
   }, [items, q, kindFilter, catFilter, stateFilter]);
 
-  const featuredItems = useMemo(() => filteredItems.filter((i) => i.featured).slice(0, 4), [filteredItems]);
+  // Featured items lead the one list (no separate "Featured" block repeating the same items; design audit F8).
+  const listedItems = useMemo(() => [...filteredItems].sort((a, b) => Number(b.featured) - Number(a.featured)), [filteredItems]);
 
   const filteredSuppliers = useMemo(() => {
     const ql = q.trim().toLowerCase();
@@ -114,39 +115,45 @@ export function MarketplaceClient({
     router.refresh();
   });
 
-  const ListingCard = ({ it }: { it: MarketListing }) => {
+  // One row per listing inside a single list panel (surface ladder: rows, not cards in a panel).
+  const ListingRow = ({ it }: { it: MarketListing }) => {
     const isSaved = savedItems.includes(it.id);
     return (
-      <Card as="article" className="flex flex-col gap-3 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusPill tone={it.kind === "service" ? "info" : "neutral"}>{it.kind === "service" ? "Service" : "Product"}</StatusPill>
-          {it.featured && <StatusPill tone="warning">Featured</StatusPill>}
-          <StatusPill tone={it.sellerVerified ? "success" : "self"}>{it.sellerVerified ? "Active member" : "Self-declared"}</StatusPill>
-        </div>
-        <div>
-          <h3 className="t-h4 text-text-primary">
+      <li className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6">
+        <div className="min-w-0">
+          <h3 className="t-body-m-strong text-text-primary">
             <Link href={`/marketplace/item/${it.id}`} className="hover:text-text-accent hover:underline">{it.name}</Link>
           </h3>
-          <p className="t-caption text-text-secondary">{it.businessName}{it.place ? ` · ${it.place}` : ""}</p>
+          <p className="t-caption text-text-secondary">{it.kind === "service" ? "Service" : "Product"} · {it.businessName}{it.place ? ` · ${it.place}` : ""}</p>
+          {it.shortDesc && <p className="t-body-s mt-1 line-clamp-2 text-text-secondary">{it.shortDesc}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {it.featured && <StatusPill tone="warning">Featured</StatusPill>}
+            <StatusPill tone={it.sellerVerified ? "success" : "self"}>{it.sellerVerified ? "Active member" : "Self-declared"}</StatusPill>
+          </div>
         </div>
-        <p className="t-label-m text-text-accent">{it.priceDisplay}</p>
-        {it.shortDesc && <p className="t-body-s line-clamp-2 text-text-secondary">{it.shortDesc}</p>}
-        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
-          <Link href={`/marketplace/item/${it.id}`} className="t-label-m text-text-accent hover:underline">View &amp; enquire</Link>
-          <Button type="button" variant="secondary" className="ml-auto !min-h-10 !px-3" disabled={pending} onClick={() => saveItem(it.id)}>
-            {isSaved ? "Saved" : "Save"}
-          </Button>
+        <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
+          <p className="t-body-m-strong tabular-nums text-text-primary">{it.priceDisplay}</p>
+          <div className="flex items-center gap-3">
+            <Link href={`/marketplace/item/${it.id}`} className="t-label-m text-text-accent hover:underline">View &amp; enquire</Link>
+            <Button type="button" variant="secondary" aria-pressed={isSaved} className="!min-h-10 !px-3" disabled={pending} onClick={() => saveItem(it.id)}>
+              {isSaved ? "Saved" : "Save"}
+            </Button>
+          </div>
         </div>
-      </Card>
+      </li>
     );
   };
+  const ListingList = ({ list }: { list: MarketListing[] }) => (
+    <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
+      {list.map((it) => <ListingRow key={it.id} it={it} />)}
+    </ul>
+  );
 
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Marketplace & B2B Commerce"
-        title="Discover products, services & suppliers"
-        lead="Source directly from BECCI member enterprises, send enquiries, and compare B2B quotations."
+        title="Marketplace"
+        lead="Products, services and suppliers from BECCI member enterprises. Send enquiries and compare quotations."
         actions={<Button type="button" iconLeft="plus" onClick={() => { setRfqOpen(true); setErr(""); }}>Submit B2B RFQ</Button>}
       />
 
@@ -169,35 +176,19 @@ export function MarketplaceClient({
       {tab === "discover" && (
         <section className="flex flex-col gap-6">
           <div className="grid gap-3 md:grid-cols-[1fr_180px_220px_180px]">
-            <TextField id="mkt-search" label="Search marketplace" required={false} placeholder="Product, service, supplier or city"
+            <TextField id="mkt-search" label="Search marketplace" filter placeholder="Product, service, supplier or city"
               value={q} onChange={(e) => setQ(e.target.value)} />
-            <SelectField id="mkt-kind" label="Type" required={false} placeholder="All types"
+            <SelectField id="mkt-kind" label="Type" filter placeholder="All types"
               options={[{ value: "product", label: "Products" }, { value: "service", label: "Services" }]}
               value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} />
-            <SelectField id="mkt-cat" label="Category" required={false} placeholder="All categories" options={MARKET_CATEGORIES}
+            <SelectField id="mkt-cat" label="Category" filter placeholder="All categories" options={MARKET_CATEGORIES}
               value={catFilter} onChange={(e) => setCatFilter(e.target.value)} />
-            <SelectField id="mkt-state" label="Location" required={false} placeholder="All states" options={states}
+            <SelectField id="mkt-state" label="Location" filter placeholder="All states" options={states}
               value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Chip label="All categories" selected={!catFilter} onToggle={() => setCatFilter("")} />
-            {MARKET_CATEGORIES.slice(0, 6).map((c) => (
-              <Chip key={c} label={c} selected={catFilter === c} onToggle={() => setCatFilter(catFilter === c ? "" : c)} />
-            ))}
-          </div>
-
-          {featuredItems.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <h2 className="t-h3 text-text-primary">Featured listings</h2>
-              <div className="grid gap-4 md:grid-cols-2">
-                {featuredItems.map((it) => <ListingCard key={`feat-${it.id}`} it={it} />)}
-              </div>
-            </div>
-          )}
-
           <div className="flex flex-col gap-3">
-            <h2 className="t-h3 text-text-primary">All listings ({filteredItems.length})</h2>
+            <p className="t-body-s text-text-secondary" aria-live="polite">{listedItems.length} listing{listedItems.length === 1 ? "" : "s"}{listedItems.some((i) => i.featured) ? ", featured first" : ""}</p>
             {filteredItems.length === 0 ? (
               <Card>
                 <EmptyState icon="package" title="No listings match your filters"
@@ -206,9 +197,7 @@ export function MarketplaceClient({
                 </EmptyState>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredItems.map((it) => <ListingCard key={it.id} it={it} />)}
-              </div>
+              <ListingList list={listedItems} />
             )}
           </div>
         </section>
@@ -218,42 +207,37 @@ export function MarketplaceClient({
       {tab === "suppliers" && (
         <section className="flex flex-col gap-5">
           <div className="grid gap-3 md:grid-cols-[1fr_200px]">
-            <TextField id="sup-search" label="Search suppliers" required={false} placeholder="Business name, sector or city"
+            <TextField id="sup-search" label="Search suppliers" filter placeholder="Business name, sector or city"
               value={q} onChange={(e) => setQ(e.target.value)} />
-            <SelectField id="sup-state" label="State" required={false} placeholder="All states" options={states}
+            <SelectField id="sup-state" label="State" filter placeholder="All states" options={states}
               value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} />
           </div>
           {filteredSuppliers.length === 0 ? (
             <Card><EmptyState icon="building" title="No matching suppliers">Try another search or state.</EmptyState></Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
               {filteredSuppliers.map((s) => {
                 const isSaved = savedSuppliers.includes(s.id);
                 return (
-                  <Card key={s.id} className="flex flex-col gap-3 p-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone={s.sellerVerified ? "success" : "self"}>{s.sellerStatusLabel}</StatusPill>
-                      <span className="t-caption ml-auto text-text-secondary">{s.itemCount} listing{s.itemCount === 1 ? "" : "s"}</span>
+                  <li key={s.id} className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6">
+                    <div className="min-w-0">
+                      <h2 className="t-body-m-strong text-text-primary">{s.name}</h2>
+                      <p className="t-caption text-text-secondary">{[s.constitution, s.place, `${s.itemCount} listing${s.itemCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</p>
+                      {s.categories.length > 0 && <p className="t-caption text-text-secondary">{s.categories.join(", ")}</p>}
+                      {s.shortDesc && <p className="t-body-s mt-1 line-clamp-2 text-text-secondary">{s.shortDesc}</p>}
+                      <div className="mt-2"><StatusPill tone={s.sellerVerified ? "success" : "self"}>{s.sellerStatusLabel}</StatusPill></div>
                     </div>
-                    <div>
-                      <h2 className="t-h4 text-text-primary">{s.name}</h2>
-                      <p className="t-caption text-text-secondary">{[s.constitution, s.place].filter(Boolean).join(" · ")}</p>
-                    </div>
-                    {s.categories.length > 0 && <p className="t-caption text-text-secondary">{s.categories.join(", ")}</p>}
-                    {s.shortDesc && <p className="t-body-s text-text-secondary">{s.shortDesc}</p>}
-                    <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3">
-                      <button type="button" onClick={() => { setRfqTarget(s.id); setRfqOpen(true); }} className="t-label-m text-text-accent hover:underline">
-                        Request quote
-                      </button>
-                      {s.passportSlug && <a href={`/p/${s.passportSlug}`} className="t-label-m text-text-secondary hover:underline">Passport</a>}
-                      <Button type="button" variant="secondary" className="ml-auto !min-h-10 !px-3" disabled={pending} onClick={() => saveSupplier(s.id)}>
+                    <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+                      <button type="button" onClick={() => { setRfqTarget(s.id); setRfqOpen(true); }} className="t-label-m min-h-10 text-text-accent hover:underline">Request quote</button>
+                      {s.passportSlug && <a href={`/p/${s.passportSlug}`} className="t-label-m min-h-10 content-center text-text-secondary hover:underline">Passport</a>}
+                      <Button type="button" variant="secondary" aria-pressed={isSaved} className="!min-h-10 !px-3" disabled={pending} onClick={() => saveSupplier(s.id)}>
                         {isSaved ? "Saved" : "Save supplier"}
                       </Button>
                     </div>
-                  </Card>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </section>
       )}
@@ -266,9 +250,7 @@ export function MarketplaceClient({
             {savedItems.length === 0 ? (
               <Card><EmptyState icon="package" title="No saved items">Save products or services while browsing to compare them here.</EmptyState></Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {items.filter((i) => savedItems.includes(i.id)).map((it) => <ListingCard key={it.id} it={it} />)}
-              </div>
+              <ListingList list={items.filter((i) => savedItems.includes(i.id))} />
             )}
           </div>
           <div className="flex flex-col gap-3">

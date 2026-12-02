@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import VerifyCheck from "@/components/VerifyCheck";
+import { when } from "@/lib/format";
 
 export default async function Verify() {
   const recent = await db.apiUsage.findMany({ where: { provider: "idspay" }, orderBy: { at: "desc" }, take: 20 });
@@ -13,7 +14,7 @@ export default async function Verify() {
       <section className="card">
         <h2 className="text-lg">Recent IDSpay calls</h2>
         <ul className="mt-2 divide-y divide-mist text-sm">{recent.map((r) => (
-          <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{r.endpoint} · {r.key}</span><span className="text-slate">{r.status} · ₹{(r.costPaise / 100).toFixed(2)} · {r.at.toLocaleString("en-IN")}</span></li>))}
+          <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{r.endpoint} · {r.key}</span><span className="text-slate">{r.status} · ₹{(r.costPaise / 100).toFixed(2)} · {when(r.at)}</span></li>))}
           {!recent.length && <li className="py-2 text-slate">No calls yet.</li>}</ul>
       </section>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, TextField, inputClass, cx } from "@/design/ui";
+import { Alert, Button, Card, EmptyState, KpiRow, PageHeader, SelectField, StatusPill, TextField, inputClass, cx } from "@/design/ui";
 import { Dialog, Tabs, Toast } from "@/design/interactive";
 import { REF_STAGES, REF_STATUS, inr, nextStatuses, stageIndex } from "@/lib/referrals";
 import { advanceReferralStatus, createReferral, saveReferralNote } from "./actions";
@@ -26,7 +26,7 @@ function LifecycleBar({ status }: { status: string }) {
             className={cx("h-1.5 flex-1 rounded-full", i <= idx ? (status === "NOT_CONVERTED" && i === idx ? "bg-status-error" : "bg-action-primary") : "bg-border-subtle")} />
         ))}
       </div>
-      <div className="flex justify-between text-[11px] text-text-tertiary">
+      <div className="flex justify-between t-caption text-text-tertiary">
         <span>Submitted</span>
         <span>Discussion</span>
         <span>{status === "NOT_CONVERTED" ? "Not converted" : "Won / Closed"}</span>
@@ -173,27 +173,19 @@ export function ReferralsClient({
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Business Growth Tracker"
         title="Referrals & measurable outcomes"
         lead="Track every referral from submission to verified business closure."
         actions={<Button type="button" iconLeft="plus" onClick={() => { setGiveOpen(true); setErr(""); }} disabled={peers.length === 0}>Give a referral</Button>}
       />
 
       {/* KPI Strip */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {[
-          ["Given", String(totalGiven)],
-          ["Received", String(totalReceived)],
-          ["Conversion", `${convRate}%`],
-          ["Claimed business", inr(claimedVal)],
-          ["Verified business", inr(verifiedVal)],
-        ].map(([k, v]) => (
-          <Card key={k} className="p-4">
-            <p className="t-h3 text-text-primary">{v}</p>
-            <p className="t-caption text-text-secondary">{k}</p>
-          </Card>
-        ))}
-      </section>
+      <KpiRow items={[
+        { label: "Given", value: totalGiven },
+        { label: "Received", value: totalReceived },
+        { label: "Converted", value: `${convRate}%` },
+        { label: "Claimed business", value: inr(claimedVal) },
+        { label: "Verified business", value: inr(verifiedVal) },
+      ]} />
 
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <Tabs

@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { STATES, classification } from "@/lib/org";
 import { saveCommunity } from "../actions";
+import { day } from "@/lib/format";
 
 export default async function Castes({ searchParams }: { searchParams: Promise<{ state?: string; q?: string }> }) {
   await requireAdmin("masterdata", "see");
@@ -31,7 +32,7 @@ export default async function Castes({ searchParams }: { searchParams: Promise<{
           <tbody>{rows.map((r) => (
             <tr key={r.id} className={`border-t border-mist ${r.active ? "" : "text-stone"}`}>
               <td className="p-3 font-semibold">{r.name}</td><td className="p-3">{classification(r)}</td><td className="p-3">{r.reference}</td>
-              <td className="p-3">{r.verifiedAt.toLocaleDateString("en-IN")}</td>
+              <td className="p-3">{day(r.verifiedAt)}</td>
               <td className="p-3"><form action={saveCommunity}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="active" value={r.active ? "0" : "1"} /><button className="text-sm font-semibold text-bluetext">{r.active ? "Deactivate" : "Activate"}</button></form></td>
             </tr>))}</tbody>
         </table>

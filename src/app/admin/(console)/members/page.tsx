@@ -5,8 +5,9 @@ import { requireAdmin } from "@/lib/auth";
 import { canAct, level } from "@/lib/admin-roles";
 import { adminMembers } from "@/lib/admin-data";
 import { ROLES } from "@/lib/bdp";
+import { FilterBar, FilterSearch, FilterSelect, Pager } from "@/design/admin-list";
 import { AdminHeader } from "@/design/admin-shell";
-import { EmptyState, StatusPill, btnClass, cx } from "@/design/ui";
+import { EmptyState, StatusPill, btnClass } from "@/design/ui";
 
 export const metadata = { title: "Members" };
 const PER = 25;
@@ -36,30 +37,17 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const pages = Math.max(1, Math.ceil(rows.length / PER)), pg = Math.min(pages, Math.max(1, Number(page) || 1));
   const shown = rows.slice((pg - 1) * PER, pg * PER);
   const qs = (patch: Record<string, string>) => `/admin/members?${new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][])}`;
-  const filter = (name: string, value: string, label: string, opts: [string, string][]) => (
-    <label className={cx("t-label-m relative flex h-11 items-center rounded-full border px-4", value ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-primary")}>
-      <span className="sr-only">{label}</span>
-      <select name={name} defaultValue={value} className="appearance-none bg-transparent pr-1 outline-none">
-        <option value="">{label}: any</option>{opts.map(([v, l]) => <option key={v} value={v}>{label}: {l}</option>)}
-      </select>
-    </label>
-  );
   return (
     <>
       <AdminHeader title="Members" lead={`Search by registration ID, name, state, district, profession or status.${contactSearch ? " Mobile and email search is available to your role." : " Contact data is searchable only for roles allowed to see it."}`}
         actions={!publicOnly && <a href={qs({}).replace("/admin/members?", "/admin/members/export?")} className={btnClass("secondary")}>Export (audited)</a>} />
-      <form className="flex flex-wrap items-center gap-3" action="/admin/members">
-        {flag && <input type="hidden" name="flag" value={flag} />}
-        <label className="relative w-full md:w-[360px]"><span className="sr-only">Search</span>
-          <input name="q" defaultValue={q} placeholder="Search members" className="t-body-m h-12 w-full rounded-ds-md border border-border-strong bg-bg-surface px-4 outline-none focus:border-2 focus:border-border-focus" />
-        </label>
-        {filter("state", state, "State", states.map((s) => [s, s]))}
-        {filter("role", role, "Profession", ROLES.map((r) => [r.title.split(" / ")[0], r.title.split(" / ")[0]]))}
-        {filter("status", status, "Status", [["active", "active"], ["suspended", "suspended"], ["pending", "membership pending"], ["not applied", "not applied"]])}
-        {filter("completion", completion, "Completion", Object.entries(COMPLETION).map(([k, v]) => [k, v[2]]))}
-        <button className={btnClass("primary", "!min-h-11")}>Apply</button>
-        <Link href="/admin/members" className="t-label-m text-text-accent">Clear all</Link>
-      </form>
+      <FilterBar action="/admin/members" hidden={flag ? { flag } : undefined}>
+        <FilterSearch value={q} placeholder="Search members" />
+        <FilterSelect name="state" value={state} label="State" options={states.map((s) => [s, s])} />
+        <FilterSelect name="role" value={role} label="Profession" options={ROLES.map((r) => [r.title.split(" / ")[0], r.title.split(" / ")[0]])} />
+        <FilterSelect name="status" value={status} label="Status" options={[["active", "active"], ["suspended", "suspended"], ["pending", "membership pending"], ["not applied", "not applied"]]} />
+        <FilterSelect name="completion" value={completion} label="Completion" options={Object.entries(COMPLETION).map(([k, v]) => [k, v[2]])} />
+      </FilterBar>
       <p className="t-caption mt-4 text-text-secondary">{rows.length} result{rows.length === 1 ? "" : "s"}{flag === "duplicate" ? " · open duplicate flags" : ""}</p>
       {!shown.length ? <EmptyState icon="users" title="No members match">Change the search or clear the filters.</EmptyState> : (
         <>
@@ -90,11 +78,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
               <p className="t-body-s mt-1 text-text-secondary">{r.primaryRole}{r.district ? ` · ${r.district}` : ""}</p>
               {!publicOnly && <div className="mt-2 flex gap-2"><StatusPill tone={r.account === "Active" ? "success" : "error"}>{r.account}</StatusPill><StatusPill tone={r.membership.tone}>{r.membership.label}</StatusPill></div>}
             </li>))}</ul>
-          <div className="t-caption mt-4 flex items-center gap-4 text-text-secondary">
-            <span>Rows per page {PER} · Page {pg} of {pages}</span>
-            {pg > 1 && <Link href={qs({ page: String(pg - 1) })} className="text-text-accent">Previous</Link>}
-            {pg < pages && <Link href={qs({ page: String(pg + 1) })} className="text-text-accent">Next</Link>}
-          </div>
+          <Pager page={pg} pages={pages} per={PER} href={(p) => qs({ page: String(p) })} />
         </>
       )}
     </>

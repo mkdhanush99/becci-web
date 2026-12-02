@@ -153,7 +153,6 @@ export function PartnershipsClient({
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Biz Connect"
         title="Business Partnerships & Collaboration"
         lead="Discover joint ventures, dealer/distributor networks, supplier alliances, and manufacturing collaborations."
         actions={<Button type="button" iconLeft="plus" onClick={() => { setCreateOpen(true); setErr(""); }}>Publish opportunity</Button>}

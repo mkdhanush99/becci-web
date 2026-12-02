@@ -174,7 +174,6 @@ export function RequirementsClient({
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Biz Connect"
         title="Business Requirements Exchange"
         lead="Publish sourcing or service requirements, discover active member needs, and respond directly."
         actions={<Button type="button" iconLeft="plus" onClick={openCreate}>Post requirement</Button>}

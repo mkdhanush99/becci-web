@@ -54,12 +54,13 @@ export function ButtonLink({ variant = "primary", icon, iconLeft, className, chi
 }
 
 /* Field — Kind=Text|Select|Search; label always visible; Required/Optional explicit; error = 2px red border + icon + message */
-export function FieldShell({ id, label, required = true, hint, error, children, className }: { id: string; label: ReactNode; required?: boolean; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
+/* `filter`: a list-view filter control. Filters are optional by nature, so no Required/Optional tag (design audit F14). */
+export function FieldShell({ id, label, required = true, hint, error, children, className, filter }: { id: string; label: ReactNode; required?: boolean; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string; filter?: boolean }) {
   return (
     <div className={cx("flex w-full flex-col gap-2", className)}>
       <div className="flex items-center gap-2">
         <label htmlFor={id} className="t-label-m flex-1 text-text-primary">{label}</label>
-        <span className="t-caption text-text-secondary">{required ? "Required" : "Optional"}</span>
+        {!filter && <span className="t-caption text-text-secondary">{required ? "Required" : "Optional"}</span>}
       </div>
       {children}
       {error ? (
@@ -77,17 +78,19 @@ export const inputClass = (error?: boolean) =>
     error ? "border-2 border-status-error px-[15px]" : "border border-border-strong focus:border-2 focus:border-border-focus focus:px-[15px]",
   );
 
-export function TextField({ id, label, required = true, hint, error, className, ...p }: Omit<ComponentProps<"input">, "id"> & { id: string; label: ReactNode; hint?: ReactNode; error?: string | null }) {
+export function TextField({ id, label, required = true, hint, error, className, filter, ...p }: Omit<ComponentProps<"input">, "id"> & { id: string; label: ReactNode; hint?: ReactNode; error?: string | null; filter?: boolean }) {
+  if (filter) required = false;
   return (
-    <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
+    <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className} filter={filter}>
       <input id={id} name={id} required={required} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} className={inputClass(!!error)} {...p} />
     </FieldShell>
   );
 }
 
-export function SelectField({ id, label, required = true, hint, error, options, placeholder, className, ...p }: Omit<ComponentProps<"select">, "id"> & { id: string; label: ReactNode; hint?: ReactNode; error?: string | null; options: (string | { value: string; label: string })[]; placeholder?: string }) {
+export function SelectField({ id, label, required = true, hint, error, options, placeholder, className, filter, ...p }: Omit<ComponentProps<"select">, "id"> & { id: string; label: ReactNode; hint?: ReactNode; error?: string | null; options: (string | { value: string; label: string })[]; placeholder?: string; filter?: boolean }) {
+  if (filter) required = false;
   return (
-    <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
+    <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className} filter={filter}>
       <div className="relative">
         <select id={id} name={id} required={required} aria-invalid={!!error || undefined} className={cx(inputClass(!!error), "appearance-none pr-11")} {...p}>
           {placeholder !== undefined && <option value="">{placeholder}</option>}
@@ -302,6 +305,29 @@ export function StatementBand({ overline, statement, children }: { overline?: Re
       <span className="h-0.5 w-12 bg-signature-gold" aria-hidden />
       {children && <div className="t-body-m max-w-[640px] text-text-on-inverse-muted">{children}</div>}
     </section>
+  );
+}
+
+/* KPI row — one number per tile, hairline dividers inside one panel, tabular numerals; a tile links to its list.
+   Used for every metric strip (member Referrals/Growth/Biz Connect, admin dashboard/reports). Design audit F5/F6. */
+export type Kpi = { label: string; value: ReactNode; href?: string; note?: ReactNode };
+export function KpiRow({ items, className }: { items: Kpi[]; className?: string }) {
+  const cols = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5", 6: "md:grid-cols-6" }[Math.min(6, Math.max(1, items.length))];
+  return (
+    <div className={cx("grid grid-cols-2 gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default", cols, className)}>
+      {items.map((k) => {
+        const body = (
+          <>
+            <p className="t-body-s text-text-secondary">{k.label}</p>
+            <p className="t-h2 tabular-nums text-text-primary">{k.value}</p>
+            {k.note && <p className="t-caption text-text-tertiary">{k.note}</p>}
+          </>
+        );
+        return k.href
+          ? <Link key={k.label} href={k.href} className="ds-motion flex min-h-[88px] flex-col gap-1 bg-bg-surface px-5 py-4 hover:bg-bg-subtle">{body}</Link>
+          : <div key={k.label} className="flex min-h-[88px] flex-col gap-1 bg-bg-surface px-5 py-4">{body}</div>;
+      })}
+    </div>
   );
 }
 

@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { STATUS } from "@/lib/org";
+import { REF_STATUS, inr } from "@/lib/referrals";
+import { AdminHeader } from "@/design/admin-shell";
+import { KpiRow, btnClass } from "@/design/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Platform Reports · Admin" };
 
 export default async function AdminReportsPage() {
-  await requireAdmin();
+  await requireAdmin("operations", "see");
 
   const [
     memberGroups,
@@ -38,80 +42,31 @@ export default async function AdminReportsPage() {
   const wonValue = wonAgg._sum.confirmedValue ?? 0;
   const verifiedValue = verifiedAgg._sum.confirmedValue ?? 0;
 
+  const rows = (items: [string, number][]) => (
+    <ul className="divide-y divide-border-subtle">
+      {items.map(([k, v]) => <li key={k} className="t-body-m flex items-center justify-between py-2.5"><span className="text-text-primary">{k}</span><span className="tabular-nums text-text-secondary">{v}</span></li>)}
+    </ul>
+  );
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-navy">Platform &amp; Chapter Reports</h1>
-          <p className="mt-1 text-sm text-slate">
-            Live operational summary across membership, Biz Connect referrals, chapter activities, and support queues.
-          </p>
-        </div>
-        <Link href="/admin/export" className="btn-ghost text-sm">Export CSV</Link>
+    <>
+      <AdminHeader title="Platform reports" lead="Live counts across membership, referrals, chapter activity and support queues."
+        actions={<Link href="/admin/export" className={btnClass("secondary")}>Export CSV</Link>} />
+      <KpiRow items={[
+        { label: "Members", value: totalMembers, href: "/admin/members" },
+        { label: "Referrals", value: totalReferrals, href: "/admin/referrals" },
+        { label: "Closed business value", value: inr(wonValue), note: `${inr(verifiedValue)} verified` },
+        { label: "Open operations queue", value: openTickets + openRecovery + openDataReqs, href: "/admin/support", note: `${openTickets} tickets, ${openRecovery} recovery, ${openDataReqs} data` },
+      ]} />
+      <div className="mt-8 grid gap-8 md:grid-cols-2">
+        <section>
+          <h2 className="t-h3 text-text-primary">Membership by status</h2>
+          {memberGroups.length ? rows(memberGroups.sort((a, b) => b._count._all - a._count._all).map((g) => [STATUS[g.status]?.label ?? g.status, g._count._all])) : <p className="t-body-s mt-2 text-text-secondary">No members recorded.</p>}
+        </section>
+        <section>
+          <h2 className="t-h3 text-text-primary">Biz Connect activity</h2>
+          {rows([["Chapter events", eventsCount], ["1:1 meetings", oneToOneCount], ["Visitor invitations", visitorCount], ...referralGroups.map((g) => [`Referrals: ${(REF_STATUS[g.status] ?? g.status).toLowerCase()}`, g._count._all] as [string, number])])}
+        </section>
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="card">
-          <p className="text-xs uppercase text-slate">Total Members</p>
-          <p className="mt-1 text-2xl font-bold text-navy">{totalMembers}</p>
-        </div>
-        <div className="card">
-          <p className="text-xs uppercase text-slate">Total Referrals</p>
-          <p className="mt-1 text-2xl font-bold text-navy">{totalReferrals}</p>
-        </div>
-        <div className="card">
-          <p className="text-xs uppercase text-slate">Closed Business Value</p>
-          <p className="mt-1 text-2xl font-bold text-navy">₹{wonValue.toLocaleString("en-IN")}</p>
-          <p className="mt-1 text-xs text-slate">Verified: ₹{verifiedValue.toLocaleString("en-IN")}</p>
-        </div>
-        <div className="card">
-          <p className="text-xs uppercase text-slate">Open Operations Queue</p>
-          <p className="mt-1 text-2xl font-bold text-navy">{openTickets + openRecovery + openDataReqs}</p>
-          <p className="mt-1 text-xs text-slate">{openTickets} tickets · {openRecovery} recovery · {openDataReqs} data</p>
-        </div>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="card space-y-3">
-          <h2 className="text-lg font-semibold text-navy">Membership Breakdown</h2>
-          {memberGroups.length === 0 ? (
-            <p className="text-sm text-slate">No members recorded.</p>
-          ) : (
-            <ul className="divide-y divide-slate/15 text-sm">
-              {memberGroups.map((g) => (
-                <li key={g.status} className="flex items-center justify-between py-2">
-                  <span className="font-medium text-navy">{g.status}</span>
-                  <span className="font-mono text-slate">{g._count._all}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="card space-y-3">
-          <h2 className="text-lg font-semibold text-navy">Biz Connect Activity</h2>
-          <ul className="divide-y divide-slate/15 text-sm">
-            <li className="flex items-center justify-between py-2">
-              <span className="text-navy">Chapter Events</span>
-              <span className="font-mono text-slate">{eventsCount}</span>
-            </li>
-            <li className="flex items-center justify-between py-2">
-              <span className="text-navy">1:1 Meetings</span>
-              <span className="font-mono text-slate">{oneToOneCount}</span>
-            </li>
-            <li className="flex items-center justify-between py-2">
-              <span className="text-navy">Visitor Invitations</span>
-              <span className="font-mono text-slate">{visitorCount}</span>
-            </li>
-            {referralGroups.map((g) => (
-              <li key={g.status} className="flex items-center justify-between py-2">
-                <span className="text-navy">Referrals · {g.status}</span>
-                <span className="font-mono text-slate">{g._count._all}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

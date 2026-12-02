@@ -29,7 +29,7 @@ export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const
 
 export type AuditFilter = { range?: string; actor?: string; action?: string; member?: string };
 
-export async function auditRows(viewer: { id: string; adminRole: string }, f: AuditFilter, take = 300) {
+export async function auditRows(viewer: { id: string; adminRole: string }, f: AuditFilter, take = 300, skip = 0) {
   const own = level(viewer.adminRole, "audit") === "own";
   const days = RANGES[f.range ?? "7d"];
   const group = f.action ? ACTION_GROUPS[f.action] : undefined;
@@ -48,7 +48,7 @@ export async function auditRows(viewer: { id: string; adminRole: string }, f: Au
         ...(memberIds ? [{ OR: memberIds.length ? memberIds.map((id) => ({ target: { contains: id } })) : [{ id: -1 }] }] : []),
       ],
     },
-    orderBy: { at: "desc" }, take,
+    orderBy: { at: "desc" }, take, skip,
   });
   const ids = [...new Set(logs.flatMap((l) => [l.actorId, ...(l.target.match(/c[a-z0-9]{20,}/g) ?? [])]))];
   const ms = await db.member.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, role: true, adminRole: true, tempNo: true, data: true, submittedAt: true, createdAt: true } });

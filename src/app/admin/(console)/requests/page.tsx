@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { resolveDataRequest, resolveRecoveryRequest } from "./actions";
+import { day } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Account & Data Requests · Admin" };
@@ -79,7 +80,7 @@ export default async function AdminRequestsPage() {
                       <span className="rounded bg-slate/10 px-2 py-0.5 text-xs font-medium text-navy">{d.status}</span>
                     </div>
                     {d.reason && <p className="text-sm text-slate">Reason: {d.reason}</p>}
-                    <p className="text-xs text-slate">Submitted {new Date(d.createdAt).toLocaleDateString("en-IN")}</p>
+                    <p className="text-xs text-slate">Submitted {day(d.createdAt)}</p>
                   </div>
                   {d.status === "OPEN" && (
                     <form action={resolveDataRequest} className="flex flex-wrap items-center gap-2">

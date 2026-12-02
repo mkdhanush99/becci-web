@@ -13,6 +13,7 @@ import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
 import { EmptyState, Icon, StatusPill, cx } from "@/design/ui";
 import { resolveDuplicate } from "./actions";
 import { RecordActions, RevealRows } from "./RecordClient";
+import { day, when } from "@/lib/format";
 
 export const metadata = { title: "Member record" };
 const TABS = ["overview", "profile", "businesses", "enquiries", "notes", "audit"] as const;
@@ -43,7 +44,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const openDupes = notes.filter((n) => n.kind === "duplicate" && n.open);
   return (
     <LargeScreenOnly>
-      <AdminHeader title={m.name} lead={`${regId} · registered ${m.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}
+      <AdminHeader title={m.name} lead={`${regId} · registered ${day(m.createdAt)}`}
         actions={<RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />} />
       {openDupes.length > 0 && <div className="mb-4 rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary"><b>Possible duplicate:</b> {openDupes[0].body}</div>}
       <nav aria-label="Record sections" className="mb-5 flex gap-6 overflow-x-auto border-b border-border-default">
@@ -98,7 +99,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
       {tab === "notes" && (notes.length ? (
         <ul className="flex flex-col gap-3">{notes.map((n) => (
           <li key={n.id} className="rounded-ds-md border border-border-default bg-bg-surface px-5 py-4">
-            <p className="t-caption text-text-secondary">{n.kind === "duplicate" ? `Duplicate flag · ${n.open ? "open" : "resolved"}` : "Note"} · {names[n.authorId]?.name ?? "Admin"} · {n.createdAt.toLocaleString("en-IN")}</p>
+            <p className="t-caption text-text-secondary">{n.kind === "duplicate" ? `Duplicate flag · ${n.open ? "open" : "resolved"}` : "Note"} · {names[n.authorId]?.name ?? "Admin"} · {when(n.createdAt)}</p>
             <p className="t-body-m mt-1 whitespace-pre-wrap text-text-primary">{n.body}</p>
             {n.kind === "duplicate" && n.open && canAct(a.adminRole, "members.suspend") && <form action={resolveDuplicate.bind(null, n.id, id)}><button className="t-label-m mt-2 text-text-accent">Mark resolved</button></form>}
           </li>))}</ul>
@@ -107,7 +108,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
       {tab === "audit" && (logs.length ? (
         <div className="overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface"><table className="t-body-s w-full min-w-[640px]">
           <thead className="t-label-s bg-bg-subtle text-left text-text-secondary"><tr><th className="px-4 py-3 font-medium">Time</th><th className="px-4 py-3 font-medium">Actor</th><th className="px-4 py-3 font-medium">Action</th><th className="px-4 py-3 font-medium">Reason / change</th></tr></thead>
-          <tbody>{logs.map((l) => <tr key={l.id} className="border-t border-border-subtle"><td className="whitespace-nowrap px-4 py-3">{l.at.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td className="px-4 py-3">{l.actorId === id ? "Member" : names[l.actorId]?.name ?? "System"}</td><td className="px-4 py-3">{humanAction(l.action)}</td><td className="px-4 py-3">{l.reason}</td></tr>)}</tbody>
+          <tbody>{logs.map((l) => <tr key={l.id} className="border-t border-border-subtle"><td className="whitespace-nowrap px-4 py-3">{when(l.at)}</td><td className="px-4 py-3">{l.actorId === id ? "Member" : names[l.actorId]?.name ?? "System"}</td><td className="px-4 py-3">{humanAction(l.action)}</td><td className="px-4 py-3">{l.reason}</td></tr>)}</tbody>
         </table></div>
       ) : <EmptyState icon="history" title="No audit entries">Nothing has been recorded for this member yet.</EmptyState>)}
     </LargeScreenOnly>

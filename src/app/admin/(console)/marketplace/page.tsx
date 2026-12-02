@@ -4,6 +4,9 @@ import { audit, requireAdmin } from "@/lib/auth";
 import { notify, people } from "@/lib/people";
 import { KINDS } from "@/lib/market";
 import { parseRfqMeta } from "@/lib/marketplace";
+import { AdminHeader } from "@/design/admin-shell";
+import { Pager, TD, TR, Table } from "@/design/admin-list";
+import { Button, EmptyState, KpiRow, StatusPill, inputClass } from "@/design/ui";
 
 async function moderate(id: number, status: "approved" | "rejected" | "closed", fd: FormData) {
   "use server";
@@ -42,124 +45,128 @@ async function dismissReport(postId: number, itemId: string) {
   revalidatePath("/admin/marketplace");
 }
 
-export default async function AdminMarket() {
-  const [queue, catItems, reports, enquiries] = await Promise.all([
+const PER = 25;
+
+export default async function AdminMarket({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  await requireAdmin("operations", "see");
+  const page = Math.max(1, Number((await searchParams).page) || 1);
+  const catWhere = { visibility: { in: ["public", "members"] } };
+  const [queue, catTotal, featuredTotal, catItems, reports, enquiries] = await Promise.all([
     db.listing.findMany({ where: { OR: [{ status: "pending" }, { status: "approved", modNote: { not: "" } }] }, orderBy: { createdAt: "asc" } }),
-    db.catalogueItem.findMany({ where: { visibility: { in: ["public", "members"] } }, orderBy: [{ featured: "desc" }, { createdAt: "desc" }], take: 30 }),
+    db.catalogueItem.count({ where: catWhere }),
+    db.catalogueItem.count({ where: { ...catWhere, featured: true } }),
+    db.catalogueItem.findMany({ where: catWhere, orderBy: [{ featured: "desc" }, { createdAt: "desc" }], take: PER, skip: (page - 1) * PER }),
     db.post.findMany({ where: { kind: "MARKET_MOD" }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.listing.findMany({ where: { kind: { in: ["ENQUIRY", "RFQ"] } }, include: { _count: { select: { replies: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
-
+  const pages = Math.max(1, Math.ceil(catTotal / PER));
+  const businesses = await db.business.findMany({ where: { id: { in: [...new Set(catItems.map((c) => c.businessId))] } }, select: { id: true, name: true } });
+  const bizName = new Map(businesses.map((b) => [b.id, b.name]));
   const who = await people([...queue.map((l) => l.memberId), ...enquiries.map((e) => e.memberId)]);
   const openReports = reports.filter((r) => r.body.startsWith("REPORTED:"));
   const hiddenCount = reports.filter((r) => r.body.startsWith("HIDDEN:")).length;
+  const vis = (v: string) => (v === "members" ? "BECCI members" : "Public");
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl">Marketplace &amp; B2B Commerce moderation</h1>
-        <p className="mt-1 text-sm text-slate">Listing moderation, reported items, featured showcase control, and enquiry monitoring.</p>
-      </div>
+    <>
+      <AdminHeader title="Marketplace moderation" lead="Pending listings, reported items, featured items and enquiry monitoring." />
+      <KpiRow items={[
+        { label: "Pending listings", value: queue.length, href: "#pending" },
+        { label: "Open reports", value: openReports.length, href: "#reports", note: `${hiddenCount} hidden so far` },
+        { label: "Public catalogue items", value: catTotal, href: "#catalogue", note: `${featuredTotal} featured` },
+        { label: "Enquiries and RFQs", value: enquiries.length, href: "#enquiries", note: "latest 20" },
+      ]} />
 
-      {/* Activity reporting */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="card"><p className="font-display text-2xl font-bold text-navy">{catItems.length}</p><p className="text-xs text-slate">Catalogue listings</p></div>
-        <div className="card"><p className="font-display text-2xl font-bold text-navy">{catItems.filter((c) => c.featured).length}</p><p className="text-xs text-slate">Featured listings</p></div>
-        <div className="card"><p className="font-display text-2xl font-bold text-navy">{enquiries.length}</p><p className="text-xs text-slate">Enquiries &amp; RFQs</p></div>
-        <div className="card"><p className="font-display text-2xl font-bold text-navy">{openReports.length} / {hiddenCount}</p><p className="text-xs text-slate">Open reports / hidden</p></div>
+      <section id="pending" className="mt-10 scroll-mt-6">
+        <h2 className="t-h3 text-text-primary">Pending listing approvals</h2>
+        {!queue.length ? <p className="t-body-s mt-2 text-text-secondary">No pending listings.</p> : (
+          <ul className="mt-3 divide-y divide-border-subtle rounded-ds-md border border-border-default bg-bg-surface">
+            {queue.map((l) => (
+              <li key={l.id} className="px-5 py-4">
+                <form className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill tone="info">{KINDS[l.kind] ?? l.kind}</StatusPill>
+                    <StatusPill tone={l.status === "pending" ? "warning" : "neutral"}>{l.status}</StatusPill>
+                    {l.modNote && <StatusPill tone="error">{l.modNote}</StatusPill>}
+                  </div>
+                  <div>
+                    <h3 className="t-h4 text-text-primary">{l.title}</h3>
+                    <p className="t-body-s text-text-secondary">{[who[l.memberId]?.name, l.category, l.location].filter(Boolean).join(" · ")}</p>
+                    <p className="t-body-s mt-2 whitespace-pre-line text-text-primary">{l.kind === "RFQ" ? parseRfqMeta(l.description).text : l.description}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input name="note" aria-label="Note to member" placeholder="Note to member (needed for rejection)" className={`${inputClass(false)} max-w-md`} />
+                    <Button formAction={moderate.bind(null, l.id, "approved")}>Approve</Button>
+                    <Button variant="secondary" formAction={moderate.bind(null, l.id, "rejected")}>Reject</Button>
+                    {l.status === "approved" && <Button variant="secondary" formAction={moderate.bind(null, l.id, "closed")}>Take down</Button>}
+                  </div>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      {/* Reported catalogue listings */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Reported catalogue listings ({openReports.length})</h2>
-        {openReports.map((r) => (
-          <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold">{r.link.split(":")[1] || r.title}</p>
-              <p className="text-sm text-red-800">{r.body}</p>
-            </div>
-            <div className="flex gap-2">
-              <form action={hideReportedItem.bind(null, r.id, r.title)}><button className="btn">Hide from marketplace</button></form>
-              <form action={dismissReport.bind(null, r.id, r.title)}><button className="btn-ghost">Dismiss report</button></form>
-            </div>
-          </div>
-        ))}
-        {!openReports.length && <p className="text-sm text-slate">No open reports.</p>}
+      <section id="reports" className="mt-10 scroll-mt-6">
+        <h2 className="t-h3 text-text-primary">Reported catalogue items</h2>
+        {!openReports.length ? <p className="t-body-s mt-2 text-text-secondary">No open reports.</p> : (
+          <Table className="mt-3" min={720} head={["Item", "Report", ""]}>
+            {openReports.map((r) => (
+              <tr key={r.id} className={TR}>
+                <td className={`${TD} font-medium`}>{r.link.split(":")[1] || r.title}</td>
+                <td className={TD}>{r.body.replace(/^REPORTED:\s*/, "")}</td>
+                <td className={TD}><div className="flex justify-end gap-2">
+                  <form action={hideReportedItem.bind(null, r.id, r.title)}><Button className="!min-h-10">Hide</Button></form>
+                  <form action={dismissReport.bind(null, r.id, r.title)}><Button variant="secondary" className="!min-h-10">Dismiss</Button></form>
+                </div></td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </section>
 
-      {/* Featured listing management */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Featured &amp; visibility management</h2>
-        <div className="overflow-x-auto rounded-xl border border-mist bg-white">
-          <table className="w-full min-w-[40rem] text-sm">
-            <thead className="bg-tint text-left text-slate">
-              <tr><th className="p-3">Item</th><th className="p-3">Type</th><th className="p-3">Visibility</th><th className="p-3">Featured</th></tr>
-            </thead>
-            <tbody>
+      <section id="catalogue" className="mt-10 scroll-mt-6">
+        <h2 className="t-h3 text-text-primary">Catalogue items and featuring</h2>
+        <p className="t-body-s mt-1 text-text-secondary">Featured items are listed first on the member Marketplace.</p>
+        {!catItems.length ? <div className="mt-3"><EmptyState icon="package" title="No catalogue items">No public or member catalogue items yet.</EmptyState></div> : (
+          <>
+            <Table className="mt-3" min={720} head={["Item", "Business", "Type", "Visibility", "Featured"]}>
               {catItems.map((it) => (
-                <tr key={it.id} className="border-t border-mist">
-                  <td className="p-3 font-semibold">{it.name}</td>
-                  <td className="p-3">{it.kind}</td>
-                  <td className="p-3">{it.visibility}</td>
-                  <td className="p-3">
-                    <form action={toggleFeaturedItem.bind(null, it.id, !it.featured)}>
-                      <button className="text-xs font-semibold text-bluetext underline">{it.featured ? "Remove featured" : "Make featured"}</button>
+                <tr key={it.id} className={TR}>
+                  <td className={`${TD} font-medium`}>{it.name}</td>
+                  <td className={TD}>{bizName.get(it.businessId) ?? "—"}</td>
+                  <td className={`${TD} capitalize`}>{it.kind}</td>
+                  <td className={TD}>{vis(it.visibility)}</td>
+                  <td className={TD}>
+                    <form action={toggleFeaturedItem.bind(null, it.id, !it.featured)} className="flex items-center gap-3">
+                      {it.featured && <StatusPill tone="success">Featured</StatusPill>}
+                      <button className="t-label-m min-h-10 text-text-accent hover:underline">{it.featured ? "Remove" : "Feature"}</button>
                     </form>
                   </td>
                 </tr>
               ))}
-              {!catItems.length && <tr><td colSpan={4} className="p-6 text-center text-slate">No public/member catalogue items yet.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+            </Table>
+            <Pager page={Math.min(page, pages)} pages={pages} per={PER} total={catTotal} href={(p) => `/admin/marketplace?page=${p}#catalogue`} />
+          </>
+        )}
       </section>
 
-      {/* Enquiry & RFQ monitoring */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Enquiry &amp; RFQ monitoring ({enquiries.length})</h2>
-        <div className="overflow-x-auto rounded-xl border border-mist bg-white">
-          <table className="w-full min-w-[40rem] text-sm">
-            <thead className="bg-tint text-left text-slate">
-              <tr><th className="p-3">Title</th><th className="p-3">Buyer</th><th className="p-3">Type</th><th className="p-3">Workflow</th><th className="p-3">Quotes</th></tr>
-            </thead>
-            <tbody>
-              {enquiries.map((e) => {
-                const { meta } = parseRfqMeta(e.description);
-                return (
-                  <tr key={e.id} className="border-t border-mist">
-                    <td className="p-3 font-semibold">{e.title}</td>
-                    <td className="p-3">{who[e.memberId]?.name ?? "Member"}</td>
-                    <td className="p-3">{e.kind}</td>
-                    <td className="p-3">{meta.workflowStatus}</td>
-                    <td className="p-3">{e._count.replies}</td>
-                  </tr>
-                );
-              })}
-              {!enquiries.length && <tr><td colSpan={5} className="p-6 text-center text-slate">No enquiries or RFQs yet.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+      <section id="enquiries" className="mt-10 scroll-mt-6">
+        <h2 className="t-h3 text-text-primary">Enquiry and RFQ monitoring</h2>
+        {!enquiries.length ? <p className="t-body-s mt-2 text-text-secondary">No enquiries or RFQs yet.</p> : (
+          <Table className="mt-3" min={720} head={["Title", "Buyer", "Type", "Workflow", "Quotes"]}>
+            {enquiries.map((e) => (
+              <tr key={e.id} className={TR}>
+                <td className={`${TD} font-medium`}>{e.title}</td>
+                <td className={TD}>{who[e.memberId]?.name ?? "Member"}</td>
+                <td className={TD}>{e.kind === "RFQ" ? "RFQ" : "Enquiry"}</td>
+                <td className={`${TD} capitalize`}>{parseRfqMeta(e.description).meta.workflowStatus.toLowerCase()}</td>
+                <td className={TD}>{e._count.replies}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </section>
-
-      {/* Legacy Listing approval queue */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Pending listing approvals ({queue.length})</h2>
-        {queue.map((l) => (
-          <form key={l.id} className="card">
-            <div className="flex flex-wrap gap-2"><span className="pill">{KINDS[l.kind] ?? l.kind}</span><span className="pill">{l.status}</span>{l.modNote && <span className="pill bg-red-50 text-red-800">{l.modNote}</span>}</div>
-            <h3 className="mt-2 text-lg">{l.title}</h3>
-            <p className="text-sm text-slate">{who[l.memberId]?.name} · {l.category} · {l.location}</p>
-            <p className="mt-2 whitespace-pre-line text-sm">{l.description}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input name="note" placeholder="Note to member (for rejection)" className="field max-w-md" />
-              <button formAction={moderate.bind(null, l.id, "approved")} className="btn">Approve</button>
-              <button formAction={moderate.bind(null, l.id, "rejected")} className="btn-ghost">Reject</button>
-              {l.status === "approved" && <button formAction={moderate.bind(null, l.id, "closed")} className="btn-ghost">Take down</button>}
-            </div>
-          </form>
-        ))}
-        {!queue.length && <p className="text-sm text-slate">No pending listings.</p>}
-      </section>
-    </div>
+    </>
   );
 }

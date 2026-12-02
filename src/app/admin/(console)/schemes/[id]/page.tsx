@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { STATES } from "@/lib/org";
 import { deleteScheme, saveScheme } from "../actions";
+import { day } from "@/lib/format";
 
 const STAGES = ["Aspiring", "New", "Micro", "Growing", "Established"];
 const TYPES = ["Subsidy", "Grant", "Loan", "Credit Guarantee", "Reimbursement", "Exemptions & Waivers", "Incentives", "Non-Monetary Support"];
@@ -28,7 +29,7 @@ export default async function EditScheme({ params, searchParams }: { params: Pro
     <form action={saveScheme.bind(null, id)} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><Link href="/admin/schemes" className="text-sm text-bluetext">← All schemes</Link><h1 className="text-2xl">{id ? "Edit scheme" : "New scheme"}</h1></div>
-        {s && <p className="text-sm text-slate">Last verified {s.verifiedAt.toLocaleDateString("en-IN")}</p>}
+        {s && <p className="text-sm text-slate">Last verified {day(s.verifiedAt)}</p>}
       </div>
       {err && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{err}</p>}
 

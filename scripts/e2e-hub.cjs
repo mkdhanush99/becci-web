@@ -31,14 +31,14 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 1. Member visits /biz-connect, /growth-tracker, and /support
   const u1 = await signIn("9876500011", { width: 1440, height: 1024 });
   await u1.p.goto(`${B}/biz-connect`);
-  await u1.p.getByText("BECCI Biz Connect").first().waitFor();
-  await u1.p.getByText("Closed Referral Value").waitFor();
+  await u1.p.getByRole("heading", { name: "Biz Connect" }).waitFor();
+  await u1.p.getByText("Referrals waiting for your acknowledgement").waitFor();
   await u1.p.screenshot({ path: `${out}/biz-connect-desktop.png`, fullPage: true });
   console.log("biz-connect hub OK");
 
   await u1.p.goto(`${B}/growth-tracker`);
-  await u1.p.getByText("Business Growth Tracker & Leaderboard").first().waitFor();
-  await u1.p.getByText("Member Leaderboard").waitFor();
+  await u1.p.getByRole("heading", { name: "Growth Tracker" }).waitFor();
+  await u1.p.getByRole("heading", { name: "Leaderboard" }).waitFor();
   await u1.p.screenshot({ path: `${out}/growth-tracker-desktop.png`, fullPage: true });
   console.log("growth-tracker & leaderboard OK");
 
@@ -54,8 +54,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 2. Admin visits /admin/reports
   const adm = await signIn("9999999999", { width: 1440, height: 1024 }, "**/admin");
   await adm.p.goto(`${B}/admin/reports`);
-  await adm.p.getByText("Platform & Chapter Reports").waitFor();
-  await adm.p.getByText("Membership Breakdown").waitFor();
+  await adm.p.getByRole("heading", { name: "Platform reports" }).waitFor();
+  await adm.p.getByText("Membership by status").waitFor();
   console.log("admin reports OK");
 
   // 3. Mobile 390px check

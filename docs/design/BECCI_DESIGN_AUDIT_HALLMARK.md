@@ -180,3 +180,53 @@ All of these reuse existing components: `@/design/ui`, `@/design/interactive`, `
 2. **P0 fixes (F1–F3):** these are defects, not redesign. Approve them to go ahead.
 3. **Screens approved for redesign:** pick from P1-a to P1-e and P2-a to P2-c. Recommended first batch: **P1-a Opportunities and Marketplace**, **P1-b KPI row + P1-c Biz Connect**, and **P1-d Admin Applications and Support**.
 4. **P1-e navigation regrouping:** needs BECCI sign-off.
+
+---
+
+## 8. Decisions and implementation (2 Dec 2026)
+
+**Decisions:**
+- **Q-D1 palette:** keep the Figma BECCI tokens. No token changed.
+- **P0 fixes:** approved.
+- **Redesign:** P1-a, P1-b/c, P1-d and P2-a/b/c approved.
+- **P1-e navigation:** not approved; still needs BECCI sign-off.
+
+Every change below is a restyle only. No route, server action, query semantics or permission rule changed, except the additions noted.
+
+### Shared pieces (added once, reused)
+
+| Piece | File | Replaces |
+|---|---|---|
+| `KpiRow`: one number per tile, hairline dividers, tabular numerals, the tile links to its list | `src/design/ui.tsx` | Ad-hoc boxed tiles on Referrals, Growth Tracker, Biz Connect, admin Dashboard, Reports, Marketplace and Applications |
+| `filter` flag on `TextField`/`SelectField`/`FieldShell` (no "Optional" tag) | `src/design/ui.tsx` | "Optional" on 14 list filters |
+| `FilterBar`, `FilterSelect`, `FilterSearch`, `QueueTabs`, `Table`, `TR`/`TD`, `Pager` (the Figma U2 Members pattern) | `src/design/admin-list.tsx` | The inline filter pills in Members and Audit, and the legacy `.field/.btn/.th/.card` controls in Schemes, Support, Applications, Marketplace and Reports |
+| `day()`, `when()`, `ago()`: one date style in IST | `src/lib/format.ts` | 23 different `toLocaleString` calls in the admin console, plus the Support and Meetings dates |
+
+### P0 (defects)
+
+| # | Fix | File |
+|---|---|---|
+| F1 | The 13 member routes were added to the shell list; public header and footer no longer render inside the member portal | `src/components/PublicChrome.tsx` |
+| F2 | Marketplace RFQs on Requirements show the member's text, not the stored JSON | `src/app/(member)/requirements/page.tsx` |
+| F3 | Audit log is paged on the server (50 per page, `?page=`; `auditRows` gained `skip`). Admin Marketplace catalogue is paged (25 per page) | `audit/page.tsx`, `src/lib/audit-view.ts`, `marketplace/page.tsx` |
+| (found while restyling) | Support and Connections passed the `inputClass` *function* as a class name, so reply inputs had no field styling | `SupportClient.tsx`, `ConnectionsClient.tsx` |
+
+### Redesigned screens
+
+| Screen | Before | After |
+|---|---|---|
+| Opportunities | 56 two-column cards, 8,850 px tall | One list panel with dense rows, category and match in the meta line, deadline and Save on the right, a sort control (best match, deadline, name), and a result count |
+| Marketplace | A "Featured" block repeating the same items above "All listings", plus category chips duplicating the Category select | One list, featured items first with a badge, a result count; supplier rows in the same pattern |
+| Biz Connect | Six equal module cards plus four boxed metrics that repeated Growth Tracker | A work queue: referrals to acknowledge, meeting requests to answer, confirmed meetings, open referrals, events, visitors. The title says how many items need a reply. Metrics live only in Growth Tracker |
+| Growth Tracker, Referrals | Boxed tiles with combined numbers ("1 / 0") | `KpiRow`, one number per tile; the leaderboard uses the shared table |
+| Admin Dashboard (U1) | Five boxed tiles; distribution chart with 7 zero rows; "Needs attention" secondary | `KpiRow` with links; "Needs attention" first; distribution shows only non-zero roles, with the empty roles named in one line |
+| Admin Applications | Navy "Secretariat operations console" hero with a gold tag, monospace caps, legacy shadows, `text-[11px]` tracked labels | `AdminHeader`, `KpiRow`, the U2 filter bar with queue tabs, the shared table with status pills, a "Next in review" panel, "Recent activity" with readable action names |
+| Admin Support, Schemes, Reports, Marketplace | Legacy `.card`/`.th`/`.field`, mixed pills, three date formats | The U-series header, filter bar, table, status pills and `KpiRow` |
+| Member Support, Meetings | Stacked cards (a card inside the page for each ticket or meeting) | Rows inside one panel; readable status ("Confirmed", not "CONFIRMED") |
+| Eyebrows | "BECCI Biz Connect", "BECCI Core Module", "Phase 3 Foundation · Innovation & Manufacturing", "BECCI Member Portal" on 11 pages | Removed; the sidebar already shows the location |
+
+### Not changed (deliberately)
+
+- Legacy `/app/*` and the registration `Wizard`: they still hold 21 `text-[11px]` labels, but they are outside the approved screens.
+- Member Dashboard, Passport, Businesses and Settings already follow the approved Figma frames.
+- Navigation grouping (P1-e) is waiting on BECCI.

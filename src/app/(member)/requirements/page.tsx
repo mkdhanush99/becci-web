@@ -3,6 +3,7 @@ import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { people } from "@/lib/people";
 import { parseReqMeta, type ReqMode, type ReqStatus } from "@/lib/exchange";
+import { parseRfqMeta } from "@/lib/marketplace";
 import { RequirementsClient, type RequirementRow } from "./RequirementsClient";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,8 @@ export default async function RequirementsPage({
       authorName: who[l.memberId]?.name ?? "BECCI Member",
       authorBusiness: who[l.memberId]?.business ?? "",
       title: l.title,
-      description: l.description,
+      // Marketplace RFQs store { text, meta } as JSON; show only the member's text.
+      description: l.kind === "RFQ" ? parseRfqMeta(l.description).text : l.description,
       category: l.category,
       location: l.location,
       quantity: l.quantity,

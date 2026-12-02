@@ -5,6 +5,7 @@ import { STATUS, classification, fmtTemp } from "@/lib/org";
 import { STEPS, ageOf, completion, docsFor, isBusinessFlow, type Field, type V } from "@/lib/regform";
 import { setDocStatus, setStatus, verifyCommunity } from "../../actions";
 import VerifyCheck from "@/components/VerifyCheck";
+import { when } from "@/lib/format";
 
 const ACTIONS: [string, string, boolean][] = [
   ["UNDER_VERIFICATION", "Start verification", false], ["CLARIFICATION", "Ask for clarification", true], ["DOCS_REQUIRED", "Request documents", true],
@@ -51,7 +52,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
                 <h1 className="break-words text-2xl">{m.name}</h1>
                 <p className="mt-1 flex flex-wrap gap-2"><span className="rounded bg-canvas px-2 py-0.5 font-mono text-xs font-semibold text-ink">{fmtTemp(m.tempNo) || "No temp ID"}</span>{m.appRef && <span className="rounded bg-canvas px-2 py-0.5 font-mono text-xs text-slate">{m.appRef}</span>}<span className="rounded bg-tint px-2 py-0.5 text-xs font-semibold text-navy">{m.profession || m.memberType}</span></p>
                 {businesses[0]?.name ? <p className="mt-2 text-sm font-semibold text-ink">{String(businesses[0].name)}</p> : null}
-                <p className="mt-1 text-xs text-slate">Registered {m.createdAt.toLocaleString("en-IN")}{m.submittedAt && ` • Submitted ${m.submittedAt.toLocaleString("en-IN")}`}</p>
+                <p className="mt-1 text-xs text-slate">Registered {when(m.createdAt)}{m.submittedAt && ` • Submitted ${when(m.submittedAt)}`}</p>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1"><span className={["REJECTED", "HOLD", "CANCELLED"].includes(m.status) ? "pill-red" : m.status === "ACTIVE" ? "pill-teal" : "pill"}>{STATUS[m.status]?.label}</span><span className="text-xs text-slate">{completion(reg)}% complete{m.category && ` · ${m.category.name}`}</span></div>
@@ -67,7 +68,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
               <div key={k} className="rounded-lg bg-canvas p-3">
                 <p className="flex items-center justify-between text-xs font-bold text-ink">{k}{good && <span aria-hidden className="text-teal">✓</span>}</p>
                 <p className={`mt-1 text-xs font-semibold ${good ? "text-teal" : "text-slate"}`}>{v}</p>
-                {sub && <p className="mt-0.5 break-all font-mono text-[11px] text-slate">{sub}</p>}
+                {sub && <p className="mt-0.5 break-all font-mono t-caption text-slate">{sub}</p>}
               </div>))}
           </div>
         </section>
@@ -85,7 +86,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
             <div><label className="lbl" htmlFor="cv-note">Note</label><input id="cv-note" name="note" defaultValue={cv?.note ?? ""} className="field" /></div>
             <button className="btn sm:col-span-3 sm:w-fit">Save community verification</button>
           </form>
-          {cv && <p className="mt-2 text-xs text-slate">Last saved {new Date(cv.at).toLocaleString("en-IN")}</p>}
+          {cv && <p className="mt-2 text-xs text-slate">Last saved {when(cv.at)}</p>}
         </section>
 
         {steps.filter((s) => s.scope !== "business").map((s) => (
@@ -129,7 +130,7 @@ export default async function MemberDetail({ params, searchParams }: { params: P
 
       <aside className="space-y-6">
         <form className="card space-y-3 shadow-pop lg:sticky lg:top-24">
-          <div className="flex items-start justify-between gap-2"><h2 className="text-lg">Secretariat decision station</h2><span className="rounded bg-tint px-2 py-0.5 text-[11px] font-bold text-navy">{STATUS[m.status]?.label}</span></div>
+          <div className="flex items-start justify-between gap-2"><h2 className="text-lg">Secretariat decision station</h2><span className="rounded bg-tint px-2 py-0.5 t-caption font-bold text-navy">{STATUS[m.status]?.label}</span></div>
           <p className="text-sm text-slate">Record the next step for this application. The note is shown to the applicant.</p>
           {err && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{err}</p>}
           <input type="hidden" name="id" value={m.id} />
@@ -143,9 +144,9 @@ export default async function MemberDetail({ params, searchParams }: { params: P
           <Link href="/admin/applications" className="inline-flex min-h-11 items-center text-sm font-semibold text-bluetext">← Review queue</Link>
         </form>
         <section className="card shadow-pop">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate">Review history log</p>
+          <p className="t-caption font-medium text-slate">Review history log</p>
           <ol className="mt-3 space-y-3 border-l-2 border-line pl-4 text-sm">{logs.map((l) => (
-            <li key={l.id} className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-navy" /><p className="font-semibold text-ink">{l.action}</p><p className="font-mono text-xs text-slate">{l.at.toLocaleString("en-IN")}</p></li>))}
+            <li key={l.id} className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-navy" /><p className="font-semibold text-ink">{l.action}</p><p className="font-mono text-xs text-slate">{when(l.at)}</p></li>))}
             {!logs.length && <li className="text-slate">No history yet.</li>}</ol>
         </section>
       </aside>

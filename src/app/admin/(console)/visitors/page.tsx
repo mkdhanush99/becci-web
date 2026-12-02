@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { people } from "@/lib/people";
+import { day } from "@/lib/format";
 
 const stageOf = (s?: string) =>
   !s ? "Invited" : s === "OTP_PENDING" ? "Applied" : s === "ACTIVE" ? "Activated" : s === "APPROVED" ? "Approved" : ["REJECTED", "CANCELLED"].includes(s) ? "Closed" : "OTP done";
@@ -40,7 +41,7 @@ export default async function AdminVisitors() {
                 <td className="p-3 font-semibold">{r.name}</td>
                 <td className="p-3">{r.inviterName}</td>
                 <td className="p-3"><span className="pill">{r.stage}</span></td>
-                <td className="p-3">{r.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+                <td className="p-3">{day(r.createdAt)}</td>
               </tr>
             ))}
             {!rows.length && <tr><td colSpan={4} className="p-6 text-center text-slate">No visitor invitations yet.</td></tr>}

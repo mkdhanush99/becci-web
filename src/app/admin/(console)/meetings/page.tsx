@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
 import { parseEventState } from "@/lib/meetings";
+import { when } from "@/lib/format";
 
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -80,7 +81,7 @@ export default async function AdminMeetings() {
         {cards.map(({ e, checkinUrl, qrSvg, going, attended }) => (
           <div key={e.id} className="card flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs text-slate">{e.date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {e.location}</p>
+              <p className="text-xs text-slate">{when(e.date)} · {e.location}</p>
               <h3 className="text-lg font-semibold">{e.title}</h3>
               <p className="text-sm text-slate">{e.description}</p>
               <p className="pt-1 text-sm font-semibold text-navy">{going} RSVP Going · {attended.length} Checked in</p>

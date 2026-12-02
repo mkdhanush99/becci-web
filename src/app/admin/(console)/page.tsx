@@ -7,7 +7,7 @@ import { adminMembers } from "@/lib/admin-data";
 import { moderationCount } from "@/lib/moderation";
 import { ROLES } from "@/lib/bdp";
 import { AdminHeader } from "@/design/admin-shell";
-import { Alert, Icon, cx } from "@/design/ui";
+import { Alert, Icon, KpiRow, btnClass, cx } from "@/design/ui";
 
 export const metadata = { title: "Operations" };
 
@@ -30,13 +30,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const dist = [...byRole, { label: "Not chosen yet", n: unset }];
   const max = Math.max(1, ...dist.map((d) => d.n));
   const primary = biz.filter((b) => b.primary).length;
-  const stats: [string, string, string][] = [
-    ["Registrations", `${totalStarted} / ${rows.length}`, "Total / mobile confirmed"],
-    ["Profiles ≥ 80% complete", String(rows.filter((r) => r.completion >= 80).length), `of ${rows.length} registered members`],
-    ["Business profiles", String(biz.length), `${primary} primary + ${biz.length - primary} additional`],
-    ["Moderation queue", String(modQ), "Awaiting review"],
-    ["Suspended accounts", String(rows.filter((r) => r.account === "Suspended").length), "Active suspensions"],
-  ];
+  const shownDist = dist.filter((d) => d.n > 0).sort((x, y) => y.n - x.n);
+  const emptyRoles = dist.filter((d) => d.n === 0 && d.label !== "Not chosen yet").map((d) => d.label);
+  const canMembers = canSee(a.adminRole, "members.view");
   const attention: { title: string; sub: string; href: string; n: number; show: boolean }[] = [
     { title: "Moderation", sub: "Reported content and new public items", href: "/admin/moderation", n: modQ, show: canSee(a.adminRole, "moderation") },
     { title: "Duplicate flags", sub: "Possible duplicate registrations", href: "/admin/members?flag=duplicate", n: dupes, show: canSee(a.adminRole, "members.view") },
@@ -47,38 +43,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     <>
       {denied && <Alert tone="warning" title="Your role does not include that area." className="mb-6">Ask a Super admin if you need access. The attempt was not recorded as an action.</Alert>}
       <AdminHeader title="Operations" lead="Counts are live from the system. No illustrative numbers." />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        {stats.map(([l, v, s]) => (
-          <div key={l} className="flex flex-col gap-3 rounded-ds-md border border-border-default bg-bg-surface p-5">
-            <p className="t-label-m text-text-primary">{l}</p>
-            <p className="t-h1 text-text-primary" data-testid={`stat-${l}`}>{v}</p>
-            <p className="t-caption text-text-secondary">{s}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_420px]">
-        <section className="rounded-ds-md border border-border-default bg-bg-surface p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="t-h3 text-text-primary">Distribution by profession and state</h2>
-            <form className="flex items-center gap-2">
-              <label htmlFor="state" className="t-caption text-text-secondary">State</label>
-              <select id="state" name="state" defaultValue={state} className="t-body-s h-9 rounded-ds-md border border-border-strong bg-bg-surface px-2">
-                <option value="">All states</option>{states.map((s) => <option key={s}>{s}</option>)}
-              </select>
-              <button className="t-label-s h-9 rounded-ds-md border border-border-strong px-3">Apply</button>
-            </form>
-          </div>
-          <ul className="mt-4 flex flex-col gap-2">
-            {dist.map((d) => (
-              <li key={d.label} className="grid grid-cols-[140px_1fr_40px] items-center gap-4">
-                <span className="t-body-m text-text-primary">{d.label}</span>
-                <span className="h-2 rounded-full bg-bg-muted"><span className="block h-2 rounded-full bg-action-primary" style={{ width: `${(d.n / max) * 100}%` }} /></span>
-                <span className="t-body-s text-right text-text-secondary">{d.n}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="t-caption mt-4 text-text-secondary">Primary role chosen by each registered member{state ? ` in ${state}` : ""}. Bars render from live counts.</p>
-        </section>
+      <KpiRow items={[
+        { label: "Mobile-confirmed registrations", value: rows.length, note: `${totalStarted} started in total`, href: canMembers ? "/admin/members" : undefined },
+        { label: "Profiles 80% complete or more", value: rows.filter((r) => r.completion >= 80).length, note: `of ${rows.length} registered` },
+        { label: "Business profiles", value: biz.length, note: `${primary} primary, ${biz.length - primary} additional` },
+        { label: "Moderation queue", value: modQ, href: canSee(a.adminRole, "moderation") ? "/admin/moderation" : undefined },
+        { label: "Suspended accounts", value: rows.filter((r) => r.account === "Suspended").length, href: canMembers ? "/admin/members?status=suspended" : undefined },
+      ]} />
+      <div className="mt-8 grid gap-8 lg:grid-cols-[420px_1fr]">
         <section className="h-fit overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">
           <h2 className="t-h3 border-b border-border-subtle px-5 py-4 text-text-primary">Needs attention</h2>
           <ul>
@@ -86,12 +58,36 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               <li key={x.title} className="border-b border-border-subtle last:border-0">
                 <Link href={x.href} className="flex items-center gap-3 px-5 py-3 hover:bg-bg-subtle">
                   <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m text-text-primary">{x.title}</span><span className="t-caption text-text-secondary">{x.sub}</span></span>
-                  <span className={cx("t-label-s rounded-full px-2 py-0.5", x.n ? "bg-status-warning-bg text-status-warning" : "bg-bg-muted text-text-secondary")}>{x.n}</span>
+                  <span className={cx("t-label-s rounded-full px-2 py-0.5 tabular-nums", x.n ? "bg-status-warning-bg text-status-warning" : "bg-bg-muted text-text-secondary")}>{x.n}</span>
                   <Icon name="chevron-right" size={18} className="text-text-secondary" />
                 </Link>
               </li>
             ))}
           </ul>
+        </section>
+        <section>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="t-h3 text-text-primary">Members by primary role</h2>
+            <form className="flex items-center gap-2">
+              <label htmlFor="state" className="t-caption text-text-secondary">State</label>
+              <select id="state" name="state" defaultValue={state} className="t-body-s h-10 rounded-ds-md border border-border-strong bg-bg-surface px-2">
+                <option value="">All states</option>{states.map((s) => <option key={s}>{s}</option>)}
+              </select>
+              <button className={btnClass("secondary", "!min-h-10 !px-4")}>Apply</button>
+            </form>
+          </div>
+          {shownDist.length ? (
+            <ul className="mt-4 flex flex-col divide-y divide-border-subtle border-y border-border-subtle">
+              {shownDist.map((d) => (
+                <li key={d.label} className="grid grid-cols-[160px_1fr_48px] items-center gap-4 py-2.5">
+                  <span className="t-body-m text-text-primary">{d.label}</span>
+                  <span aria-hidden className="h-1.5 rounded-full bg-bg-muted"><span className="block h-1.5 rounded-full bg-action-primary" style={{ width: `${(d.n / max) * 100}%` }} /></span>
+                  <span className="t-body-s text-right tabular-nums text-text-secondary">{d.n}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="t-body-s mt-4 text-text-secondary">No registered members{state ? ` in ${state}` : ""} yet.</p>}
+          <p className="t-caption mt-3 text-text-secondary">{scoped.length} member{scoped.length === 1 ? "" : "s"}{state ? ` in ${state}` : ""}.{emptyRoles.length ? ` No members yet: ${emptyRoles.join(", ")}.` : ""}</p>
         </section>
       </div>
     </>

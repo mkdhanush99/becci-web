@@ -7,6 +7,7 @@ import { people } from "@/lib/people";
 import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
 import { Alert, EmptyState, Icon, cx } from "@/design/ui";
 import { DecisionForm } from "./DecisionForm";
+import { day } from "@/lib/format";
 
 export const metadata = { title: "Moderation" };
 const TABS: { key: ModSource; label: string }[] = [{ key: "reported", label: "Reported" }, { key: "new", label: "New public items" }, { key: "link", label: "Links" }, { key: "escalated", label: "Escalated" }];
@@ -53,7 +54,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
             <section className="rounded-ds-md border border-border-default bg-bg-surface p-6">
               <h2 className="t-h3 text-text-primary">{sel.kindLabel} · {sel.title}</h2>
               <p className="t-body-s mt-2 text-text-secondary">
-                {sel.source === "new" ? "Submitted" : sel.source === "escalated" ? "Escalated" : "Reported"} on {sel.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                {sel.source === "new" ? "Submitted" : sel.source === "escalated" ? "Escalated" : "Reported"} on {day(sel.createdAt)}
                 {sel.reason && sel.source !== "new" ? ` · reason: ${sel.reason}` : ""}{sel.visibility ? ` · visibility: ${sel.visibility}` : ""}{owner ? ` · owner: ${owner.name}` : ""}
               </p>
               <div className="mt-5">

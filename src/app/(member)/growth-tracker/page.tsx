@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Card, PageHeader, StatusPill } from "@/design/ui";
+import { KpiRow, PageHeader, StatusPill } from "@/design/ui";
+import { TD, TR, Table } from "@/design/admin-list";
+import { inr } from "@/lib/referrals";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Business Growth Tracker & Leaderboard" };
+export const metadata: Metadata = { title: "Growth Tracker" };
 
 export default async function GrowthTrackerPage() {
   const me = await requireMember();
@@ -62,92 +64,52 @@ export default async function GrowthTrackerPage() {
     .slice(0, 10);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-8 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Biz Connect"
-        title="Business Growth Tracker & Leaderboard"
-        lead="Track your referral pipeline, chapter-wide business closure, and top contributing BECCI members."
+        title="Growth Tracker"
+        lead="Your referral results, chapter-wide closed business and the members who give the most."
       />
 
-      <section className="space-y-3">
-        <h2 className="t-h4 text-text-primary">My Performance Summary</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Referrals Given / Received</p>
-            <p className="t-h3 mt-1 text-text-primary">{mySent.length} / {myReceived.length}</p>
-          </Card>
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Closed Won Referrals</p>
-            <p className="t-h3 mt-1 text-text-primary">{myWon.length}</p>
-          </Card>
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Business Value Recorded</p>
-            <p className="t-h3 mt-1 text-text-primary">₹{myWonValue.toLocaleString("en-IN")}</p>
-          </Card>
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Giver Rating</p>
-            <p className="t-h3 mt-1 text-text-primary">{myAvgRating}{myRatings.length ? " / 5" : ""}</p>
-          </Card>
-        </div>
+      <section className="flex flex-col gap-3">
+        <h2 className="t-h3 text-text-primary">Your results</h2>
+        <KpiRow items={[
+          { label: "Referrals given", value: mySent.length, href: "/referrals?tab=given" },
+          { label: "Referrals received", value: myReceived.length, href: "/referrals" },
+          { label: "Won", value: myWon.length },
+          { label: "Business value recorded", value: inr(myWonValue) },
+          { label: "Giver rating", value: myRatings.length ? `${myAvgRating} / 5` : "—", note: myRatings.length ? `${myRatings.length} rating${myRatings.length === 1 ? "" : "s"}` : "No ratings yet" },
+        ]} />
       </section>
 
-      <section className="space-y-3">
-        <h2 className="t-h4 text-text-primary">Chapter &amp; Platform Summary</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Active / Approved Members</p>
-            <p className="t-h3 mt-1 text-text-primary">{memberMap.size}</p>
-          </Card>
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Total Closed Business</p>
-            <p className="t-h3 mt-1 text-text-primary">₹{chapterValue.toLocaleString("en-IN")}</p>
-            <p className="t-caption mt-1 text-text-tertiary">Verified: ₹{verifiedValue.toLocaleString("en-IN")}</p>
-          </Card>
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">Total Referrals Tracked</p>
-            <p className="t-h3 mt-1 text-text-primary">{allRefs.length}</p>
-          </Card>
-          <Card className="p-5">
-            <p className="t-caption text-text-secondary">1:1 Meetings / Upcoming Events</p>
-            <p className="t-h3 mt-1 text-text-primary">{oneToOnes} / {upcomingEvents}</p>
-          </Card>
-        </div>
+      <section className="flex flex-col gap-3">
+        <h2 className="t-h3 text-text-primary">Chapter and platform</h2>
+        <KpiRow items={[
+          { label: "Active members", value: memberMap.size },
+          { label: "Referrals tracked", value: allRefs.length },
+          { label: "Closed business", value: inr(chapterValue), note: `${inr(verifiedValue)} verified` },
+          { label: "1:1 meetings", value: oneToOnes, note: `${upcomingEvents} upcoming chapter event${upcomingEvents === 1 ? "" : "s"}` },
+        ]} />
       </section>
 
-      <section className="space-y-3">
-        <h2 className="t-h4 text-text-primary">Member Leaderboard</h2>
-        <Card className="overflow-x-auto p-0">
-          {leaderboard.length === 0 ? (
-            <p className="p-6 text-sm text-text-secondary">No referral activity recorded yet.</p>
-          ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border-default bg-bg-subtle text-xs uppercase text-text-secondary">
-                <tr>
-                  <th className="px-4 py-3">Rank</th>
-                  <th className="px-4 py-3">Member</th>
-                  <th className="px-4 py-3">Referrals Given</th>
-                  <th className="px-4 py-3">Closed Business Value</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-default">
-                {leaderboard.map((row, idx) => (
-                  <tr key={row.id} className={row.id === me.id ? "bg-bg-accent-soft/40" : ""}>
-                    <td className="px-4 py-3 font-mono font-semibold text-text-primary">#{idx + 1}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-text-primary">{row.name}</span>
-                        {row.id === me.id && <StatusPill tone="info">You</StatusPill>}
-                      </div>
-                      <span className="t-caption text-text-secondary">{row.profession}</span>
-                    </td>
-                    <td className="px-4 py-3 text-text-primary">{row.given}</td>
-                    <td className="px-4 py-3 font-medium text-text-primary">₹{row.wonValue.toLocaleString("en-IN")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
+      <section className="flex flex-col gap-3">
+        <h2 className="t-h3 text-text-primary">Leaderboard</h2>
+        {leaderboard.length === 0 ? (
+          <p className="t-body-s text-text-secondary">No referral activity recorded yet.</p>
+        ) : (
+          <Table min={560} head={["Rank", "Member", "Referrals given", "Closed business value"]}>
+            {leaderboard.map((row, idx) => (
+              <tr key={row.id} className={`${TR} ${row.id === me.id ? "bg-bg-accent-soft" : ""}`}>
+                <td className={TD}>{idx + 1}</td>
+                <td className={TD}>
+                  <span className="flex items-center gap-2"><span className="font-medium text-text-primary">{row.name}</span>{row.id === me.id && <StatusPill tone="info">You</StatusPill>}</span>
+                  <span className="t-caption text-text-secondary">{row.profession}</span>
+                </td>
+                <td className={TD}>{row.given}</td>
+                <td className={TD}>{inr(row.wonValue)}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </section>
     </main>
   );

@@ -44,7 +44,6 @@ export function VisitorsClient({ rows }: { rows: VisitorRow[] }) {
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Biz Connect"
         title="Visitor invitations & follow-up"
         lead="Invite business owners to BECCI chapter meetings and track their membership progress."
         actions={<Button type="button" iconLeft="plus" onClick={() => { setOpen(true); setErr(""); }}>Invite visitor</Button>}

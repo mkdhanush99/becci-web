@@ -80,7 +80,6 @@ export function ConnectionsClient({ rows }: { rows: ConnectionRow[] }) {
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Biz Connect"
         title="Connections & Private Notes"
         lead="Bookmark member connections, keep private meeting notes, and set follow-up reminders. Only you can see your notes."
       />
@@ -102,7 +101,7 @@ export function ConnectionsClient({ rows }: { rows: ConnectionRow[] }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search name, business, or tag..."
-          className={`${inputClass} sm:w-64`}
+          className={`${inputClass(false)} sm:w-64`}
           aria-label="Search connections"
         />
       </div>
@@ -208,7 +207,7 @@ export function ConnectionsClient({ rows }: { rows: ConnectionRow[] }) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Context from your meeting, referral needs, or next step..."
-              className={`${inputClass} h-auto py-2`}
+              className={`${inputClass(false)} h-auto py-2`}
             />
           </div>
         </div>

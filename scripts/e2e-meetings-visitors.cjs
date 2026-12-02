@@ -78,7 +78,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const u2 = await signIn('9876500013', { width: 1440, height: 1024 });
   await u2.p.goto(`${B}/meetings`);
   await u2.p.getByRole('button', { name: 'Confirm' }).first().click();
-  await u2.p.getByText('CONFIRMED').first().waitFor();
+  await u2.p.getByText('Confirmed', { exact: true }).first().waitFor();
   console.log('1:1 confirm OK');
 
   // 4. Admin sees attendance & visitor

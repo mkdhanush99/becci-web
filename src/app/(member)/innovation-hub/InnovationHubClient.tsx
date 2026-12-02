@@ -39,7 +39,6 @@ export function InnovationHubClient({
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="Phase 3 Foundation · Innovation & Manufacturing"
         title="Startup, Innovation & Manufacturing Hub"
         lead="Explore member startups and manufacturing units, incubation programmes, mentors, and investor pathways."
       />
@@ -62,9 +61,9 @@ export function InnovationHubClient({
       {tab === "directory" && (
         <section className="flex flex-col gap-5">
           <div className="grid gap-3 md:grid-cols-[1fr_240px]">
-            <TextField id="hub-search" label="Search startups & manufacturers" required={false} placeholder="Name, sector, city or capability"
+            <TextField id="hub-search" label="Search startups & manufacturers" filter placeholder="Name, sector, city or capability"
               value={q} onChange={(e) => setQ(e.target.value)} />
-            <SelectField id="hub-track" label="Ecosystem track" required={false} placeholder="All tracks"
+            <SelectField id="hub-track" label="Ecosystem track" filter placeholder="All tracks"
               options={[{ value: "manufacturing", label: "Manufacturing" }, { value: "startup", label: "Startups & Services" }, { value: "craft", label: "Textiles & Craft" }]}
               value={track} onChange={(e) => setTrack(e.target.value)} />
           </div>

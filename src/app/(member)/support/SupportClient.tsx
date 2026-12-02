@@ -1,4 +1,5 @@
 "use client";
+import { day } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
@@ -57,7 +58,6 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Member Portal"
         title="Support Centre"
         lead="Raise a support request with the BECCI Secretariat and track responses."
         actions={<Button type="button" iconLeft="plus" onClick={() => { setOpen(true); setErr(""); }}>New support ticket</Button>}
@@ -76,14 +76,14 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
           </EmptyState>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
           {tickets.map((t) => (
-            <Card key={t.id} className="flex flex-col gap-3 p-5">
+            <li key={t.id} className="flex flex-col gap-3 px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="t-h4 text-text-primary">#{t.id} · {t.subject}</h2>
+                  <h2 className="t-h4 text-text-primary">#{t.id} {t.subject}</h2>
                   <p className="t-caption text-text-secondary">
-                    {t.category} · Priority: {t.priority} · {new Date(t.createdAt).toLocaleDateString("en-IN")}
+                    {t.category} · Priority: {t.priority} · {day(t.createdAt)}
                   </p>
                 </div>
                 <StatusPill tone={TONE[t.status] ?? "neutral"}>{t.status.replace("_", " ")}</StatusPill>
@@ -104,7 +104,7 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
                     value={replyText[t.id] ?? ""}
                     onChange={(e) => setReplyText((prev) => ({ ...prev, [t.id]: e.target.value }))}
                     placeholder="Write a follow-up reply..."
-                    className={`${inputClass} flex-1`}
+                    className={`${inputClass(false)} flex-1`}
                     aria-label={`Reply to ticket ${t.id}`}
                   />
                   <Button type="button" variant="secondary" disabled={pending} onClick={() => sendReply(t.id)}>
@@ -112,9 +112,9 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
                   </Button>
                 </div>
               )}
-            </Card>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <Dialog
@@ -171,7 +171,7 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Describe how the secretariat can help..."
-              className={`${inputClass} h-auto py-2`}
+              className={`${inputClass(false)} h-auto py-2`}
             />
           </div>
         </div>

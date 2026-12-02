@@ -1,36 +1,40 @@
+// Admin schemes — U-series list pattern (design audit F10/F16). Queries unchanged.
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { day } from "@/lib/format";
+import { AdminHeader } from "@/design/admin-shell";
+import { FilterBar, FilterSearch, FilterSelect, TD, TR, Table } from "@/design/admin-list";
+import { ButtonLink, EmptyState, StatusPill } from "@/design/ui";
+
+export const metadata = { title: "Government schemes" };
 
 export default async function AdminSchemes({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  await requireAdmin("operations", "see");
   const { q = "", status = "" } = await searchParams;
   const list = await db.scheme.findMany({ where: { ...(status ? { status } : {}), ...(q ? { name: { contains: q } } : {}) }, orderBy: { updatedAt: "desc" } });
   const stale = (d: Date) => Date.now() - d.getTime() > 180 * 86400_000;
+  const staleCount = list.filter((s) => stale(s.verifiedAt)).length;
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl">Government schemes</h1>
-        <Link href="/admin/schemes/new" className="btn">Add scheme</Link>
-      </div>
-      <form className="mt-4 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Search name" className="field max-w-sm" />
-        <select name="status" defaultValue={status} className="field max-w-40"><option value="">All</option><option value="draft">Draft</option><option value="published">Published</option></select>
-        <button className="btn">Filter</button>
-      </form>
-      <div className="mt-6 overflow-x-auto rounded-xl border border-mist bg-white">
-        <table className="w-full min-w-[44rem] text-sm">
-          <thead className="bg-tint text-left text-slate"><tr><th className="p-3">Scheme</th><th className="p-3">Level</th><th className="p-3">Type</th><th className="p-3">Status</th><th className="p-3">Last verified</th></tr></thead>
-          <tbody>{list.map((s) => (
-            <tr key={s.id} className="border-t border-mist hover:bg-bone">
-              <td className="p-3"><Link href={`/admin/schemes/${s.id}`} className="font-semibold text-bluetext">{s.name}</Link><div className="text-xs text-slate">{s.ministry}</div></td>
-              <td className="p-3">{s.level}{s.state && ` · ${s.state}`}</td>
-              <td className="p-3">{s.fundingType}</td>
-              <td className="p-3"><span className={`pill ${s.status === "published" ? "bg-teal/10 text-teal" : ""}`}>{s.status}</span></td>
-              <td className={`p-3 ${stale(s.verifiedAt) ? "font-semibold text-red-800" : ""}`}>{s.verifiedAt.toLocaleDateString("en-IN")}{stale(s.verifiedAt) && " · re-check"}</td>
+    <>
+      <AdminHeader title="Government schemes" lead={`${list.length} scheme${list.length === 1 ? "" : "s"}${staleCount ? ` · ${staleCount} not verified in the last 180 days` : ""}.`}
+        actions={<ButtonLink href="/admin/schemes/new" iconLeft="plus">Add scheme</ButtonLink>} />
+      <FilterBar action="/admin/schemes">
+        <FilterSearch value={q} placeholder="Search scheme name" />
+        <FilterSelect name="status" value={status} label="Status" options={[["draft", "draft"], ["published", "published"]]} />
+      </FilterBar>
+      {!list.length ? <div className="mt-5"><EmptyState icon="file-text" title="No schemes">Nothing matches these filters.</EmptyState></div> : (
+        <Table className="mt-5" min={820} head={["Scheme", "Level", "Type", "Status", "Last verified"]}>
+          {list.map((s) => (
+            <tr key={s.id} className={TR}>
+              <td className={TD}><Link href={`/admin/schemes/${s.id}`} className="font-medium text-text-accent hover:underline">{s.name}</Link><p className="t-caption text-text-secondary">{s.ministry}</p></td>
+              <td className={TD}>{s.level}{s.state && ` · ${s.state}`}</td>
+              <td className={TD}>{s.fundingType}</td>
+              <td className={TD}><StatusPill tone={s.status === "published" ? "success" : "neutral"}>{s.status === "published" ? "Published" : "Draft"}</StatusPill></td>
+              <td className={`${TD} whitespace-nowrap`}>{day(s.verifiedAt)}{stale(s.verifiedAt) && <StatusPill tone="warning" className="ml-2">Re-check</StatusPill>}</td>
             </tr>))}
-            {!list.length && <tr><td colSpan={5} className="p-6 text-center text-slate">No schemes.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </div>
+        </Table>
+      )}
+    </>
   );
 }

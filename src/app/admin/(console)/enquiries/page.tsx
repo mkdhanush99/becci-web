@@ -6,6 +6,7 @@ import { level } from "@/lib/admin-roles";
 import { registrationId } from "@/lib/bdp";
 import { AdminHeader } from "@/design/admin-shell";
 import { EmptyState, StatusPill } from "@/design/ui";
+import { day } from "@/lib/format";
 
 export const metadata = { title: "Enquiry oversight" };
 
@@ -19,7 +20,7 @@ export default async function Enquiries() {
   const ids = [...new Set([...contacts.flatMap((c) => [c.fromId, c.toId]), ...listings.map((l) => l.memberId)])];
   const ms = await db.member.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, tempNo: true, data: true, submittedAt: true, createdAt: true } });
   const reg = new Map(ms.map((m) => { const r = JSON.parse(m.data || "{}").reg ?? {}; return [m.id, registrationId(m.tempNo, r.state || r.addrState || "", m.submittedAt ?? m.createdAt) || m.name]; }));
-  const d = (x: Date | null) => (x ? x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
+  const d = (x: Date | null) => (x ? day(x) : "—");
   const tone = (s: string) => (["approved", "open", "accepted"].includes(s) ? "success" : ["rejected", "revoked", "closed", "hidden"].includes(s) ? "neutral" : "warning");
   return (
     <>

@@ -92,7 +92,6 @@ export function NetworkingClient({
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="Business Networking & Community"
         title="Connect with BECCI members"
         lead="Discover fellow entrepreneurs, join sector communities, and collaborate on partnerships and referrals."
       />
@@ -116,11 +115,11 @@ export function NetworkingClient({
       {tab === "discover" && (
         <section className="flex flex-col gap-5">
           <div className="grid gap-3 md:grid-cols-[1fr_200px_200px]">
-            <TextField id="dir-search" label="Search members" required={false} placeholder="Name, business, skill, sector or city"
+            <TextField id="dir-search" label="Search members" filter placeholder="Name, business, skill, sector or city"
               value={q} onChange={(e) => setQ(e.target.value)} />
-            <SelectField id="dir-role" label="Role" required={false} placeholder="All roles" options={roles}
+            <SelectField id="dir-role" label="Role" filter placeholder="All roles" options={roles}
               value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} />
-            <SelectField id="dir-state" label="State" required={false} placeholder="All states" options={states}
+            <SelectField id="dir-state" label="State" filter placeholder="All states" options={states}
               value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} />
           </div>
 

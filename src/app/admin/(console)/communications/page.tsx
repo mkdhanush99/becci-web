@@ -8,6 +8,7 @@ import { recipientsFor } from "@/lib/email/alert-recipients";
 import { AdminHeader } from "@/design/admin-shell";
 import { EmptyState, StatusPill, cx } from "@/design/ui";
 import { clearSuppression } from "./actions";
+import { day, when } from "@/lib/format";
 
 export const metadata = { title: "Communications" };
 const TONE: Record<string, "success" | "warning" | "error" | "neutral" | "info"> = { delivered: "success", sent: "info", queued: "neutral", delayed: "warning", skipped: "neutral", suppressed: "warning", bounced: "error", complained: "error", failed: "error" };
@@ -32,7 +33,7 @@ export default async function Communications({ searchParams }: { searchParams: P
         {!logs.length ? <EmptyState icon="mail" title="No messages yet" /> : (
           <div className="overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface"><table className="t-body-s w-full min-w-[900px]">
             <thead className="t-label-s bg-bg-subtle text-left text-text-secondary"><tr>{["Time", "Template", "Category", "Recipient", "Related", "Status", "Attempts", "Detail"].map((h) => <th key={h} className="px-3 py-2.5 font-medium">{h}</th>)}</tr></thead>
-            <tbody>{logs.map((l) => <tr key={l.id} className="border-t border-border-subtle"><td className="whitespace-nowrap px-3 py-2">{l.createdAt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td className="px-3 py-2">{l.template}</td><td className="px-3 py-2">{l.category}</td><td className="px-3 py-2">{l.recipient || "—"}</td><td className="px-3 py-2">{l.entity.replace(/:[^:]*\d{4}-\d{2}-\d{2}T.*$/, "")}</td><td className="px-3 py-2"><StatusPill tone={TONE[l.status] ?? "neutral"}>{l.status}</StatusPill></td><td className="px-3 py-2">{l.attempts}</td><td className="px-3 py-2 text-text-secondary">{l.detail}</td></tr>)}</tbody>
+            <tbody>{logs.map((l) => <tr key={l.id} className="border-t border-border-subtle"><td className="whitespace-nowrap px-3 py-2">{when(l.createdAt)}</td><td className="px-3 py-2">{l.template}</td><td className="px-3 py-2">{l.category}</td><td className="px-3 py-2">{l.recipient || "—"}</td><td className="px-3 py-2">{l.entity.replace(/:[^:]*\d{4}-\d{2}-\d{2}T.*$/, "")}</td><td className="px-3 py-2"><StatusPill tone={TONE[l.status] ?? "neutral"}>{l.status}</StatusPill></td><td className="px-3 py-2">{l.attempts}</td><td className="px-3 py-2 text-text-secondary">{l.detail}</td></tr>)}</tbody>
           </table></div>)}
       </>}
       {tab === "templates" && (
@@ -43,7 +44,7 @@ export default async function Communications({ searchParams }: { searchParams: P
       )}
       {tab === "suppressed" && (!supp.length ? <EmptyState icon="mail" title="No suppressed addresses">Addresses that hard-bounce or mark BECCI as spam are listed here and never emailed.</EmptyState> : (
         <ul className="overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">{supp.map((s) => (
-          <li key={s.email} className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-0"><span className="t-body-m">{s.email.replace(/^(.).*@/, "$1•••••@")} · {s.reason} · {s.createdAt.toLocaleDateString("en-IN")}</span>
+          <li key={s.email} className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-0"><span className="t-body-m">{s.email.replace(/^(.).*@/, "$1•••••@")} · {s.reason} · {day(s.createdAt)}</span>
             {canAct(a.adminRole, "admins") && <form action={clearSuppression.bind(null, s.email)}><button className="t-label-m text-text-accent">Allow again</button></form>}</li>))}</ul>))}
       {tab === "setup" && (
         <dl className="overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">

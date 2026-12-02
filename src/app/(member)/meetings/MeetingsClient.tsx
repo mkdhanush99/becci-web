@@ -1,4 +1,5 @@
 "use client";
+import { day } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
@@ -61,7 +62,6 @@ export function MeetingsClient({
   return (
     <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
-        overline="BECCI Biz Connect"
         title="1:1 Meetings & Chapter Calendar"
         lead="Schedule one-to-one business meetings, RSVP to chapter events, and check in via QR."
         actions={<Button type="button" iconLeft="plus" onClick={() => { setOpen(true); setErr(""); }} disabled={peers.length === 0}>Request 1:1 meeting</Button>}
@@ -89,23 +89,23 @@ export function MeetingsClient({
             </EmptyState>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
             {meetings.map((m) => {
               const incoming = m.toId === meId;
               const peerName = incoming ? m.fromName : m.toName;
               return (
-                <Card key={m.id} className="flex flex-col gap-3 p-5">
+                <li key={m.id} className="flex flex-col gap-3 px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <StatusPill tone={STATUS_TONE[m.status]}>{m.status}</StatusPill>
+                    <StatusPill tone={STATUS_TONE[m.status]}>{m.status.charAt(0) + m.status.slice(1).toLowerCase()}</StatusPill>
                     <StatusPill tone="neutral">{m.mode === "online" ? "Online" : "In person"}</StatusPill>
                   </div>
                   <div>
                     <h2 className="t-h4 text-text-primary">{m.title}</h2>
-                    <p className="t-caption text-text-secondary">With {peerName} · {m.dateTime.replace("T", " ")}</p>
+                    <p className="t-caption text-text-secondary">With {peerName} · {m.dateTime ? m.dateTime.replace("T", ", ") : "Time to be agreed"}</p>
                     <p className="t-caption text-text-tertiary">{m.location}</p>
                   </div>
                   {m.agenda && <p className="t-body-s text-text-secondary">{m.agenda}</p>}
-                  <div className="mt-auto flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+                  <div className="flex flex-wrap gap-2">
                     {incoming && m.status === "REQUESTED" && (
                       <Button type="button" disabled={pending} onClick={() => change1to1(m.id, "CONFIRMED", "Meeting confirmed")}>Confirm</Button>
                     )}
@@ -116,10 +116,10 @@ export function MeetingsClient({
                       <Button type="button" variant="ghost" disabled={pending} onClick={() => change1to1(m.id, "CANCELLED", "Meeting cancelled")}>Cancel</Button>
                     )}
                   </div>
-                </Card>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )
       )}
 
@@ -127,11 +127,11 @@ export function MeetingsClient({
         calendar.length === 0 ? (
           <Card><EmptyState icon="calendar" title="No upcoming chapter meetings">Scheduled BECCI chapter meetings and events will appear here.</EmptyState></Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
             {calendar.map((e) => (
-              <Card key={e.id} className="flex flex-col gap-3 p-5">
+              <li key={e.id} className="flex flex-col gap-3 px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill tone="info">{new Date(e.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</StatusPill>
+                  <StatusPill tone="info">{day(e.date)}</StatusPill>
                   {e.checkedInAt && <StatusPill tone="success">Checked in</StatusPill>}
                   <span className="t-caption ml-auto text-text-secondary">{e.goingCount} going</span>
                 </div>
@@ -140,7 +140,7 @@ export function MeetingsClient({
                   <p className="t-caption text-text-secondary">{e.location}</p>
                 </div>
                 <p className="t-body-s text-text-secondary">{e.description}</p>
-                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+                <div className="flex flex-wrap items-center gap-2">
                   {(["GOING", "MAYBE", "DECLINED"] as RsvpChoice[]).map((c) => (
                     <Button key={c} type="button" variant={e.myRsvp === c ? "primary" : "secondary"} className="!min-h-10 !px-3"
                       disabled={pending} onClick={() => rsvp(e.id, c)}>
@@ -148,9 +148,9 @@ export function MeetingsClient({
                     </Button>
                   ))}
                 </div>
-              </Card>
+              </li>
             ))}
-          </div>
+          </ul>
         )
       )}
 
