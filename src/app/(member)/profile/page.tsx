@@ -52,6 +52,7 @@ export default async function ProfilePage() {
         lead="Your BECCI identity, profile completion, membership tier, and secretariat-recorded dues."
         actions={
           <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/profile/card" iconLeft="id-card">Membership card</ButtonLink>
             <ButtonLink href="/profile/completion" variant="secondary">Profile completion</ButtonLink>
             <ButtonLink href="/settings" variant="secondary">Account & privacy</ButtonLink>
           </div>
