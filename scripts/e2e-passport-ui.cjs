@@ -100,6 +100,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const before = (await db.passport.findFirst({ where: { memberId: owner.id } })).pdfVersion;
   await p.goto(`${B}/passport/pdf`); await p.getByRole('heading', { name: 'PDF Passport' }).waitFor();
   await p.getByTestId('pdf-included').waitFor();
+  const prev = await ctx.request.get(`${B}/api/passport/pdf?view=public&inline=1`);
+  ok(prev.status() === 200 && prev.headers()['x-frame-options'] === 'SAMEORIGIN' && prev.headers()['content-disposition'].startsWith('inline'), 'pdf preview frameable on same origin');
   const [pdfDl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Generate PDF' }).click()]);
   const pdfPath = path.join(out, 'passport.pdf'); await pdfDl.saveAs(pdfPath);
   ok(fs.readFileSync(pdfPath).subarray(0, 4).toString() === '%PDF', 'pdf header');
