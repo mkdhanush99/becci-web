@@ -230,3 +230,23 @@ Every change below is a restyle only. No route, server action, query semantics o
 - Legacy `/app/*` and the registration `Wizard`: they still hold 21 `text-[11px]` labels, but they are outside the approved screens.
 - Member Dashboard, Passport, Businesses and Settings already follow the approved Figma frames.
 - Navigation grouping (P1-e) is waiting on BECCI.
+
+## 9. Taste Skill pass on the public Passport page (2 Dec 2026)
+
+**Scope (user decision):** the public Passport page `/p/[slug]` only, with the BECCI tokens kept. The skill is installed locally and git-ignored. It is Taste Skill 2.5.1, read in full; its scripts were checked for network and process calls before running.
+
+**Fixed after the skill's checkers flagged them:**
+- The h1 is now larger than the h2s on phones.
+- A skip link was added.
+- A share image (`opengraph-image`) was added. It shows the name only for a live public Passport.
+- Footer links are 44 px tap targets.
+- The Passport link under the QR code is no longer truncated.
+- "Share link" button wording.
+- Nav hover state.
+- Side padding is kept from 1024 to 1279 px; content used to touch the screen edge there.
+- At 390, the share actions have their own titled block.
+- The enterprise facts use two columns until 1280 px.
+- Products with no public photograph render as a price list instead of empty picture frames.
+- Old public-site fonts are no longer preloaded. Font files went from 7 (273 KB) to 4 (161 KB), and `perf.mjs` reports 0 FAIL.
+
+**Not applied:** the skill's marketing-layout rules: hero ends at the fold, one section per screen, `.wrap` and split-line geometry, a visual in every section, the h1 names a product category, a dealt scroll moment, and no caption under a visual (the link under the QR code is functional). The page follows the approved Figma S2 frames. The skill's gate allows at most 5 waivers, so it was not armed. `check.mjs` needs the kit's own section markup and could not run on this page. `text-contrast` asks for 7:1 (WCAG AAA); the body text is 6.9:1 and 5.2:1, which passes WCAG AA, and the approved tokens are kept.

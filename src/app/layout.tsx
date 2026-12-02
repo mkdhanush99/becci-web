@@ -7,11 +7,12 @@ import { Toaster } from "@/design/interactive";
 import PublicChrome from "@/components/PublicChrome";
 import { PwaManager } from "@/components/PwaManager";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", weight: ["600", "700", "800"] });
+// Legacy public-page fonts: not preloaded, so portal and Passport pages (Onest + Source Serif 4) do not download them.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", preload: false });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", weight: ["600", "700", "800"], preload: false });
 const onest = Onest({ subsets: ["latin"], variable: "--font-onest-var", weight: ["400", "500", "600"] });
 const serif4 = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif4-var", weight: ["400", "600"], style: ["normal", "italic"] });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", style: "italic" });
+const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", style: "italic", preload: false });
 
 export const viewport: Viewport = {
   themeColor: "#081A30",

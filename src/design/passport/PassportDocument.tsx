@@ -9,9 +9,9 @@ import type { IconName } from "@/design/icon-data";
 export function PublicTopBar({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="bg-bg-inverse">
-      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 md:h-[52px] lg:px-0">
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 md:px-8 md:h-[52px] xl:px-0">
         <span className="flex items-center gap-3"><Logo tone="white" className="h-5 w-[82px]" /><span className="t-label-m text-text-on-inverse-muted">Digital Passport</span></span>
-        {!signedIn && <Link href="/sign-in" className="t-label-m flex min-h-11 items-center text-text-on-inverse hover:underline">Sign in</Link>}
+        {!signedIn && <Link href="/sign-in" className="t-label-m ds-motion flex min-h-11 items-center rounded-ds-sm px-2 text-text-on-inverse underline-offset-4 hover:bg-bg-inverse-raised hover:underline">Sign in</Link>}
       </div>
     </header>
   );
@@ -22,7 +22,7 @@ function QrCard({ view, caption }: { view: PassportView; caption?: string }) {
     <div className="flex w-[228px] shrink-0 flex-col items-center gap-2 rounded-ds-lg bg-bg-surface p-5">
       {/* Server-generated SVG that encodes only view.url */}
       <div className="size-[136px] [&>svg]:size-full" role="img" aria-label="QR code for this Passport link" dangerouslySetInnerHTML={{ __html: view.qrSvg }} />
-      <p className="t-caption max-w-full truncate text-text-secondary">{view.url.replace(/^https?:\/\//, "")}</p>
+      <p className="t-caption max-w-full break-all text-center text-text-secondary">{view.url.replace(/^https?:\/\//, "")}</p>
       {caption && <p className="t-caption text-text-tertiary">{caption}</p>}
     </div>
   );
@@ -32,7 +32,7 @@ export function PassportHeader({ view }: { view: PassportView }) {
   const p = view.person;
   return (
     <section className="bg-bg-inverse text-text-on-inverse">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 pb-10 pt-8 md:pt-12 lg:flex-row lg:items-start lg:justify-between lg:px-0 lg:pb-[70px] lg:pt-[60px]">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 md:px-8 pb-10 pt-8 md:pt-12 lg:flex-row lg:items-start lg:justify-between xl:px-0 lg:pb-[70px] lg:pt-[60px]">
         <div className="flex min-w-0 flex-col gap-6">
           <p className="t-overline tracking-[4px] text-text-on-inverse-muted">BECCI Digital Passport</p>
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:gap-7">
@@ -41,7 +41,7 @@ export function PassportHeader({ view }: { view: PassportView }) {
               <span className="h-0.5 w-12 bg-signature-gold md:w-16" aria-hidden />
             </div>
             <div className="flex min-w-0 flex-col gap-2 md:-mt-6">
-              <h1 className="t-display-m break-words md:t-display-l lg:text-[44px] lg:leading-[52px]">{p.name}</h1>
+              <h1 className="t-display-l break-words lg:text-[44px] lg:leading-[52px]">{p.name}</h1>
               <p className="t-body-l text-text-on-inverse-muted">{p.headline}</p>
               {p.place && <p className="t-body-s flex items-center gap-2 text-text-on-inverse-muted"><Icon name="map-pin" size={16} />{p.place}</p>}
             </div>
@@ -66,7 +66,7 @@ function Section({ id, over, title, children }: { id: string; over: string; titl
     <section id={id} aria-labelledby={`${id}-h`} className="flex scroll-mt-6 flex-col gap-4">
       <div className="flex flex-col gap-1">
         <p className="t-overline text-text-tertiary">{over}</p>
-        <h2 id={`${id}-h`} className="t-display-m text-text-primary">{title ?? over}</h2>
+        <h2 id={`${id}-h`} className="t-display-m text-text-primary max-md:text-[24px] max-md:leading-[32px]">{title ?? over}</h2>
       </div>
       {children}
     </section>
@@ -96,9 +96,9 @@ function renderSection(k: PassportSectionKey, v: PassportView, compact: boolean)
       return (
         <Section key={k} id="enterprise" over="Enterprise" title={e.name}>
           {cells.length > 0 && (
-            <dl className={cx("grid overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface", cells.length > 1 && "grid-cols-2", cells.length > 2 && "md:grid-cols-4")}>
+            <dl className={cx("grid gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default", cells.length > 1 && "grid-cols-2", cells.length > 2 && "xl:grid-cols-4")}>
               {cells.map(([label, val]) => (
-                <div key={label} className="flex flex-col gap-1 border-border-default p-4 [&:not(:first-child)]:border-t md:[&:not(:first-child)]:border-l md:[&:not(:first-child)]:border-t-0 max-md:[&:nth-child(2)]:border-l">
+                <div key={label} className="flex flex-col gap-1 bg-bg-surface p-4">
                   <dt className="t-caption text-text-tertiary">{label}</dt><dd className="t-body-m text-text-primary">{val}</dd>
                 </div>
               ))}
@@ -111,22 +111,37 @@ function renderSection(k: PassportSectionKey, v: PassportView, compact: boolean)
     case "catalogue": { const c = v.catalogue; if (!c) return null;
       return (
         <Section key={k} id="catalogue" over="Catalogue" title="Featured products">
-          <ul className={cx("grid gap-x-10 gap-y-8", compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3")}>
-            {c.items.map((it, i) => (
-              <li key={i} className="flex flex-col gap-2">
-                {it.imageUrl
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={it.imageUrl} alt="" className="aspect-[4/3] w-full rounded-ds-md object-cover" />
-                  : <div className="flex aspect-[4/3] w-full items-center justify-center rounded-ds-md bg-bg-muted text-text-tertiary" aria-hidden><Icon name="package" size={24} /></div>}
-                <p className="t-body-m-strong mt-2 text-text-primary">{it.name}</p>
-                {it.variant && <p className="t-caption text-text-tertiary">{it.variant}</p>}
-                <div className="flex items-center justify-between gap-3">
-                  <p className={cx("t-body-s", it.price ? "font-medium text-text-primary" : "text-text-tertiary")}>{it.price ?? it.priceNote ?? ""}</p>
-                  {it.enquireHref && <Link href={it.enquireHref} className="t-label-m flex items-center gap-1 text-text-accent hover:underline">Enquire<Icon name="arrow-right" size={14} /></Link>}
-                </div>
-              </li>
-            ))}
-          </ul>
+          {c.items.some((it) => it.imageUrl) ? (
+            <ul className={cx("grid gap-x-10 gap-y-8", compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3")}>
+              {c.items.map((it, i) => (
+                <li key={i} className="flex flex-col gap-2">
+                  {it.imageUrl
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={it.imageUrl} alt="" className="aspect-[4/3] w-full rounded-ds-md object-cover" />
+                    : <div className="aspect-[4/3] w-full rounded-ds-md bg-bg-muted" aria-hidden />}
+                  <p className="t-body-m-strong mt-2 text-text-primary">{it.name}</p>
+                  {it.variant && <p className="t-caption text-text-tertiary">{it.variant}</p>}
+                  <div className="flex items-center justify-between gap-3">
+                    <p className={cx("t-body-s tabular-nums", it.price ? "font-medium text-text-primary" : "text-text-tertiary")}>{it.price ?? it.priceNote ?? ""}</p>
+                    {it.enquireHref && <Link href={it.enquireHref} className="t-label-m flex items-center gap-1 text-text-accent hover:underline">Enquire<Icon name="arrow-right" size={14} /></Link>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            // No public photographs: a price list, not a wall of empty picture frames.
+            <ul className="flex flex-col divide-y divide-border-subtle border-y border-border-subtle">
+              {c.items.map((it, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-4 py-3">
+                  <span className="min-w-0"><span className="t-body-m-strong block text-text-primary">{it.name}</span>{it.variant && <span className="t-caption block text-text-tertiary">{it.variant}</span>}</span>
+                  <span className="flex shrink-0 items-baseline gap-4">
+                    <span className={cx("t-body-s tabular-nums", it.price ? "font-medium text-text-primary" : "text-text-tertiary")}>{it.price ?? it.priceNote ?? ""}</span>
+                    {it.enquireHref && <Link href={it.enquireHref} className="t-label-m flex items-center gap-1 text-text-accent hover:underline">Enquire<Icon name="arrow-right" size={14} /></Link>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {c.totalPublic > c.items.length && (c.viewAllHref
             ? <Link href={c.viewAllHref} className="t-label-m text-text-accent hover:underline">View all {c.totalPublic} products</Link>
             : <p className="t-body-s text-text-tertiary">Showing {c.items.length} of {c.totalPublic} products.</p>)}
@@ -204,12 +219,12 @@ function renderSection(k: PassportSectionKey, v: PassportView, compact: boolean)
 export function PassportFooter() {
   return (
     <footer className="bg-bg-muted">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-8 lg:px-0">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 md:px-8 py-8 xl:px-0">
         <p className="t-caption max-w-[1100px] text-text-secondary">Information on this Passport is provided by the member and shown according to their privacy settings. Items marked “self-declared” have not been verified by BECCI. Content moderation is not an endorsement. Registration with BECCI is not the same as BECCI membership.</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Logo className="h-4 w-[66px]" />
-          <a href="mailto:grievance@becci.in?subject=Report%20a%20Passport" className="t-caption text-text-accent hover:underline">Report this profile</a>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><Logo className="h-4 w-[66px]" lazy />
+          <a href="mailto:grievance@becci.in?subject=Report%20a%20Passport" className="t-caption inline-flex min-h-11 items-center text-text-accent hover:underline">Report this profile</a>
           <span className="text-text-tertiary" aria-hidden>·</span>
-          <Link href="/privacy" className="t-caption text-text-accent hover:underline">Privacy notice</Link>
+          <Link href="/privacy" className="t-caption inline-flex min-h-11 items-center text-text-accent hover:underline">Privacy notice</Link>
         </div>
       </div>
     </footer>

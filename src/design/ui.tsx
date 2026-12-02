@@ -19,9 +19,10 @@ export function Icon({ name, size = 20, className, label }: { name: IconName; si
 }
 
 /* Brand/Logo — official kit, never recoloured: navy on light, white on navy */
-export function Logo({ tone = "navy", className = "h-6 w-[98px]" }: { tone?: "navy" | "white"; className?: string }) {
+export function Logo({ tone = "navy", className = "h-6 w-[98px]", lazy }: { tone?: "navy" | "white"; className?: string; lazy?: boolean }) {
+  // Intrinsic size (the official SVG's 4.07:1 ratio) reserves space before load; CSS sets the shown size.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={tone === "white" ? "/brand/becci-logo-white.svg" : "/brand/becci-logo-navy.svg"} alt="BECCI" className={className} />;
+  return <img src={tone === "white" ? "/brand/becci-logo-white.svg" : "/brand/becci-logo-navy.svg"} alt="BECCI" width={98} height={24} loading={lazy ? "lazy" : undefined} className={className} />;
 }
 
 /* Button — Style=Primary|Secondary|Ghost|Danger; 48px min height; gold never used */

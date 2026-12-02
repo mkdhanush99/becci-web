@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/passport/pdf": ["./src/lib/pdf/fonts/**", "./public/brand/*.png"],
     "/p/[slug]/pdf": ["./src/lib/pdf/fonts/**", "./public/brand/*.png"],
+    "/p/[slug]/opengraph-image": ["./src/lib/pdf/fonts/**", "./public/brand/*.png"],
   },
   async headers() {
     const common = [
