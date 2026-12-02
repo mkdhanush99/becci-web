@@ -182,9 +182,9 @@ export function ReferralsClient({
       <KpiRow items={[
         { label: "Given", value: totalGiven },
         { label: "Received", value: totalReceived },
-        { label: "Converted", value: `${convRate}%` },
-        { label: "Claimed business", value: inr(claimedVal) },
-        { label: "Verified business", value: inr(verifiedVal) },
+        { label: "Converted", value: convRate, format: "percent" },
+        { label: "Claimed business", value: claimedVal, format: "inr" },
+        { label: "Verified business", value: verifiedVal, format: "inr" },
       ]} />
 
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">

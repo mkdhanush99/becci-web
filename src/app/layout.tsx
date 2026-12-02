@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans, Playfair_Display, Onest, Source_Serif_4 } fro
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { Toaster } from "@/design/interactive";
 import PublicChrome from "@/components/PublicChrome";
 import { PwaManager } from "@/components/PwaManager";
 
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PublicChrome><Header /></PublicChrome>
         <main className="flex-1">{children}</main>
         <PublicChrome><Footer /></PublicChrome>
+        <Toaster />
       </body>
     </html>
   );

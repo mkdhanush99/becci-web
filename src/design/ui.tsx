@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { ICONS, type IconName } from "./icon-data";
+import { KpiNumber } from "./KpiNumber";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -310,7 +311,8 @@ export function StatementBand({ overline, statement, children }: { overline?: Re
 
 /* KPI row — one number per tile, hairline dividers inside one panel, tabular numerals; a tile links to its list.
    Used for every metric strip (member Referrals/Growth/Biz Connect, admin dashboard/reports). Design audit F5/F6. */
-export type Kpi = { label: string; value: ReactNode; href?: string; note?: ReactNode };
+/* Numbers animate via <KpiNumber>: pass `value` as a number (with `format` for ₹ or %). Strings render as given. */
+export type Kpi = { label: string; value: ReactNode; format?: "number" | "inr" | "percent"; href?: string; note?: ReactNode };
 export function KpiRow({ items, className }: { items: Kpi[]; className?: string }) {
   const cols = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5", 6: "md:grid-cols-6" }[Math.min(6, Math.max(1, items.length))];
   return (
@@ -319,7 +321,7 @@ export function KpiRow({ items, className }: { items: Kpi[]; className?: string 
         const body = (
           <>
             <p className="t-body-s text-text-secondary">{k.label}</p>
-            <p className="t-h2 tabular-nums text-text-primary">{k.value}</p>
+            <p className="t-h2 tabular-nums text-text-primary">{typeof k.value === "number" ? <KpiNumber value={k.value} format={k.format} /> : k.value}</p>
             {k.note && <p className="t-caption text-text-tertiary">{k.note}</p>}
           </>
         );

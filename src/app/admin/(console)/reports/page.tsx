@@ -54,7 +54,7 @@ export default async function AdminReportsPage() {
       <KpiRow items={[
         { label: "Members", value: totalMembers, href: "/admin/members" },
         { label: "Referrals", value: totalReferrals, href: "/admin/referrals" },
-        { label: "Closed business value", value: inr(wonValue), note: `${inr(verifiedValue)} verified` },
+        { label: "Closed business value", value: wonValue, format: "inr", note: `${inr(verifiedValue)} verified` },
         { label: "Open operations queue", value: openTickets + openRecovery + openDataReqs, href: "/admin/support", note: `${openTickets} tickets, ${openRecovery} recovery, ${openDataReqs} data` },
       ]} />
       <div className="mt-8 grid gap-8 md:grid-cols-2">

@@ -2,6 +2,7 @@
 // Interactive pieces of the Figma design system (Checkbox, Radio, Toggle, Chip, Role card, Visibility menu,
 // Dialog, Sheet, Toast, Tab, OTP input, Upload tile). Native inputs underneath for accessibility.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Toaster as SonnerToaster, toast } from "sonner";
 import { Icon, VIS, VisibilityPill, cx, type Vis } from "./ui";
 import type { IconName } from "./icon-data";
 
@@ -148,14 +149,34 @@ export function Dialog({ open, onClose, title, children, actions, tone = "defaul
   );
 }
 
-/* Toast — 44px dark pill, auto-dismiss */
+/* Toast — 44px dark pill, auto-dismiss. Rendered by Sonner (stacking, swipe to dismiss, pause on hover, aria-live).
+   API unchanged: set `message`, and the toast fires once; `onDone` clears it so the same message can fire again. */
 export function Toast({ message, onDone }: { message: string | null; onDone: () => void }) {
-  useEffect(() => { if (!message) return; const t = setTimeout(onDone, 3200); return () => clearTimeout(t); }, [message, onDone]);
-  if (!message) return null;
+  useEffect(() => {
+    if (!message) return;
+    toast(message, { icon: <Icon name="check-circle" size={18} />, duration: 3200 });
+    onDone();
+  }, [message, onDone]);
+  return null;
+}
+
+/* Mounted once in the root layout. Bottom-centre, above the mobile tab bar; design-system tokens, no Sonner theme. */
+export function Toaster() {
   return (
-    <div role="status" className="t-label-m fixed bottom-24 left-1/2 z-50 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-ds-md bg-bg-inverse px-4 text-text-on-inverse elev-overlay md:bottom-8 animate-[ds-rise_180ms_ease-out]">
-      <Icon name="check-circle" size={18} />{message}
-    </div>
+    <SonnerToaster
+      position="bottom-center"
+      offset={32}
+      mobileOffset={{ bottom: 96 }}
+      visibleToasts={3}
+      toastOptions={{
+        unstyled: true,
+        classNames: {
+          toast: "bdp t-label-m flex min-h-11 w-full items-center gap-2 rounded-ds-md !bg-bg-inverse px-4 py-3 !text-text-on-inverse elev-overlay",
+          icon: "flex shrink-0 items-center",
+          title: "t-label-m",
+        },
+      }}
+    />
   );
 }
 

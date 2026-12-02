@@ -76,7 +76,7 @@ export default async function GrowthTrackerPage() {
           { label: "Referrals given", value: mySent.length, href: "/referrals?tab=given" },
           { label: "Referrals received", value: myReceived.length, href: "/referrals" },
           { label: "Won", value: myWon.length },
-          { label: "Business value recorded", value: inr(myWonValue) },
+          { label: "Business value recorded", value: myWonValue, format: "inr" },
           { label: "Giver rating", value: myRatings.length ? `${myAvgRating} / 5` : "—", note: myRatings.length ? `${myRatings.length} rating${myRatings.length === 1 ? "" : "s"}` : "No ratings yet" },
         ]} />
       </section>
@@ -86,7 +86,7 @@ export default async function GrowthTrackerPage() {
         <KpiRow items={[
           { label: "Active members", value: memberMap.size },
           { label: "Referrals tracked", value: allRefs.length },
-          { label: "Closed business", value: inr(chapterValue), note: `${inr(verifiedValue)} verified` },
+          { label: "Closed business", value: chapterValue, format: "inr", note: `${inr(verifiedValue)} verified` },
           { label: "1:1 meetings", value: oneToOnes, note: `${upcomingEvents} upcoming chapter event${upcomingEvents === 1 ? "" : "s"}` },
         ]} />
       </section>
