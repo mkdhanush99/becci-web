@@ -408,6 +408,8 @@ model Passport {
   config      String    @default("{}") // { leadWith, order[], off[] }
   lastPdfAt   DateTime?
   pdfPages    Int?
+  pdfVersion  Int       @default(0) // increments on each generated PDF (S6 "v3")
+  publicPdf   Boolean   @default(false) // S4 "Allow public PDF download" — off by default
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }

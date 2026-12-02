@@ -4,7 +4,9 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import QRCode from "qrcode";
 import { db } from "./db";
-import { getMember, requireMember } from "./auth";
+import { audit, getMember, requireMember } from "./auth";
+import { emailMember } from "./email";
+import { renderPassportPdf } from "./pdf/passport-pdf";
 import { primaryBusiness } from "./business-server";
 import { buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
 /** Member + primary business → filter input. */
@@ -16,7 +18,7 @@ export async function sourceOf(m: MemberRow) {
 import type { PassportConfig, PassportHub, PassportView } from "./passport-types";
 
 type MemberRow = MemberSourceRow & { id: string; status: string };
-type PassportRow = { id: string; memberId: string; slug: string; status: string; audience: string; linkVersion: number; config: string; lastPdfAt: Date | null; pdfPages: number | null; updatedAt: Date };
+type PassportRow = { id: string; memberId: string; slug: string; status: string; audience: string; linkVersion: number; config: string; lastPdfAt: Date | null; pdfPages: number | null; pdfVersion: number; publicPdf: boolean; updatedAt: Date };
 
 export type PassportLookup =
   | { kind: "view"; view: PassportView; owner: boolean }
@@ -47,11 +49,16 @@ export function slugFor(name: string) {
 
 const cfgOf = (p: PassportRow): StoredConfig => { try { return JSON.parse(p.config || "{}"); } catch { return {}; } };
 
-export async function ensurePassport(m: { id: string; name: string }): Promise<PassportRow> {
+export async function ensurePassport(m: { id: string; name: string; status?: string; tempNo?: number | null }): Promise<PassportRow> {
   const found = await db.passport.findUnique({ where: { memberId: m.id } });
   if (found) return found;
   for (let i = 0; i < 5; i++) {
-    try { return await db.passport.create({ data: { memberId: m.id, slug: slugFor(m.name) } }); }
+    try {
+      const row = await db.passport.create({ data: { memberId: m.id, slug: slugFor(m.name) } });
+      // "Passport published" — once per member (idempotent on the passport id), only for a registered, active account.
+      if (m.tempNo && m.status && !GONE.includes(m.status) && m.status !== "HOLD") emailMember(m.id, "passportLive", { url: passportUrl(row.slug), qrUrl: `${(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "")}/passport`, audience: "Anyone with the link (Public view)" }, { entity: `passport-live:${row.id}` });
+      return row;
+    }
     catch (e) {
       const raced = await db.passport.findUnique({ where: { memberId: m.id } }); // concurrent first request created it
       if (raced) return raced;
@@ -102,12 +109,16 @@ export async function getPassportHub(): Promise<PassportHub> {
   const me = await requireMember();
   const p = await ensurePassport(me);
   const { view, built } = await assemble(me, p, "public");
-  const members = buildView(await sourceOf(me), cfgOf(p), "member").view as PassportView;
+  const src = await sourceOf(me);
+  const members = buildView(src, cfgOf(p), "member").view as PassportView;
+  const config = configFor(src, cfgOf(p));
   const extra = countItems(members) - countItems(view);
   return {
     view, sharedCount: countItems(view), privateCount: built.privateCount,
     lastChanged: p.updatedAt.toISOString(),
-    pdf: { lastGenerated: p.lastPdfAt?.toISOString() ?? null, pages: p.pdfPages },
+    pdf: { lastGenerated: p.lastPdfAt?.toISOString() ?? null, pages: p.pdfPages, version: p.pdfVersion },
+    settings: { status: p.status === "hidden" ? "hidden" : "live", audience: p.audience === "members" ? "members" : "public", publicPdf: p.publicPdf },
+    sectionsOn: config.sections.filter((x) => x.on).length, sectionsTotal: config.sections.length,
     audienceSummary: p.audience === "members"
       ? "Only signed-in BECCI members can open your Passport"
       : `Anyone with your link or QR${extra > 0 ? ` · BECCI members see ${extra} more detail${extra === 1 ? "" : "s"}` : ""}`,
@@ -119,4 +130,54 @@ export async function getPassportConfig(): Promise<PassportConfig> {
   const me = await requireMember();
   const p = await ensurePassport(me);
   return configFor(await sourceOf(me), cfgOf(p));
+}
+
+const pdfName = (slug: string) => `becci-passport-${slug.replace(/-[a-z0-9]{6}$/, "")}.pdf`;
+
+/**
+ * S6 PDF for the signed-in owner. `record` = "Generate PDF" (counts as a new snapshot, audited);
+ * otherwise a preview that is not recorded. The view is filtered for the chosen audience before rendering.
+ */
+export async function ownerPassportPdf(as: Audience, record: boolean) {
+  const me = await requireMember();
+  const p = await ensurePassport(me);
+  const at = new Date();
+  const version = record ? p.pdfVersion + 1 : Math.max(1, p.pdfVersion);
+  const { view } = await assemble(me, p, as);
+  const pdf = await renderPassportPdf({ ...view, generatedAt: at.toISOString() }, { version, at });
+  if (record) {
+    await db.passport.update({ where: { id: p.id }, data: { lastPdfAt: at, pdfPages: pdf.pages, pdfVersion: version } });
+    await audit(me.id, "passport.pdf_generated", `passport ${p.id} v${version} ${as}`);
+  }
+  return { ...pdf, filename: pdfName(p.slug), version };
+}
+
+/** Visitor PDF: only when the owner allowed public PDF download and the Passport is open to this viewer. */
+export async function visitorPassportPdf(slug: string) {
+  if (!/^[a-z0-9-]{3,60}$/.test(slug)) return null;
+  const p = await db.passport.findUnique({ where: { slug } });
+  if (!p?.publicPdf) return null;
+  const r = await getPassportView(slug);
+  if (r.kind !== "view" || (r.owner && r.view.status !== "live")) return null;
+  const at = new Date();
+  const pdf = await renderPassportPdf({ ...r.view, generatedAt: at.toISOString() }, { version: Math.max(1, p.pdfVersion), at });
+  return { ...pdf, filename: pdfName(p.slug) };
+}
+
+/** Whether a visitor may download a PDF of this Passport (S2 "Save PDF"). */
+export async function publicPdfAllowed(slug: string) {
+  const p = await db.passport.findUnique({ where: { slug }, select: { publicPdf: true } });
+  return !!p?.publicPdf;
+}
+
+/** S1 live preview: both filtered views with every section present (on/off and order are applied client-side). */
+export async function getPassportPreviewViews() {
+  const me = await requireMember();
+  const p = await ensurePassport(me);
+  const src = await sourceOf(me);
+  const cfg = { ...cfgOf(p), off: [] };
+  const url = passportUrl(p.slug);
+  const qrSvg = await passportQrSvg(url);
+  const mk = (a: Audience): PassportView => ({ ...buildView(src, cfg, a).view, status: statusOf(me, p), slug: p.slug, url, qrSvg });
+  return { public: mk("public"), member: mk("member"), roles: src.roles };
 }

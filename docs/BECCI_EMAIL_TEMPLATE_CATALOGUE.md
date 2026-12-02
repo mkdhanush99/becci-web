@@ -34,8 +34,8 @@
 | – | `suspended` | Suspended / restored | account | ✅ Suspension (HOLD) and restore |
 | 9 | `renewal` | Membership renewal | account | ⛔ Renewal workflow not built |
 | 10 | `certificate` | Certificate issued | account | ⛔ Certificates not generated yet |
-| 11 | `passportLive` | Passport published | passport | ⏸ Public page `/p/[slug]` is not built yet; would link to a missing page |
-| 12 | `passportQr` | Passport QR regenerated | security | ⏸ Same reason |
+| 11 | `passportLive` | Passport published | passport | ✅ Once, when a registered member's Passport is first created (`passport-live:<id>`) |
+| 12 | `passportQr` | Passport QR regenerated | security | ✅ Link regenerated in S4 (`passport-link:<id>:v<n>`) |
 | 13 | `passportUpdate` | Passport update | passport | ✅ Passport shown or hidden |
 | 14 | `referralReceived` | Referral received | referrals | ✅ Referrals and Community referrals |
 | 15 | `referralStatus` | Referral status update | referrals | ✅ Every status change except closing |

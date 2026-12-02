@@ -62,7 +62,10 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | I1, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
 | P1–P3 Privacy · Q1–Q3 Enquiries | `/settings/privacy`, `/enquiries`, `/p/[slug]/enquire` | Privacy | Todo |
-| S0 Passport hub, S1 Configure, S2 Public, S2-Pr gates, S3 Member-only, S4 Share, S5 QR, S6 PDF | `/passport`, `/passport/configure`, `/p/[slug]`, `/passport/share`, `/passport/qr`, `/passport/pdf` | Passport | Todo |
+| S0 Passport hub (18:648 / 41:3057), S4 Share (40:2633 / 17:601), S5 QR (40:2745 / 17:661) | `/passport` (share, QR and visibility are dialogs on the hub) | Passport | Done |
+| S1 Configure + live preview (18:1132 / 41:3380) | `/passport/configure` | Passport | Done |
+| S2 Public (16:2 / 17:340), S2 student (40:1677 / 17:254), S3 member-only (40:2127 / 17:435), S2-Pr gates (40:2586 / 17:535, 40:2612 / 17:576), responsive 360–1920 (25:*) | `/p/[slug]` (+ `/p/[slug]/pdf` visitor PDF when allowed) | Passport | Done |
+| S6 PDF preview (19:1690 / 41:3599) + PDF pages (19:1324, 19:1555, 19:1625, 19:1668) | `/passport/pdf`, `/api/passport/pdf` (server-generated A4 PDF) | Passport | Done |
 | U0 Admin MFA sign-in, U1 Dashboard, U2 Member search, U3 Member record, U4 Master data, U5 Moderation, U6 Audit, U7 Admin users/roles, U* phone guard | `/admin/sign-in`, `/admin`, `/admin/members`, `/admin/members/[id]`, `/admin/master-data`, `/admin/moderation`, `/admin/audit`, `/admin/users` (+ `/admin/enquiries`) | Administration | Done (deviations 31–35) |
 | (no Figma frame) Verification centre queues | `/admin/verifications` | Admin | Todo, built from U3/U5 patterns |
 
@@ -126,3 +129,24 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 33. **U5 Links tab.** No member or visitor reporting route exists yet for presence links, so the tab shows an honest empty state. The sources are reported listings and catalogue items, new pending listings and escalations.
 34. **U7 permission matrix.** It is enforced server-side exactly as shown, from `src/lib/admin-roles.ts`. The legacy operations pages (applications, programmes) are limited to Super admin and Membership officer.
 35. **Legacy admin pages.** They are now inside the U-series shell under "Membership operations" and "Programmes", and restyled through scoped `.bdp-admin` overrides. The old Applications queue moved from `/admin` to `/admin/applications`.
+36. **Passport (S0–S6).** The S2 "Get in touch" card and catalogue "Enquire" links are hidden until Enquiries (Q1–Q3) exist, because `enquiryHref` is null. The section rail is not shown: the 16:2 frame has none, and sections are anchors. S1 reorders with up/down buttons (keyboard accessible), not drag. S1 has Public and BECCI-members preview tabs, without "Only me". "Report this profile" opens an email to grievance@becci.in, because there is no in-app report route for Passports. The S0 hub adds a "Field visibility" row that links to Privacy.
+37. **S6 PDF** is generated on the server with pdf-lib, using embedded Onest and Source Serif 4 (OFL) and a vector QR. It needs no browser on the host. PDFs are not stored: "Generate" records a numbered snapshot (version, pages, audited) and downloads it. The preview is the same PDF in an iframe on tablet and desktop. On phones the settings come first, as in 41:3599.
+
+## Validation (S0–S6 Passport)
+`node scripts/e2e-passport-ui.cjs <outdir>` (production build). It covers:
+- **S0 hub** at 1440.
+- **S4 share:** copy link (checked against the clipboard) and the public PDF switch.
+- **S5 QR:** shows the SVG and downloads the PNG.
+- **S2 public page** as a visitor:
+  - no mobile, Aadhaar, DOB or community details;
+  - `noindex`;
+  - "Save PDF" returns a real PDF;
+  - no horizontal scroll at 360, 390, 430, 768, 1024 and 1920.
+- **S1 configure:** turning a section off and moving it removes it from the public API; turning it back on restores it.
+- **S6:** "Generate PDF" downloads a real PDF and records the version and audit. `pdftotext` finds the name, "Snapshot vN" and "Page 1 of N", and no sensitive data.
+- **Members-only gate:** the visitor sees no name. Signing in with `?next=/p/{slug}` returns the member to the S3 view at 390, and a foreign `next` is ignored.
+- **Hidden:** shows "not available" to visitors, and the visitor PDF returns 404.
+- **Public PDF switch off:** the visitor PDF returns 404.
+- **Regenerate link:** uses a destructive confirm. The old link returns 404 and the `passportQr` email is queued.
+- **Phone width:** the hub, configure and PDF pages at 390 have no horizontal scroll.
+- **Page errors:** none.

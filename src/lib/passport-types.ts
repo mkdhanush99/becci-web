@@ -23,5 +23,6 @@ export type PassportView = {
   membersOnly?: { fields: { label: string; value: string }[] };  // present only when audience === "member"
   enquiryHref: string | null;                    // null hides the CTA
 };
-export type PassportHub = { view: PassportView; sharedCount: number; privateCount: number; lastChanged: string; pdf: { lastGenerated: string | null; pages: number | null }; audienceSummary: string };
+export type PassportHub = { view: PassportView; sharedCount: number; privateCount: number; lastChanged: string; pdf: { lastGenerated: string | null; pages: number | null; version: number }; audienceSummary: string;
+  settings: { status: "live" | "hidden"; audience: "public" | "members"; publicPdf: boolean }; sectionsOn: number; sectionsTotal: number };
 export type PassportConfig = { leadWith: string; sections: { key: PassportSectionKey; label: string; on: boolean; count: number | null; note: string | null }[] };

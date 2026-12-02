@@ -30,7 +30,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
     { label: "Connections", href: "/connections", icon: "users", ready: true },
   ] },
   { section: "Share", items: [
-    { label: "Passport", href: "/passport", icon: "id-card", ready: false },
+    { label: "Passport", href: "/passport", icon: "id-card", ready: true },
     { label: "Privacy", href: "/settings/privacy", icon: "lock", ready: true },
   ] },
   { section: "Inbox", items: [

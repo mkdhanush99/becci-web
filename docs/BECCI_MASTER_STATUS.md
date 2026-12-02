@@ -32,7 +32,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 | Mobile / PWA | ✅ verified (push preferences only; no push sender) | manifest, `/offline` |
 | Admin requests queue (recovery, data requests) | ✅ verified | `/admin/requests` |
 | Passport back-end, QR, vCard | ✅ verified | `/api/passport/*` |
-| **Passport UI (public page `/p/[slug]`, hub, share, PDF)** | ❌ not implemented (external package pending) | – |
+| **Passport UI: public page, hub, configure, share, QR, PDF (S0–S6)** | ✅ verified (`scripts/e2e-passport-ui.cjs`) | `/p/[slug]`, `/passport`, `/passport/configure`, `/passport/pdf` |
 | Enquiries Q1–Q3 (Figma) | ❌ not implemented | nav "Soon" |
 | My profile (unified page) | 🟡 `/profile` exists (ops branch); nav still "Soon" | `/profile` |
 | Admin U0–U7 Figma restyle, roles/permissions, MFA | ❌ | legacy `/admin` works |
@@ -53,7 +53,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 3. **Sample data:** Innovation Hub programmes, mentors and investors are hard-coded samples. They need real admin-managed records before launch.
 4. **Database:** SQLite with `db push` and no migrations. Decide on Postgres and migrations before production.
 5. **No public file serving or virus scanning:** logos, catalogue photos, gallery and documents are owner-only.
-6. **The Passport has no public page yet**, so QR/vCard links point to a URL with no UI (`/p/[slug]` returns 404 until the package lands).
+6. **Passport indexing:** public Passport pages are `noindex` until BECCI decides on search-engine indexing.
 7. **Navigation is long:** the sidebar now has many items. The Figma shell was designed for 11, so it needs an information-architecture decision (grouping under Biz Connect).
 8. **Integrations:** SMS DLT, Resend, payment gateway and IDSpay are all unconfirmed.
 
@@ -79,7 +79,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 - **Dependencies, in order:**
   1. admin roles/permissions model;
   2. schema additions (`validFrom`, `validTo`, `Payment`);
-  3. PDF renderer decision (shared with the Passport PDF);
+  3. PDF renderer: decided. Certificates reuse the server-side pdf-lib renderer built for the Passport PDF;
   4. payment gateway (blocked).
 - **Ready to start now:** steps 1–2, plus the admin approval/rejection/suspension UI on the existing data.
 
@@ -96,6 +96,6 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 
 1. BECCI to confirm the U7 permission matrix (Q15) and the master-data versioning (Q6).
 2. Consolidate the duplicate entry points (risk 1) and regroup the navigation (risk 7).
-3. Adopt the Passport UI package and build PDF rendering.
+3. Membership management (validity, renewal, payments, certificates).
 4. Build Enquiries Q1–Q3.
 5. Membership management: validity and renewal, then the approval UI (admin roles are done).

@@ -11,10 +11,11 @@ function Submit() {
   return <Button type="submit" icon={pending ? undefined : "arrow-right"} disabled={pending}>{pending ? "Sending…" : "Send code"}</Button>;
 }
 
-export default function SignInForm() {
+export default function SignInForm({ next }: { next?: string | null }) {
   const [err, action] = useActionState(signIn, null);
   return (
     <form action={action} className="flex flex-col gap-6 md:gap-8">
+      {next && <input type="hidden" name="next" value={next} />}
       <section className="flex flex-col gap-6 rounded-ds-lg border-border-default md:border md:bg-bg-surface md:p-8">
         <FieldShell id="mobile" label="Mobile number" error={err}>
           <div className={cx(inputClass(!!err), "flex items-center gap-2 focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>

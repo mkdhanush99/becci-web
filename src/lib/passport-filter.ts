@@ -82,7 +82,7 @@ export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
 const LATER: Partial<Record<PassportSectionKey, string>> = {
   enterprise: "Add a business in My businesses", catalogue: "Add products in your business catalogue",
   hours: "Add operating hours in your business", locations: "Add locations in your business",
-  credentials: "Add them in My profile → Credentials", presence: "Comes from your digital presence (coming soon)",
+  credentials: "Add them in My profile → Credentials", presence: "Add links in Digital presence",
 };
 
 /** The stricter of two visibilities (business-level visibility caps each item). */

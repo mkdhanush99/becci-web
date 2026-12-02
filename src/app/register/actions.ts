@@ -2,7 +2,7 @@
 // Figma 05 flow: A2 (3 steps) → A2-R review/consent → A3 OTP → A4 completed → B1 roles → B2 aspirations.
 // Business rules from the PRD/client brief: individual applicants must submit an Aadhaar document and a community
 // certificate; OTP only confirms the mobile (it is not identity verification). Registration ≠ membership ≠ verified.
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
@@ -13,6 +13,10 @@ import { ASPIRATION_GROUPS, isRole, registrationId } from "@/lib/bdp";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
+
+// Return-to after sign-in: only a Passport path (/p/{slug}) is accepted, never an arbitrary URL.
+const NEXT_COOKIE = "bdp_next";
+const safeNext = (v: unknown) => (typeof v === "string" && /^\/p\/[a-z0-9-]{3,60}$/.test(v) ? v : null);
 export type FieldErrors = Record<string, string>;
 
 const CONSENT_VERSION = "bdp-terms-v1.0/privacy-v1.0";
@@ -132,7 +136,10 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     redirect("/register/complete");
   }
   await startSession(m.id);
-  redirect(m.role === "admin" ? "/admin" : "/dashboard");
+  const jar = await cookies();
+  const next = safeNext(jar.get(NEXT_COOKIE)?.value);
+  jar.delete(NEXT_COOKIE);
+  redirect(m.role === "admin" ? "/admin" : next ?? "/dashboard");
 }
 
 export async function resendCode(): Promise<OtpState> {
@@ -173,6 +180,10 @@ export async function signIn(_: string | null, fd: FormData): Promise<string | n
     if (err && !err.startsWith("Please wait")) return err;
   }
   await setPendingMobile(mobile);
+  const next = safeNext(fd.get("next"));
+  const jar = await cookies();
+  if (next) jar.set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 900, path: "/" });
+  else jar.delete(NEXT_COOKIE);
   redirect("/verify-otp?mode=signin");
 }
 

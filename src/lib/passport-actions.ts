@@ -29,6 +29,7 @@ export async function regeneratePassportLink() {
     try {
       await db.passport.update({ where: { id: p.id }, data: { slug, linkVersion: { increment: 1 } } });
       await audit(me.id, "passport.regenerate_link", `passport ${p.id} v${p.linkVersion + 1}`);
+      emailMember(me.id, "passportQr", { url: passportUrl(slug) }, { entity: `passport-link:${p.id}:v${p.linkVersion + 1}` });
       done();
       return { ok: true as const, link: passportUrl(slug) };
     } catch (e) { if (i === 4) throw e; }
@@ -63,4 +64,14 @@ export async function previewPassport(as: "public" | "member") {
   const p = await ensurePassport(me);
   const r = await getPassportView(p.slug, { preview: as === "member" ? "member" : "public" });
   return r.kind === "view" ? r.view : null;
+}
+
+/** S4 "Allow public PDF download" — off by default; when on, visitors can download a PDF of the view they are allowed to see. */
+export async function setPublicPdf(on: boolean) {
+  const me = await requireMember();
+  const p = await ensurePassport(me);
+  await db.passport.update({ where: { id: p.id }, data: { publicPdf: on === true } });
+  await audit(me.id, `passport.public_pdf_${on === true ? "on" : "off"}`, `passport ${p.id}`);
+  done();
+  return { ok: true as const };
 }

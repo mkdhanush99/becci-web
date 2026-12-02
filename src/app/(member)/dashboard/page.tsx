@@ -39,7 +39,9 @@ export default async function Dashboard() {
   if (v.hasBusinessRole && !v.business) steps.push({ icon: "building", title: "Add your business", sub: "Name, category and description · 5 min", href: "/businesses/new", cta: "Start" });
   else if (v.business && !v.business.core) steps.push({ icon: "building", title: `Complete ${v.business.name}`, sub: `${v.business.pct}% complete · category, set-up and description`, href: `/businesses/${v.business.id}/identity`, cta: "Continue" });
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.unshift({ icon: "alert-circle", title: "BECCI needs more information", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Review" });
-  steps.push({ icon: "lock", title: "Review privacy and publish your Passport", sub: "You decide what is public · available soon", cta: "Soon" });
+  if (!passport) steps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Open" });
+  const pActive = !!m.tempNo && !["REJECTED", "CANCELLED", "EXPIRED", "OTP_PENDING", "DRAFT", "HOLD"].includes(m.status);
+  const pState = !passport ? null : !pActive ? "Not active" : passport.status === "hidden" ? "Hidden" : passport.audience === "members" ? "BECCI members only" : "Live";
 
   return (
     <main className="flex flex-col gap-6 lg:gap-6 lg:px-12 lg:py-8">
@@ -152,11 +154,14 @@ export default async function Dashboard() {
             <h2 id="passport" className="t-h3">Passport</h2>
             <div className="flex items-center gap-3">
               <span className="flex size-16 items-center justify-center rounded-ds-md border border-dashed border-border-strong text-text-tertiary"><Icon name="qr-code" size={28} /></span>
-              <div className="flex flex-col items-start gap-1"><StatusPill tone="neutral">Not published</StatusPill><p className="t-caption text-text-secondary">Your Passport will show only what you choose. Set-up opens with the Passport module.</p></div>
+              <div className="flex flex-col items-start gap-1"><StatusPill tone={pState === "Live" || pState === "BECCI members only" ? "success" : "neutral"}>{pState ?? "Not set up"}</StatusPill><p className="t-caption text-text-secondary">Your Passport shows only what you choose. Link, QR code and PDF.</p></div>
             </div>
-            {passport?.status === "live" && (
-              <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share Passport link" />
-            )}
+            <div className="flex flex-wrap gap-3">
+              <Link href="/passport" className="t-label-m flex min-h-11 items-center text-text-accent hover:underline">Open Passport</Link>
+              {passport?.status === "live" && pActive && (
+                <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share Passport link" />
+              )}
+            </div>
           </Card>
           <Card as="section" aria-labelledby="activity" className="flex flex-col gap-4 p-5">
             <div className="flex items-center"><h2 id="activity" className="t-h3 flex-1">Recent activity</h2>{unread > 0 ? <StatusPill tone="info">{unread} new</StatusPill> : <Link href="/notifications" className="t-label-m text-text-accent hover:underline">All</Link>}</div>

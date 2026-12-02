@@ -142,7 +142,7 @@ export const TEMPLATES = {
       facts([["Passport link", d.url], ["Who can open it", d.audience]]),
       button("Open your Passport", d.url),
       para("Share it on WhatsApp, print the QR code on visiting cards, or add it to your email signature."),
-      list([`QR code (sign in to download): ${d.qrUrl}`, ...(d.vcardUrl ? [`Contact card (vCard): ${d.vcardUrl}`] : []), `Privacy and publication controls: ${u("/settings/privacy")}`]),
+      list([`QR code and PDF (sign in): ${u("/passport")}`, ...(d.vcardUrl ? [`Contact card (vCard): ${d.vcardUrl}`] : []), `Privacy and publication controls: ${u("/settings/privacy")}`]),
       signature(),
     ]),
   }),
@@ -151,7 +151,7 @@ export const TEMPLATES = {
     category: "security", title: "Passport link and QR regenerated", sample: { name: "Lakshmi Murthy", url: "https://member.becci.in/p/lakshmi-murthy-k2" },
     render: (d) => mk("security", "Your Passport link and QR code were reset", "Old links and printed QR codes no longer work.", "Digital Passport", "New Passport link and QR code", [
       greet(d.name), para("Your Passport link was reset. Old links and previously printed QR codes no longer open your Passport."),
-      facts([["New link", d.url]]), button("Download the new QR code", u("/dashboard")),
+      facts([["New link", d.url]]), button("Download the new QR code", u("/passport")),
       note("If you did not reset your link, contact BECCI at grievance@becci.in.", "warn"), signature("BECCI Security"),
     ]),
   }),
@@ -159,7 +159,7 @@ export const TEMPLATES = {
   passportUpdate: def<Named & { change: string }>({
     category: "passport", title: "Passport update", sample: { name: "Lakshmi Murthy", change: "Your Passport is now hidden. The link shows a 'not available' page." },
     render: (d) => mk("passport", "Your Passport publication changed", d.change, "Digital Passport", "Your Passport was updated", [
-      greet(d.name), para(d.change), button("Review privacy settings", u("/settings/privacy")), signature(),
+      greet(d.name), para(d.change), button("Open your Passport", u("/passport")), signature(),
     ]),
   }),
   // 14 — Referral received

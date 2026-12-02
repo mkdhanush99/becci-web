@@ -43,6 +43,8 @@
 | 1:1 meeting requested / confirmed / cancelled | Other party | In-app + Email | `meeting` | Normal | No (meetings) | `mtg:<…>:<status>` |
 | Event RSVP "Going" | Member | Email | `eventRegistration` | Normal | No (events) | `rsvp:<event>` |
 | Passport shown / hidden | Member | Email | `passportUpdate` | Normal | No (passport) | `passport-status:<status>:<minute>` |
+| Passport first created (registered member) | Member | Email | `passportLive` | Normal | No (passport) | `passport-live:<passportId>` |
+| Passport link regenerated (old QR stops working) | Member | Email | `passportQr` | Security | Yes | `passport-link:<passportId>:v<n>` |
 | Weekly digest of unread in-app items | Opted-in members | Email | `digest` | Low | No (off by default) | `digest:<member>:<date>` |
 | Announcements | Consenting, opted-in members | Email | – | Low | No (needs consent) | – (no sender built; no bulk mail) |
 
@@ -54,6 +56,5 @@
 - event reminder (needs a scheduler);
 - per-person event QR ticket;
 - visitor invitation (no email collected);
-- Passport link / QR emails (public page `/p/[slug]` not built).
 
 See the catalogue for reasons.
