@@ -116,8 +116,8 @@ export default async function AdminMarket({ searchParams }: { searchParams: Prom
                 <td className={`${TD} font-medium`}>{r.link.split(":")[1] || r.title}</td>
                 <td className={TD}>{r.body.replace(/^REPORTED:\s*/, "")}</td>
                 <td className={TD}><div className="flex justify-end gap-2">
-                  <form action={hideReportedItem.bind(null, r.id, r.title)}><Button className="!min-h-10">Hide</Button></form>
-                  <form action={dismissReport.bind(null, r.id, r.title)}><Button variant="secondary" className="!min-h-10">Dismiss</Button></form>
+                  <form action={hideReportedItem.bind(null, r.id, r.title)}><Button className="!min-h-10">Hide from marketplace</Button></form>
+                  <form action={dismissReport.bind(null, r.id, r.title)}><Button variant="secondary" className="!min-h-10">Dismiss report</Button></form>
                 </div></td>
               </tr>
             ))}
