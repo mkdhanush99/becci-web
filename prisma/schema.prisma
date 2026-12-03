@@ -271,14 +271,28 @@ model ContactRequest {
 }
 
 model Invitation {
-  id        Int      @id @default(autoincrement())
-  inviterId String
-  name      String
-  mobile    String
-  token     String   @unique
-  createdAt DateTime @default(now())
+  id         Int       @id @default(autoincrement())
+  inviterId  String
+  name       String
+  mobile     String
+  token      String    @unique
+  email      String    @default("")
+  eventId    Int? // optional chapter event the visitor is invited to
+  consent    Boolean   @default(false) // inviter confirmed the visitor agreed to be contacted by BECCI
+  channel    String    @default("link") // link | sms | email (last way it was sent)
+  sendStatus String    @default("") // sent | failed | not_configured | opted_out (last attempt)
+  sendCount  Int       @default(0)
+  sentAt     DateTime?
+  openedAt   DateTime?
+  createdAt  DateTime  @default(now())
 
   @@unique([inviterId, mobile])
+}
+
+// People who asked BECCI not to contact them with invitations (keyed hash of the mobile or email, no plain value).
+model ContactOptOut {
+  key       String   @id
+  createdAt DateTime @default(now())
 }
 
 model Ticket {

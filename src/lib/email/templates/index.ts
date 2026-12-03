@@ -280,11 +280,15 @@ export const TEMPLATES = {
     ]),
   }),
   // 25 — Visitor invitation (to a non-member; contains only what the inviter entered)
-  visitorInvite: def<Named & { inviter: string; link: string }>({
-    category: "meetings", title: "Visitor invitation", sample: { name: "Ravi Kumar", inviter: "Lakshmi Murthy", link: "https://member.becci.in/register" },
-    render: (d) => mk("meetings", `${d.inviter} invited you to BECCI`, "You're invited to visit a BECCI chapter.", "Invitation", "You're invited to BECCI", [
+  visitorInvite: def<Named & { inviter: string; link: string; event?: string; optOut?: string }>({
+    category: "meetings", title: "Visitor invitation", sample: { name: "Ravi Kumar", inviter: "Lakshmi Murthy", link: "https://member.becci.in/invite/abc", event: "Hyderabad chapter meeting · 15 Jan 2027, 07:30 IST", optOut: "https://member.becci.in/invite/abc/stop" },
+    render: (d) => mk("meetings", `${d.inviter} invited you to BECCI`, d.event ? `Join us at ${d.event}.` : "You're invited to visit a BECCI chapter.", "Invitation", "You're invited to BECCI", [
       greet(d.name), para(`${d.inviter}, a BECCI member, has invited you to visit and learn about the Bahujan Entrepreneurs Chamber for Commerce & Industry.`),
-      button("Accept the invitation", d.link), para("If you were not expecting this, you can ignore this email. We will not contact you again unless you register."), signature(),
+      ...(d.event ? [facts([["Chapter meeting", d.event]])] : []),
+      button("See the invitation", d.link),
+      para(`${d.inviter} sent this through BECCI after telling us you agreed to hear from us. We will not contact you again unless you register.`),
+      ...(d.optOut ? [para(`Don't want invitations from BECCI? Stop them here: ${d.optOut}`)] : []),
+      signature(),
     ]),
   }),
   // 26 — Payment receipt (manual record by the Secretariat)

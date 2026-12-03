@@ -30,6 +30,8 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^membership:activate$/, () => "Membership activated"], [/^membership:renew$/, () => "Membership renewed"],
   [/^membership:correct_term$/, () => "Membership term corrected"], [/^membership:payment$/, () => "Payment recorded"],
   [/^membership:payment_void$/, () => "Payment record voided"], [/^membership:expire$/, () => "Membership expired"],
+  [/^visitor\.invite$/, () => "Invited a visitor"], [/^visitor\.send_sms$/, () => "Visitor invitation SMS"], [/^visitor\.send_email$/, () => "Visitor invitation email"],
+  [/^visitor\.opt_out$/, () => "Visitor stopped invitations"], [/^visitor\.followup$/, () => "Visitor follow-up saved"],
   [/^verification:request$/, () => "Verification requested"], [/^verification:withdraw$/, () => "Verification request cancelled"],
   [/^verification:approve$/, () => "Verification approved (badge added)"], [/^verification:reupload$/, () => "Verification: new document asked"],
   [/^verification:reject$/, () => "Verification rejected"], [/^verification:revoke$/, () => "Verification badge withdrawn"],

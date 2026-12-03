@@ -56,3 +56,37 @@ export async function sendOtpSms(mobile: string, code: string) {
   if (process.env.NODE_ENV === "production") throw new Error("SMS_PROVIDER not configured");
   console.log(`\n[DEV SMS → ${mobile}] ${code} is your BECCI verification code. Valid for 5 minutes.\n`);
 }
+
+// Visitor invitation SMS. Needs a DLT-approved invitation template (SMS_DLT_TEMPLATE_ID_INVITE) with two variables:
+// the inviter's name and the invitation link. Without it nothing is sent and the caller is told "not_configured";
+// never reported as sent. BlackSMS is OTP-only. Local tests can capture instead (never in production).
+export type InviteSms = "sent" | "not_configured";
+export async function sendInviteSms(mobile: string, inviter: string, link: string): Promise<InviteSms> {
+  if (process.env.SMS_TRANSPORT === "capture" && process.env.APP_ENV !== "production") {
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const dir = process.env.SMS_CAPTURE_DIR || "/tmp/becci-sms";
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/${Date.now()}-invite-${mobile}.json`, JSON.stringify({ to: mobile, template: "invite", inviter, link }));
+    return "sent";
+  }
+  const provider = process.env.SMS_PROVIDER || "";
+  const tpl = process.env.SMS_DLT_TEMPLATE_ID_INVITE;
+  if (!tpl || !process.env.SMS_API_KEY || !["msg91", "fast2sms"].includes(provider)) return "not_configured";
+  const name = inviter.slice(0, 30);
+  if (provider === "msg91") {
+    const res = await fetch("https://control.msg91.com/api/v5/flow", {
+      method: "POST", headers: { authkey: env("SMS_API_KEY"), "content-type": "application/json" }, signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({ template_id: tpl, short_url: "0", recipients: [{ mobiles: `91${mobile}`, inviter: name, link }] }),
+    });
+    if (!res.ok) throw new Error(`MSG91 failed: HTTP ${res.status}`);
+    return "sent";
+  }
+  const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
+    method: "POST", headers: { authorization: env("SMS_API_KEY"), "content-type": "application/json" }, signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({ route: "dlt", sender_id: env("SMS_SENDER_ID"), message: tpl, variables_values: `${name.replace(/\|/g, " ")}|${link}`, numbers: mobile, flash: 0 }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.return === false) throw new Error(`Fast2SMS failed: HTTP ${res.status}`);
+  return "sent";
+}
+export const inviteSmsReady = () => (process.env.SMS_TRANSPORT === "capture" && process.env.APP_ENV !== "production") || (!!process.env.SMS_DLT_TEMPLATE_ID_INVITE && !!process.env.SMS_API_KEY && ["msg91", "fast2sms"].includes(process.env.SMS_PROVIDER || ""));

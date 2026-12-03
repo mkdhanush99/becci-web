@@ -1,44 +1,38 @@
 "use server";
-import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
+import { createInvitation, deliver } from "@/lib/invitations";
 
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-export async function inviteVisitor(payload: { name: string; mobile: string; note?: string }) {
+export async function inviteVisitor(payload: { name: string; mobile: string; email?: string; eventId?: string; note?: string; channel?: string; consent?: boolean }) {
   const me = await requireMember();
-  const name = clean(payload.name, 100);
-  const mobile = String(payload.mobile ?? "").replace(/\D/g, "").slice(-10);
-  if (name.length < 2) return { error: "Enter the visitor's full name." };
-  if (!/^[6-9]\d{9}$/.test(mobile)) return { error: "Enter a valid 10-digit Indian mobile number." };
-  if (mobile === me.mobile) return { error: "You cannot invite yourself." };
-
-  const existingMember = await db.member.findFirst({ where: { mobile, status: { notIn: ["OTP_PENDING", "DRAFT"] } } });
-  if (existingMember) return { error: "This person is already registered with BECCI." };
-
-  const today = await db.invitation.count({ where: { inviterId: me.id, createdAt: { gt: new Date(Date.now() - 86400_000) } } });
-  if (today >= 20) return { error: "Daily invitation limit reached." };
-
-  const inv = await db.invitation.upsert({
-    where: { inviterId_mobile: { inviterId: me.id, mobile } },
-    update: { name },
-    create: { inviterId: me.id, name, mobile, token: randomBytes(9).toString("base64url") },
+  const channel = payload.channel === "sms" || payload.channel === "email" ? payload.channel : "link";
+  const r = await createInvitation(me, {
+    name: clean(payload.name, 100), mobile: String(payload.mobile ?? "").replace(/\D/g, "").slice(-10), email: clean(payload.email, 120),
+    eventId: Number(payload.eventId) > 0 ? Number(payload.eventId) : null, note: clean(payload.note, 300), channel, consent: !!payload.consent,
   });
+  if ("error" in r) return r;
 
   if (payload.note) {
     let parsed: { reg?: Record<string, unknown>; bdp?: Record<string, unknown> } = {};
     try { parsed = JSON.parse(me.data || "{}"); } catch { parsed = {}; }
     const bdp = parsed.bdp ?? {};
     const vNotes = (bdp.visitorNotes && typeof bdp.visitorNotes === "object" ? bdp.visitorNotes : {}) as Record<string, { note: string; followUpDate: string }>;
-    vNotes[String(inv.id)] = { note: clean(payload.note, 300), followUpDate: "" };
+    vNotes[String(r.id)] = { note: clean(payload.note, 300), followUpDate: vNotes[String(r.id)]?.followUpDate ?? "" };
     await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, visitorNotes: vNotes } }) } });
   }
-
-  await audit(me.id, "visitor.invite", `${inv.id} (${name})`);
   revalidatePath("/visitors");
   revalidatePath("/admin/visitors");
-  return { ok: true as const };
+  return { ok: true as const, status: r.status };
+}
+
+export async function resendInvite(id: number, channel: "sms" | "email") {
+  const me = await requireMember();
+  const status = await deliver(me, id, channel);
+  revalidatePath("/visitors");
+  return { status };
 }
 
 export async function saveVisitorFollowUp(invId: number, payload: { note: string; followUpDate: string }) {

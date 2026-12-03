@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { ButtonLink, Icon, Logo } from "@/design/ui";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { IconName } from "@/design/icon-data";
 
 export const metadata: Metadata = { title: "Create your Digital Passport" };
@@ -13,7 +14,10 @@ const STEPS: [IconName, string, string][] = [
   ["id-card", "Your Passport", "A shareable profile, QR code and PDF — showing only what you choose."],
 ];
 
-export default function RegisterLanding() {
+export default async function RegisterLanding({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
+  // Older shared links (/register?invite=…) open the invitation page.
+  const invite = (await searchParams).invite;
+  if (invite && /^[A-Za-z0-9_-]{8,40}$/.test(invite)) redirect(`/invite/${invite}`);
   return (
     <div className="bdp flex min-h-screen flex-col md:flex-row">
       {/* Brand panel (desktop 600px) — full-screen on mobile */}

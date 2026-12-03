@@ -71,6 +71,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u1.p.getByRole('button', { name: 'Invite visitor' }).click();
   await u1.p.fill('#v-name', 'Ramesh Kumar');
   await u1.p.fill('#v-mob', '9876500099');
+  await u1.p.getByRole('dialog').getByRole('radio', { name: /share the link myself/ }).check();
   await u1.p.getByRole('button', { name: 'Create invite' }).click();
   await u1.p.getByText('Ramesh Kumar').waitFor();
   await u1.p.getByRole('button', { name: 'Follow-up' }).first().click();

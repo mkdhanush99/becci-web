@@ -2,6 +2,7 @@
 // Figma 05 flow: A2 (3 steps) → A2-R review/consent → A3 OTP → A4 completed → B1 roles → B2 aspirations.
 // Business rules from the PRD/client brief: individual applicants must submit an Aadhaar document and a community
 // certificate; OTP only confirms the mobile (it is not identity verification). Registration ≠ membership ≠ verified.
+import { claimInvitation } from "@/lib/invitations";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -131,6 +132,7 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     const rid = registrationId(tempNo, reg.state ?? "", new Date());
     await statusEmail({ ...m, tempNo, appRef }, "SUBMITTED");
     adminAlert("membership", "New membership application", `${rid} · submitted ${new Date().toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
+    await claimInvitation(m);
     await notify(m.id, `Registration completed · ${rid}`, "Your mobile is confirmed. Membership is approved separately by BECCI.", "/dashboard");
     await startSession(m.id);
     redirect("/register/complete");
