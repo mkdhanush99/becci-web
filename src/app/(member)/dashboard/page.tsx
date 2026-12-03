@@ -10,6 +10,9 @@ import { bizCompletion } from "@/lib/business";
 import { parsePartnerReq } from "@/lib/exchange";
 import { ButtonLink, Card, Icon, Progress, StatusPill, cx } from "@/design/ui";
 import { ShareButton } from "@/design/ShareButton";
+import { ReadinessRing } from "@/design/ReadinessRing";
+import { TiltCard } from "@/design/TiltCard";
+import { KpiNumber } from "@/design/KpiNumber";
 import type { IconName } from "@/design/icon-data";
 
 export const metadata: Metadata = { title: "Home" };
@@ -42,12 +45,14 @@ export default async function Dashboard() {
   if (!passport) steps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Open" });
   const pActive = !!m.tempNo && !["REJECTED", "CANCELLED", "EXPIRED", "OTP_PENDING", "DRAFT", "HOLD"].includes(m.status);
   const pState = !passport ? null : !pActive ? "Not active" : passport.status === "hidden" ? "Hidden" : passport.audience === "members" ? "BECCI members only" : "Live";
+  const pLive = pState === "Live" || pState === "BECCI members only";
+  const toLive = steps.length;
 
   return (
     <main className="flex flex-col gap-6 lg:gap-6 lg:px-12 lg:py-8">
       {/* Status hero — navy, serif headline; registration · membership · verification kept separate */}
-      <section className="flex flex-col gap-4 bg-bg-inverse px-4 pb-6 pt-8 lg:flex-row lg:items-center lg:rounded-ds-lg lg:px-10 lg:py-8">
-        <div className="flex flex-1 flex-col gap-2.5">
+      <section className="hero-finish flex flex-row items-start gap-4 px-4 pb-6 pt-8 sm:items-center sm:gap-6 lg:rounded-ds-lg lg:px-10 lg:py-9">
+        <div className="ds-stagger flex flex-1 flex-col gap-2.5 [&>*:nth-child(2)]:[--i:1] [&>*:nth-child(3)]:[--i:2] [&>*:nth-child(4)]:[--i:3] [&>*:nth-child(5)]:[--i:4]">
           <p className="t-overline text-text-on-inverse-muted">{v.newRegistrant ? "Welcome" : greeting()}</p>
           <h1 className="t-display-m lg:t-display-l text-text-on-inverse">{v.newRegistrant ? "Let’s build your Passport" : `${v.firstName}, welcome back`}</h1>
           <dl className="mt-2 hidden gap-6 lg:flex">
@@ -61,10 +66,14 @@ export default async function Dashboard() {
             <StatusPill tone="neutral">Verification: later</StatusPill>
           </div>
           <p className="t-caption text-text-on-inverse-muted lg:hidden">{v.registrationId}</p>
+          {!pLive && toLive > 0 && <p className="t-body-s mt-1 text-text-on-inverse-muted">{toLive} {toLive === 1 ? "step" : "steps"} to a live Passport.</p>}
         </div>
+        <Link href={pLive ? "/passport" : "/profile/completion"} className="shrink-0 rounded-full sm:self-center" aria-label={pLive ? "Open your live Passport" : `Profile ${v.completion}% complete. See what is missing`}>
+          <ReadinessRing value={pLive ? 100 : v.completion} label={pLive ? "Passport shared" : "Profile complete"} live={pLive} size={152} className="max-sm:!size-[84px]" />
+        </Link>
       </section>
 
-      <div className="grid gap-4 px-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 lg:px-0">
+      <div className="grid gap-4 px-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5 lg:px-0">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           {v.resume && (
             <Card className="flex flex-col gap-3 border-action-primary p-4 lg:hidden">
@@ -79,16 +88,23 @@ export default async function Dashboard() {
               <Link href="/profile/completion" className="t-caption text-text-secondary hover:text-text-accent hover:underline">Profile {v.completion}%{v.roles.length ? ` · based on your ${v.roles.length} ${v.roles.length === 1 ? "role" : "roles"}` : ""}</Link>
             </div>
             {v.newRegistrant && <div className="px-4 pt-4 lg:px-5"><Progress label="Profile" value={v.completion} /></div>}
-            <ul>
+            <ul className="journey ds-stagger py-1 [--rail-x:36px] lg:[--rail-x:40px]">
               {v.roles.length > 0 && v.newRegistrant && (
-                <li className="flex items-center gap-4 border-b border-border-subtle px-4 py-3 lg:px-5">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-action-primary text-text-on-inverse"><Icon name="check" size={16} /></span>
+                <li className="flex items-center gap-4 px-4 py-3 lg:px-5">
+                  <span className="relative z-[1] flex size-10 items-center justify-center rounded-full bg-status-success text-text-on-inverse"><Icon name="check" size={18} /></span>
                   <span className="flex flex-1 flex-col"><span className="t-body-m-strong">Choose your roles</span><span className="t-body-s text-text-secondary">Done</span></span>
                 </li>
               )}
-              {steps.map((s) => (
-                <li key={s.title} className="flex items-center gap-4 border-b border-border-subtle px-4 py-3 last:border-0 lg:px-5">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-ds-md bg-bg-accent-soft text-text-accent"><Icon name={s.icon} size={20} /></span>
+              {!steps.length && !v.newRegistrant && (
+                <li className="flex items-center gap-4 px-4 py-4 lg:px-5">
+                  <span className="relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full bg-signature-gold text-bg-inverse"><Icon name="check" size={18} /></span>
+                  <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong">You’re all set</span><span className="t-body-s text-text-secondary">{pLive ? "Your Passport is live. Share it at your next meeting." : "Every step is done. Open your Passport to share it."}</span></span>
+                  <ButtonLink href="/passport" variant="secondary">{pLive ? "Share" : "Open"}</ButtonLink>
+                </li>
+              )}
+              {steps.map((s, i) => (
+                <li key={s.title} style={{ ["--i" as string]: i }} className="group flex items-center gap-4 px-4 py-3 lg:px-5">
+                  <span className="relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full border border-border-default bg-bg-surface text-text-accent ds-motion group-hover:border-action-primary group-hover:bg-action-primary group-hover:text-text-on-inverse"><Icon name={s.icon} size={18} /><span className="t-label-s absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-signature-gold text-[11px] text-bg-inverse">{i + 1}</span></span>
                   <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong">{s.title}</span><span className="t-body-s text-text-secondary">{s.sub}</span></span>
                   {s.href
                     ? <span className="hidden sm:block"><ButtonLink href={s.href} variant="secondary">{s.cta}</ButtonLink></span>
@@ -124,45 +140,53 @@ export default async function Dashboard() {
                 <Link href="/partnerships" className="t-label-m text-text-accent hover:underline">Partnerships</Link>
               </div>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <Link href="/requirements?tab=mine" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 [&>a]:flex [&>a]:flex-col [&>a]:justify-between [&>a]:gap-2">
+              <Link href="/requirements?tab=mine" className="lift rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
                 <p className="t-caption text-text-secondary">My Requirements</p>
-                <p className="t-h4 text-text-primary">{myReqCount}</p>
+                <p className="font-serif4 text-[28px] font-semibold leading-9 text-text-primary"><KpiNumber value={myReqCount} /></p>
               </Link>
-              <Link href="/requirements?tab=responding" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+              <Link href="/requirements?tab=responding" className="lift rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
                 <p className="t-caption text-text-secondary">Requirements I&apos;m Responding To</p>
-                <p className="t-h4 text-text-primary">{respondingReqCount}</p>
+                <p className="font-serif4 text-[28px] font-semibold leading-9 text-text-primary"><KpiNumber value={respondingReqCount} /></p>
               </Link>
-              <Link href="/partnerships?tab=mine" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+              <Link href="/partnerships?tab=mine" className="lift rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
                 <p className="t-caption text-text-secondary">My Collaboration Opportunities</p>
-                <p className="t-h4 text-text-primary">{myPartnerCount}</p>
+                <p className="font-serif4 text-[28px] font-semibold leading-9 text-text-primary"><KpiNumber value={myPartnerCount} /></p>
               </Link>
-              <Link href="/partnerships?tab=received" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+              <Link href="/partnerships?tab=received" className="lift rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
                 <p className="t-caption text-text-secondary">Partnership Requests Received</p>
-                <p className="t-h4 text-text-primary">{partnerReceivedCount}</p>
+                <p className="font-serif4 text-[28px] font-semibold leading-9 text-text-primary"><KpiNumber value={partnerReceivedCount} /></p>
               </Link>
-              <Link href="/partnerships?tab=sent" className="rounded-ds-md border border-border-default p-3 hover:bg-bg-subtle">
+              <Link href="/partnerships?tab=sent" className="lift rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
                 <p className="t-caption text-text-secondary">Partnership Requests Sent</p>
-                <p className="t-h4 text-text-primary">{partnerSentCount}</p>
+                <p className="font-serif4 text-[28px] font-semibold leading-9 text-text-primary"><KpiNumber value={partnerSentCount} /></p>
               </Link>
             </div>
           </Card>
         </div>
 
         <div className="flex flex-col gap-4 lg:gap-5">
-          <Card as="section" aria-labelledby="passport" className="flex flex-col gap-3 p-5">
-            <h2 id="passport" className="t-h3">Passport</h2>
-            <div className="flex items-center gap-3">
-              <span className="flex size-16 items-center justify-center rounded-ds-md border border-dashed border-border-strong text-text-tertiary"><Icon name="qr-code" size={28} /></span>
-              <div className="flex flex-col items-start gap-1"><StatusPill tone={pState === "Live" || pState === "BECCI members only" ? "success" : "neutral"}>{pState ?? "Not set up"}</StatusPill><p className="t-caption text-text-secondary">Your Passport shows only what you choose. Link, QR code and PDF.</p></div>
-            </div>
+          <section aria-labelledby="passport" className="flex flex-col gap-3">
+            <TiltCard className="rounded-ds-lg">
+              <Link href="/passport" className={cx("mc-finish relative flex aspect-[1.586] flex-col justify-between overflow-hidden rounded-ds-lg p-5 text-text-on-inverse", pLive && "live-sheen")}>
+                <span className="flex items-start justify-between">
+                  <span className="flex flex-col"><span className="t-overline text-signature-gold">BECCI</span><span id="passport" className="font-serif4 text-[22px] font-semibold leading-7">Digital Passport</span></span>
+                  <span className="flex size-12 items-center justify-center rounded-full border border-signature-gold/60 text-signature-gold"><Icon name="qr-code" size={22} /></span>
+                </span>
+                <span className="flex items-end justify-between gap-3">
+                  <span className="flex min-w-0 flex-col"><span className="t-body-m-strong truncate">{m.name}</span><span className="t-caption text-text-on-inverse-muted">{pState ?? "Not set up yet"}</span></span>
+                  <span className={cx("t-label-s rounded-full px-2.5 py-1", pLive ? "bg-signature-gold text-bg-inverse" : "border border-white/25 text-text-on-inverse-muted")}>{pLive ? "Live" : "Open"}</span>
+                </span>
+              </Link>
+            </TiltCard>
+            <p className="t-caption text-text-secondary">Your Passport shows only what you choose. Link, QR code and PDF.</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/passport" className="t-label-m flex min-h-11 items-center text-text-accent hover:underline">Open Passport</Link>
+              <Link href="/passport" className="t-label-m flex min-h-11 items-center text-text-accent hover:underline">{passport ? "Open Passport" : "Set up Passport"}</Link>
               {passport?.status === "live" && pActive && (
                 <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share Passport link" />
               )}
             </div>
-          </Card>
+          </section>
           <Card as="section" aria-labelledby="activity" className="flex flex-col gap-4 p-5">
             <div className="flex items-center"><h2 id="activity" className="t-h3 flex-1">Recent activity</h2>{unread > 0 ? <StatusPill tone="info">{unread} new</StatusPill> : <Link href="/notifications" className="t-label-m text-text-accent hover:underline">All</Link>}</div>
             {activity.length ? (
