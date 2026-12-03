@@ -93,6 +93,23 @@ export const TEMPLATES = {
       greet(d.name), para(d.message), ...(d.note ? [note(d.note)] : []), button("View in the member portal", u("/dashboard")), signature(),
     ]),
   }),
+  // Verification centre: request received / outcome. States only what BECCI checked.
+  verificationUpdate: def<Named & { reg: string; business: string; ref: string; outcome: "received" | "approved" | "reupload" | "rejected" | "revoked"; note?: string }>({
+    category: "account", title: "Verification update", sample: { name: "Lakshmi Murthy", reg: "Udyam", business: "Murthy Pickles", ref: "VER-2026-000012", outcome: "approved" },
+    render: (d) => {
+      const head = { received: `We received your ${d.reg} verification request`, approved: `${d.reg} verified`, reupload: `${d.reg} verification: new document needed`, rejected: `${d.reg} verification not approved`, revoked: `${d.reg} verification withdrawn` }[d.outcome];
+      const body = {
+        received: `A BECCI officer will compare your document with the ${d.reg} number on ${d.business}. We will email you the outcome.`,
+        approved: `A BECCI officer checked your document against the ${d.reg} number on ${d.business}. Your Passport now shows "${d.reg} verified". The badge stays while the number is unchanged.`,
+        reupload: `We could not complete the check of the ${d.reg} number on ${d.business} with the document you sent. Please upload a new document.`,
+        rejected: `We could not verify the ${d.reg} number on ${d.business}. Your Passport continues to show it as self-declared.`,
+        revoked: `BECCI withdrew the "${d.reg} verified" badge on ${d.business}. The number is shown as self-declared.`,
+      }[d.outcome];
+      return mk("account", `${head} · ${d.ref}`, body, "Verification", head, [
+        greet(d.name), para(body), ...(d.note ? [note(d.note)] : []), facts([["Reference", d.ref]]), button("Open Verification", u("/verification")), signature("Verification Desk"),
+      ]);
+    },
+  }),
   // 7 — Membership approved
   approved: def<Named>({
     category: "account", title: "Membership approved", sample: { name: "Lakshmi Murthy" },

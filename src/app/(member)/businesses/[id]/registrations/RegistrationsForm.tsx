@@ -7,7 +7,8 @@ import type { RegVis } from "@/lib/business";
 import { BizFrame } from "../../BizFrame";
 import { finishRegistrations, removeRegistration, saveRegistration, setRegistrationVis } from "../../actions";
 
-type Row = { key: string; label: string; example: string; fixed: boolean; masked: string | null; vis: RegVis };
+const Badge = ({ r }: { r: Row }) => (r.verified ? <StatusPill tone="success">Verified by BECCI</StatusPill> : <StatusPill tone="self">Self-declared</StatusPill>);
+type Row = { key: string; label: string; example: string; fixed: boolean; masked: string | null; vis: RegVis; verified?: boolean };
 const ALLOWED: Vis[] = ["public", "members", "private"];
 
 export function RegistrationsForm({ id, setup, crumb, lead, main, other }: { id: string; setup: boolean; crumb: string; lead: string; main: Row[]; other: Row[] }) {
@@ -46,7 +47,7 @@ export function RegistrationsForm({ id, setup, crumb, lead, main, other }: { id:
                 <tr key={r.key} className="border-t border-border-subtle">
                   <td className="t-body-m-strong px-6 py-4 text-text-primary">{r.label}</td>
                   <td className="px-4 py-4">{number(r)}</td>
-                  <td className="px-4 py-4">{r.masked && <StatusPill tone="self">Self-declared</StatusPill>}</td>
+                  <td className="px-4 py-4">{r.masked && <Badge r={r} />}</td>
                   <td className="px-4 py-4"><div className="flex items-center gap-4">{visCell(r)}{action(r)}</div></td>
                 </tr>
               ))}
@@ -59,7 +60,7 @@ export function RegistrationsForm({ id, setup, crumb, lead, main, other }: { id:
             <li key={r.key} className="flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-4">
               <div className="flex items-center gap-3"><span className="t-body-m-strong flex-1 text-text-primary">{r.label}</span>{action(r)}</div>
               {number(r)}
-              {r.masked && <div className="flex flex-wrap items-center gap-2"><StatusPill tone="self">Self-declared</StatusPill>{visCell(r)}</div>}
+              {r.masked && <div className="flex flex-wrap items-center gap-2"><Badge r={r} />{visCell(r)}</div>}
               {!r.masked && r.fixed && <div><VisibilityPill mode="never" chevron={false} /></div>}
             </li>
           ))}
@@ -69,7 +70,7 @@ export function RegistrationsForm({ id, setup, crumb, lead, main, other }: { id:
             <Icon name="plus" size={18} />Show other registrations ({other.map((o) => o.label.replace(/ (recognition|seller ID)$/, "")).join(", ")})
           </button>
         )}
-        <Alert tone="info" title="How identifiers are handled">Numbers are stored encrypted and shown masked. PAN and Aadhaar-related data are never shown on your Passport. Adding a number does not verify it, and BECCI does not fetch turnover or financial data from it.</Alert>
+        <Alert tone="info" title="How identifiers are handled">Numbers are stored encrypted and shown masked. PAN and Aadhaar-related data are never shown on your Passport. Adding a number does not verify it: ask BECCI to check it in Verification. BECCI does not fetch turnover or financial data from it.</Alert>
       </form>
 
       <Dialog open={!!edit} onClose={() => setEdit(null)} title={edit ? `${edit.masked ? "Replace" : "Add"} ${edit.label}` : ""}

@@ -35,7 +35,7 @@ export type PassportSource = {
 /** Primary business (Business builder). Only masked registration values; contact fields are never copied. */
 export type BusinessSource = {
   id: string | null; name: string; visibility: "public" | "members"; categories: string[]; constitution: string | null; established: string | null;
-  shortDesc: string | null; fullDesc: string | null; website: string | null; websiteVis: ItemVis; regs: { label: string; masked: string; vis: ItemVis }[];
+  shortDesc: string | null; fullDesc: string | null; website: string | null; websiteVis: ItemVis; regs: { label: string; masked: string; vis: ItemVis; verified: boolean }[];
   hours: BizHours | null; locations: BizLocation[]; serviceArea: BizServiceArea | null;
   items: CatalogueSource[];
 };
@@ -53,7 +53,7 @@ export function businessSourceOf(b: BusinessRow | null | undefined, items: Catal
     id: b.id ?? null, name: b.name, visibility: b.visibility === "members" ? "members" : "public", categories: (d.categories ?? []).map(categoryItem),
     constitution: d.constitution || null, established: d.established || null, shortDesc: d.shortDesc || null, fullDesc: d.fullDesc || null,
     website: d.website || null, websiteVis: (d.websiteVis as ItemVis) ?? "public",
-    regs: REGISTRATIONS.filter((r) => d.regs?.[r.key]).map((r) => ({ label: r.label, masked: d.regs![r.key].masked, vis: r.fixedVis ?? d.regs![r.key].vis })),
+    regs: REGISTRATIONS.filter((r) => d.regs?.[r.key]).map((r) => ({ label: r.label, masked: d.regs![r.key].masked, vis: r.fixedVis ?? d.regs![r.key].vis, verified: !!d.regs![r.key].verified })),
     hours: hasHours(d.hours) ? d.hours! : null, locations, serviceArea: d.serviceArea ?? null,
     items: items.map((it) => { const id = parseItem(it.data); return { kind: it.kind as ItemKind, name: it.name, sub: itemSub(it.kind as ItemKind, it.groupName, id), vis: (["public", "members"].includes(it.visibility) ? it.visibility : "private") as ItemVis, featured: it.featured, d: id }; }),
   };
@@ -222,7 +222,8 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
     view.enterprise = {
       name: b.name, category: b.categories.join(", ") || null, constitution: b.constitution?.replace(/ \(.*\)$/, "") ?? null,
       established: b.established, serves,
-      registrations: b.regs.filter((r) => allows(r.vis, audience)).map((r) => ({ label: r.label, maskedValue: r.masked, badge: { kind: "self-declared" as const, label: "Self-declared" } })),
+      // "Verified" only when a BECCI officer approved this exact number (Verification centre); otherwise self-declared.
+      registrations: b.regs.filter((r) => allows(r.vis, audience)).map((r) => ({ label: r.label, maskedValue: r.masked, badge: r.verified ? { kind: "verified" as const, label: `${r.label} verified` } : { kind: "self-declared" as const, label: "Self-declared" } })),
     };
   }
   const hrVis = b?.hours ? minVis(b.hours.vis, b.visibility) : "private";

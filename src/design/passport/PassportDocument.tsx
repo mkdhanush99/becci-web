@@ -83,6 +83,8 @@ function Section({ id, over, title, children }: { id: string; over: string; titl
   );
 }
 const SelfDeclared = ({ label }: { label: string }) => <StatusPill tone="self">{label}</StatusPill>;
+const RegBadge = ({ badge }: { badge: { kind: "self-declared" | "verified"; label: string } }) =>
+  badge.kind === "verified" ? <StatusPill tone="success">{badge.label}</StatusPill> : <SelfDeclared label={badge.label} />;
 
 const LINK_ICON: Record<string, IconName> = { Website: "globe", Instagram: "image", Facebook: "users", LinkedIn: "briefcase", YouTube: "image", WhatsApp: "message", X: "message" };
 
@@ -115,7 +117,7 @@ function renderSection(k: PassportSectionKey, v: PassportView, compact: boolean)
             </dl>
           )}
           {e.registrations.map((r) => (
-            <p key={r.label} className="t-body-s flex flex-wrap items-center gap-2 text-text-secondary">{r.label} {r.maskedValue}<SelfDeclared label={r.badge.label} /></p>
+            <p key={r.label} className="t-body-s flex flex-wrap items-center gap-2 text-text-secondary">{r.label} {r.maskedValue}<RegBadge badge={r.badge} /></p>
           ))}
         </Section>); }
     case "catalogue": { const c = v.catalogue; if (!c) return null;

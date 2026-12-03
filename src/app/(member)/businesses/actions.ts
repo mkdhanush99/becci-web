@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
-import { encryptField, ownBusiness } from "@/lib/business-server";
+import { encryptField, decryptField, ownBusiness } from "@/lib/business-server";
 import { randomBytes } from "node:crypto";
 import { INDIAN_STATES } from "@/lib/regform";
 import {
@@ -120,7 +120,10 @@ export async function saveRegistration(id: string, key: string, number: string, 
   const n = normaliseReg(number);
   if (!def.re.test(n)) return { error: `That doesn't look like a valid ${def.label}. Example: ${def.example}.` };
   const visOut: RegVis = def.fixedVis ?? (["public", "members", "private"].includes(v) ? v : "private");
-  const regs = { ...(b.d.regs ?? {}), [key]: { ct: encryptField(n), masked: def.mask(n), vis: visOut, at: new Date().toISOString() } };
+  // A BECCI verification belongs to the number: it survives re-saving the same number and is dropped when it changes.
+  const old = b.d.regs?.[key];
+  const same = !!old?.verified && (() => { try { return decryptField(old.ct) === n; } catch { return false; } })();
+  const regs = { ...(b.d.regs ?? {}), [key]: { ct: encryptField(n), masked: def.mask(n), vis: visOut, at: new Date().toISOString(), ...(same ? { verified: old!.verified } : {}) } };
   await save(id, me, { ...b.d, regs }, {}, `business.registration_${key}`);
   return { ok: true as const, masked: def.mask(n), vis: visOut };
 }

@@ -4,7 +4,6 @@
 import { useActionState, useState } from "react";
 import { Alert, Button, inputClass } from "@/design/ui";
 import { Dialog } from "@/design/interactive";
-import type { CheckIn } from "@/lib/events";
 import { cancelEventAction, checkInPassAction, createEventAction, type EState } from "./actions";
 
 const label = "t-label-m text-text-primary";

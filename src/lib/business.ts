@@ -4,7 +4,7 @@ import type { Vis } from "@/design/ui";
 
 export type BizKind = "products" | "services" | "both";
 export type RegVis = "public" | "members" | "private" | "never";
-export type StoredReg = { ct: string; masked: string; vis: RegVis; at: string };
+export type StoredReg = { ct: string; masked: string; vis: RegVis; at: string; verified?: { at: string; ref: string } };
 export type BizData = {
   kind?: BizKind; brand?: string;
   website?: string; websiteVis?: Vis; email?: string; emailVis?: Vis; phone?: string; phoneVis?: Vis; contact?: string; contactVis?: Vis;

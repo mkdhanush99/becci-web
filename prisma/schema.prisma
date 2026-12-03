@@ -512,3 +512,26 @@ model EnquiryReply {
   sharedPhone Boolean         @default(false)
   createdAt   DateTime        @default(now())
 }
+
+// Verification centre: a member asks BECCI to verify one registration of a business (Udyam, GSTIN, CIN, LLPIN,
+// FSSAI) with a proof document. A "<registration> verified" badge appears only after an officer approves.
+model VerificationRequest {
+  id         String    @id @default(cuid())
+  ref        String    @unique // VER-YYYY-NNNNNN
+  memberId   String
+  businessId String
+  kind       String // registration key
+  numberCt   String // the number as submitted (encrypted); approval requires it to match the business record
+  masked     String
+  docId      String // Document (kind verification_proof), private, officers only
+  status     String    @default("submitted") // submitted | approved | reupload | rejected | revoked | withdrawn
+  note       String    @default("") // reason shown to the member
+  check      String    @default("") // officer's register check summary (IDSpay), JSON
+  reviewerId String    @default("")
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([memberId])
+  @@index([status])
+}

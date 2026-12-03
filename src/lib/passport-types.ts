@@ -1,6 +1,6 @@
 // src/lib/passport-types.ts  (you create it exactly like this; Claude Code owns it after adoption)
 export type PassportSectionKey = "about" | "enterprise" | "catalogue" | "services" | "hours" | "locations" | "networking" | "credentials" | "presence" | "education" | "membersOnly";
-export type Badge = { kind: "self-declared" | "verified"; label: string };   // "verified" never appears in P0
+export type Badge = { kind: "self-declared" | "verified"; label: string };   // "verified" only after a BECCI officer approves the exact number
 export type PassportView = {
   status: "live" | "hidden" | "suspended" | "revoked";
   audience: "public" | "member";                 // which filtered view this is (server decides)
