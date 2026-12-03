@@ -116,11 +116,14 @@ export function HubClient({ hub }: { hub: PassportHub }) {
   );
 }
 
+// Stable callback ref: focuses the dialog when it mounts, never again on re-render.
+const focusOnce = (el: HTMLDivElement | null) => { el?.focus(); };
+
 function QrDialog({ hub, onClose }: { hub: PassportHub; onClose: () => void }) {
   const v = hub.view;
   return (
     <div role="dialog" aria-modal="true" aria-label="Your Passport QR code" className="elev-overlay flex w-full flex-col items-center gap-5 rounded-t-ds-lg bg-bg-inverse p-6 text-text-on-inverse md:w-[440px] md:rounded-ds-lg"
-      ref={(el) => el?.focus()} tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      ref={focusOnce} tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <p className="t-overline text-text-on-inverse-muted">Scan to view my Passport</p>
       <div className="flex flex-col items-center gap-3 rounded-ds-lg bg-bg-surface p-5 text-text-primary">
         <span className="size-60 md:size-[280px] [&>svg]:size-full" data-testid="qr-svg" dangerouslySetInnerHTML={{ __html: v.qrSvg }} />

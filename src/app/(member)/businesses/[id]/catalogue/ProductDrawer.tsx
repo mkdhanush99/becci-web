@@ -62,14 +62,17 @@ export function ProductDrawer({ bizId, itemId, initial, groups, onClose, onSaved
   const val = (k: string, d: string | number | undefined) => sv?.[k] ?? (d == null ? "" : String(d));
 
   useEffect(() => { if (state?.ok) onSaved(); }, [state, onSaved]);
+  // Runs once when the drawer opens: onClose is read through a ref so re-renders while typing never move focus.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     panel.current?.querySelector<HTMLInputElement>("input:not([type=hidden]):not([type=file])")?.focus();
-    const key = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
+    const key = (ev: KeyboardEvent) => { if (ev.key === "Escape") closeRef.current(); };
     document.addEventListener("keydown", key);
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", key); document.body.style.overflow = ""; prev?.focus(); };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-bg-inverse/50" onMouseDown={(ev) => ev.target === ev.currentTarget && onClose()}>

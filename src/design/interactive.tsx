@@ -127,14 +127,18 @@ export function VisibilityMenu({ name, value, onChange, allowed = ["public", "me
 /* Dialog — Tone=Default|Destructive (desktop); becomes Sheet on mobile */
 export function Dialog({ open, onClose, title, children, actions, tone = "default" }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; actions?: ReactNode; tone?: "default" | "destructive" }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Callers pass a new onClose on every render; read it through a ref so typing inside the dialog never
+  // re-runs the open effect (which would pull focus back to the panel after each keystroke).
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const k = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", k);
     return () => { document.removeEventListener("keydown", k); prev?.focus(); };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-bg-inverse/50 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
