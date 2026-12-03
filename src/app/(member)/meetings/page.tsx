@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseEventState, parseOneToOne } from "@/lib/meetings";
+import { istWhen, phase } from "@/lib/events";
 import { MeetingsClient } from "./MeetingsClient";
 
 export const metadata: Metadata = { title: "Meetings & Calendar" };
@@ -24,7 +25,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       orderBy: { createdAt: "desc" },
       take: 60,
     }),
-    db.event.findMany({ orderBy: { date: "asc" }, take: 30 }),
+    db.event.findMany({ where: { date: { gt: new Date(Date.now() - 30 * 864e5) } }, orderBy: { date: "asc" }, take: 40 }),
     db.post.findMany({ where: { kind: "EVENT_RSVP" } }),
   ]);
 
@@ -39,12 +40,14 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       id: e.id,
       title: e.title,
       date: e.date.toISOString(),
+      when: istWhen(e.date),
       location: e.location,
       description: e.description,
+      phase: phase(e),
+      cancelReason: e.cancelReason,
       myRsvp: st?.rsvps[me.id] ?? null,
       checkedInAt: st?.attendance[me.id]?.at ?? null,
       goingCount: st ? Object.values(st.rsvps).filter((v) => v === "GOING").length : 0,
-      hasQr: !!st?.qrToken,
     };
   });
 

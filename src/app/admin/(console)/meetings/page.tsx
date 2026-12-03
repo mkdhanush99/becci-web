@@ -1,106 +1,70 @@
-import { randomBytes } from "node:crypto";
-import { revalidatePath } from "next/cache";
-import QRCode from "qrcode";
+// Chapter events (admin): schedule events, see registrations and attendance, open an event to check members in.
+import Link from "next/link";
 import { db } from "@/lib/db";
-import { audit, requireAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { canAct } from "@/lib/admin-roles";
 import { parseEventState } from "@/lib/meetings";
-import { when } from "@/lib/format";
+import { istWhen, phase, type EventPhase } from "@/lib/events";
+import { AdminHeader } from "@/design/admin-shell";
+import { QueueTabs, TD, TR, Table } from "@/design/admin-list";
+import { EmptyState, KpiRow, StatusPill, type Tone } from "@/design/ui";
+import { CreateEventForm } from "./EventForms";
 
-const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Chapter events" };
 
-async function createMeeting(fd: FormData) {
-  "use server";
-  const admin = await requireAdmin();
-  const title = String(fd.get("title") || "").trim().slice(0, 140);
-  const dateStr = String(fd.get("date") || "");
-  const location = String(fd.get("location") || "").trim().slice(0, 140);
-  const description = String(fd.get("description") || "").trim().slice(0, 800);
-  if (!title || !dateStr || !location) return;
+const PH: Record<EventPhase, [string, Tone]> = { upcoming: ["Upcoming", "info"], today: ["Today", "warning"], ended: ["Ended", "neutral"], cancelled: ["Cancelled", "error"] };
 
-  const ev = await db.event.create({
-    data: { title, date: new Date(dateStr), location, description, membersOnly: true },
-  });
-  const token = randomBytes(8).toString("hex");
-  await db.post.create({
-    data: { kind: "EVENT_RSVP", title: `event:${ev.id}`, body: JSON.stringify({ rsvps: {}, attendance: {}, qrToken: token }), link: String(ev.id) },
-  });
-  await audit(admin.id, "meeting.create", `event ${ev.id}: ${title}`);
-  revalidatePath("/admin/meetings");
-  revalidatePath("/meetings");
-}
-
-async function ensureQrSession(eventId: number) {
-  "use server";
-  const admin = await requireAdmin();
-  const key = `event:${eventId}`;
-  const existing = await db.post.findFirst({ where: { kind: "EVENT_RSVP", title: key } });
-  const token = randomBytes(8).toString("hex");
-  if (!existing) {
-    await db.post.create({
-      data: { kind: "EVENT_RSVP", title: key, body: JSON.stringify({ rsvps: {}, attendance: {}, qrToken: token }), link: String(eventId) },
-    });
-    await audit(admin.id, "meeting.qr_enable", key);
-  }
-  revalidatePath("/admin/meetings");
-  revalidatePath("/meetings");
-}
-
-export default async function AdminMeetings() {
-  const [events, rsvpPosts] = await Promise.all([
-    db.event.findMany({ orderBy: { date: "desc" }, take: 30 }),
-    db.post.findMany({ where: { kind: "EVENT_RSVP" } }),
+export default async function AdminMeetings({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const a = await requireAdmin("operations", "see");
+  const view = (await searchParams).view === "past" ? "past" : "upcoming";
+  const [events, posts] = await Promise.all([
+    db.event.findMany({ orderBy: { date: "desc" }, take: 200 }),
+    db.post.findMany({ where: { kind: "EVENT_RSVP" }, select: { title: true, body: true } }),
   ]);
-  const stateMap = new Map(rsvpPosts.map((p) => [p.title, parseEventState(p.body)]));
-
-  const cards = await Promise.all(events.map(async (e) => {
-    const st = stateMap.get(`event:${e.id}`);
-    const checkinUrl = st?.qrToken ? `${site()}/meetings/checkin?event=${e.id}&token=${st.qrToken}` : null;
-    const qrSvg = checkinUrl ? await QRCode.toString(checkinUrl, { type: "svg", width: 120, margin: 1 }) : null;
-    const going = st ? Object.values(st.rsvps).filter((v) => v === "GOING").length : 0;
-    const attended = st ? Object.values(st.attendance) : [];
-    return { e, checkinUrl, qrSvg, going, attended };
-  }));
+  const st = new Map(posts.map((p) => [p.title, parseEventState(p.body)]));
+  const rows = events.map((e) => {
+    const s = st.get(`event:${e.id}`);
+    const going = s ? Object.values(s.rsvps).filter((v) => v === "GOING").length : 0;
+    return { e, ph: phase(e), going, maybe: s ? Object.values(s.rsvps).filter((v) => v === "MAYBE").length : 0, attended: s ? Object.keys(s.attendance).length : 0 };
+  });
+  const upcoming = rows.filter((r) => r.ph === "upcoming" || r.ph === "today").reverse();
+  const past = rows.filter((r) => r.ph === "ended" || r.ph === "cancelled");
+  const ended = rows.filter((r) => r.ph === "ended");
+  const reg = ended.reduce((n, r) => n + r.going, 0), came = ended.reduce((n, r) => n + r.attended, 0);
+  const list = view === "past" ? past : upcoming;
+  const nowIst = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 16);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl">Chapter meetings, RSVP &amp; QR attendance</h1>
-        <p className="mt-1 text-sm text-slate">Create meetings, view RSVPs, and display QR check-in codes for member attendance.</p>
+    <>
+      <AdminHeader title="Chapter events" lead="Schedule chapter meetings and events, follow registrations, and check members in with their personal entry pass or the shared QR code." />
+      <KpiRow className="mb-6" items={[
+        { label: "Upcoming events", value: upcoming.length },
+        { label: "Registered for upcoming", value: upcoming.reduce((n, r) => n + r.going, 0) },
+        { label: "Attendance at past events", value: reg ? Math.round((came / reg) * 100) : 0, format: "percent", note: `${came} of ${reg} registered` },
+      ]} />
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <section aria-label="Events" className="min-w-0">
+          <div className="mb-4"><QueueTabs items={[
+            { label: "Upcoming", href: "/admin/meetings", active: view === "upcoming", count: upcoming.length },
+            { label: "Past and cancelled", href: "/admin/meetings?view=past", active: view === "past", count: past.length },
+          ]} /></div>
+          {list.length ? (
+            <Table head={["Event", "When", "Status", "Registered", "Checked in"]} min={720}>
+              {list.map(({ e, ph, going, maybe, attended }) => (
+                <tr key={e.id} className={TR}>
+                  <td className={TD}><Link href={`/admin/meetings/${e.id}`} className="t-label-m text-text-accent hover:underline">{e.title}</Link><p className="t-caption text-text-secondary">{e.location}</p></td>
+                  <td className={TD + " whitespace-nowrap"}>{istWhen(e.date)}</td>
+                  <td className={TD}><StatusPill tone={PH[ph][1]}>{PH[ph][0]}</StatusPill></td>
+                  <td className={TD + " tabular-nums"}>{going}{maybe ? <span className="t-caption text-text-secondary"> · {maybe} maybe</span> : null}</td>
+                  <td className={TD + " tabular-nums"}>{ph === "upcoming" ? "—" : attended}</td>
+                </tr>
+              ))}
+            </Table>
+          ) : <EmptyState icon="calendar" title={view === "past" ? "No past events" : "No upcoming events"}>{view === "past" ? "Ended and cancelled events appear here." : "Schedule one with the form."}</EmptyState>}
+        </section>
+        {canAct(a.adminRole, "operations") && <aside><CreateEventForm min={nowIst} /></aside>}
       </div>
-
-      <form action={createMeeting} className="card grid gap-3 sm:grid-cols-2">
-        <h2 className="text-lg font-semibold sm:col-span-2">Schedule chapter meeting</h2>
-        <input name="title" required placeholder="Meeting title" className="field" />
-        <input name="date" type="datetime-local" required className="field" />
-        <input name="location" required placeholder="Venue or online link" className="field" />
-        <input name="description" placeholder="Agenda / notes" className="field" />
-        <div className="sm:col-span-2"><button className="btn">Create meeting &amp; QR</button></div>
-      </form>
-
-      <div className="space-y-4">
-        {cards.map(({ e, checkinUrl, qrSvg, going, attended }) => (
-          <div key={e.id} className="card flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs text-slate">{when(e.date)} · {e.location}</p>
-              <h3 className="text-lg font-semibold">{e.title}</h3>
-              <p className="text-sm text-slate">{e.description}</p>
-              <p className="pt-1 text-sm font-semibold text-navy">{going} RSVP Going · {attended.length} Checked in</p>
-              {attended.length > 0 && (
-                <p className="text-xs text-slate">Checked in: {attended.map((a) => a.name).join(", ")}</p>
-              )}
-              {checkinUrl && <p className="break-all text-xs text-slate">Check-in URL: {checkinUrl}</p>}
-            </div>
-            {qrSvg ? (
-              <div className="shrink-0 rounded-lg border border-mist bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-            ) : (
-              <form action={ensureQrSession.bind(null, e.id)}>
-                <button className="btn-ghost text-sm">Enable QR check-in</button>
-              </form>
-            )}
-          </div>
-        ))}
-        {!cards.length && <p className="text-sm text-slate">No meetings scheduled yet.</p>}
-      </div>
-    </div>
+    </>
   );
 }

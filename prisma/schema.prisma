@@ -158,6 +158,9 @@ model Event {
   description String
   link        String   @default("")
   membersOnly Boolean  @default(false)
+  /// Set when the Secretariat cancels the event; registered members are told by email and notification.
+  cancelledAt  DateTime?
+  cancelReason String    @default("")
 }
 
 model Post {

@@ -10,6 +10,7 @@ export const ACTION_GROUPS: Record<string, { label: string; prefixes: string[] }
   members: { label: "member status", prefixes: ["member:", "status:", "document:", "community:"] },
   masterdata: { label: "master data", prefixes: ["category:", "community:", "masterdata:"] },
   membership: { label: "membership and payments", prefixes: ["membership:"] },
+  events: { label: "events", prefixes: ["event.", "meeting.create", "meeting.qr_enable"] },
   admins: { label: "admin access", prefixes: ["admin:", "adminuser:"] },
   export: { label: "export", prefixes: ["members:export", "audit:export", "export"] },
 };
@@ -28,6 +29,9 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^membership:activate$/, () => "Membership activated"], [/^membership:renew$/, () => "Membership renewed"],
   [/^membership:correct_term$/, () => "Membership term corrected"], [/^membership:payment$/, () => "Payment recorded"],
   [/^membership:payment_void$/, () => "Payment record voided"], [/^membership:expire$/, () => "Membership expired"],
+  [/^event\.create$/, () => "Event created"], [/^event\.cancel$/, () => "Event cancelled"], [/^event\.qr_enable$/, () => "Shared check-in QR enabled"],
+  [/^event\.checkin_pass$/, () => "Checked a member in (entry pass)"], [/^event\.checkin_admin$/, () => "Checked a member in (register)"],
+  [/^event\.qr_checkin$/, () => "Checked in with the shared QR"], [/^event\.rsvp_going$/, () => "Registered for an event"], [/^event\.rsvp_declined$/, () => "Cancelled event registration"], [/^event\.rsvp_maybe$/, () => "Replied maybe to an event"],
   [/^enquiry:reply$/, () => "Replied to an enquiry"], [/^enquiry:closed$/, () => "Enquiry closed"], [/^enquiry:spam$/, () => "Enquiry reported as spam"], [/^enquiry:reopen$/, () => "Enquiry reopened"],
 ];
 export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const m = a.match(re); if (m) return f(m); } return a; };

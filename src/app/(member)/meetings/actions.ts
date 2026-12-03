@@ -1,11 +1,11 @@
 "use server";
-import { randomBytes } from "node:crypto";
 import { emailMember } from "@/lib/email";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
-import { parseEventState, parseOneToOne, type OneToOneData, type OneToOneStatus, type RsvpChoice } from "@/lib/meetings";
+import { istWhen, loadState, passCode, passImage, phase, regNo, saveState } from "@/lib/events";
+import { parseOneToOne, type OneToOneData, type OneToOneStatus, type RsvpChoice } from "@/lib/meetings";
 
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -63,20 +63,23 @@ export async function setEventRsvp(eventId: number, choice: RsvpChoice) {
   const me = await requireMember();
   const ev = await db.event.findUnique({ where: { id: eventId } });
   if (!ev) return { error: "Event not found." };
+  const ph = phase(ev);
+  if (ph === "cancelled") return { error: "This event was cancelled." };
+  if (ph === "ended") return { error: "This event has ended." };
 
-  const key = `event:${eventId}`;
-  const existing = await db.post.findFirst({ where: { kind: "EVENT_RSVP", title: key } });
-  const state = parseEventState(existing?.body, randomBytes(8).toString("hex"));
+  const { post, state } = await loadState(eventId);
+  if (state.attendance[me.id] && choice !== "GOING") return { error: "You are already checked in to this event." };
+  const was = state.rsvps[me.id];
   state.rsvps[me.id] = choice;
-
-  if (existing) {
-    await db.post.update({ where: { id: existing.id }, data: { body: JSON.stringify(state) } });
-  } else {
-    await db.post.create({ data: { kind: "EVENT_RSVP", title: key, body: JSON.stringify(state), link: String(eventId) } });
+  await saveState(eventId, post?.id, state);
+  await audit(me.id, `event.rsvp_${choice.toLowerCase()}`, `event:${eventId}`);
+  // Registration: the entry pass (signed QR reference) by email. Cancelling a registration tells the member it is done.
+  if (choice === "GOING" && was !== "GOING") {
+    const code = passCode(eventId, me.id);
+    emailMember(me.id, "eventTicket", { event: ev.title, when: istWhen(ev.date), venue: ev.location, regNo: regNo(eventId, me.id), qrSrc: passImage(code) }, { entity: `ticket:${eventId}:${Date.now()}` });
+    await notify(me.id, `Registered: ${ev.title}`, "Your entry pass is ready. Show it at the registration desk.", `/meetings/pass/${eventId}`);
   }
-  await audit(me.id, `event.rsvp_${choice.toLowerCase()}`, key);
-  // Registration confirmation (no per-person QR: check-in works by scanning the organiser's live QR while signed in).
-  if (choice === "GOING") emailMember(me.id, "eventRegistration", { event: ev.title, when: ev.date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST", venue: ev.location, regNo: `EVT-${eventId}-${me.id.slice(-6).toUpperCase()}` }, { entity: `rsvp:${eventId}` });
+  if (was === "GOING" && choice !== "GOING") await notify(me.id, `Registration cancelled: ${ev.title}`, "Your entry pass no longer works. You can register again before the event.", "/meetings?tab=calendar");
   revalidatePath("/meetings");
   revalidatePath("/admin/meetings");
   return { ok: true as const };
@@ -84,17 +87,18 @@ export async function setEventRsvp(eventId: number, choice: RsvpChoice) {
 
 export async function checkInEventQr(eventId: number, token: string, skipRevalidate = false) {
   const me = await requireMember();
-  const key = `event:${eventId}`;
-  const existing = await db.post.findFirst({ where: { kind: "EVENT_RSVP", title: key } });
-  if (!existing) return { error: "Meeting QR session not found." };
-
-  const state = parseEventState(existing.body);
+  const ev = await db.event.findUnique({ where: { id: eventId } });
+  if (!ev) return { error: "Event not found." };
+  if (ev.cancelledAt) return { error: "This event was cancelled." };
+  if (phase(ev) === "upcoming") return { error: "Check-in opens on the day of the event." };
+  const { post, state } = await loadState(eventId);
+  if (!post) return { error: "Meeting QR session not found." };
   if (!token || state.qrToken !== token) return { error: "Invalid or expired QR check-in token." };
 
-  state.attendance[me.id] = { name: me.name, at: new Date().toISOString(), method: "qr" };
+  if (!state.attendance[me.id]) state.attendance[me.id] = { name: me.name, at: new Date().toISOString(), method: "qr" };
   if (!state.rsvps[me.id]) state.rsvps[me.id] = "GOING";
-  await db.post.update({ where: { id: existing.id }, data: { body: JSON.stringify(state) } });
-  await audit(me.id, "event.qr_checkin", key);
+  await saveState(eventId, post.id, state);
+  await audit(me.id, "event.qr_checkin", `event:${eventId}`);
   if (!skipRevalidate) {
     revalidatePath("/meetings");
     revalidatePath("/admin/meetings");

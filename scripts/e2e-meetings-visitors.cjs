@@ -30,12 +30,18 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 1. Admin creates chapter meeting & QR check-in URL
   const adm = await signIn('9999999999', { width: 1440, height: 1024 }, '**/admin');
   await adm.p.goto(`${B}/admin/meetings`);
+  const soon = new Date(Date.now() + 5.5 * 36e5 + 2 * 36e5).toISOString().slice(0, 16);
   await adm.p.fill('input[name="title"]', 'Hyderabad Chapter Monthly Meet');
-  await adm.p.fill('input[name="date"]', '2026-12-20T10:00');
+  await adm.p.fill('input[name="date"]', soon);
   await adm.p.fill('input[name="location"]', 'Begumpet Chamber Hall');
-  await adm.p.fill('input[name="description"]', 'Monthly business networking and referral exchange.');
-  await adm.p.getByRole('button', { name: 'Create meeting & QR' }).click();
-  await adm.p.getByText('Hyderabad Chapter Monthly Meet').waitFor();
+  await adm.p.fill('textarea[name="description"]', 'Monthly business networking and referral exchange.');
+  await adm.p.getByRole('button', { name: 'Create event' }).click();
+  await adm.p.waitForURL(/admin\/meetings\/\d+/);
+  // Check-in is day-of: keep the event today in Indian time even near midnight.
+  const evId = Number(adm.p.url().match(/meetings\/(\d+)/)[1]);
+  await db.event.update({ where: { id: evId }, data: { date: new Date(Date.now() + 60_000) } });
+  await adm.p.reload();
+  await adm.p.getByRole('heading', { name: 'Hyderabad Chapter Monthly Meet' }).waitFor();
   const checkinLine = await adm.p.getByText(/Check-in URL:/).first().textContent();
   const checkinUrl = checkinLine.replace('Check-in URL:', '').trim();
   console.log('admin meeting & QR OK');
@@ -54,8 +60,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 
   await u1.p.getByRole('tab', { name: /Chapter Calendar/ }).click();
   await u1.p.getByText('Hyderabad Chapter Monthly Meet').waitFor();
-  await u1.p.getByRole('button', { name: 'Going' }).first().click();
-  await u1.p.getByText('RSVP saved: going').waitFor();
+  await u1.p.locator('li', { hasText: 'Hyderabad Chapter Monthly Meet' }).getByRole('button', { name: 'Register' }).click();
+  await u1.p.getByText('Registered. Your entry pass is ready.').waitFor();
 
   await u1.p.goto(checkinUrl);
   await u1.p.getByText('Attendance recorded').waitFor();
@@ -82,7 +88,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   console.log('1:1 confirm OK');
 
   // 4. Admin sees attendance & visitor
-  await adm.p.goto(`${B}/admin/meetings`);
+  await adm.p.goto(`${B}/admin/meetings/${evId}`);
   await adm.p.getByText('1 RSVP Going · 1 Checked in').first().waitFor();
   await adm.p.goto(`${B}/admin/visitors`);
   await adm.p.getByText('Ramesh Kumar').waitFor();
