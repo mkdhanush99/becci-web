@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { activateMembership } from "@/lib/membership";
 import { audit, currentSessionId, requireMember } from "@/lib/auth";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
@@ -13,9 +14,8 @@ export async function chooseCategory(fd: FormData) {
   // ponytail: payments flag is off, so approval + category = active. When Razorpay/Cashfree lands,
   // fee > 0 must create an order here and activate only from the verified webhook.
   if (cat.fee > 0 && process.env.FEATURE_PAYMENTS !== "true") throw new Error("Payments are not enabled yet");
-  const last = await db.member.aggregate({ _max: { memberNo: true } });
-  await db.member.update({ where: { id: m.id }, data: { categoryId: cat.id, status: "ACTIVE", memberNo: (last._max.memberNo ?? 1000) + 1 } });
-  await statusEmail(m, "ACTIVE");
+  const u = await activateMembership(m.id, m.id, { categoryId: cat.id });
+  await statusEmail(u, "ACTIVE");
   await notify(m.id, "Welcome to BECCI!", `Your ${cat.name} is active.`, "/app");
   await audit(m.id, "activate", `category ${cat.name}`);
   revalidatePath("/app");

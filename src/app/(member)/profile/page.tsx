@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
-import { Alert, ButtonLink, Card, PageHeader, Progress, StatusPill } from "@/design/ui";
+import { Alert, ButtonLink, Card, Icon, PageHeader, Progress, StatusPill } from "@/design/ui";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { memberView } from "@/lib/member-view";
+import { PURPOSES, membershipState } from "@/lib/membership";
+import Link from "next/link";
+
+/** Term dates are stored as the UTC midnight of the IST day; "local" is a real timestamp shown in IST. */
+const termDay = (d: Date, kind: "term" | "local" = "term") => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: kind === "term" ? "UTC" : "Asia/Kolkata" });
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My Profile & Membership" };
 
 export default async function ProfilePage() {
   const sessionMember = await requireMember();
-  const [m, businesses, docs, logs] = await Promise.all([
+  const [m, businesses, docs, payments] = await Promise.all([
     db.member.findUnique({
       where: { id: sessionMember.id },
       include: { community: true, category: true },
@@ -24,14 +29,7 @@ export default async function ProfilePage() {
       select: { id: true, kind: true, label: true, status: true },
       orderBy: { createdAt: "desc" },
     }),
-    db.auditLog.findMany({
-      where: {
-        OR: [{ actorId: sessionMember.id }, { target: { contains: sessionMember.id } }],
-        action: { startsWith: "status:" },
-      },
-      orderBy: { at: "desc" },
-      take: 10,
-    }),
+    db.payment.findMany({ where: { memberId: sessionMember.id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }], take: 20 }),
   ]);
 
   if (!m) return null;
@@ -41,6 +39,7 @@ export default async function ProfilePage() {
     m,
     primaryBiz ? { id: primaryBiz.id, name: primaryBiz.name, pct: 50, core: true } : null,
   );
+  const ms = membershipState(m);
   const tierFeatures = m.category?.features
     ? m.category.features.split(",").map((s) => s.trim()).filter(Boolean)
     : [];
@@ -88,46 +87,35 @@ export default async function ProfilePage() {
           </div>
         </Card>
 
-        <Card className="flex flex-col gap-3 p-5">
+        <Card className="flex flex-col gap-4 p-5" aria-labelledby="ms-h">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="t-h4 text-text-primary">Membership Tier & Dues</h2>
-            <StatusPill tone={m.category ? "info" : "neutral"}>
-              {m.category ? m.category.name : "No category selected"}
-            </StatusPill>
+            <h2 id="ms-h" className="t-h4 text-text-primary">Membership</h2>
+            <StatusPill tone={view.membership.tone}>{view.membership.label}</StatusPill>
           </div>
-          {m.category ? (
-            <>
-              <p className="t-body-s text-text-secondary">
-                Annual membership fee: <strong className="text-text-primary">₹{m.category.fee.toLocaleString("en-IN")}</strong>
-              </p>
-              {tierFeatures.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {tierFeatures.map((f) => (
-                    <StatusPill key={f} tone="neutral">{f}</StatusPill>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="t-body-s text-text-secondary">
-              Your membership tier will be assigned once your application is approved and a category is selected.
-            </p>
-          )}
-          <Alert tone="info" title="Payment & Dues History">
-            Online payment gateway integration is pending. Secretariat-recorded membership status updates and fee schedules appear below.
-          </Alert>
-          {logs.length === 0 ? (
-            <p className="t-caption text-text-tertiary">No recorded status or fee events yet.</p>
-          ) : (
-            <ul className="divide-y divide-border-default text-sm">
-              {logs.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="text-text-primary">{l.action.replace("status:", "Status → ")}</span>
-                  <span className="t-caption text-text-secondary">{new Date(l.at).toLocaleDateString("en-IN")}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-text-secondary">Category</dt>
+            <dd className="text-text-primary">{m.category ? `${m.category.name}${m.category.fee ? ` · ₹${m.category.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : "Assigned after approval"}</dd>
+            {ms.memberSince && <><dt className="text-text-secondary">Member since</dt><dd className="text-text-primary">{termDay(ms.memberSince, "local")}</dd></>}
+            <dt className="text-text-secondary">Valid until</dt>
+            <dd className="text-text-primary" data-testid="valid-until">{ms.validUntil ? `${termDay(ms.validUntil)}${ms.active && ms.daysLeft !== null ? ` · ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"} left` : ""}` : ms.active ? "Not recorded yet" : "—"}</dd>
+          </dl>
+          {ms.due && <Alert tone="warning" title={`Renewal due in ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"}`}>Renewals are recorded by the BECCI Secretariat. <Link href="/support" className="font-medium text-text-accent hover:underline">Contact the Secretariat</Link> to renew; online payment is not available yet.</Alert>}
+          {ms.lapsed && <Alert tone="warning" title="Your membership has expired">Contact the Secretariat through <Link href="/support" className="font-medium text-text-accent hover:underline">Support</Link> to renew.</Alert>}
+          {tierFeatures.length > 0 && <div className="flex flex-wrap gap-1.5">{tierFeatures.map((f) => <StatusPill key={f} tone="neutral">{f}</StatusPill>)}</div>}
+          {ms.active && ms.memberNo && <a href="/api/membership/certificate" className="t-label-m flex min-h-11 w-fit items-center gap-2 text-text-accent hover:underline"><Icon name="download" size={18} />Membership certificate (PDF)</a>}
+          <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
+            <h3 className="t-label-m text-text-primary">Payments</h3>
+            {payments.length === 0 ? <p className="t-caption text-text-tertiary">No payments recorded. Payments received by the Secretariat appear here with a receipt.</p> : (
+              <ul className="divide-y divide-border-subtle text-sm">
+                {payments.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className={p.voidedAt ? "text-text-tertiary line-through" : "text-text-primary"}>₹{p.amount.toLocaleString("en-IN")} · {PURPOSES[p.purpose as keyof typeof PURPOSES] ?? p.purpose} · {termDay(p.paidOn)}</span>
+                    <span className="flex items-center gap-3">{p.voidedAt && <StatusPill tone="error">Void</StatusPill>}<a href={`/api/membership/receipt/${p.id}`} className="t-label-m text-text-accent hover:underline">{p.receiptNo}</a></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </Card>
       </div>
 

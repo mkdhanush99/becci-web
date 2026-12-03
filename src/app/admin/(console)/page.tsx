@@ -6,6 +6,7 @@ import { canSee } from "@/lib/admin-roles";
 import { adminMembers } from "@/lib/admin-data";
 import { moderationCount } from "@/lib/moderation";
 import { ROLES } from "@/lib/bdp";
+import { DUE_DAYS, today } from "@/lib/membership";
 import { AdminHeader } from "@/design/admin-shell";
 import { Alert, Icon, KpiRow, btnClass, cx } from "@/design/ui";
 
@@ -14,7 +15,8 @@ export const metadata = { title: "Operations" };
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ state?: string; denied?: string }> }) {
   const a = await requireAnyAdmin();
   const { state = "", denied } = await searchParams;
-  const [rows, totalStarted, biz, modQ, dupes, recovery, docQ] = await Promise.all([
+  const t0 = today(), dueBy = new Date(t0.getTime() + DUE_DAYS * 864e5);
+  const [rows, totalStarted, biz, modQ, dupes, recovery, docQ, renewalsDue, expired] = await Promise.all([
     adminMembers(),
     db.member.count({ where: { role: "member" } }),
     db.business.findMany({ where: { archivedAt: null }, select: { primary: true } }),
@@ -22,6 +24,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     db.adminNote.count({ where: { kind: "duplicate", open: true } }),
     db.recoveryRequest.count({ where: { status: "OPEN" } }),
     db.document.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] }, memberId: { not: null } } }),
+    db.member.count({ where: { role: "member", status: "ACTIVE", validUntil: { gte: t0, lte: dueBy } } }),
+    db.member.count({ where: { role: "member", status: "EXPIRED" } }),
   ]);
   const states = [...new Set(rows.map((r) => r.state).filter(Boolean))].sort();
   const scoped = state ? rows.filter((r) => r.state === state) : rows;
@@ -37,6 +41,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     { title: "Moderation", sub: "Reported content and new public items", href: "/admin/moderation", n: modQ, show: canSee(a.adminRole, "moderation") },
     { title: "Duplicate flags", sub: "Possible duplicate registrations", href: "/admin/members?flag=duplicate", n: dupes, show: canSee(a.adminRole, "members.view") },
     { title: "Recovery requests", sub: "Members who lost access to mobile", href: "/admin/requests", n: recovery, show: canSee(a.adminRole, "operations") },
+    { title: "Renewals due", sub: `Active memberships ending in the next ${DUE_DAYS} days`, href: "/admin/members?status=due", n: renewalsDue, show: canSee(a.adminRole, "members.view") },
+    { title: "Expired memberships", sub: "Term ended; renew from the member's Membership tab", href: "/admin/members?status=expired", n: expired, show: canSee(a.adminRole, "members.view") },
     { title: "Verification queue", sub: "Uploaded documents awaiting review", href: "/admin/applications?status=UNDER_VERIFICATION", n: docQ, show: canSee(a.adminRole, "operations") },
   ];
   return (

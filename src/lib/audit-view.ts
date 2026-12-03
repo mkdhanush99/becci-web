@@ -9,6 +9,7 @@ export const ACTION_GROUPS: Record<string, { label: string; prefixes: string[] }
   moderation: { label: "moderation", prefixes: ["moderation:", "market.", "listing:"] },
   members: { label: "member status", prefixes: ["member:", "status:", "document:", "community:"] },
   masterdata: { label: "master data", prefixes: ["category:", "community:", "masterdata:"] },
+  membership: { label: "membership and payments", prefixes: ["membership:"] },
   admins: { label: "admin access", prefixes: ["admin:", "adminuser:"] },
   export: { label: "export", prefixes: ["members:export", "audit:export", "export"] },
 };
@@ -24,6 +25,9 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^admin:signin$/, () => "Admin signed in"], [/^admin:mfa_enrolled$/, () => "Authenticator enrolled"], [/^admin:mfa_failed$/, () => "Authenticator code failed"],
   [/^adminuser:(\w+)$/, (m) => `Admin user: ${m[1].replace(/_/g, " ")}`],
   [/^members:export$/, () => "Member list exported"], [/^audit:export$/, () => "Audit log exported"],
+  [/^membership:activate$/, () => "Membership activated"], [/^membership:renew$/, () => "Membership renewed"],
+  [/^membership:correct_term$/, () => "Membership term corrected"], [/^membership:payment$/, () => "Payment recorded"],
+  [/^membership:payment_void$/, () => "Payment record voided"], [/^membership:expire$/, () => "Membership expired"],
 ];
 export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const m = a.match(re); if (m) return f(m); } return a; };
 

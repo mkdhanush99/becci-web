@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Membership card · BECCI Digital Pas
 export default async function MembershipCardPage() {
   const me = await requireMember();
   const [m, passport] = await Promise.all([
-    db.member.findUnique({ where: { id: me.id }, select: { name: true, status: true, memberNo: true, tempNo: true, submittedAt: true, createdAt: true, data: true, category: { select: { name: true } } } }),
+    db.member.findUnique({ where: { id: me.id }, select: { name: true, status: true, memberNo: true, tempNo: true, submittedAt: true, createdAt: true, data: true, validUntil: true, category: { select: { name: true } } } }),
     db.passport.findUnique({ where: { memberId: me.id }, select: { slug: true, status: true } }),
   ]);
   if (!m) return null;
@@ -41,6 +41,7 @@ export default async function MembershipCardPage() {
       : STATUS[m.status]?.msg ?? "Your registration is not complete yet.",
     registeredSince: at.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
     asOf: day(new Date()),
+    validUntil: active && m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null,
     passport: pUrl ? { url: pUrl, qrSvg: await passportQrSvg(pUrl) } : null,
   };
   return (

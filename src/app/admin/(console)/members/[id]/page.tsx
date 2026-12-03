@@ -13,17 +13,22 @@ import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
 import { EmptyState, Icon, StatusPill, cx } from "@/design/ui";
 import { resolveDuplicate } from "./actions";
 import { RecordActions, RevealRows } from "./RecordClient";
+import { MembershipPanel } from "./MembershipPanel";
+import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/lib/membership";
+
+/** Term dates are stored as the UTC midnight of the IST day; show them as that day. */
+const termDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 import { day, when } from "@/lib/format";
 
 export const metadata = { title: "Member record" };
-const TABS = ["overview", "profile", "businesses", "enquiries", "notes", "audit"] as const;
+const TABS = ["overview", "membership", "profile", "businesses", "enquiries", "notes", "audit"] as const;
 
-export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string }> }) {
   const a = await requireAdmin("members.view", "see");
   if (level(a.adminRole, "members.view") === "public") notFound();
   const { id } = await params;
   const tab = (TABS as readonly string[]).includes((await searchParams).tab ?? "") ? (await searchParams).tab! : "overview";
-  const m = await db.member.findUnique({ where: { id } });
+  const m = await db.member.findUnique({ where: { id }, include: { category: { select: { name: true, fee: true } } } });
   if (!m || m.role !== "member") notFound();
   const data = JSON.parse(m.data || "{}");
   const reg = (data.reg ?? {}) as Record<string, string>;
@@ -40,7 +45,12 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const live = businesses.filter((b) => !b.archivedAt);
   const regId = registrationId(m.tempNo, reg.state || reg.addrState || "", m.submittedAt ?? m.createdAt) || m.appRef || "No registration ID";
   const account = accountOf(m.status), membership = membershipOf(m.status);
-  const label: Record<string, string> = { overview: "Overview", profile: "Profile", businesses: `Businesses (${live.length})`, enquiries: "Enquiries (metadata)", notes: `Notes${notes.length ? ` (${notes.length})` : ""}`, audit: "Audit" };
+  const ops = canSee(a.adminRole, "operations");
+  const showTab = (t: string) => t !== "membership" || ops;
+  const payments = tab === "membership" && ops ? await db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] }) : [];
+  const categories = tab === "membership" && ops && m.status === "APPROVED" ? await db.category.findMany({ select: { id: true, name: true, fee: true }, orderBy: { id: "asc" } }) : [];
+  const ms = membershipState(m);
+  const label: Record<string, string> = { membership: "Membership", overview: "Overview", profile: "Profile", businesses: `Businesses (${live.length})`, enquiries: "Enquiries (metadata)", notes: `Notes${notes.length ? ` (${notes.length})` : ""}`, audit: "Audit" };
   const openDupes = notes.filter((n) => n.kind === "duplicate" && n.open);
   return (
     <LargeScreenOnly>
@@ -48,7 +58,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
         actions={<RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />} />
       {openDupes.length > 0 && <div className="mb-4 rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary"><b>Possible duplicate:</b> {openDupes[0].body}</div>}
       <nav aria-label="Record sections" className="mb-5 flex gap-6 overflow-x-auto border-b border-border-default">
-        {TABS.map((t) => <Link key={t} href={`/admin/members/${id}?tab=${t}`} aria-current={t === tab ? "page" : undefined} className={cx("t-label-m -mb-px whitespace-nowrap border-b-2 py-3", t === tab ? "border-action-primary text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary")}>{label[t]}</Link>)}
+        {TABS.filter(showTab).map((t) => <Link key={t} href={`/admin/members/${id}?tab=${t}`} aria-current={t === tab ? "page" : undefined} className={cx("t-label-m -mb-px whitespace-nowrap border-b-2 py-3", t === tab ? "border-action-primary text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary")}>{label[t]}</Link>)}
         {canSee(a.adminRole, "operations") && <Link href={`/admin/m/${id}`} className="t-label-m ml-auto whitespace-nowrap py-3 text-text-accent">Application review →</Link>}
       </nav>
 
@@ -66,6 +76,25 @@ export default async function MemberRecord({ params, searchParams }: { params: P
         ]} />
         <p className="t-caption mt-4 flex items-center gap-2 text-text-secondary"><Icon name="lock" size={16} />Aadhaar numbers are not collected or shown here. Uploaded documents are reviewed in Application review. Moderation actions are not endorsements.</p>
       </>}
+
+      {tab === "membership" && ops && (
+        <div className="flex flex-col gap-8">
+          {(await searchParams).done === "activated" && ms.active && <div role="status" className="rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Membership activated: {ms.category}, membership number {ms.memberNo}. The member has been emailed their welcome letter and certificate notice.</div>}
+          <dl className="grid overflow-hidden rounded-ds-md border border-border-default bg-border-default gap-px sm:grid-cols-3 xl:grid-cols-6">
+            {([["Status", membership.label], ["Category", ms.category ? `${ms.category}${ms.fee ? ` · ₹${ms.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : "Not chosen"], ["Membership no.", ms.memberNo ?? "Not issued"],
+              ["Member since", ms.memberSince ? day(ms.memberSince) : "—"], ["Valid from", ms.validFrom ? termDay(ms.validFrom) : "Not set"],
+              ["Valid until", ms.validUntil ? `${termDay(ms.validUntil)}${ms.daysLeft !== null && ms.active ? ` · ${ms.daysLeft < 0 ? "ended" : `${ms.daysLeft} days left`}` : ""}` : "Not set"]] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="flex flex-col gap-1 bg-bg-surface px-4 py-3"><dt className="t-caption text-text-secondary">{k}</dt><dd className="t-body-m text-text-primary" data-testid={`ms-${k}`}>{v}</dd></div>))}
+          </dl>
+          {ms.due && <div className="rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary">Renewal due: the term ends in {ms.daysLeft} days.</div>}
+          {ms.active && ms.memberNo && <p className="t-body-s"><a href={`/api/membership/certificate?member=${id}`} className="font-medium text-text-accent hover:underline">Download membership certificate (PDF)</a></p>}
+          <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
+            today={istDay(today())} defaultFrom={ms.validFrom ? istDay(ms.validFrom) : istDay(today())} defaultUntil={ms.validUntil ? istDay(ms.validUntil) : istDay(termEnd(today()))}
+            methods={METHODS} purposes={PURPOSES}
+            payments={payments.map((p) => ({ id: p.id, receiptNo: p.receiptNo, amount: p.amount, method: p.method, reference: p.reference, purpose: p.purpose, paidOn: termDay(p.paidOn),
+              period: p.periodFrom && p.periodTo ? `${termDay(p.periodFrom)} to ${termDay(p.periodTo)}` : null, voided: p.voidedAt ? `${day(p.voidedAt)}: ${p.voidReason}` : null }))} />
+        </div>
+      )}
 
       {tab === "profile" && (
         <dl className="overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">

@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { canAct, level } from "@/lib/admin-roles";
 import { adminMembers } from "@/lib/admin-data";
 import { ROLES } from "@/lib/bdp";
+import { DUE_DAYS, today } from "@/lib/membership";
 import { FilterBar, FilterSearch, FilterSelect, Pager } from "@/design/admin-list";
 import { AdminHeader } from "@/design/admin-shell";
 import { EmptyState, StatusPill, btnClass } from "@/design/ui";
@@ -20,6 +21,8 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const publicOnly = level(a.adminRole, "members.view") === "public";
   const contactSearch = canAct(a.adminRole, "members.reveal");
   let rows = await adminMembers();
+  const t0 = today();
+  const dueIds = status === "due" ? new Set((await db.member.findMany({ where: { status: "ACTIVE", validUntil: { gte: t0, lte: new Date(t0.getTime() + DUE_DAYS * 864e5) } }, select: { id: true } })).map((x) => x.id)) : null;
   const dupeIds = flag === "duplicate" ? new Set((await db.adminNote.findMany({ where: { kind: "duplicate", open: true }, select: { memberId: true } })).map((n) => n.memberId)) : null;
   let contactHits: Set<string> | null = null;
   const digits = q.replace(/\D/g, "");
@@ -30,7 +33,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const ql = q.toLowerCase().trim();
   const states = [...new Set(rows.map((r) => r.state).filter(Boolean))].sort();
   rows = rows.filter((r) => (!state || r.state === state) && (!role || r.primaryRole === role)
-    && (!status || (status === "suspended" ? r.account === "Suspended" : status === "active" ? r.account === "Active" : r.membership.label.toLowerCase() === status))
+    && (!status || (status === "due" ? dueIds!.has(r.id) : status === "suspended" ? r.account === "Suspended" : status === "active" ? r.account === "Active" : r.membership.label.toLowerCase() === status))
     && (!completion || (r.completion >= COMPLETION[completion][0] && r.completion <= COMPLETION[completion][1]))
     && (!dupeIds || dupeIds.has(r.id))
     && (!ql || contactHits?.has(r.id) || [r.regId, r.name, r.district, r.state, r.primaryRole, r.membership.label, r.account].join(" ").toLowerCase().includes(ql)));
@@ -45,7 +48,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
         <FilterSearch value={q} placeholder="Search members" />
         <FilterSelect name="state" value={state} label="State" options={states.map((s) => [s, s])} />
         <FilterSelect name="role" value={role} label="Profession" options={ROLES.map((r) => [r.title.split(" / ")[0], r.title.split(" / ")[0]])} />
-        <FilterSelect name="status" value={status} label="Status" options={[["active", "active"], ["suspended", "suspended"], ["pending", "membership pending"], ["not applied", "not applied"]]} />
+        <FilterSelect name="status" value={status} label="Status" options={[["active", "active"], ["due", `renewal due (${DUE_DAYS} days)`], ["expired", "expired"], ["suspended", "suspended"], ["pending", "membership pending"], ["not applied", "not applied"]]} />
         <FilterSelect name="completion" value={completion} label="Completion" options={Object.entries(COMPLETION).map(([k, v]) => [k, v[2]])} />
       </FilterBar>
       <p className="t-caption mt-4 text-text-secondary">{rows.length} result{rows.length === 1 ? "" : "s"}{flag === "duplicate" ? " · open duplicate flags" : ""}</p>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { STATUS } from "@/lib/org";
+import { DUE_DAYS, istDay, today } from "@/lib/membership";
 import { REF_STATUS, inr } from "@/lib/referrals";
 import { AdminHeader } from "@/design/admin-shell";
 import { KpiRow, btnClass } from "@/design/ui";
@@ -24,6 +25,8 @@ export default async function AdminReportsPage() {
     openTickets,
     openRecovery,
     openDataReqs,
+    paidThisYear,
+    renewalsDue,
   ] = await Promise.all([
     db.member.groupBy({ by: ["status"], _count: { _all: true } }),
     db.referral.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -35,6 +38,8 @@ export default async function AdminReportsPage() {
     db.ticket.count({ where: { status: { in: ["pending", "in_progress"] } } }),
     db.recoveryRequest.count({ where: { status: "OPEN" } }),
     db.dataRequest.count({ where: { status: "OPEN" } }),
+    db.payment.aggregate({ where: { voidedAt: null, paidOn: { gte: new Date(`${istDay(new Date()).slice(0, 4)}-01-01T00:00:00.000Z`) } }, _sum: { amount: true }, _count: true }),
+    db.member.count({ where: { role: "member", status: "ACTIVE", validUntil: { gte: today(), lte: new Date(today().getTime() + DUE_DAYS * 864e5) } } }),
   ]);
 
   const totalMembers = memberGroups.reduce((a, b) => a + b._count._all, 0);
@@ -55,6 +60,8 @@ export default async function AdminReportsPage() {
         { label: "Members", value: totalMembers, href: "/admin/members" },
         { label: "Referrals", value: totalReferrals, href: "/admin/referrals" },
         { label: "Closed business value", value: wonValue, format: "inr", note: `${inr(verifiedValue)} verified` },
+        { label: "Payments recorded this year", value: paidThisYear._sum.amount ?? 0, format: "inr", note: `${paidThisYear._count} receipt${paidThisYear._count === 1 ? "" : "s"}, voided excluded` },
+        { label: "Renewals due", value: renewalsDue, href: "/admin/members?status=due", note: `next ${DUE_DAYS} days` },
         { label: "Open operations queue", value: openTickets + openRecovery + openDataReqs, href: "/admin/support", note: `${openTickets} tickets, ${openRecovery} recovery, ${openDataReqs} data` },
       ]} />
       <div className="mt-8 grid gap-8 md:grid-cols-2">

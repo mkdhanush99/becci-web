@@ -36,7 +36,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 | Enquiries Q1–Q3 (Figma) | ❌ not implemented | nav "Soon" |
 | My profile (unified page) | 🟡 `/profile` exists (ops branch); nav still "Soon" | `/profile` |
 | Admin U0–U7 Figma restyle, roles/permissions, MFA | ❌ | legacy `/admin` works |
-| Membership management (see below) | 🟠 legacy only | `/admin/verify`, `/admin/m/[id]`, `/app/*` |
+| Membership management (terms, payments, receipts, certificate, renewal, expiry) | ✅ verified (`scripts/e2e-membership.cjs`) | Admin member record → Membership; `/profile`; `/api/membership/*`; `/api/cron/membership` |
 | OTP SMS (BlackSMS) | ✅ live on preview (real OTP delivered; test code 1234 off) | `src/lib/sms.ts`, env `SMS_PROVIDER/SMS_API_KEY/SMS_SENDER_ID` |
 | Email (Resend, `becci.in` verified) | ✅ live on preview (test email delivered) | `src/lib/email.ts`, env `RESEND_API_KEY/EMAIL_FROM` |
 | Payments, IDSpay | ⛔ not live | adapters only |
@@ -57,31 +57,22 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 7. **Navigation is long:** the sidebar now has many items. The Figma shell was designed for 11, so it needs an information-architecture decision (grouping under Biz Connect).
 8. **Integrations:** SMS DLT, Resend, payment gateway and IDSpay are all unconfirmed.
 
-## Membership management: readiness (assessment only; not started)
+## Membership management
 
-- **Already exists (legacy and new):**
-  - `Member.status` lifecycle (OTP_PENDING → SUBMITTED → … → ACTIVE / HOLD / EXPIRED);
-  - `Category` (membership categories, fees, feature matrix, `can()`);
-  - `memberNo` / `tempNo` (`BDP-…` ID);
-  - `Document` review with history;
-  - legacy admin review (`/admin/verify`, `/admin/m/[id]`);
-  - `FEATURE_PAYMENTS` flag;
-  - `AuditLog`;
-  - the T1 dashboard status display.
-- **Missing:**
-  - a Figma-styled admin review queue and member record (Figma U2/U3);
-  - granular admin roles (U7);
-  - validity and renewal dates on `Member` (schema change);
-  - the payment gateway and `Payment` table (⛔ gateway choice and keys);
-  - a membership certificate (PDF, which depends on the PDF renderer decision);
-  - membership reports;
-  - suspension notices.
-- **Dependencies, in order:**
-  1. admin roles/permissions model;
-  2. schema additions (`validFrom`, `validTo`, `Payment`);
-  3. PDF renderer: decided. Certificates reuse the server-side pdf-lib renderer built for the Passport PDF;
-  4. payment gateway (blocked).
-- **Ready to start now:** steps 1–2, plus the admin approval/rejection/suspension UI on the existing data.
+Built 3 Dec 2026. See `docs/BECCI_MEMBERSHIP.md` for the full description.
+- **What it covers:**
+  - activation by an officer, with the fee rule and membership-number issue;
+  - 12-month terms;
+  - manual payment records with numbered receipts;
+  - renewal, term correction and void;
+  - the certificate PDF;
+  - the daily expiry and reminder job (`/api/cron/membership`, needs a Hostinger cron job);
+  - the member's view in My Profile & Membership, and the validity line on the card.
+- **Still open:**
+  - an online payment gateway (blocked: gateway choice and keys);
+  - BECCI to confirm the proposed rules (term length, fee rule, reminder days);
+  - a signatory or seal for the certificate;
+  - setting terms for members activated before this release.
 
 ## Preview deployment
 
@@ -96,6 +87,6 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 
 1. BECCI to confirm the U7 permission matrix (Q15) and the master-data versioning (Q6).
 2. Consolidate the duplicate entry points (risk 1) and regroup the navigation (risk 7).
-3. Membership management (validity, renewal, payments, certificates).
+3. Enquiries inbox (Figma Q1–Q3).
 4. Build Enquiries Q1–Q3.
 5. Membership management: validity and renewal, then the approval UI (admin roles are done).

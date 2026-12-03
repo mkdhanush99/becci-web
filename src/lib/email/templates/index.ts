@@ -119,19 +119,19 @@ export const TEMPLATES = {
       note(d.reason, d.restored ? "info" : "warn"), button("Open the member portal", u("/dashboard")), signature(),
     ]),
   }),
-  // 9 — Membership renewal (template ready; renewal workflow not built yet — no trigger)
+  // 9 — Membership renewal reminder (daily membership job: 30 and 7 days before the term ends)
   renewal: def<Named & { expires: string }>({
     category: "account", title: "Membership renewal reminder", sample: { name: "Lakshmi Murthy", expires: "31 Mar 2027" },
     render: (d) => mk("account", `Your BECCI membership expires on ${d.expires}`, "Renew to keep your membership benefits.", "Membership", "Time to renew your membership", [
-      greet(d.name), para(`Your membership is valid until ${d.expires}. Renew before then to keep your benefits and Passport active.`), button("Renew membership", u("/dashboard")), signature(),
+      greet(d.name), para(`Your membership is valid until ${d.expires}. Contact the BECCI Secretariat to renew before then and keep your benefits and Passport active.`), button("View your membership", u("/profile")), signature(),
     ]),
   }),
-  // 10 — Certificate issued (template ready; certificates not generated yet — no trigger)
+  // 10 — Certificate issued (first activation)
   certificate: def<Named & { memberNo: string }>({
     category: "account", title: "Membership certificate issued", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184" },
     render: (d) => mk("account", "Your BECCI membership certificate is ready", "Download it securely from the member portal.", "Membership", "Your certificate is ready", [
       greet(d.name), para("Your membership certificate has been issued. For your security it is available only from the member portal, never as an email attachment."),
-      facts([["Membership number", d.memberNo]]), button("Download from the portal", u("/dashboard")), signature(),
+      facts([["Membership number", d.memberNo]]), button("Download from the portal", u("/profile")), signature(),
     ]),
   }),
   // 11 — Passport published / link generated
@@ -252,12 +252,12 @@ export const TEMPLATES = {
       button("Accept the invitation", d.link), para("If you were not expecting this, you can ignore this email. We will not contact you again unless you register."), signature(),
     ]),
   }),
-  // 26 — Payment receipt (manual records only; template ready — payments are not built yet, no trigger)
+  // 26 — Payment receipt (manual record by the Secretariat)
   paymentReceipt: def<Named & { amount: string; reference: string; method: string; date: string }>({
     category: "account", title: "Payment receipt (manual record)", sample: { name: "Lakshmi Murthy", amount: "₹1,000", reference: "PAY-2027-0007", method: "Bank transfer (recorded by Secretariat)", date: "02 Jan 2027" },
     render: (d) => mk("account", `Payment record ${d.reference}`, `${d.amount} recorded by the Secretariat.`, "Payment record", "Payment recorded", [
       greet(d.name), para("The Secretariat has recorded the following payment against your membership. This is a record of a payment received offline, not an online gateway confirmation."),
-      facts([["Amount", d.amount], ["Reference", d.reference], ["Method", d.method], ["Date", d.date]]), signature("Accounts, National Secretariat"),
+      facts([["Amount", d.amount], ["Reference", d.reference], ["Method", d.method], ["Date", d.date]]), button("Download the receipt", u("/profile")), signature("Accounts, National Secretariat"),
     ]),
   }),
   // 27 — Support ticket confirmation

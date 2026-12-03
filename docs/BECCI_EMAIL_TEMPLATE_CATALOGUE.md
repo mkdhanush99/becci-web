@@ -32,8 +32,8 @@
 | 7 | `approved` | Membership approved | account | ✅ APPROVED |
 | 8 | `rejected` | Membership rejected (with reason) | account | ✅ REJECTED |
 | – | `suspended` | Suspended / restored | account | ✅ Suspension (HOLD) and restore |
-| 9 | `renewal` | Membership renewal | account | ⛔ Renewal workflow not built |
-| 10 | `certificate` | Certificate issued | account | ⛔ Certificates not generated yet |
+| 9 | `renewal` | Membership renewal | account | ✅ Daily membership job, 30 and 7 days before the term ends |
+| 10 | `certificate` | Certificate issued | account | ✅ First activation (certificate PDF in the member portal) |
 | 11 | `passportLive` | Passport published | passport | ✅ Once, when a registered member's Passport is first created (`passport-live:<id>`) |
 | 12 | `passportQr` | Passport QR regenerated | security | ✅ Link regenerated in S4 (`passport-link:<id>:v<n>`) |
 | 13 | `passportUpdate` | Passport update | passport | ✅ Passport shown or hidden |
@@ -49,7 +49,7 @@
 | 23 | `eventReminder` | Event reminder | events | ⛔ Needs a scheduler (cron); not wired |
 | 24 | `meeting` | Meeting invitation / confirmed / cancelled | meetings | ✅ 1:1 request, confirmation and cancellation |
 | 25 | `visitorInvite` | Visitor invitation | meetings | ⏸ Visitor invitations collect a mobile only (no email address) |
-| 26 | `paymentReceipt` | Payment receipt (manual record) | account | ⛔ No payment records exist |
+| 26 | `paymentReceipt` | Payment receipt (manual record) | account | ✅ Payment recorded by the Secretariat (receipt PDF in the portal) |
 | 27 | `ticketReceived` | Support ticket confirmation | support (mandatory) | ✅ Ticket created |
 | 28 | `ticketUpdate` | Support reply / status | support (mandatory) | ✅ Staff reply or status change (body never included) |
 | 29 | `securityAlert` | Account security alert | security | ✅ Email address changed (sent to the old and new address) |

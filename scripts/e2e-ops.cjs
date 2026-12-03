@@ -55,7 +55,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 
   await u1.p.goto(`${B}/profile`);
   await u1.p.getByText("My Profile & Membership").waitFor();
-  await u1.p.getByText("Membership Tier & Dues").waitFor();
+  await u1.p.getByRole("heading", { name: "Membership", exact: true }).waitFor();
   await u1.p.screenshot({ path: `${out}/profile-desktop.png`, fullPage: true });
   console.log("profile & dues OK");
 

@@ -67,6 +67,11 @@ model Member {
   emailVis         String     @default("masked")
   publicConsent    Boolean    @default(false) // may show name on public achievements
   invitedBy        String     @default("") // Invitation.token used to apply
+  // Membership term (membership management). memberSince = first activation; validFrom/validUntil = current term.
+  memberSince      DateTime?
+  validFrom        DateTime?
+  validUntil       DateTime?
+  certificateAt    DateTime? // first certificate issue (the PDF is generated on request, never stored)
   createdAt        DateTime   @default(now())
   sessions         Session[]
 }
@@ -444,4 +449,27 @@ model CatalogueItem {
   updatedAt  DateTime @updatedAt
 
   @@index([businessId, kind, position])
+}
+
+// Membership management: payments received offline and recorded by the Secretariat (no gateway).
+// Never deleted: a wrong entry is voided with a reason, so receipts stay traceable.
+model Payment {
+  id          String    @id @default(cuid())
+  memberId    String
+  receiptNo   String    @unique // BECCI-RCPT-2026-000001
+  amount      Int // rupees
+  method      String // cash | upi | bank | cheque | other
+  reference   String    @default("") // UTR, cheque number…
+  paidOn      DateTime
+  purpose     String // joining | renewal | other
+  periodFrom  DateTime?
+  periodTo    DateTime?
+  note        String    @default("")
+  recordedBy  String
+  voidedAt    DateTime?
+  voidedBy    String?
+  voidReason  String    @default("")
+  createdAt   DateTime  @default(now())
+
+  @@index([memberId, paidOn])
 }

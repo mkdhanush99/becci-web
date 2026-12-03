@@ -16,6 +16,7 @@ export type CardData = {
   statusMsg: string;
   registeredSince: string;
   asOf: string;
+  validUntil: string | null; // active term end, e.g. "31 Mar 2027"
   passport: { url: string; qrSvg: string } | null; // only a live, shareable Passport
 };
 
@@ -36,7 +37,7 @@ function Front({ d }: { d: CardData }) {
         <span aria-hidden className={cx("h-[0.35cqw] w-[11cqw]", d.active ? "bg-signature-gold" : "bg-text-on-inverse-muted/50")} />
         <p className="mc-detail font-[family-name:var(--font-serif4)] font-semibold leading-[1.1] text-[7.4cqw]" style={{ ["--i" as string]: 1 }}>{d.name}</p>
         <p className="mc-detail text-text-on-inverse-muted text-[max(11px,3.1cqw)]" style={{ ["--i" as string]: 2 }}>
-          {[d.category ? (/membership$/i.test(d.category) ? d.category : `${d.category} membership`) : null, `Registered ${d.registeredSince}`].filter(Boolean).join(" · ")}
+          {[d.category ? (/membership$/i.test(d.category) ? d.category : `${d.category} membership`) : null, d.validUntil ? `Valid until ${d.validUntil}` : `Registered ${d.registeredSince}`].filter(Boolean).join(" · ")}
         </p>
       </div>
       <div className="mc-detail relative flex items-end justify-between gap-[3cqw]" style={{ ["--i" as string]: 3 }}>
@@ -71,6 +72,7 @@ function Back({ d }: { d: CardData }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-[3cqw] gap-y-[0.8cqw] text-[max(10px,2.6cqw)]">
           <dt className="text-text-on-inverse-muted">Holder</dt><dd className="truncate">{d.name}</dd>
           <dt className="text-text-on-inverse-muted">Registration</dt><dd className="tabular-nums [overflow-wrap:anywhere]">{d.registrationId}</dd>
+          {d.validUntil && <><dt className="text-text-on-inverse-muted">Valid until</dt><dd className="tabular-nums">{d.validUntil}</dd></>}
           <dt className="text-text-on-inverse-muted">Status</dt><dd>{d.statusLabel}, as of {d.asOf}</dd>
         </dl>
         <p className="text-text-on-inverse-muted text-[max(9px,2.1cqw)] @max-sm:hidden">The status shown is BECCI&apos;s record on the date above.</p>

@@ -10,18 +10,18 @@ import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB }
 import QRCode from "qrcode";
 import type { PassportSectionKey, PassportView } from "../passport-types";
 
-const W = 595.28, H = 841.89, M = 56; // A4 in points, 56pt side margins
+export const W = 595.28, H = 841.89, M = 56; // A4 in points, 56pt side margins
 const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const C = {
+export const C = {
   navy: hex("#081A30"), white: hex("#FFFFFF"), muted: hex("#AAB8C8"), gold: hex("#C6A15B"), primary: hex("#121826"),
   secondary: hex("#4A5568"), tertiary: hex("#5E6878"), border: hex("#D9E2EC"), soft: hex("#E6EDF5"), accent: hex("#174A78"), subtle: hex("#FBFAF6"),
 };
 
-type Fonts = { sans: PDFFont; sansBold: PDFFont; serif: PDFFont; serifBold: PDFFont; serifItalic: PDFFont };
-type Assets = { fonts: Fonts; logoWhite: PDFImage; logoNavy: PDFImage };
+export type Fonts = { sans: PDFFont; sansBold: PDFFont; serif: PDFFont; serifBold: PDFFont; serifItalic: PDFFont };
+export type Assets = { fonts: Fonts; logoWhite: PDFImage; logoNavy: PDFImage };
 
 const root = () => process.cwd();
-async function loadAssets(doc: PDFDocument): Promise<Assets> {
+export async function loadAssets(doc: PDFDocument): Promise<Assets> {
   doc.registerFontkit(fontkit);
   const f = (n: string) => readFile(path.join(root(), "src/lib/pdf/fonts", n));
   const [sans, sansBold, serif, serifBold, serifItalic, lw, ln] = await Promise.all([
@@ -54,7 +54,7 @@ function runs(t: string, f: PDFFont, fb: PDFFont) {
   return out;
 }
 
-class Writer {
+export class Writer {
   page!: PDFPage;
   y = 0;
   pages: PDFPage[] = [];
