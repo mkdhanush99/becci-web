@@ -13,11 +13,13 @@ export const metadata = { title: "Enquiry oversight" };
 export default async function Enquiries() {
   const a = await requireAdmin("enquiries", "see");
   const reportedOnly = level(a.adminRole, "enquiries") === "reported";
-  const [contacts, listings] = await Promise.all([
+  const [contacts, listings, passportEnq] = await Promise.all([
     reportedOnly ? Promise.resolve([]) : db.contactRequest.findMany({ select: { id: true, fromId: true, toId: true, status: true, createdAt: true, decidedAt: true }, orderBy: { createdAt: "desc" }, take: 200 }),
     db.listing.findMany({ where: { kind: { in: ["ENQUIRY", "RFQ"] }, ...(reportedOnly ? { modNote: { startsWith: "Reported" } } : {}) }, select: { id: true, kind: true, memberId: true, status: true, createdAt: true, modNote: true, _count: { select: { replies: true } } }, orderBy: { createdAt: "desc" }, take: 200 }),
+    // Passport enquiries (Q1–Q3): metadata only. Message, subject and the sender's email are never selected.
+    db.passportEnquiry.findMany({ where: reportedOnly ? { status: "spam" } : {}, select: { id: true, ref: true, toId: true, type: true, status: true, createdAt: true, _count: { select: { replies: true } } }, orderBy: { createdAt: "desc" }, take: 200 }),
   ]);
-  const ids = [...new Set([...contacts.flatMap((c) => [c.fromId, c.toId]), ...listings.map((l) => l.memberId)])];
+  const ids = [...new Set([...contacts.flatMap((c) => [c.fromId, c.toId]), ...listings.map((l) => l.memberId), ...passportEnq.map((e) => e.toId)])];
   const ms = await db.member.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, tempNo: true, data: true, submittedAt: true, createdAt: true } });
   const reg = new Map(ms.map((m) => { const r = JSON.parse(m.data || "{}").reg ?? {}; return [m.id, registrationId(m.tempNo, r.state || r.addrState || "", m.submittedAt ?? m.createdAt) || m.name]; }));
   const d = (x: Date | null) => (x ? day(x) : "—");
@@ -34,6 +36,13 @@ export default async function Enquiries() {
           </table></div>
         ) : <EmptyState icon="message" title="No contact requests yet" />}
       </>}
+      <h2 className="t-h3 mb-3 text-text-primary">Passport enquiries ({passportEnq.length})</h2>
+      {passportEnq.length ? (
+        <div className="mb-8 overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface"><table className="t-body-m w-full min-w-[720px]">
+          <thead className="t-label-s bg-bg-subtle text-left text-text-secondary"><tr>{["Reference", "To member", "Type", "Status", "Replies", "Received"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+          <tbody>{passportEnq.map((e) => <tr key={e.id} className="border-t border-border-subtle"><td className="px-4 py-2.5 tabular-nums">{e.ref}</td><td className="px-4 py-2.5 font-mono text-[14px]">{reg.get(e.toId) ?? "—"}</td><td className="px-4 py-2.5 capitalize">{e.type}</td><td className="px-4 py-2.5"><StatusPill tone={e.status === "spam" ? "error" : e.status === "responded" ? "success" : "warning"}>{e.status}</StatusPill></td><td className="px-4 py-2.5">{e._count.replies}</td><td className="px-4 py-2.5">{d(e.createdAt)}</td></tr>)}</tbody>
+        </table></div>
+      ) : <div className="mb-8"><EmptyState icon="message" title="No Passport enquiries">{reportedOnly ? "None marked as spam." : "None received yet."}</EmptyState></div>}
       <h2 className="t-h3 mb-3 text-text-primary">Marketplace enquiries and RFQs ({listings.length})</h2>
       {listings.length ? (
         <div className="overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface"><table className="t-body-m w-full min-w-[720px]">

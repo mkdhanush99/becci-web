@@ -37,6 +37,7 @@ As of 2026-12-01, branch `integration/antigravity` (Claude's work plus all 12 An
 | My profile (unified page) | 🟡 `/profile` exists (ops branch); nav still "Soon" | `/profile` |
 | Admin U0–U7 Figma restyle, roles/permissions, MFA | ❌ | legacy `/admin` works |
 | Membership management (terms, payments, receipts, certificate, renewal, expiry) | ✅ verified (`scripts/e2e-membership.cjs`) | Admin member record → Membership; `/profile`; `/api/membership/*`; `/api/cron/membership` |
+| Enquiries (Figma Q1–Q3): Passport enquiry form, member inbox, reply through BECCI, spam, admin metadata oversight | ✅ verified (`scripts/e2e-enquiries.cjs`) | `/p/[slug]/enquire`, `/enquiries`, `/admin/enquiries` |
 | OTP SMS (BlackSMS) | ✅ live on preview (real OTP delivered; test code 1234 off) | `src/lib/sms.ts`, env `SMS_PROVIDER/SMS_API_KEY/SMS_SENDER_ID` |
 | Email (Resend, `becci.in` verified) | ✅ live on preview (test email delivered) | `src/lib/email.ts`, env `RESEND_API_KEY/EMAIL_FROM` |
 | Payments, IDSpay | ⛔ not live | adapters only |
@@ -87,6 +88,6 @@ Built 3 Dec 2026. See `docs/BECCI_MEMBERSHIP.md` for the full description.
 
 1. BECCI to confirm the U7 permission matrix (Q15) and the master-data versioning (Q6).
 2. Consolidate the duplicate entry points (risk 1) and regroup the navigation (risk 7).
-3. Enquiries inbox (Figma Q1–Q3).
+3. Events upgrade (QR entry pass, reminders).
 4. Build Enquiries Q1–Q3.
 5. Membership management: validity and renewal, then the approval UI (admin roles are done).

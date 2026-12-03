@@ -17,6 +17,16 @@ export function PublicTopBar({ signedIn }: { signedIn: boolean }) {
   );
 }
 
+/** Page frame for public Passport routes (the Passport, its gates and the enquiry form): skip link, top bar, main. */
+export function PublicShell({ signedIn, children, skipLabel = "Skip to the Passport" }: { signedIn: boolean; children: ReactNode; skipLabel?: string }) {
+  return (
+    <div className="bdp flex min-h-screen flex-col bg-bg-page">
+      <a href="#passport-main" className="t-label-m sr-only z-50 rounded-ds-md bg-bg-surface px-4 py-3 text-text-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-2">{skipLabel}</a>
+      <PublicTopBar signedIn={signedIn} /><div id="passport-main" tabIndex={-1} className="flex-1 outline-none">{children}</div>
+    </div>
+  );
+}
+
 function QrCard({ view, caption }: { view: PassportView; caption?: string }) {
   return (
     <div className="flex w-[228px] shrink-0 flex-col items-center gap-2 rounded-ds-lg bg-bg-surface p-5">

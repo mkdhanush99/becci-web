@@ -61,7 +61,8 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 | G0–G6 Business builder | `/businesses`, `/businesses/new`, `/businesses/[id]/*` | Business | Todo |
 | I1, L1–L2, M1 Catalogue & portfolio | `/businesses/[id]/catalogue` … | Catalogue | Todo |
 | N1 Digital presence · O1–O4 Networking | `/presence`, `/networking` | Presence | Todo |
-| P1–P3 Privacy · Q1–Q3 Enquiries | `/settings/privacy`, `/enquiries`, `/p/[slug]/enquire` | Privacy | Todo |
+| Q1 Enquiry form + errors + sent (39:994 / 21:656, 21:770, 21:735) | `/p/[slug]/enquire`, `/p/[slug]/enquire/sent` | Enquiries | Done |
+| Q2 + Q3 Enquiry inbox, empty state, detail and reply (21:457 / 39:1394, 21:832, 21:896) | `/enquiries` (`?status=`, `?id=`) | Enquiries | Done |
 | S0 Passport hub (18:648 / 41:3057), S4 Share (40:2633 / 17:601), S5 QR (40:2745 / 17:661) | `/passport` (share, QR and visibility are dialogs on the hub) | Passport | Done |
 | S1 Configure + live preview (18:1132 / 41:3380) | `/passport/configure` | Passport | Done |
 | S2 Public (16:2 / 17:340), S2 student (40:1677 / 17:254), S3 member-only (40:2127 / 17:435), S2-Pr gates (40:2586 / 17:535, 40:2612 / 17:576), responsive 360–1920 (25:*) | `/p/[slug]` (+ `/p/[slug]/pdf` visitor PDF when allowed) | Passport | Done |
@@ -150,3 +151,17 @@ Status: **Done** = built, wired to the backend and tested in the browser at 1440
 - **Regenerate link:** uses a destructive confirm. The old link returns 404 and the `passportQr` email is queued.
 - **Phone width:** the hub, configure and PDF pages at 390 have no horizontal scroll.
 - **Page errors:** none.
+
+## Validation (Q1–Q3 Enquiries)
+`node scripts/e2e-enquiries.cjs <outdir>` (production build, test data cleaned before and after). It covers:
+- **Q1 from the Passport:** the visitor reaches the form from "Send an enquiry" and from the product "Enquire" link (the product is pre-selected).
+- **Validation:** an error summary, errors under each field, and typed values that survive the error.
+- **Honeypot:** a bot submission gets the "sent" page but nothing is stored.
+- **Sending:** the reference `ENQ-YYYY-NNNNNN` and the email to the member. Only a keyed hash of the network address is stored.
+- **Rate limit:** 5 an hour from one address; the 6th is refused with the wait time.
+- **Q2/Q3:** the New count and the detail with the sender's email. An empty reply is refused. A reply through BECCI emails the sender and the status becomes Responded.
+- **Status changes:** close and reopen; spam is hidden from All, shown under Spam, and "Not spam" restores it (audited).
+- **Own Passport:** the owner sees "This is your own Passport" instead of the form.
+- **Phone width:** list, then detail, at 390, with no sideways scroll.
+- **Isolation:** another member gets "not in your inbox".
+- **Admin oversight:** metadata only, with no message and no sender email.

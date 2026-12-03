@@ -6,7 +6,7 @@ import { getMember } from "@/lib/auth";
 import { getPassportView, publicPdfAllowed } from "@/lib/passport";
 import { Icon } from "@/design/ui";
 import { ShareButton } from "@/design/ShareButton";
-import { MembersOnlyGate, NotAvailable, PassportFooter, PassportHeader, PassportSections, PublicTopBar } from "@/design/passport/PassportDocument";
+import { MembersOnlyGate, NotAvailable, PassportFooter, PassportHeader, PassportSections, PublicShell as Shell } from "@/design/passport/PassportDocument";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ as?: string }> };
 
@@ -74,14 +74,5 @@ export default async function PassportPage({ params, searchParams }: Props) {
       </main>
       <PassportFooter />
     </Shell>
-  );
-}
-
-function Shell({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
-  return (
-    <div className="bdp flex min-h-screen flex-col bg-bg-page">
-      <a href="#passport-main" className="t-label-m sr-only z-50 rounded-ds-md bg-bg-surface px-4 py-3 text-text-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-2">Skip to the Passport</a>
-      <PublicTopBar signedIn={signedIn} /><div id="passport-main" tabIndex={-1} className="flex-1 outline-none">{children}</div>
-    </div>
   );
 }

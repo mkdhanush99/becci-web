@@ -77,7 +77,14 @@ function statusOf(m: MemberRow, p: PassportRow): PassportView["status"] {
 async function assemble(m: MemberRow, p: PassportRow, audience: Audience) {
   const built = buildView(await sourceOf(m), cfgOf(p), audience);
   const url = passportUrl(p.slug);
-  const view: PassportView = { ...built.view, status: statusOf(m, p), slug: p.slug, url, qrSvg: await passportQrSvg(url) };
+  const status = statusOf(m, p);
+  const view: PassportView = { ...built.view, status, slug: p.slug, url, qrSvg: await passportQrSvg(url) };
+  // Enquiries (Q1) go through BECCI: a live Passport offers the form, and each public product links to it.
+  if (status === "live") {
+    const enquire = `/p/${p.slug}/enquire`;
+    view.enquiryHref = enquire;
+    if (view.catalogue) view.catalogue = { ...view.catalogue, items: view.catalogue.items.map((it) => ({ ...it, enquireHref: `${enquire}?about=${encodeURIComponent(it.name)}` })) };
+  }
   return { view, built };
 }
 

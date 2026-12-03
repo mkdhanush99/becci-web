@@ -34,7 +34,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
     { label: "Privacy", href: "/settings/privacy", icon: "lock", ready: true },
   ] },
   { section: "Inbox", items: [
-    { label: "Enquiries", href: "/enquiries", icon: "message", ready: false },
+    { label: "Enquiries", href: "/enquiries", icon: "message", ready: true },
     { label: "Notifications", href: "/notifications", icon: "bell", ready: true },
     { label: "Support", href: "/support", icon: "message", ready: true },
   ] },

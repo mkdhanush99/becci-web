@@ -11,5 +11,5 @@ export function when(v: D) { const x = d(v); return x && !isNaN(+x) ? `${day(x)}
 export function ago(v: D, now = Date.now()) {
   const x = d(v); if (!x || isNaN(+x)) return "—";
   const m = Math.max(0, Math.round((now - +x) / 60000));
-  return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`;
+  return m < 1 ? "just now" : m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`;
 }

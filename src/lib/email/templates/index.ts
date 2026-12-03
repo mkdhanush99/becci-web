@@ -5,7 +5,7 @@ import { portal } from "../brand";
 import { button, code, facts, greet, image, layout, lead, list, note, para, signature, type Block } from "../layout";
 
 type T<D> = { category: Category; title: string; sample: D; render: (d: D) => Rendered };
-const OPTIONAL: Category[] = ["membership", "passport", "referrals", "networking", "marketplace", "partnerships", "events", "meetings", "digest", "announcements"];
+const OPTIONAL: Category[] = ["enquiries", "membership", "passport", "referrals", "networking", "marketplace", "partnerships", "events", "meetings", "digest", "announcements"];
 export const isOptional = (c: Category) => OPTIONAL.includes(c);
 const u = (path: string) => `${portal()}${path}`;
 const mk = (category: Category, subject: string, preview: string, eyebrow: string, title: string, blocks: Block[]) =>
@@ -199,6 +199,24 @@ export const TEMPLATES = {
     render: (d) => mk("partnerships", d.kind === "response" ? `New response to “${d.title}”` : `Your partnership interest was ${d.kind}`, `${d.from} · ${d.title}`, "Partnerships", d.kind === "response" ? "A member responded to your post" : `Partnership ${d.kind}`, [
       greet(d.name), para(d.kind === "response" ? `${d.from} responded to “${d.title}”.` : `${d.from} ${d.kind} your interest in “${d.title}”.`),
       button("Open partnerships", u("/partnerships")), signature(),
+    ]),
+  }),
+  // 19a — Passport enquiry received (member). Sender details stay in the portal.
+  passportEnquiry: def<Named & { from: string; subject: string; type: string; ref: string }>({
+    category: "enquiries", title: "Passport enquiry received", sample: { name: "Lakshmi Murthy", from: "Ravi Kumar", subject: "Bulk order — Gongura pickle, 40 kg", type: "Product enquiry", ref: "ENQ-2026-000128" },
+    render: (d) => mk("enquiries", `New enquiry: ${d.subject}`, `${d.from} wrote to you through your Passport.`, "Enquiries", "You have a new enquiry", [
+      greet(d.name), para(`${d.from} sent you an enquiry through your BECCI Digital Passport. Read it and reply in the portal; your phone and email stay hidden unless you choose to share them.`),
+      facts([["Subject", d.subject], ["Type", d.type], ["Reference", d.ref]]), button("Read and reply", u("/enquiries")), signature(),
+    ]),
+  }),
+  // 19b — Reply to a Passport enquiry (to the sender, who may not be a member)
+  enquiryReply: def<Named & { member: string; subject: string; reply: string; phone?: string; ref: string; passportUrl: string }>({
+    category: "enquiries", title: "Reply to a Passport enquiry", sample: { name: "Ravi Kumar", member: "Lakshmi Murthy · Sri Lakshmi Home Foods", subject: "Bulk order — Gongura pickle, 40 kg", reply: "Thank you, Ravi. Our bulk price is ₹420 per kg for 1 kg packs.", ref: "ENQ-2026-000128", passportUrl: "https://member.becci.in/p/lakshmi-murthy-x7" },
+    render: (d) => mk("enquiries", `Reply from ${d.member}: ${d.subject}`, d.reply.slice(0, 90), "Enquiry reply", "You have a reply", [
+      greet(d.name), para(`${d.member} replied to your enquiry “${d.subject}” (${d.ref}):`), note(d.reply, "info"),
+      ...(d.phone ? [facts([["Business phone shared with you", d.phone]])] : []),
+      para("To write again, send a new enquiry from their Passport. This email address does not receive replies."),
+      button("Open their Passport", d.passportUrl), signature(),
     ]),
   }),
   // 19 — Marketplace enquiry received (seller)

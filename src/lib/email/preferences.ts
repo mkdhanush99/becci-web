@@ -10,6 +10,7 @@ export const PREF_CATEGORIES: { key: Category; label: string; help: string; mand
   { key: "passport", label: "Passport updates", help: "Your Passport link, publication and QR code", defaultOn: true },
   { key: "referrals", label: "Referral updates", help: "Referrals you give or receive", defaultOn: true },
   { key: "networking", label: "Networking updates", help: "Connection requests and acceptances", defaultOn: true },
+  { key: "enquiries", label: "Passport enquiries", help: "New enquiries from people who found your Passport", defaultOn: true },
   { key: "marketplace", label: "Marketplace updates", help: "Enquiries and quotations", defaultOn: true },
   { key: "partnerships", label: "Partnership updates", help: "Responses to your requirements and partnerships", defaultOn: true },
   { key: "meetings", label: "Meetings and visitors", help: "Invitations, changes and entry passes", defaultOn: true },

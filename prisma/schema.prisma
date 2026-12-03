@@ -473,3 +473,39 @@ model Payment {
 
   @@index([memberId, paidOn])
 }
+
+// Enquiries (Figma Q1–Q3): messages sent to a member through their Passport. The sender may be a visitor
+// (not a member). The member's phone and email are never shown to the sender; the sender's email is shown to
+// the member only because the sender consents to it on the form.
+model PassportEnquiry {
+  id           String         @id @default(cuid())
+  ref          String         @unique // ENQ-2026-000128
+  toId         String // member who receives it
+  fromMemberId String? // set when a signed-in member sent it
+  name         String
+  business     String         @default("")
+  email        String
+  type         String // product | service | partnership | general
+  about        String         @default("") // a public catalogue item name, if chosen
+  subject      String
+  message      String
+  status       String         @default("new") // new | viewed | responded | closed | spam
+  sourceHash   String // keyed hash of the sender's network address (rate limit only; no raw IP stored)
+  createdAt    DateTime       @default(now())
+  viewedAt     DateTime?
+  respondedAt  DateTime?
+  closedAt     DateTime?
+  replies      EnquiryReply[]
+
+  @@index([toId, status, createdAt])
+  @@index([sourceHash, createdAt])
+}
+
+model EnquiryReply {
+  id          String          @id @default(cuid())
+  enquiry     PassportEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  enquiryId   String
+  body        String
+  sharedPhone Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+}

@@ -28,6 +28,7 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^membership:activate$/, () => "Membership activated"], [/^membership:renew$/, () => "Membership renewed"],
   [/^membership:correct_term$/, () => "Membership term corrected"], [/^membership:payment$/, () => "Payment recorded"],
   [/^membership:payment_void$/, () => "Payment record voided"], [/^membership:expire$/, () => "Membership expired"],
+  [/^enquiry:reply$/, () => "Replied to an enquiry"], [/^enquiry:closed$/, () => "Enquiry closed"], [/^enquiry:spam$/, () => "Enquiry reported as spam"], [/^enquiry:reopen$/, () => "Enquiry reopened"],
 ];
 export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const m = a.match(re); if (m) return f(m); } return a; };
 

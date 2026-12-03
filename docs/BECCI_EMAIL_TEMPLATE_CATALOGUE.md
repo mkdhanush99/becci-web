@@ -36,6 +36,8 @@
 | 10 | `certificate` | Certificate issued | account | ✅ First activation (certificate PDF in the member portal) |
 | 11 | `passportLive` | Passport published | passport | ✅ Once, when a registered member's Passport is first created (`passport-live:<id>`) |
 | 12 | `passportQr` | Passport QR regenerated | security | ✅ Link regenerated in S4 (`passport-link:<id>:v<n>`) |
+| – | `passportEnquiry` | Passport enquiry received | enquiries | ✅ New enquiry from the Passport (sender details stay in the portal) |
+| – | `enquiryReply` | Reply to a Passport enquiry | enquiries | ✅ Member replies; sent to the visitor from BECCI, never from the member’s address |
 | 13 | `passportUpdate` | Passport update | passport | ✅ Passport shown or hidden |
 | 14 | `referralReceived` | Referral received | referrals | ✅ Referrals and Community referrals |
 | 15 | `referralStatus` | Referral status update | referrals | ✅ Every status change except closing |
