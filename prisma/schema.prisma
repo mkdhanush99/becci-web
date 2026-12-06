@@ -241,6 +241,65 @@ model Event {
   /// Set when the Secretariat cancels the event; registered members are told by email and notification.
   cancelledAt  DateTime?
   cancelReason String    @default("")
+  chapterId    Int?      // chapter meeting when set (null = BECCI-wide event)
+
+  @@index([chapterId])
+}
+
+// Chapters: State → District → City. Created by the Secretariat; run by office-bearers.
+model Chapter {
+  id          Int             @id @default(autoincrement())
+  slug        String          @unique
+  name        String
+  level       String          // state | district | city
+  state       String          // Telangana | Andhra Pradesh | …
+  district    String          @default("")
+  city        String          @default("")
+  parentId    Int?
+  description String          @default("")
+  rhythm      String          @default("") // e.g. "Second Saturday, 10:00 am"
+  venue       String          @default("")
+  joinMode    String          @default("approval") // open | approval
+  status      String          @default("active")   // forming | active | closed
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  members     ChapterMember[]
+  posts       ChapterPost[]
+
+  @@index([state, district])
+}
+
+model ChapterMember {
+  id          Int       @id @default(autoincrement())
+  chapter     Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  chapterId   Int
+  memberId    String
+  role        String    @default("member") // member | president | vice_president | secretary | treasurer | coordinator
+  status      String    @default("pending") // pending | active | declined | left | removed
+  home        Boolean   @default(false)     // the member's home chapter (one at most)
+  message     String    @default("")        // note sent with the join request
+  note        String    @default("")        // reason given when declined/removed
+  decidedBy   String    @default("")
+  requestedAt DateTime  @default(now())
+  joinedAt    DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([chapterId, memberId])
+  @@index([memberId, status])
+  @@index([chapterId, status])
+}
+
+model ChapterPost {
+  id        Int      @id @default(autoincrement())
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  chapterId Int
+  authorId  String
+  title     String
+  body      String
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([chapterId, createdAt])
 }
 
 model Post {

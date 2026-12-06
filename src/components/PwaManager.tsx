@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
-const PORTAL_PREFIXES = ["/dashboard", "/messages", "/businesses", "/notifications", "/settings", "/verification", "/profile", "/networking", "/opportunities", "/marketplace", "/innovation-hub"];
+const PORTAL_PREFIXES = ["/dashboard", "/messages", "/chapters", "/businesses", "/notifications", "/settings", "/verification", "/profile", "/networking", "/opportunities", "/marketplace", "/innovation-hub"];
 
 export function PwaManager() {
   const path = usePathname() ?? "";

@@ -9,7 +9,7 @@ import type { MeetingView } from "@/lib/one-to-one";
 import { setEventRsvp } from "./actions";
 import { OneToOne } from "./OneToOne";
 
-type CalendarRow = { id: number; title: string; date: string; when: string; location: string; description: string; phase: "upcoming" | "today" | "ended" | "cancelled"; cancelReason: string; myRsvp: RsvpChoice | null; checkedInAt: string | null; goingCount: number };
+type CalendarRow = { id: number; title: string; date: string; when: string; location: string; description: string; phase: "upcoming" | "today" | "ended" | "cancelled"; cancelReason: string; myRsvp: RsvpChoice | null; checkedInAt: string | null; goingCount: number; chapter: { name: string; slug: string; mine: boolean } | null };
 
 export function MeetingsClient({
   initialTab, peers, meetings, calendar,
@@ -68,6 +68,7 @@ export function MeetingsClient({
                     {e.myRsvp === "GOING" && open && <StatusPill tone="success">Registered</StatusPill>}
                     {e.myRsvp === "MAYBE" && open && <StatusPill tone="neutral">Maybe</StatusPill>}
                     {e.checkedInAt && <StatusPill tone="success">Checked in</StatusPill>}
+                    {e.chapter && <a href={`/chapters/${e.chapter.slug}`} className="hover:underline"><StatusPill tone={e.chapter.mine ? "info" : "neutral"}>{e.chapter.mine ? `Your chapter · ${e.chapter.name}` : e.chapter.name}</StatusPill></a>}
                     <span className="t-caption ml-auto text-text-secondary">{e.goingCount} going</span>
                   </div>
                   <div>

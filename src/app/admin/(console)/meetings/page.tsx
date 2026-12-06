@@ -15,13 +15,16 @@ export const metadata = { title: "Chapter events" };
 
 const PH: Record<EventPhase, [string, Tone]> = { upcoming: ["Upcoming", "info"], today: ["Today", "warning"], ended: ["Ended", "neutral"], cancelled: ["Cancelled", "error"] };
 
-export default async function AdminMeetings({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function AdminMeetings({ searchParams }: { searchParams: Promise<{ view?: string; chapter?: string }> }) {
   const a = await requireAdmin("operations", "see");
-  const view = (await searchParams).view === "past" ? "past" : "upcoming";
-  const [events, posts] = await Promise.all([
+  const sp = await searchParams;
+  const view = sp.view === "past" ? "past" : "upcoming";
+  const [events, posts, chapters] = await Promise.all([
     db.event.findMany({ orderBy: { date: "desc" }, take: 200 }),
     db.post.findMany({ where: { kind: "EVENT_RSVP" }, select: { title: true, body: true } }),
+    db.chapter.findMany({ where: { status: { not: "closed" } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
+  const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
   const st = new Map(posts.map((p) => [p.title, parseEventState(p.body)]));
   const rows = events.map((e) => {
     const s = st.get(`event:${e.id}`);
@@ -53,7 +56,7 @@ export default async function AdminMeetings({ searchParams }: { searchParams: Pr
             <Table head={["Event", "When", "Status", "Registered", "Checked in"]} min={720}>
               {list.map(({ e, ph, going, maybe, attended }) => (
                 <tr key={e.id} className={TR}>
-                  <td className={TD}><Link href={`/admin/meetings/${e.id}`} className="t-label-m text-text-accent hover:underline">{e.title}</Link><p className="t-caption text-text-secondary">{e.location}</p></td>
+                  <td className={TD}><Link href={`/admin/meetings/${e.id}`} className="t-label-m text-text-accent hover:underline">{e.title}</Link><p className="t-caption text-text-secondary">{e.chapterId && chapterName.get(e.chapterId) ? `${chapterName.get(e.chapterId)} · ` : ""}{e.location}</p></td>
                   <td className={TD + " whitespace-nowrap"}>{istWhen(e.date)}</td>
                   <td className={TD}><StatusPill tone={PH[ph][1]}>{PH[ph][0]}</StatusPill></td>
                   <td className={TD + " tabular-nums"}>{going}{maybe ? <span className="t-caption text-text-secondary"> · {maybe} maybe</span> : null}</td>
@@ -63,7 +66,7 @@ export default async function AdminMeetings({ searchParams }: { searchParams: Pr
             </Table>
           ) : <EmptyState icon="calendar" title={view === "past" ? "No past events" : "No upcoming events"}>{view === "past" ? "Ended and cancelled events appear here." : "Schedule one with the form."}</EmptyState>}
         </section>
-        {canAct(a.adminRole, "operations") && <aside><CreateEventForm min={nowIst} /></aside>}
+        {canAct(a.adminRole, "operations") && <aside><CreateEventForm min={nowIst} chapters={chapters} chapter={/^\d+$/.test(sp.chapter ?? "") ? String(sp.chapter) : ""} /></aside>}
       </div>
     </>
   );

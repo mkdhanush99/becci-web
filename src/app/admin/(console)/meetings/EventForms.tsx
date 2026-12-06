@@ -8,15 +8,20 @@ import { cancelEventAction, checkInPassAction, createEventAction, type EState } 
 
 const label = "t-label-m text-text-primary";
 
-export function CreateEventForm({ min }: { min: string }) {
+export function CreateEventForm({ min, chapters = [], chapter = "" }: { min: string; chapters?: { id: number; name: string }[]; chapter?: string }) {
   const [st, act, pending] = useActionState(createEventAction, null);
-  const v = st?.values ?? {};
+  const v = st?.values ?? { chapterId: chapter };
   return (
     <form action={act} className="flex flex-col gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-5">
       <h2 className="t-h3 text-text-primary">Schedule an event</h2>
       {st?.error && <p role="alert" className="t-body-s text-status-error">{st.error}</p>}
       <div key={JSON.stringify(v)} className="grid gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-1.5 md:col-span-2"><label htmlFor="ev-title" className={label}>Title</label><input id="ev-title" name="title" defaultValue={v.title} required className={inputClass(false)} placeholder="Hyderabad chapter monthly meeting" /></div>
+        <div className="flex flex-col gap-1.5 md:col-span-2"><label htmlFor="ev-chapter" className={label}>Chapter</label>
+          <select id="ev-chapter" name="chapterId" defaultValue={v.chapterId ?? ""} className={inputClass(false)}>
+            <option value="">BECCI-wide (all members)</option>
+            {chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select></div>
         <div className="flex flex-col gap-1.5"><label htmlFor="ev-date" className={label}>Starts (Indian time)</label><input id="ev-date" name="date" type="datetime-local" min={min} defaultValue={v.date} required className={inputClass(false)} /></div>
         <div className="flex flex-col gap-1.5"><label htmlFor="ev-loc" className={label}>Venue or online link</label><input id="ev-loc" name="location" defaultValue={v.location} required className={inputClass(false)} /></div>
         <div className="flex flex-col gap-1.5 md:col-span-2"><label htmlFor="ev-desc" className={label}>Agenda <span className="text-text-secondary">(optional)</span></label><textarea id="ev-desc" name="description" rows={2} maxLength={800} defaultValue={v.description} className={inputClass(false)} /></div>

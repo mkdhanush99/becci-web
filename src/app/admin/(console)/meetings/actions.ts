@@ -13,16 +13,19 @@ const refresh = (id?: number) => { revalidatePath("/admin/meetings"); if (id) re
 
 export async function createEventAction(_: EState, fd: FormData): Promise<EState> {
   const a = await requireAdmin("operations");
-  const values = { title: s(fd, "title", 140), date: s(fd, "date", 16), location: s(fd, "location", 140), description: String(fd.get("description") ?? "").trim().slice(0, 800) };
+  const values = { title: s(fd, "title", 140), date: s(fd, "date", 16), location: s(fd, "location", 140), description: String(fd.get("description") ?? "").trim().slice(0, 800), chapterId: s(fd, "chapterId", 10) };
   const fail = (error: string) => ({ error, values });
   if (values.title.length < 4) return fail("Enter a title (at least 4 characters).");
   const date = fromIstInput(values.date);
   if (!date) return fail("Choose the date and start time.");
   if (date.getTime() < Date.now()) return fail("The start time is in the past.");
   if (values.location.length < 3) return fail("Enter the venue or the online meeting link.");
-  const ev = await db.event.create({ data: { title: values.title, date, location: values.location, description: values.description, membersOnly: true } });
+  const chapter = values.chapterId ? await db.chapter.findFirst({ where: { id: Number(values.chapterId), status: { not: "closed" } } }) : null;
+  if (values.chapterId && !chapter) return fail("Choose an open chapter, or BECCI-wide.");
+  const ev = await db.event.create({ data: { title: values.title, date, location: values.location, description: values.description, membersOnly: true, chapterId: chapter?.id ?? null } });
   await db.post.create({ data: { kind: "EVENT_RSVP", title: `event:${ev.id}`, body: JSON.stringify({ rsvps: {}, attendance: {}, qrToken: randomBytes(8).toString("hex") }), link: String(ev.id) } });
-  await audit(a.id, "event.create", `event:${ev.id}`, values.title);
+  await audit(a.id, "event.create", `event:${ev.id}`, chapter ? `${values.title} (${chapter.name})` : values.title);
+  if (chapter) revalidatePath(`/chapters/${chapter.slug}`);
   refresh();
   redirect(`/admin/meetings/${ev.id}?done=created`);
 }

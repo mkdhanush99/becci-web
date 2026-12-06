@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { section: "Programmes", items: [
         item("Schemes", "/admin/schemes", "award"), item("Opportunities", "/admin/opportunities", "briefcase"),
         item("Marketplace", "/admin/marketplace", "package"), item("Networking", "/admin/networking", "users"),
-        item("Meetings", "/admin/meetings", "calendar"), item("Visitors", "/admin/visitors", "user"),
+        item("Chapters", "/admin/chapters", "map-pin"), item("Meetings", "/admin/meetings", "calendar"), item("Visitors", "/admin/visitors", "user"),
         item("Referrals", "/admin/referrals", "star"), item("Exchange & partners", "/admin/partnerships", "link"),
         item("Reports", "/admin/reports", "download"), item("Content", "/admin/content", "file-text"),
       ] },
