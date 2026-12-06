@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendNow } from "@/lib/email/send";
-import { cancelDocument, canInvoice, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
+import { cancelDocument, canInvoice, decidePayment, ensurePayToken, payUrl, recordPayment, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
 import { renderInvoice } from "@/lib/pdf/invoice-pdf";
 import { rupees } from "@/lib/gst";
 
@@ -61,9 +61,9 @@ export async function deleteDraftAction(id: string) {
   return { ok };
 }
 
-export async function setPaidAction(id: string, paid: boolean, date: string, note: string) {
+export async function setPaidAction(id: string, paid: boolean, date: string, note: string, method = "other") {
   const m = await me();
-  const r = await setPaid(m, String(id), !!paid, String(date || ""), String(note || ""));
+  const r = await setPaid(m, String(id), !!paid, String(date || ""), String(note || ""), String(method || "other"));
   revalidatePath(`/invoices/${id}`); revalidatePath("/invoices");
   return r;
 }
@@ -78,12 +78,16 @@ export async function emailInvoiceAction(id: string, to: string, message: string
   if (inv.cancelledAt) return { ok: false, error: "Cancelled documents cannot be emailed." };
   const limit = await emailAllowance(m, inv);
   if (limit) return { ok: false, error: limit };
+  // An open invoice gets a "Pay" button that opens its private payment page (money goes to the member directly).
+  const payToken = inv.kind === "invoice" && !inv.paidAt ? await ensurePayToken(m, inv.id) : null;
   const v = (await getInvoice(m, inv.id))!;
+  const payLink = payToken && v.balance > 0 ? payUrl(payToken) : null;
   const pdf = Buffer.from(await renderInvoice(v, m.id));
   const n = inv.emailCount + 1;
   const r = await sendNow("invoiceToCustomer", { email, name: v.buyer.name }, {
     name: v.buyer.name, business: v.seller.name, number: v.number!, date: nice(v.invoiceDate), due: nice(v.dueDate), amount: rupees(v.totals.total),
-    ...(v.kind === "credit" ? { doc: "credit" as const, against: v.original ? `${v.original.number} dated ${nice(v.original.date)}` : "" } : {}), message: String(message || "").trim().slice(0, 1000) || undefined,
+    ...(v.kind === "credit" ? { doc: "credit" as const, against: v.original ? `${v.original.number} dated ${nice(v.original.date)}` : "" } : {}),
+    ...(payLink ? { payUrl: payLink, balance: rupees(v.balance) } : {}), message: String(message || "").trim().slice(0, 1000) || undefined,
   }, { idem: `inv:${m.id}:${inv.id}:${n}`, entity: `inv:${m.id}:${inv.id}`, attachments: [{ filename: pdfName(v), content: pdf }], fromName: v.seller.name, replyTo: v.seller.email || undefined });
   if (r.status !== "sent") {
     return { ok: false, error: r.status === "suppressed" ? "This address has bounced or complained before, so BECCI cannot email it. Download the PDF and send it yourself." : r.status === "skipped" ? "Email is not set up on this server yet. Download the PDF and send it yourself." : "The email could not be sent. Try again in a few minutes." };
@@ -107,4 +111,27 @@ export async function cancelAction(id: string, reason: string) {
   const r = await cancelDocument(m, String(id), String(reason || ""));
   revalidatePath(`/invoices/${id}`); revalidatePath("/invoices");
   return r;
+}
+
+export async function recordPaymentAction(id: string, raw: { amount: string; date: string; method: string; reference: string }) {
+  const m = await me();
+  const r = await recordPayment(m, String(id), { amount: String(raw?.amount ?? ""), date: String(raw?.date ?? ""), method: String(raw?.method ?? ""), reference: String(raw?.reference ?? "") });
+  revalidatePath(`/invoices/${id}`); revalidatePath("/invoices");
+  return r;
+}
+
+export async function decidePaymentAction(invoiceId: string, paymentId: string, decision: string) {
+  const m = await me();
+  if (!["confirm", "reject", "remove"].includes(decision)) return { ok: false as const, error: "Unknown action." };
+  const r = await decidePayment(m, String(paymentId), decision as "confirm" | "reject" | "remove");
+  revalidatePath(`/invoices/${invoiceId}`); revalidatePath("/invoices");
+  return r;
+}
+
+export async function payLinkAction(id: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const m = await me();
+  const t = await ensurePayToken(m, String(id));
+  if (!t) return { ok: false, error: "Payment links are available for issued invoices only." };
+  revalidatePath(`/invoices/${id}`);
+  return { ok: true, url: payUrl(t) };
 }

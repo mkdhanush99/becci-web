@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Alert, Button, ButtonLink, FieldShell, TextField, btnClass, inputClass } from "@/design/ui";
+import { Alert, Button, ButtonLink, FieldShell, SelectField, TextField, btnClass, inputClass } from "@/design/ui";
 import { Dialog, Toast } from "@/design/interactive";
 import { istDate, rupees } from "@/lib/gst";
 import { cancelAction, deleteDraftAction, emailInvoiceAction, issueAction, setPaidAction } from "../actions";
@@ -21,6 +21,7 @@ export function InvoiceActions({ v, gaps }: { v: V; gaps: string[] }) {
   const [msg, setMsg] = useState("");
   const [paidOn, setPaidOn] = useState(istDate(new Date()));
   const [paidNote, setPaidNote] = useState("");
+  const [paidHow, setPaidHow] = useState("upi");
   const [pending, start] = useTransition();
   const draft = v.status === "draft";
   const cn = v.kind === "credit";
@@ -46,7 +47,7 @@ export function InvoiceActions({ v, gaps }: { v: V; gaps: string[] }) {
       {draft && gaps.length > 0 && <Alert tone="warning" title="Add your business details to issue this invoice">Still needed: {gaps.join(", ")}. <Link href="/invoices/settings" className="font-medium text-text-accent underline">Business details</Link></Alert>}
       {!draft && !v.cancelled && (
         <p className="t-body-s text-text-secondary" data-paid-line>
-          {cn ? "" : v.paidAt ? `Paid on ${nice(v.paidAt)}${v.paidNote ? ` · ${v.paidNote}` : ""}.` : v.activeCredits && !v.balance ? "Fully credited." : `Not paid yet${v.activeCredits ? ` · balance ${rupees(v.balance)} after credit notes` : ""}.`}
+          {cn ? "" : v.paidAt ? `Paid on ${nice(v.paidAt)}${v.paidNote ? ` · ${v.paidNote}` : ""}.` : v.activeCredits && !v.balance ? "Fully credited." : `Not fully paid yet · balance due ${rupees(v.balance)}.`}
           {v.emailedAt && ` Emailed ${v.emailCount} time${v.emailCount === 1 ? "" : "s"}, last on ${new Date(v.emailedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.`}
         </p>
       )}
@@ -104,10 +105,11 @@ export function InvoiceActions({ v, gaps }: { v: V; gaps: string[] }) {
       </Dialog>
 
       <Dialog open={dlg === "paid"} onClose={() => setDlg(null)} title={`Mark ${v.number} as paid`}
-        actions={<><Button type="button" variant="secondary" onClick={() => setDlg(null)}>Cancel</Button><Button type="button" disabled={pending} onClick={() => run(() => setPaidAction(v.id, true, paidOn, paidNote), () => { setToast("Marked as paid"); router.refresh(); })}>Mark as paid</Button></>}>
+        actions={<><Button type="button" variant="secondary" onClick={() => setDlg(null)}>Cancel</Button><Button type="button" disabled={pending} onClick={() => run(() => setPaidAction(v.id, true, paidOn, paidNote, paidHow), () => { setToast("Marked as paid"); router.refresh(); })}>Mark as paid</Button></>}>
         <div className="flex flex-col gap-4">
           {error && <Alert tone="error" title={error} />}
           <TextField id="paid-on" name="" label="Payment received on" type="date" min={v.invoiceDate} max={istDate(new Date())} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+          <SelectField id="paid-how" name="" label="Paid by" value={paidHow} onChange={(e) => setPaidHow(e.target.value)} options={[{ value: "upi", label: "UPI" }, { value: "bank", label: "Bank transfer (NEFT/IMPS/RTGS)" }, { value: "cash", label: "Cash" }, { value: "cheque", label: "Cheque" }, { value: "other", label: "Other" }]} />
           <TextField id="paid-note" name="" label="Reference" required={false} maxLength={200} value={paidNote} onChange={(e) => setPaidNote(e.target.value)} hint="For example: UPI reference, cheque number or bank transfer ID." />
         </div>
       </Dialog>
@@ -115,7 +117,7 @@ export function InvoiceActions({ v, gaps }: { v: V; gaps: string[] }) {
       <Dialog open={dlg === "unpaid"} onClose={() => setDlg(null)} title={`Mark ${v.number} as unpaid?`}
         actions={<><Button type="button" variant="secondary" onClick={() => setDlg(null)}>Cancel</Button><Button type="button" disabled={pending} onClick={() => run(() => setPaidAction(v.id, false, "", ""), () => { setToast("Marked as unpaid"); router.refresh(); })}>Mark as unpaid</Button></>}>
         {error && <Alert tone="error" title={error} className="mb-3" />}
-        The payment date and reference are cleared.
+        All payments recorded on this invoice are removed and the full balance is due again.
       </Dialog>
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>

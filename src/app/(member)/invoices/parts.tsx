@@ -41,7 +41,7 @@ export function NoAccess() {
   );
 }
 
-const S: Record<string, [Tone, string]> = { draft: ["neutral", "Draft"], unpaid: ["info", "Unpaid"], overdue: ["warning", "Overdue"], paid: ["success", "Paid"], credit: ["self", "Credit note"], cancelled: ["error", "Cancelled"] };
+const S: Record<string, [Tone, string]> = { draft: ["neutral", "Draft"], unpaid: ["info", "Unpaid"], partial: ["info", "Part paid"], overdue: ["warning", "Overdue"], paid: ["success", "Paid"], credit: ["self", "Credit note"], cancelled: ["error", "Cancelled"] };
 export function InvoiceStatus({ s }: { s: string }) {
   const [tone, label] = S[s] ?? S.draft;
   return <StatusPill tone={tone}>{label}</StatusPill>;

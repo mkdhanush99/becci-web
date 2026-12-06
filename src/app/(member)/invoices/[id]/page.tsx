@@ -9,6 +9,9 @@ import { Alert } from "@/design/ui";
 import { BackLink, InvoicesFrame, InvoiceStatus, NoAccess } from "../parts";
 import { InvoiceSheet } from "../InvoiceSheet";
 import { InvoiceActions } from "./InvoiceActions";
+import { PaymentsPanel } from "./PaymentsPanel";
+import { listPayments } from "@/lib/invoices";
+import QRCode from "qrcode";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Invoice" };
@@ -20,6 +23,8 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (!v) notFound();
   const gaps = v.status === "draft" ? profileGaps(await getProfile(m)) : [];
   const sp = await searchParams;
+  const qrSvg = v.upi ? await QRCode.toString(v.upi, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
+  const payments = v.kind === "invoice" && v.issued ? await listPayments(m, v.id) : [];
   return (
     <InvoicesFrame title={v.number ?? "Draft invoice"} active={null} actions={<BackLink href="/invoices" label="All invoices" />}>
       <div className="flex flex-wrap items-center gap-3">
@@ -34,6 +39,10 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         paidAt: v.paidAt, paidNote: v.paidNote, emailedAt: v.emailedAt, emailCount: v.emailCount, kind: v.kind, cancelled: !!v.cancelled,
         activeCredits: v.credits.filter((c) => !c.cancelled).length, creditBlocked: v.kind === "invoice" && v.issued ? creditBlocker({ kind: v.kind, status: "issued", cancelledAt: v.cancelled ? new Date() : null, fy: v.fy }) : "n/a",
         balance: v.balance }} gaps={gaps} />
+      {v.kind === "invoice" && v.issued && (
+        <PaymentsPanel v={{ id: v.id, number: v.number ?? "", total: v.totals.total, credited: v.credited, received: v.received, balance: v.balance, invoiceDate: v.invoiceDate,
+          cancelled: !!v.cancelled, payLink: v.payLink, upiId: v.seller.upiId, buyerName: v.buyer.name }} payments={payments} />
+      )}
       {v.credits.length > 0 && (
         <section aria-labelledby="cns" className="flex flex-col gap-2">
           <h2 id="cns" className="t-h3 text-text-primary">Credit notes</h2>
@@ -51,7 +60,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </ul>
         </section>
       )}
-      <InvoiceSheet v={v} logoUrl={v.seller.logoDoc ? `/api/media/${v.seller.logoDoc}` : null} />
+      <InvoiceSheet v={v} qrSvg={qrSvg} logoUrl={v.seller.logoDoc ? `/api/media/${v.seller.logoDoc}` : null} />
     </InvoicesFrame>
   );
 }

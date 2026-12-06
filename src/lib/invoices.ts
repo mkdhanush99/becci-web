@@ -3,6 +3,8 @@ import "server-only";
 // paid/unpaid tracking and email to the customer. Every query is scoped to the signed-in member.
 import { db } from "./db";
 import { audit } from "./auth";
+import { randomBytes, createHash } from "node:crypto";
+import { notify } from "./people";
 import {
   ACCENTS, CREDIT_REASONS, PREFIX_RE, calcInvoice, creditDeadline, proRata, financialYear, fromIstDate, gstinProblem, gstinState, hsnProblem, invoiceNumber, istDate, normGstin,
   parseMilli, parsePaise, stateName, GST_RATES, UNITS, type LineIn, type Totals,
@@ -248,7 +250,7 @@ export async function issue(m: M, id: string): Promise<{ ok: true; number: strin
     const ctr = await tx.invoiceCounter.upsert({ where: { memberId_fy: { memberId: m.id, fy } }, create: { memberId: m.id, fy, next: 2 }, update: { next: { increment: 1 } } });
     const seq = ctr.next - 1;
     const n = invoiceNumber(p.prefix, fy, seq);
-    const done = await tx.invoice.updateMany({ where: { id, status: "draft" }, data: { status: "issued", number: n, fy, seq, seller: JSON.stringify(seller), buyer: JSON.stringify(buyer), issuedAt: new Date(), terms: inv.terms || p.terms } });
+    const done = await tx.invoice.updateMany({ where: { id, status: "draft" }, data: { status: "issued", number: n, fy, seq, seller: JSON.stringify(seller), buyer: JSON.stringify(buyer), issuedAt: new Date(), terms: inv.terms || p.terms, payToken: newToken() } });
     if (!done.count) throw new Error("already issued");
     return n;
   }).catch(() => null);
@@ -266,7 +268,8 @@ export async function deleteDraft(m: M, id: string) {
   return r.count > 0;
 }
 
-export async function setPaid(m: M, id: string, paid: boolean, date: string, note: string) {
+/** Mark paid = record the remaining balance as received. Mark unpaid = remove the payments recorded on it. */
+export async function setPaid(m: M, id: string, paid: boolean, date: string, note: string, method = "other") {
   const inv = await db.invoice.findFirst({ where: { id, memberId: m.id, status: "issued", kind: "invoice" } });
   if (!inv) return { ok: false as const, error: "Only issued invoices can be marked paid." };
   if (inv.cancelledAt) return { ok: false as const, error: "This invoice is cancelled." };
@@ -274,8 +277,13 @@ export async function setPaid(m: M, id: string, paid: boolean, date: string, not
     const d = date && validDate(date) ? date : istDate(new Date());
     if (d > istDate(new Date())) return { ok: false as const, error: "The payment date cannot be in the future." };
     if (d < istDate(inv.invoiceDate)) return { ok: false as const, error: "The payment date cannot be before the invoice date." };
+    const due = await amountDue(inv);
+    if (due > 0) await db.invoicePayment.create({ data: { invoiceId: id, amount: due, paidOn: fromIstDate(d), method: PAY_METHODS.some(([k]) => k === method) ? method : "other", reference: s(note, 40), source: "member", status: "confirmed", decidedAt: new Date() } });
     await db.invoice.update({ where: { id }, data: { paidAt: fromIstDate(d), paidNote: s(note, 200) } });
-  } else await db.invoice.update({ where: { id }, data: { paidAt: null, paidNote: "" } });
+  } else {
+    await db.invoicePayment.deleteMany({ where: { invoiceId: id, status: "confirmed" } });
+    await db.invoice.update({ where: { id }, data: { paidAt: null, paidNote: "" } });
+  }
   await audit(m.id, paid ? "invoice.paid" : "invoice.unpaid", `invoice:${id}`, inv.number ?? "");
   return { ok: true as const };
 }
@@ -316,11 +324,14 @@ export async function listInvoices(m: { id: string }, f: ListFilter) {
   const credits = await creditsByInvoice(m.id);
   const originals = new Map((await db.invoice.findMany({ where: { id: { in: rows.filter((r) => r.originalId).map((r) => r.originalId!) } }, select: { id: true, number: true } })).map((o) => [o.id, o.number]));
   const fy = financialYear(new Date());
-  const bal = (i: { id: string; total: number }) => Math.max(0, i.total - (credits.get(i.id) ?? 0));
+  const got = await receivedByInvoice([...new Set([...all.map((i) => i.id), ...rows.map((r) => r.id)])]);
+  const pendingIds = new Set((await db.invoicePayment.findMany({ where: { status: "pending", invoice: { memberId: m.id } }, select: { invoiceId: true } })).map((x) => x.invoiceId));
+  const bal = (i: { id: string; total: number }) => Math.max(0, i.total - (credits.get(i.id) ?? 0) - (got.get(i.id) ?? 0));
   const unpaid = all.filter((i) => !i.paidAt && bal(i) > 0);
   return {
     rows: rows.map((r) => ({
-      id: r.id, number: r.number, status: displayStatus(r), kind: r.kind, against: r.originalId ? originals.get(r.originalId) ?? null : null,
+      id: r.id, number: r.number, status: displayStatus(r) === "unpaid" && (got.get(r.id) ?? 0) > 0 ? "partial" : displayStatus(r), kind: r.kind, reported: pendingIds.has(r.id),
+      received: got.get(r.id) ?? 0, against: r.originalId ? originals.get(r.originalId) ?? null : null,
       customer: r.status === "issued" ? (JSON.parse(r.buyer).name as string) : r.customer?.name ?? "",
       invoiceDate: istDate(r.invoiceDate), dueDate: istDate(r.dueDate), total: r.kind === "credit" ? -r.total : r.total,
       credited: r.kind === "invoice" ? credits.get(r.id) ?? 0 : 0,
@@ -344,6 +355,7 @@ export type InvoiceView = {
   reason: string; original: { id: string; number: string; date: string } | null;
   cancelled: { at: string; reason: string } | null;
   credits: { id: string; number: string; date: string; total: number; cancelled: boolean }[]; credited: number; balance: number;
+  received: number; payLink: string | null; upi: string | null;
 };
 
 export async function getInvoice(m: M, id: string): Promise<InvoiceView | null> {
@@ -368,6 +380,9 @@ export async function getInvoice(m: M, id: string): Promise<InvoiceView | null> 
   const cns = inv.kind === "invoice" && inv.status === "issued"
     ? await db.invoice.findMany({ where: { memberId: m.id, originalId: inv.id, kind: "credit" }, orderBy: { createdAt: "asc" }, select: { id: true, number: true, invoiceDate: true, total: true, cancelledAt: true } }) : [];
   const credited = cns.filter((c) => !c.cancelledAt).reduce((a, c) => a + c.total, 0);
+  const received = inv.kind === "invoice" ? (await receivedByInvoice([inv.id])).get(inv.id) ?? 0 : 0;
+  const due = Math.max(0, totals.total - credited - received);
+  const open = inv.kind === "invoice" && inv.status === "issued" && !inv.cancelledAt && !inv.paidAt && due > 0;
   return {
     id: inv.id, status: displayStatus(inv) as InvoiceView["status"], number: inv.number, invoiceDate: istDate(inv.invoiceDate), dueDate: istDate(inv.dueDate),
     placeOfSupply: inv.placeOfSupply, reverseCharge: inv.reverseCharge, seller, buyer,
@@ -379,7 +394,9 @@ export async function getInvoice(m: M, id: string): Promise<InvoiceView | null> 
     original: orig ? { id: orig.id, number: orig.number ?? "", date: istDate(orig.invoiceDate) } : null,
     cancelled: inv.cancelledAt ? { at: istDate(inv.cancelledAt), reason: inv.cancelReason } : null,
     credits: cns.map((c) => ({ id: c.id, number: c.number ?? "", date: istDate(c.invoiceDate), total: c.total, cancelled: !!c.cancelledAt })),
-    credited, balance: Math.max(0, totals.total - credited),
+    credited, received, balance: inv.paidAt ? 0 : due,
+    payLink: open && inv.payToken ? payUrl(inv.payToken) : null,
+    upi: open && seller.upiId ? upiUri(seller.upiId, seller.name, due, `Invoice ${inv.number}`) : null,
   };
 }
 
@@ -510,10 +527,161 @@ export async function cancelDocument(m: M, id: string, why: string): Promise<{ o
   if (inv.cancelledAt) return { ok: true };
   if (inv.kind === "invoice") {
     if (inv.paidAt) return { ok: false, error: "This invoice is marked paid. Mark it unpaid first, or issue a credit note for the refund." };
+    if (await db.invoicePayment.count({ where: { invoiceId: inv.id, status: "confirmed" } })) return { ok: false, error: "Payments are recorded on this invoice. Remove them first, or issue a credit note for the refund." };
     const n = await db.invoice.count({ where: { memberId: m.id, originalId: inv.id, kind: "credit", cancelledAt: null } });
     if (n) return { ok: false, error: "This invoice has credit notes. Cancel them first, or issue a further credit note instead." };
   }
   await db.invoice.update({ where: { id: inv.id }, data: { cancelledAt: new Date(), cancelReason: reason } });
   await audit(m.id, inv.kind === "credit" ? "invoice.credit_cancel" : "invoice.cancel", `invoice:${inv.id}`, `${inv.number}: ${reason}`);
   return { ok: true };
+}
+
+/* ---------------- getting paid (direct to the member: UPI / bank / cash) ---------------- */
+export const newToken = () => randomBytes(16).toString("base64url");
+const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+export const payUrl = (token: string) => `${site()}/pay/${token}`;
+
+/** UPI deep link (NPCI format). Amount in rupees with 2 decimals; note carries the invoice number. */
+export function upiUri(upiId: string, payee: string, paise: number, note: string) {
+  const q = new URLSearchParams({ pa: upiId, pn: payee.slice(0, 50), am: (paise / 100).toFixed(2), cu: "INR", tn: note.slice(0, 50) });
+  return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
+}
+
+/** Confirmed money received per invoice. */
+export async function receivedByInvoice(ids: string[]) {
+  if (!ids.length) return new Map<string, number>();
+  const rows = await db.invoicePayment.groupBy({ by: ["invoiceId"], where: { invoiceId: { in: ids }, status: "confirmed" }, _sum: { amount: true } });
+  return new Map(rows.map((r) => [r.invoiceId, r._sum.amount ?? 0]));
+}
+
+/** Total − active credit notes − confirmed payments. */
+export async function amountDue(inv: { id: string; total: number }) {
+  const [c, r] = await Promise.all([creditsByInvoice2(inv.id), receivedByInvoice([inv.id])]);
+  return Math.max(0, inv.total - c - (r.get(inv.id) ?? 0));
+}
+async function creditsByInvoice2(id: string) {
+  const a = await db.invoice.aggregate({ where: { originalId: id, kind: "credit", status: "issued", cancelledAt: null }, _sum: { total: true } });
+  return a._sum.total ?? 0;
+}
+
+/** Re-derive paid/unpaid after payments change: fully covered → paid on the latest payment date. */
+async function settle(invoiceId: string) {
+  const inv = await db.invoice.findUnique({ where: { id: invoiceId } });
+  if (!inv) return;
+  const credits = await creditsByInvoice2(inv.id);
+  const pays = await db.invoicePayment.findMany({ where: { invoiceId, status: "confirmed" }, orderBy: { paidOn: "desc" } });
+  const got = pays.reduce((a, x) => a + x.amount, 0);
+  if (got > 0 && got >= inv.total - credits) {
+    if (!inv.paidAt) await db.invoice.update({ where: { id: inv.id }, data: { paidAt: pays[0].paidOn, paidNote: pays[0].reference || (PAY_METHODS.find(([k]) => k === pays[0].method)?.[1] ?? "") } });
+  } else if (inv.paidAt && got < inv.total - credits) {
+    // Paid status came from payments that no longer add up (one was removed) → unpaid again.
+    await db.invoice.update({ where: { id: inv.id }, data: { paidAt: null, paidNote: "" } });
+  }
+}
+
+export async function ensurePayToken(m: { id: string }, id: string) {
+  const inv = await db.invoice.findFirst({ where: { id, memberId: m.id, kind: "invoice", status: "issued" }, select: { payToken: true } });
+  if (!inv) return null;
+  if (inv.payToken) return inv.payToken;
+  const t = newToken();
+  await db.invoice.update({ where: { id }, data: { payToken: t } });
+  return t;
+}
+
+export const PAY_METHODS: [string, string][] = [["upi", "UPI"], ["bank", "Bank transfer (NEFT/IMPS/RTGS)"], ["cash", "Cash"], ["cheque", "Cheque"], ["other", "Other"]];
+
+export async function listPayments(m: { id: string }, invoiceId: string) {
+  const rows = await db.invoicePayment.findMany({ where: { invoiceId, invoice: { memberId: m.id } }, orderBy: { createdAt: "desc" } });
+  return rows.map((r) => ({ id: r.id, amount: r.amount, paidOn: istDate(r.paidOn), method: r.method, reference: r.reference, payerName: r.payerName, source: r.source, status: r.status, note: r.note }));
+}
+
+export async function recordPayment(m: M, invoiceId: string, raw: { amount: string; date: string; method: string; reference: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const inv = await db.invoice.findFirst({ where: { id: invoiceId, memberId: m.id, kind: "invoice", status: "issued" } });
+  if (!inv || inv.cancelledAt) return { ok: false, error: "Payments can be recorded only on issued, active invoices." };
+  const amount = parsePaise(raw.amount);
+  const due = await amountDue(inv);
+  if (amount === null || amount <= 0) return { ok: false, error: "Enter the amount received." };
+  if (amount > due) return { ok: false, error: `That is more than the balance due (₹${(due / 100).toFixed(2)}).` };
+  const date = s(raw.date, 10) || istDate(new Date());
+  if (!validDate(date) || date > istDate(new Date()) || date < istDate(inv.invoiceDate)) return { ok: false, error: "The date must be between the invoice date and today." };
+  const method = PAY_METHODS.some(([k]) => k === raw.method) ? raw.method : "other";
+  await db.invoicePayment.create({ data: { invoiceId, amount, paidOn: fromIstDate(date), method, reference: s(raw.reference, 40), source: "member", status: "confirmed", decidedAt: new Date() } });
+  await settle(invoiceId);
+  await audit(m.id, "invoice.payment_record", `invoice:${invoiceId}`, `${amount}`);
+  return { ok: true };
+}
+
+export async function decidePayment(m: M, paymentId: string, decision: "confirm" | "reject" | "remove"): Promise<{ ok: true } | { ok: false; error: string }> {
+  const p = await db.invoicePayment.findFirst({ where: { id: paymentId, invoice: { memberId: m.id } }, include: { invoice: true } });
+  if (!p) return { ok: false, error: "Payment not found." };
+  if (decision === "remove") {
+    if (p.status !== "confirmed") return { ok: false, error: "Only received payments can be removed." };
+    await db.invoicePayment.delete({ where: { id: p.id } });
+  } else {
+    if (p.status !== "pending") return { ok: true };
+    if (decision === "confirm" && p.amount > (await amountDue(p.invoice))) return { ok: false, error: "This is more than the balance due. Reject it, or record the right amount yourself." };
+    await db.invoicePayment.update({ where: { id: p.id }, data: { status: decision === "confirm" ? "confirmed" : "rejected", decidedAt: new Date() } });
+  }
+  await settle(p.invoiceId);
+  await audit(m.id, `invoice.payment_${decision}`, `invoice:${p.invoiceId}`, `${p.amount}`);
+  return { ok: true };
+}
+
+/* ---- the customer's side (public, by private link) ---- */
+export async function payView(token: string) {
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
+  const inv = await db.invoice.findFirst({ where: { payToken: token, kind: "invoice", status: "issued" } });
+  if (!inv) return null;
+  const seller = JSON.parse(inv.seller), buyer = JSON.parse(inv.buyer);
+  const credits = await creditsByInvoice2(inv.id);
+  const received = (await receivedByInvoice([inv.id])).get(inv.id) ?? 0;
+  const due = Math.max(0, inv.total - credits - received);
+  const pending = await db.invoicePayment.findMany({ where: { invoiceId: inv.id, status: "pending" }, select: { amount: true, reference: true, createdAt: true } });
+  const state = inv.cancelledAt ? "cancelled" : inv.paidAt || due === 0 ? "paid" : "open";
+  return {
+    id: inv.id, memberId: inv.memberId, number: inv.number ?? "", invoiceDate: istDate(inv.invoiceDate), dueDate: istDate(inv.dueDate), total: inv.total, credits, received, due, state,
+    overdue: state === "open" && istDate(inv.dueDate) < istDate(new Date()),
+    business: seller.businessName as string, gstin: seller.gstin as string, accent: seller.accent as string, customer: buyer.name as string,
+    upiId: (seller.upiId as string) || "", bank: { name: seller.bankName as string, account: seller.bankAccount as string, ifsc: seller.bankIfsc as string },
+    upi: seller.upiId && due > 0 && state === "open" ? upiUri(seller.upiId, seller.businessName, due, `Invoice ${inv.number}`) : null,
+    pending: pending.map((x) => ({ amount: x.amount, reference: x.reference, at: x.createdAt.toISOString() })),
+  };
+}
+
+export async function reportPayment(token: string, raw: { amount: string; date: string; method: string; reference: string; name: string }, ip: string): Promise<{ ok: true } | { ok: false; errors: Errors }> {
+  const v = await payView(token);
+  if (!v || v.state !== "open") return { ok: false, errors: { form: "This invoice is not open for payment." } };
+  const e: Errors = {};
+  const amount = parsePaise(raw.amount);
+  if (amount === null || amount <= 0) e.amount = "Enter the amount you paid.";
+  else if (amount > v.due) e.amount = `The balance due is ₹${(v.due / 100).toFixed(2)}.`;
+  const date = s(raw.date, 10);
+  if (!validDate(date) || date > istDate(new Date()) || date < v.invoiceDate) e.date = "Enter the date you paid (not before the invoice date or in the future).";
+  const method = raw.method === "bank" ? "bank" : "upi";
+  const reference = s(raw.reference, 40).replace(/\s/g, "");
+  if (!/^[A-Za-z0-9]{6,30}$/.test(reference)) e.reference = method === "upi" ? "Enter the UPI transaction ID (UTR), usually 12 digits, from your UPI app." : "Enter the bank reference (UTR) from your bank.";
+  const name = s(raw.name, 80);
+  if (Object.keys(e).length) return { ok: false, errors: e };
+  const ipHash = createHash("sha256").update(`${ip}|${process.env.CRON_SECRET ?? "becci"}`).digest("hex").slice(0, 24);
+  const [perInvoice, perIp, dup] = await Promise.all([
+    db.invoicePayment.count({ where: { invoiceId: v.id, source: "customer", createdAt: { gt: new Date(Date.now() - 864e5) } } }),
+    db.invoicePayment.count({ where: { ipHash, createdAt: { gt: new Date(Date.now() - 864e5) } } }),
+    db.invoicePayment.findFirst({ where: { invoiceId: v.id, reference, status: { not: "rejected" } } }),
+  ]);
+  if (dup) return { ok: false, errors: { reference: "This reference has already been reported for this invoice." } };
+  if (perInvoice >= 5 || perIp >= 20) return { ok: false, errors: { form: "Too many reports. Please contact the business directly." } };
+  await db.invoicePayment.create({ data: { invoiceId: v.id, amount: amount!, paidOn: fromIstDate(date), method, reference, payerName: name, source: "customer", status: "pending", ipHash } });
+  await notify(v.memberId, `Payment reported on ${v.number}`, `${v.customer} says they paid ₹${(amount! / 100).toLocaleString("en-IN")} (ref ${reference}). Check your account and confirm it.`, `/invoices/${v.id}`);
+  await audit(`anon:${ipHash}`, "invoice.payment_reported", `invoice:${v.id}`, `${amount}`);
+  return { ok: true };
+}
+
+/** The full invoice document for the customer holding the private payment link (for the PDF). */
+export async function invoiceByToken(token: string) {
+  const p = await payView(token);
+  if (!p) return null;
+  const m = await db.member.findUnique({ where: { id: p.memberId } });
+  if (!m) return null;
+  const v = await getInvoice(m as M, p.id);
+  return v ? { v, memberId: m.id } : null;
 }

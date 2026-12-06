@@ -805,6 +805,7 @@ model Invoice {
   reason        String           @default("") // credit note reason
   cancelledAt   DateTime?
   cancelReason  String           @default("")
+  payToken      String?          // private link for the customer to pay (issued invoices only)
   fy            String           @default("")
   seq           Int              @default(0)
   customerId    String?
@@ -833,10 +834,12 @@ model Invoice {
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   items         InvoiceItem[]
+  payments      InvoicePayment[]
 
   @@unique([memberId, number])
   @@index([memberId, status, invoiceDate])
   @@index([originalId])
+  @@index([payToken])
 }
 
 model InvoiceItem {
@@ -864,4 +867,25 @@ model InvoiceItem {
   creditQtyMilli Int   @default(0) // quantity returned (0 = value-only credit)
 
   @@index([invoiceId, position])
+}
+
+// Money received against an invoice. Paid straight to the member (UPI / bank / cash) — BECCI never holds it.
+// Customer reports arrive as "pending" until the member confirms them against their bank or UPI statement.
+model InvoicePayment {
+  id          String    @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount      Int       // paise
+  paidOn      DateTime
+  method      String    @default("upi") // upi | bank | cash | cheque | other
+  reference   String    @default("")   // UTR / cheque no.
+  payerName   String    @default("")
+  source      String    @default("member") // member | customer
+  status      String    @default("confirmed") // pending | confirmed | rejected
+  note        String    @default("")
+  ipHash      String    @default("")
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([invoiceId, status])
 }

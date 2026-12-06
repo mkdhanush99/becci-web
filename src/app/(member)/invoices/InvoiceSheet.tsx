@@ -6,7 +6,7 @@ const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN
 const pct = (v: number) => `${(v / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`;
 const place = (a: { address: string; city: string; stateCode: string; pincode: string }) => [a.address, [a.city, stateName(a.stateCode), a.pincode].filter(Boolean).join(", ")].filter(Boolean).join(", ");
 
-export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string | null }) {
+export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: string | null; qrSvg?: string | null }) {
   const accent = accentHex(v.seller.accent);
   const t = v.totals, inter = t.interState, cn = v.kind === "credit";
   const title = cn ? "CREDIT NOTE" : v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE";
@@ -97,12 +97,25 @@ export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string 
               <div key={k} className="flex justify-between py-0.5" data-total-row={k}><dt className="text-[#4A5568]">{k}</dt><dd>{x}</dd></div>
             ))}
             <div className="mt-1 flex justify-between rounded-ds-sm px-2 py-2 text-[15px] font-bold text-white" style={{ background: accent }} data-grand-total={t.total}><dt>{cn ? "Total credit" : "Total"}</dt><dd>{rupees(t.total)}</dd></div>
-            {!cn && v.credited > 0 && <>
-              <div className="flex justify-between pt-2 text-[#4A5568]" data-total-row="Credit notes"><dt>Less credit notes</dt><dd>− {rupees(v.credited)}</dd></div>
-              <div className="flex justify-between font-semibold" data-balance={v.balance}><dt>Balance</dt><dd>{rupees(v.balance)}</dd></div>
+            {!cn && (v.credited > 0 || v.received > 0) && <>
+              {v.credited > 0 && <div className="flex justify-between pt-2 text-[#4A5568]" data-total-row="Credit notes"><dt>Less credit notes</dt><dd>− {rupees(v.credited)}</dd></div>}
+              {v.received > 0 && <div className="flex justify-between pt-0.5 text-[#4A5568]" data-total-row="Received"><dt>Received</dt><dd>− {rupees(v.received)}</dd></div>}
+              <div className="flex justify-between font-semibold" data-balance={v.balance}><dt>Balance due</dt><dd>{rupees(v.balance)}</dd></div>
             </>}
           </dl>
         </div>
+
+        {qrSvg && v.upi && !cn && (
+          <div className="flex flex-col gap-4 rounded-ds-md border border-[#D9E2EC] p-4 sm:flex-row sm:items-center" data-pay-qr>
+            <div className="h-32 w-32 shrink-0 [&>svg]:h-full [&>svg]:w-full" role="img" aria-label={`UPI QR code to pay ${rupees(v.balance)} to ${v.seller.upiId}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">Scan to pay with any UPI app</p>
+              <p className="text-[16px] font-bold">{rupees(v.balance)} to {v.seller.upiId}</p>
+              <p className="text-[#4A5568]">Paid directly to {v.seller.name}.</p>
+              {v.payLink && <p className="mt-1 break-all text-[12px]">Pay online: <span style={{ color: accent }}>{v.payLink}</span></p>}
+            </div>
+          </div>
+        )}
 
         {(bank.length > 0 || v.notes || v.terms) && (
           <div className="grid gap-4 sm:grid-cols-2">

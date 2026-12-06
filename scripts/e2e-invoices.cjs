@@ -228,7 +228,8 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     ok(!(await db.invoice.findUnique({ where: { id: id2 } })).paidAt, 'still paid');
     await p.getByRole('button', { name: 'Mark as paid' }).click();
     await p.locator('[role=dialog]').getByRole('button', { name: 'Mark as paid' }).click();
-    await p.getByText('Marked as paid').waitFor();
+    await p.locator('[data-paid-line]').getByText(/Paid on/).waitFor();
+    ok((await db.invoice.findUnique({ where: { id: id2 } })).paidAt, 'not paid again');
     console.log('paid/unpaid OK');
 
     // 6. History: overdue (move invoice 1 due date into the past), filters, search, summary.
@@ -346,6 +347,7 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     await p.locator('[role=alertdialog]').getByRole('button', { name: 'Cancel credit note' }).click();
     await p.getByText('Credit note cancelled').waitFor();
     ok((await db.invoice.findUnique({ where: { id: cn1 } })).cancelReason === 'Goods not returned after all', 'credit not cancelled');
+    await p.getByRole('button', { name: 'Email to customer' }).waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
     ok((await p.getByRole('button', { name: 'Email to customer' }).count()) === 0, 'email offered for cancelled');
     await p.locator('[data-cancelled]').waitFor();
     await p.goto(`${B}/invoices/${draftId}`);

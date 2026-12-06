@@ -121,7 +121,7 @@ export class Writer {
   }
 }
 
-function drawQr(page: PDFPage, url: string, x: number, y: number, size: number) {
+export function drawQr(page: PDFPage, url: string, x: number, y: number, size: number, color = C.navy) {
   const q = QRCode.create(url, { errorCorrectionLevel: "M" });
   const n = q.modules.size, cell = size / n;
   for (let r = 0; r < n; r++) {
@@ -129,7 +129,7 @@ function drawQr(page: PDFPage, url: string, x: number, y: number, size: number) 
     while (c < n) {
       if (!q.modules.get(r, c)) { c++; continue; }
       let e = c; while (e < n && q.modules.get(r, e)) e++;
-      page.drawRectangle({ x: x + c * cell, y: y + size - (r + 1) * cell, width: (e - c) * cell + 0.05, height: cell + 0.05, color: C.navy });
+      page.drawRectangle({ x: x + c * cell, y: y + size - (r + 1) * cell, width: (e - c) * cell + 0.05, height: cell + 0.05, color });
       c = e;
     }
   }

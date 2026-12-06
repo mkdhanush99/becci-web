@@ -344,7 +344,7 @@ export const TEMPLATES = {
   }),
   // 30 — Admin action notification (role-appropriate recipients; never contains member contact data)
   // Invoice from a member business to its customer (PDF attached). Transactional; sent only when the member asks.
-  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string; doc?: "invoice" | "credit"; against?: string }>({
+  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string; doc?: "invoice" | "credit"; against?: string; payUrl?: string; balance?: string }>({
     category: "invoices", title: "Invoice or credit note to a member's customer", sample: { name: "Anand Traders", business: "Murthy Textiles", number: "INV/26-27/0001", date: "6 Dec 2026", due: "21 Dec 2026", amount: "₹1,06,200.00", message: "Thank you for your order." },
     render: (d) => {
       const cn = d.doc === "credit";
@@ -352,11 +352,14 @@ export const TEMPLATES = {
       return mk("invoices", `${label} ${d.number} from ${d.business}`, cn ? `${d.amount} credited${d.against ? ` against invoice ${d.against}` : ""}` : `${d.amount} due by ${d.due}`, cn ? "Credit note" : "Tax invoice", `${label} ${d.number}`, [
         greet(d.name), para(cn ? `${d.business} has issued a credit note to you. The PDF is attached to this email.` : `${d.business} has sent you a tax invoice. The PDF is attached to this email.`),
         ...(d.message ? [para(d.message)] : []),
+        ...(!cn && d.payUrl ? [button(`Pay ${d.balance || d.amount}`, d.payUrl)] : []),
         facts(cn
           ? [["From", d.business], ["Credit note number", d.number], ["Date", d.date], ["Against invoice", d.against], ["Amount credited", d.amount]]
           : [["From", d.business], ["Invoice number", d.number], ["Invoice date", d.date], ["Due date", d.due], ["Amount", d.amount]]),
         para(`For questions about this ${cn ? "credit note" : "invoice or payment"}, reply to this email to reach ${d.business}.`),
-        note("BECCI does not collect payment for this invoice. Pay only using the details printed on the invoice, and check them with the business if they look different from before."),
+        note(!cn && d.payUrl
+          ? `The payment page shows ${d.business}'s own UPI ID and bank details. Your money goes directly to ${d.business}. BECCI does not collect or hold it.`
+          : "BECCI does not collect payment for this invoice. Pay only using the details printed on the invoice, and check them with the business if they look different from before."),
         para(`With regards, ${d.business}`),
       ]);
     },

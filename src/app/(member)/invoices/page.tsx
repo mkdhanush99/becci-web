@@ -4,7 +4,7 @@ import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { canInvoice, getProfile, listInvoices, profileGaps, STATUS_TABS } from "@/lib/invoices";
 import { rupees } from "@/lib/gst";
-import { Alert, ButtonLink, EmptyState, Icon } from "@/design/ui";
+import { Alert, ButtonLink, EmptyState, Icon, StatusPill } from "@/design/ui";
 import { InvoicesFrame, InvoiceStatus, NoAccess } from "./parts";
 
 export const dynamic = "force-dynamic";
@@ -70,9 +70,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 <Link href={`/invoices/${r.id}`} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3 hover:bg-bg-subtle sm:grid-cols-[150px_1fr_120px_110px_130px] sm:items-center">
                   <span className="t-label-m text-text-primary">{r.number ?? "Draft"}{r.against && <span className="t-caption block font-normal text-text-tertiary">against {r.against}</span>}</span>
                   <span className="t-body-m truncate text-text-primary sm:order-none">{r.customer || <span className="text-text-tertiary">No customer yet</span>}</span>
-                  <span className="t-body-s text-text-secondary">{date(r.invoiceDate)}{(r.status === "unpaid" || r.status === "overdue") && <span className="block text-text-tertiary">Due {date(r.dueDate)}</span>}</span>
-                  <span className="justify-self-end sm:justify-self-start"><InvoiceStatus s={r.status} /></span>
-                  <span className={`t-label-m col-span-2 tabular-nums sm:col-span-1 sm:text-right ${r.status === "cancelled" ? "text-text-tertiary line-through" : "text-text-primary"}`}>{r.total < 0 ? `− ${rupees(-r.total)}` : rupees(r.total)}{r.credited > 0 && r.status !== "cancelled" && <span className="t-caption block font-normal text-text-tertiary no-underline">{rupees(r.credited)} credited</span>}</span>
+                  <span className="t-body-s text-text-secondary">{date(r.invoiceDate)}{(r.status === "unpaid" || r.status === "overdue" || r.status === "partial") && <span className="block text-text-tertiary">Due {date(r.dueDate)}</span>}</span>
+                  <span className="flex flex-wrap items-center gap-1 justify-self-end sm:justify-self-start"><InvoiceStatus s={r.status} />{r.reported && <span data-reported-badge><StatusPill tone="warning">Payment reported</StatusPill></span>}</span>
+                  <span className={`t-label-m col-span-2 tabular-nums sm:col-span-1 sm:text-right ${r.status === "cancelled" ? "text-text-tertiary line-through" : "text-text-primary"}`}>{r.total < 0 ? `− ${rupees(-r.total)}` : rupees(r.total)}{r.credited > 0 && r.status !== "cancelled" && <span className="t-caption block font-normal text-text-tertiary no-underline">{rupees(r.credited)} credited</span>}{r.received > 0 && !["paid", "cancelled"].includes(r.status) && <span className="t-caption block font-normal text-text-tertiary">{rupees(r.received)} received</span>}</span>
                 </Link>
               </li>
             ))}

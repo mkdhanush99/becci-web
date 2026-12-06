@@ -104,7 +104,7 @@ function Fields({ v, e, logoUrl }: { v: Record<string, string>; e: Record<string
           <TextField id="bankName" label="Bank name" required={false} defaultValue={v.bankName} error={e.bankName} />
           <TextField id="bankAccount" label="Account number" required={false} inputMode="numeric" defaultValue={v.bankAccount} error={e.bankAccount} />
           <TextField id="bankIfsc" label="IFSC" required={false} maxLength={11} autoCapitalize="characters" defaultValue={v.bankIfsc} error={e.bankIfsc} />
-          <TextField id="upiId" label="UPI ID" required={false} defaultValue={v.upiId} error={e.upiId} />
+          <TextField id="upiId" label="UPI ID" required={false} defaultValue={v.upiId} error={e.upiId} hint="For example yourname@okhdfcbank. Your invoices and payment links show a scan-to-pay QR for this ID; money goes straight to you." />
         </div>
         <FieldShell id="terms" label="Default terms and conditions" required={false} error={e.terms} hint="Added to new invoices. You can change them on each invoice.">
           <textarea id="terms" name="terms" rows={3} maxLength={1000} defaultValue={v.terms} className={inputClass(!!e.terms)} />

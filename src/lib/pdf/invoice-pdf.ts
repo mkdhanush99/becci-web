@@ -6,7 +6,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, degrees, rgb, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
-import { C, Writer, loadAssets } from "./passport-pdf";
+import { C, Writer, drawQr, loadAssets } from "./passport-pdf";
 import { UPLOAD_DIR } from "../upload";
 import { db } from "../db";
 import { accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "../gst";
@@ -170,9 +170,10 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   p.drawRectangle({ x: tx - 8, y: ty2 - 24, width: 208, height: 24, color: accent });
   T(cn ? "Total credit" : "Total", tx, ty2 - 16, F.sansBold, 10.5, C.white); R(rupees(t.total), W - M - 6, ty2 - 16, F.sansBold, 11, C.white);
   ty2 -= 32;
-  if (!cn && v.credited > 0) {
-    T("Less credit notes", tx, ty2 - 4, F.sans, 8.5, C.secondary); R(`− ${money(v.credited)}`, W - M, ty2 - 4, F.sans, 8.5); ty2 -= 14;
-    T("Balance", tx, ty2 - 4, F.sansBold, 9, C.primary); R(rupees(v.balance), W - M, ty2 - 4, F.sansBold, 9); ty2 -= 18;
+  if (!cn && (v.credited > 0 || v.received > 0)) {
+    if (v.credited > 0) { T("Less credit notes", tx, ty2 - 4, F.sans, 8.5, C.secondary); R(`− ${money(v.credited)}`, W - M, ty2 - 4, F.sans, 8.5); ty2 -= 14; }
+    if (v.received > 0) { T("Received", tx, ty2 - 4, F.sans, 8.5, C.secondary); R(`− ${money(v.received)}`, W - M, ty2 - 4, F.sans, 8.5); ty2 -= 14; }
+    T("Balance due", tx, ty2 - 4, F.sansBold, 9, C.primary); R(rupees(v.balance), W - M, ty2 - 4, F.sansBold, 9); ty2 -= 18;
   }
 
   // Tax summary by rate
@@ -199,6 +200,19 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   if (bank.length && !cn) blocks.push({ title: "Payment details", text: bank.map(([k, val]) => `${k}: ${val}`) });
   if (v.notes) blocks.push({ title: "Notes", text: [v.notes] });
   if (v.terms) blocks.push({ title: "Terms and conditions", text: [v.terms] });
+  // Scan-to-pay: a UPI QR for the exact balance; the money goes straight to the business's UPI ID.
+  if (v.upi && !cn) {
+    const q = 92;
+    need(q + 30);
+    p.drawRectangle({ x: M, y: y - q - 16, width: W - 2 * M, height: q + 16, borderColor: C.border, borderWidth: 0.6 });
+    drawQr(p, v.upi, M + 8, y - q - 8, q, C.primary);
+    const qx = M + q + 24;
+    w.overline("Scan to pay with any UPI app", qx, y - 18, C.tertiary, 7, 1.2);
+    T(`${rupees(v.balance)} to ${s.upiId}`, qx, y - 36, F.sansBold, 11);
+    T(`Paid directly to ${s.name}.`, qx, y - 52, F.sans, 8, C.secondary);
+    if (v.payLink) { T("Or pay and tell us you have paid at:", qx, y - 68, F.sans, 8, C.secondary); T(v.payLink, qx, y - 80, F.sans, 7.5, accent); }
+    y -= q + 30;
+  }
   for (const bl of blocks) {
     const ls = bl.text.flatMap((tt) => lines(tt, F.sans, 8, 300));
     need(ls.length * 10.5 + 22);
