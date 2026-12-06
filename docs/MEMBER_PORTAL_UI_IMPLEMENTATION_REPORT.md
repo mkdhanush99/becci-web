@@ -33,7 +33,7 @@ All member routes listed in `docs/MEMBER_PORTAL_INFORMATION_ARCHITECTURE.md` §1
 - `src/design/ui.tsx` `PageHeader`: actions wrap and stay right-aligned without squeezing the title.
 - `src/app/globals.css`: member `<main>` elements are centred in the content area.
 - Content width raised from 1160 to 1280 px on 14 member pages (Biz Connect, Connections, Growth Tracker, Innovation hub, Marketplace, Meetings, Opportunities, Partnerships, Profile, Referrals, Requirements, Support, Visitors, Community).
-- Biz Connect: two-column layout — "Your queue" plus a "Biz Connect tools" panel.
+- Biz Connect: two-column layout — "Your queue" plus a "Tools" panel.
 
 ### Deep links
 - `/requirements?new=1`, `/referrals?new=1` open the create form (used by Create menu and dashboard quick actions).
@@ -76,7 +76,8 @@ Changed:
 - `src/app/(member)/requirements/page.tsx`, `src/app/(member)/requirements/RequirementsClient.tsx`
 - `src/app/(member)/referrals/ReferralsClient.tsx`
 - `src/app/(member)/connections/ConnectionsClient.tsx`, `src/app/(member)/growth-tracker/page.tsx`, `src/app/(member)/innovation-hub/InnovationHubClient.tsx`, `src/app/(member)/marketplace/MarketplaceClient.tsx`, `src/app/(member)/meetings/MeetingsClient.tsx`, `src/app/(member)/opportunities/OpportunitiesClient.tsx`, `src/app/(member)/partnerships/PartnershipsClient.tsx`, `src/app/(member)/profile/page.tsx`, `src/app/(member)/support/SupportClient.tsx`, `src/app/(member)/visitors/VisitorsClient.tsx` (content width only)
-- `scripts/e2e-passport-ui.cjs` (accepts the "Digital Business Passport" label)
+- `src/app/(member)/messages/MessagesClient.tsx` (header wraps at 360 px)
+- `scripts/e2e-passport-ui.cjs` (accepts the "Digital Business Passport" label), `scripts/e2e-innovation-hub.cjs` (exact text match)
 
 ## 6. Outstanding
 See `docs/MEMBER_PORTAL_UX_AUDIT.md` §5.

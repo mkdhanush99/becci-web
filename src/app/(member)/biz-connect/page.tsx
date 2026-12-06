@@ -69,7 +69,7 @@ export default async function BizConnectHubPage() {
       </ul>
       </section>
       <nav aria-labelledby="bc-tools" className="flex flex-col gap-3">
-        <h2 id="bc-tools" className="t-h4 text-text-primary">Biz Connect tools</h2>
+        <h2 id="bc-tools" className="t-h4 text-text-primary">Tools</h2>
         <ul className="grid grid-cols-2 gap-2 lg:grid-cols-1" role="list">
           {TOOLS.map((t) => (
             <li key={t.href}>

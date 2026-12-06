@@ -39,7 +39,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u.p.getByRole('button', { name: 'Apply to programme' }).first().click();
   await u.p.getByRole('dialog').locator('textarea').fill('Scaling millet snacks across Telangana');
   await u.p.getByRole('button', { name: 'Submit application' }).click();
-  await u.p.getByText('Application recorded').waitFor();
+  await u.p.getByText('Application recorded', { exact: true }).waitFor();
 
   await u.p.getByRole('tab', { name: /Mentors/ }).click();
   await u.p.getByRole('button', { name: 'Request mentorship' }).first().click();

@@ -110,13 +110,13 @@ export function MessagesClient({ meName, initialChats, initialOpen, peers, setti
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col px-0 lg:px-8 lg:py-6">
-      <div className={cx("flex items-end justify-between gap-3 px-4 pb-4 pt-5 lg:px-0 lg:pt-0", open && "hidden lg:flex")}>
-        <div>
+      <div className={cx("flex flex-wrap items-end justify-between gap-3 px-4 pb-4 pt-5 lg:px-0 lg:pt-0", open && "hidden lg:flex")}>
+        <div className="min-w-0">
           <p className="t-overline text-text-accent">Biz Connect</p>
           <h1 className="t-h1 font-serif4 text-text-primary">Messages</h1>
           <p className="t-body-s text-text-secondary">{totalUnread ? `${totalUnread} unread` : "Chat one-to-one with your connections."}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Chat settings" className="flex size-11 items-center justify-center rounded-ds-md border border-border-default bg-bg-surface text-text-primary hover:bg-bg-subtle"><Icon name="sliders" size={20} /></button>
           <Button type="button" iconLeft="plus" onClick={() => setNewOpen(true)}>New message</Button>
         </div>
