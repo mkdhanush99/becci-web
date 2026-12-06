@@ -1,7 +1,9 @@
 {
-  "domain": "mediumseagreen-llama-724783.hostingersite.com",
-  "username": "u433266420",
+  "domain": "member.becci.in",
+  "username": "u292126229",
   "type": "nodejs",
-  "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive becci_app.zip (git archive HEAD)" },
-  "persistent_data": "/home/u433266420/becci-data (SQLite becci.db + uploads) — outside the site folder, survives redeploys"
+  "aliases": ["admin.becci.in"],
+  "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive app.zip (git archive HEAD), uploaded to public_html" },
+  "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
+  "last_deploy": { "commit": "5ba32a5", "build": "01a24c7e-6138-72f8-8175-06d17d8f8bc2", "at": "2026-12-06" }
 }
