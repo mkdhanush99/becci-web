@@ -31,7 +31,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const shot = (n, pg = p) => pg.screenshot({ path: `${out}/${n}.png`, fullPage: true });
 
   // S0 hub
-  await p.getByRole('link', { name: /^(Digital )?Passport$/ }).first().click(); await p.waitForURL('**/passport');
+  await p.getByRole('link', { name: /^(Digital (Business )?)?Passport$/ }).first().click(); await p.waitForURL('**/passport');
   await p.getByRole('heading', { name: 'Your Passport is live' }).waitFor();
   await p.getByText('Sections and order').waitFor();
   let slug = (await (await ctx.request.get(`${B}/api/passport/me`)).json()).hub.view.slug;

@@ -20,16 +20,16 @@ type ActivityRow = { id: number; title: string; body: string; createdAt: string 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 export function NetworkingClient({
-  initialTab, initialGroup, directory, incoming, sent, connected, myCommunities, discussions, collaborations, referrals, activity,
+  initialTab, initialGroup, initialQ = "", directory, incoming, sent, connected, myCommunities, discussions, collaborations, referrals, activity,
 }: {
-  initialTab: TabKey; initialGroup?: string; directory: DirectoryMember[];
+  initialTab: TabKey; initialGroup?: string; initialQ?: string; directory: DirectoryMember[];
   incoming: ConnReq[]; sent: ConnReq[]; connected: ConnActive[];
   myCommunities: string[]; discussions: Discussion[]; collaborations: Collab[];
   referrals: RefRow[]; activity: ActivityRow[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>(initialTab);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQ);
   const [roleFilter, setRoleFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("");
   const [connectTarget, setConnectTarget] = useState<DirectoryMember | null>(null);
@@ -90,7 +90,7 @@ export function NetworkingClient({
   const groupDiscussions = discussions.filter((d) => d.groupId === activeGroup);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Connect with BECCI members"
         lead="Discover fellow entrepreneurs, join sector communities, and collaborate on partnerships and referrals."

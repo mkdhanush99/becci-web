@@ -45,7 +45,7 @@ export default async function ProfilePage() {
     : [];
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="My Profile & Membership"
         lead="Your BECCI identity, profile completion, membership tier, and secretariat-recorded dues."

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, EmptyState, KpiRow, PageHeader, SelectField, StatusPill, TextField, inputClass, cx } from "@/design/ui";
 import { Dialog, Tabs, Toast } from "@/design/interactive";
@@ -48,6 +48,16 @@ export function ReferralsClient({
 
   // Give Referral Dialog
   const [giveOpen, setGiveOpen] = useState(false);
+
+  // "?new=1" (dashboard quick actions, the Create menu) opens the form straight away, once.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("new") !== "1") return;
+    u.searchParams.delete("new");
+    window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+    if (peers.length > 0) setGiveOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [toId, setToId] = useState("");
   const [prospect, setProspect] = useState("");
   const [contact, setContact] = useState("");
@@ -171,7 +181,7 @@ export function ReferralsClient({
   };
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Referrals & measurable outcomes"
         lead="Track every referral from submission to verified business closure."

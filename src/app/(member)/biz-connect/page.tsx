@@ -10,6 +10,15 @@ import { meetingCounts } from "@/lib/one-to-one";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biz Connect" };
 
+const TOOLS: { label: string; sub: string; href: string; icon: IconName }[] = [
+  { label: "Referrals", sub: "Give and track business referrals", href: "/referrals", icon: "share" },
+  { label: "Requirements", sub: "Post what you need, respond to others", href: "/requirements", icon: "search" },
+  { label: "Partnerships", sub: "Collaboration requests", href: "/partnerships", icon: "users" },
+  { label: "Meetings & events", sub: "1:1s and chapter calendar", href: "/meetings", icon: "calendar" },
+  { label: "Visitors", sub: "Guests you invited", href: "/visitors", icon: "user" },
+  { label: "Growth Tracker", sub: "Your results and leaderboard", href: "/growth-tracker", icon: "award" },
+];
+
 const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSITIVE"];
 
 export default async function BizConnectHubPage() {
@@ -37,13 +46,16 @@ export default async function BizConnectHubPage() {
   const urgent = queue.filter((q) => q.act && q.n > 0).length;
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Biz Connect"
         lead={urgent ? `${urgent} item${urgent === 1 ? "" : "s"} need${urgent === 1 ? "s" : ""} your reply.` : "Nothing needs your reply right now."}
         actions={passport && <StatusPill tone={passport.status === "live" ? "success" : "neutral"}>Passport {passport.status === "live" ? "live" : "hidden"}</StatusPill>}
       />
-      <ul className="max-w-[760px] divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+      <section aria-labelledby="bc-queue" className="flex min-w-0 flex-col gap-3">
+      <h2 id="bc-queue" className="t-h4 text-text-primary">Your queue</h2>
+      <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
         {queue.map((q) => (
           <li key={q.title}>
             <Link href={q.href} className="ds-motion flex items-center gap-4 px-5 py-4 hover:bg-bg-subtle">
@@ -55,6 +67,21 @@ export default async function BizConnectHubPage() {
           </li>
         ))}
       </ul>
+      </section>
+      <nav aria-labelledby="bc-tools" className="flex flex-col gap-3">
+        <h2 id="bc-tools" className="t-h4 text-text-primary">Biz Connect tools</h2>
+        <ul className="grid grid-cols-2 gap-2 lg:grid-cols-1" role="list">
+          {TOOLS.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} className="lift flex h-full items-center gap-3 rounded-ds-md border border-border-default bg-bg-surface px-3 py-2.5 hover:bg-bg-subtle">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-ds-sm bg-bg-accent-soft text-text-accent"><Icon name={t.icon} size={17} /></span>
+                <span className="flex min-w-0 flex-col"><span className="t-label-m text-text-primary">{t.label}</span><span className="t-caption hidden truncate text-text-secondary sm:block">{t.sub}</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      </div>
       <p className="t-body-s text-text-secondary">
         Your referral performance and the chapter leaderboard are in <Link href="/growth-tracker" className="text-text-accent hover:underline">Growth Tracker</Link>. Private notes and saved members are in <Link href="/connections" className="text-text-accent hover:underline">Connections</Link>.
       </p>

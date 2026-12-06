@@ -1,6 +1,9 @@
 // Shared pieces for the invoice pages.
 import Link from "next/link";
-import { EmptyState, Icon, StatusPill, type Tone } from "@/design/ui";
+import { ButtonLink, Icon, StatusPill, type Tone } from "@/design/ui";
+import { requireMember } from "@/lib/auth";
+import { membershipLabel } from "@/lib/member-view";
+import { formatMemberNo } from "@/lib/membership";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -31,12 +34,50 @@ export function InvoicesFrame({ title, lead, active, actions, children }: { titl
   );
 }
 
-export function NoAccess() {
+// Shown instead of any invoice page when the account cannot invoice (canInvoice is unchanged): states the real
+// membership status, why invoicing is closed and the one next step that applies to that status.
+export async function NoAccess() {
+  const m = await requireMember();
+  const ms = membershipLabel(m.status);
+  const memberNo = formatMemberNo(m.memberNo);
+  const next: { why: string; step: string; href: string; cta: string } =
+    m.role !== "member" ? { why: "This account is not a member account.", step: "Invoicing is a tool for BECCI members. Staff accounts do not issue member invoices.", href: "/support", cta: "Contact support" }
+    : ["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status) ? { why: "BECCI has asked for more information on your application.", step: m.statusNote || "Update your application and resubmit it for review.", href: "/app", cta: "Update application" }
+    : ["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED", "TEMPORARY"].includes(m.status) ? { why: "Your application is with BECCI for review.", step: "There is nothing to do right now. Invoicing opens automatically once BECCI approves your membership.", href: "/profile", cta: "View membership status" }
+    : m.status === "EXPIRED" ? { why: "Your membership term has ended.", step: "Renew your membership to issue invoices again. Invoices you already issued are kept.", href: "/profile", cta: "View membership and renewal" }
+    : ["REJECTED", "HOLD"].includes(m.status) ? { why: m.status === "HOLD" ? "Your membership is suspended." : "Your application was not approved.", step: "Contact the BECCI membership desk to understand the next step.", href: "/support", cta: "Contact support" }
+    : { why: "Your membership application is not complete.", step: "Complete and submit your application. Invoicing opens once BECCI approves it.", href: "/app", cta: "Continue application" };
   return (
     <InvoicesFrame title="Invoices" active={null}>
-      <EmptyState icon="lock" title="Invoicing opens when your membership is active">
-        GST invoicing is a member tool. Once your application is approved you can create, email and track invoices here.
-      </EmptyState>
+      <section aria-labelledby="inv-locked" className="grid gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-6" data-invoices-locked>
+        <div className="flex flex-col gap-4">
+          <span className="flex size-11 items-center justify-center rounded-full bg-bg-accent-soft text-text-accent"><Icon name="lock" size={20} /></span>
+          <div className="flex flex-col gap-1.5">
+            <h2 id="inv-locked" className="t-h3 text-text-primary">Invoicing opens when your membership is active</h2>
+            <p className="t-body-m text-text-secondary">{next.why}</p>
+          </div>
+          <dl className="flex flex-wrap gap-x-8 gap-y-2">
+            <div><dt className="t-caption text-text-tertiary">Membership status</dt><dd className="mt-1"><StatusPill tone={ms.tone}>{ms.label}</StatusPill></dd></div>
+            <div><dt className="t-caption text-text-tertiary">Membership no.</dt><dd className="t-label-m mt-1 text-text-primary">{memberNo ?? "Issued on approval"}</dd></div>
+          </dl>
+          <div className="flex flex-col gap-3 rounded-ds-md bg-bg-subtle p-4">
+            <p className="t-label-m text-text-primary">Next step</p>
+            <p className="t-body-s text-text-secondary">{next.step}</p>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href={next.href}>{next.cta}</ButtonLink>
+              {next.href !== "/support" && <ButtonLink href="/support" variant="secondary">Ask BECCI</ButtonLink>}
+            </div>
+          </div>
+        </div>
+        <aside aria-labelledby="inv-includes" className="flex flex-col gap-3 rounded-ds-md border border-border-subtle p-4">
+          <h3 id="inv-includes" className="t-label-m text-text-primary">What invoicing includes</h3>
+          <ul className="flex flex-col gap-2.5" role="list">
+            {["GST-ready invoices in BECCI navy and gold", "PDF download and email to your customer", "UPI QR and a payment link on every invoice", "Part payments, reported payments and credit notes", "A saved customer book"].map((t) => (
+              <li key={t} className="t-body-s flex gap-2 text-text-secondary"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-status-success" />{t}</li>
+            ))}
+          </ul>
+        </aside>
+      </section>
     </InvoicesFrame>
   );
 }

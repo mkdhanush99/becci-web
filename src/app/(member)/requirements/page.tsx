@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Business Requirements Exchange" };
 export default async function RequirementsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string }>;
 }) {
   const me = await requireMember();
   const sp = await searchParams;
@@ -74,5 +74,5 @@ export default async function RequirementsPage({
     };
   });
 
-  return <RequirementsClient meId={me.id} initialTab={initialTab} rows={rows} />;
+  return <RequirementsClient meId={me.id} initialTab={initialTab} initialQ={(sp.q ?? "").slice(0, 60)} rows={rows} />;
 }

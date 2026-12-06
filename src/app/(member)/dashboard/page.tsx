@@ -30,7 +30,7 @@ export default async function Dashboard() {
   const pb = await primaryBusiness(m.id);
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
   const invoicing = canInvoice(m);
-  const [activity, myReqCount, respondingReqCount, myPartnerCount, partnerReqPosts, refs, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries] = await Promise.all([
+  const [activity, myReqCount, respondingReqCount, myPartnerCount, partnerReqPosts, refs, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries, connections, schemeCount, oppPosts] = await Promise.all([
     recentActivity(m.id),
     db.listing.count({ where: { memberId: m.id, kind: { in: ["BUY", "RFQ"] }, status: { not: "closed" } } }),
     db.listing.count({ where: { memberId: { not: m.id }, kind: { in: ["BUY", "RFQ"] }, replies: { some: { fromId: m.id } } } }),
@@ -47,7 +47,12 @@ export default async function Dashboard() {
     invoicing ? db.invoicePayment.count({ where: { status: "pending", invoice: { memberId: m.id } } }) : 0,
     invoicing ? db.invoice.count({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null } }) : 0,
     db.passportEnquiry.count({ where: { toId: m.id, status: "new" } }),
+    db.contactRequest.count({ where: { status: "approved", expiresAt: { gt: now }, OR: [{ fromId: m.id }, { toId: m.id }] } }),
+    db.scheme.count({ where: { status: "published" } }),
+    db.post.findMany({ where: { kind: "OPPORTUNITY" }, select: { body: true }, take: 500 }),
   ]);
+  // Published opportunities only (schemes + BECCI posts); drafts and illustrative samples are never counted.
+  const oppCount = schemeCount + oppPosts.filter((p) => { try { return JSON.parse(p.body || "{}").status === "published"; } catch { return false; } }).length;
   const partnerReqs = partnerReqPosts.map((p) => parsePartnerReq(p.body)).filter((x): x is NonNullable<typeof x> => Boolean(x));
   const partnerReceivedCount = partnerReqs.filter((r) => r.toId === m.id).length;
   const partnerSentCount = partnerReqs.filter((r) => r.fromId === m.id).length;
@@ -84,25 +89,26 @@ export default async function Dashboard() {
   if (!passport) steps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Open" });
 
   const kpis: { label: string; value: number; money?: boolean; sub: string; href: string }[] = [
+    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", href: "/community?tab=connections" },
     { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", href: "/referrals" },
     { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, href: "/referrals?tab=given" },
-    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", href: "/growth-tracker" },
-    { label: "Connection requests", value: pendingConn, sub: "Waiting for your answer", href: "/community?tab=connections" },
+    { label: "Opportunities", value: oppCount, sub: "Published schemes and openings", href: "/opportunities" },
     { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, href: "/meetings" },
+    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", href: "/growth-tracker" },
     { label: "Open requirements", value: myReqCount, sub: `Responding to ${respondingReqCount}`, href: "/requirements?tab=mine" },
   ];
   if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", href: "/invoices?status=unpaid" });
 
   const actions: { label: string; href: string; icon: IconName }[] = [
-    { label: "Find members", href: "/community", icon: "search" },
-    { label: "Post a requirement", href: "/requirements?new=1", icon: "briefcase" },
-    { label: "Give a referral", href: "/referrals?new=1", icon: "share" },
-    { label: "Explore opportunities", href: "/opportunities", icon: "star" },
-    { label: "Browse the marketplace", href: "/marketplace", icon: "package" },
-    { label: invoicing ? "Create an invoice" : "Invoices", href: invoicing ? "/invoices/new" : "/invoices", icon: "file-text" },
-    { label: "Request a 1:1 meeting", href: "/meetings", icon: "calendar" },
-    { label: "Digital Passport", href: "/passport", icon: "id-card" },
+    { label: invoicing ? "Create Invoice" : "Invoices", href: invoicing ? "/invoices/new" : "/invoices", icon: "file-text" },
+    { label: "Send Referral", href: "/referrals?new=1", icon: "share" },
+    { label: "Find Businesses", href: "/community", icon: "search" },
+    { label: "Create Requirement", href: "/requirements?new=1", icon: "briefcase" },
+    { label: "Explore Opportunities", href: "/opportunities", icon: "star" },
+    { label: "Book Meeting", href: "/meetings", icon: "calendar" },
+    { label: "View Digital Passport", href: "/passport", icon: "id-card" },
   ];
+
 
   return (
     <main className="flex w-full max-w-[1440px] flex-col gap-5 pb-10 lg:px-8 lg:py-6 xl:px-10" data-dashboard>
@@ -135,7 +141,7 @@ export default async function Dashboard() {
         {/* B. Activity overview — real counts, each opens its page */}
         <section aria-labelledby="overview">
           <h2 id="overview" className="sr-only">Activity overview</h2>
-          <ul className={cx("grid grid-cols-2 gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default sm:grid-cols-3 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:max-xl:[&>li:last-child:nth-child(3n+1)]:col-span-3 sm:max-xl:[&>li:last-child:nth-child(3n+2)]:col-span-2", kpis.length > 6 ? "xl:grid-cols-7" : "xl:grid-cols-6")} role="list">
+          <ul className={cx("grid grid-cols-2 gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default sm:grid-cols-3 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:max-xl:[&>li:last-child:nth-child(3n+1)]:col-span-3 sm:max-xl:[&>li:last-child:nth-child(3n+2)]:col-span-2", "xl:grid-cols-4 xl:[&>li:last-child:nth-child(4n+3)]:col-span-2")} role="list">
             {kpis.map((k) => (
               <li key={k.label} className="bg-bg-surface" data-kpi={k.label}>
                 <Link href={k.href} className="ds-motion flex h-full flex-col gap-1 p-4 hover:bg-bg-subtle">
@@ -153,7 +159,7 @@ export default async function Dashboard() {
             {/* C. Quick actions */}
             <section aria-labelledby="quick">
               <h2 id="quick" className="t-h4 mb-2.5 text-text-primary">Quick actions</h2>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="list">
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(4n+3)]:col-span-2" role="list">
                 {actions.map((a) => (
                   <li key={a.label}>
                     <Link href={a.href} className="lift t-label-m flex h-full min-h-[60px] items-center gap-3 rounded-ds-md border border-border-default bg-bg-surface px-3 py-2.5 text-text-primary hover:bg-bg-subtle">

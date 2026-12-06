@@ -64,7 +64,7 @@ export default async function GrowthTrackerPage() {
     .slice(0, 10);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-8 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-8 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Growth Tracker"
         lead="Your referral results, chapter-wide closed business and the members who give the most."

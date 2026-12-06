@@ -56,7 +56,7 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
   });
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Support Centre"
         lead="Raise a support request with the BECCI Secretariat and track responses."

@@ -3,7 +3,8 @@
 // (where am I, quick create, rail toggle). Below 1024px: app header, bottom tab bar and a grouped "More" sheet.
 // Every item links to an existing route; nothing here adds product scope.
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { GlobalSearch } from "./search";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, Icon, Logo, cx } from "./ui";
 import type { IconName } from "./icon-data";
@@ -13,28 +14,28 @@ export type NavGroup = { id: string; section: string; items: NavItem[] };
 const it = (label: string, href: string, icon: IconName): NavItem => ({ label, href, icon, ready: true });
 export const NAV: NavGroup[] = [
   { id: "workspace", section: "Workspace", items: [
-    it("Dashboard", "/dashboard", "home"), it("Profile & membership", "/profile", "user"),
+    it("Dashboard", "/dashboard", "home"), it("My Profile", "/profile", "user"), it("My Membership", "/profile/card", "id-card"),
   ] },
   { id: "inbox", section: "Inbox", items: [
     it("Messages", "/messages", "message"), it("Enquiries", "/enquiries", "mail"), it("Notifications", "/notifications", "bell"),
   ] },
-  { id: "network", section: "Business network", items: [
+  { id: "grow", section: "Grow your business", items: [
     it("Biz Connect", "/biz-connect", "dashboard"), it("Networking", "/networking", "users"), it("Connections", "/connections", "link"),
-    it("Community", "/community", "message"), it("Chapters", "/chapters", "map-pin"),
+    it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"), it("Partnerships", "/partnerships", "users"),
+    it("Opportunities", "/opportunities", "briefcase"), it("Marketplace", "/marketplace", "package"), it("Businesses", "/businesses", "building"),
   ] },
-  { id: "growth", section: "Business growth", items: [
-    it("Growth Tracker", "/growth-tracker", "award"), it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"),
-    it("Partnerships", "/partnerships", "users"), it("Opportunities", "/opportunities", "briefcase"), it("Marketplace", "/marketplace", "package"),
-    it("Businesses", "/businesses", "building"), it("Innovation hub", "/innovation-hub", "star"),
+  { id: "manage", section: "Manage your business", items: [
+    it("Invoices", "/invoices", "file-text"), it("Meetings", "/meetings", "calendar"), it("Visitors", "/visitors", "user"),
+    it("Events", "/meetings?tab=calendar", "calendar"),
   ] },
-  { id: "operations", section: "Business operations", items: [
-    it("Invoices", "/invoices", "file-text"), it("Meetings & events", "/meetings", "calendar"), it("Visitors", "/visitors", "user"),
+  { id: "identity", section: "Your BECCI identity", items: [
+    it("Digital presence", "/presence", "globe"), it("Digital Business Passport", "/passport", "id-card"), it("Growth Tracker", "/growth-tracker", "award"),
   ] },
-  { id: "identity", section: "Digital identity", items: [
-    it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Privacy", "/settings/privacy", "lock"),
+  { id: "community", section: "Community", items: [
+    it("Chapters", "/chapters", "map-pin"), it("Community", "/community", "message"), it("Innovation hub", "/innovation-hub", "star"),
   ] },
   { id: "account", section: "Account", items: [
-    it("Verification", "/verification", "shield"), it("Support", "/support", "info"), it("Settings", "/settings", "sliders"),
+    it("Verification", "/verification", "shield"), it("Privacy", "/settings/privacy", "lock"), it("Support", "/support", "info"), it("Settings", "/settings", "sliders"),
   ] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
@@ -53,15 +54,24 @@ export const QUICK: { label: string; href: string; icon: IconName }[] = [
 ];
 // Sub-pages that belong to another section (T2 completion is reached from the dashboard).
 const SECTION_OF: Record<string, string> = { "/profile/completion": "/dashboard", "/profile/credentials": "/dashboard" };
+const split = (href: string) => { const [base, qs = ""] = href.split("?"); return { base, qs: new URLSearchParams(qs) }; };
 const ALL_HREFS = ALL.map((i) => i.href);
 const matches = (p: string, href: string) => p === href || (href !== "/dashboard" && p.startsWith(`${href}/`));
+// A query-qualified item (Events = /meetings?tab=calendar) is active only when the URL carries that query.
+const queryOk = (href: string, sp: URLSearchParams) => [...split(href).qs].every(([k, v]) => sp.get(k) === v);
 // Active = the most specific nav item that matches (so /settings/privacy lights Privacy, not Settings).
-const isActive = (path: string, href: string) => {
+const isActive = (path: string, href: string, sp: URLSearchParams = new URLSearchParams()) => {
   const p = SECTION_OF[path] ?? path;
-  if (!matches(p, href)) return false;
-  return !ALL_HREFS.some((h) => h !== href && h.length > href.length && matches(p, h));
+  const { base } = split(href);
+  if (!matches(p, base) || !queryOk(href, sp)) return false;
+  return !ALL_HREFS.some((h) => {
+    if (h === href) return false;
+    const o = split(h);
+    if (!matches(p, o.base) || !queryOk(h, sp)) return false;
+    return o.base.length > base.length || (o.base === base && [...o.qs].length > [...split(href).qs].length);
+  });
 };
-const groupOf = (path: string) => NAV.find((g) => g.items.some((i) => isActive(path, i.href)));
+const groupOf = (path: string, sp: URLSearchParams) => NAV.find((g) => g.items.some((i) => isActive(path, i.href, sp)));
 
 const Badge = ({ n, className }: { n: number; className?: string }) => n > 0
   ? <span className={cx("t-caption flex h-5 min-w-5 items-center justify-center rounded-full bg-signature-gold px-1.5 font-semibold text-bg-inverse", className)} aria-label={`${n} unread`} data-unread={n}>{n > 99 ? "99+" : n}</span>
@@ -72,8 +82,8 @@ const PREF = "becci.nav";
 const readPref = (): { rail?: boolean; closed?: string[] } => { try { return JSON.parse(localStorage.getItem(PREF) || "{}"); } catch { return {}; } };
 const writePref = (v: { rail: boolean; closed: string[] }) => { try { localStorage.setItem(PREF, JSON.stringify(v)); } catch { /* storage blocked */ } };
 
-function NavLink({ item, path, badge = 0, rail = false }: { item: NavItem; path: string; badge?: number; rail?: boolean }) {
-  const active = isActive(path, item.href);
+function NavLink({ item, path, sp, badge = 0, rail = false }: { item: NavItem; path: string; sp: URLSearchParams; badge?: number; rail?: boolean }) {
+  const active = isActive(path, item.href, sp);
   return (
     <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={rail ? item.label : undefined} title={rail ? item.label : undefined}
       className={cx("t-label-m ds-motion relative flex h-9 items-center gap-3 rounded-ds-md",
@@ -86,28 +96,43 @@ function NavLink({ item, path, badge = 0, rail = false }: { item: NavItem; path:
   );
 }
 
-function NavGroups({ path, badge, rail, closed, toggle }: { path: string; badge: (h: string) => number; rail: boolean; closed: string[]; toggle: (id: string) => void }) {
+function NavGroups({ path, sp, badge, rail, closed, toggle, filter = "" }: { path: string; sp: URLSearchParams; badge: (h: string) => number; rail: boolean; closed: string[]; toggle: (id: string) => void; filter?: string }) {
+  const f = filter.trim().toLowerCase();
+  const groups = NAV.map((g) => ({ ...g, items: f ? g.items.filter((i) => i.label.toLowerCase().includes(f) || g.section.toLowerCase().includes(f)) : g.items })).filter((g) => g.items.length > 0);
+  if (f && groups.length === 0) return <p className="t-body-s px-3 py-4 text-text-secondary" role="status">No section matches “{filter.trim()}”.</p>;
   return (
     <>
-      {NAV.map((g) => {
-        const hasActive = g.items.some((i) => isActive(path, i.href));
-        const open = rail || hasActive || !closed.includes(g.id);
+      {groups.map((g) => {
+        const hasActive = g.items.some((i) => isActive(path, i.href, sp));
+        const open = rail || !!f || hasActive || !closed.includes(g.id);
         const count = g.items.reduce((n, i) => n + badge(i.href), 0);
+        const locked = hasActive || !!f;
         return (
           <div key={g.id} className={cx("flex flex-col gap-0.5", rail ? "border-t border-border-subtle pt-2 first:border-0 first:pt-0" : "pt-3 first:pt-0")}>
             {!rail && (
-              <button type="button" onClick={() => toggle(g.id)} aria-expanded={open} aria-controls={`nav-${g.id}`} disabled={hasActive}
+              <button type="button" onClick={() => toggle(g.id)} aria-expanded={open} aria-controls={`nav-${g.id}`} disabled={locked}
                 className="t-overline group flex h-7 items-center gap-2 rounded-ds-sm px-3 text-left text-text-tertiary hover:text-text-secondary disabled:cursor-default disabled:hover:text-text-tertiary">
                 <span className="flex-1">{g.section}</span>
                 {!open && count > 0 && <span className="size-1.5 rounded-full bg-signature-gold" aria-label={`${count} unread`} />}
-                {!hasActive && <Icon name="chevron-down" size={14} className={cx("ds-motion", !open && "-rotate-90")} />}
+                {!locked && <Icon name="chevron-down" size={14} className={cx("ds-motion", !open && "-rotate-90")} />}
               </button>
             )}
-            {open && <div id={`nav-${g.id}`} className="flex flex-col gap-0.5">{g.items.map((i) => <NavLink key={i.href} item={i} path={path} badge={badge(i.href)} rail={rail} />)}</div>}
+            {open && <div id={`nav-${g.id}`} className="flex flex-col gap-0.5">{g.items.map((i) => <NavLink key={i.href} item={i} path={path} sp={sp} badge={badge(i.href)} rail={rail} />)}</div>}
           </div>
         );
       })}
     </>
+  );
+}
+
+function NavFilter({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative mb-2 shrink-0">
+      <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Find a section" aria-label="Find a section in the menu"
+        onKeyDown={(e) => { if (e.key === "Escape") onChange(""); }}
+        className="t-body-s h-9 w-full rounded-ds-md border border-border-default bg-bg-surface pl-9 pr-3 text-text-primary placeholder:text-text-tertiary focus:border-border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-signature-gold/50" />
+    </div>
   );
 }
 
@@ -144,14 +169,24 @@ function CreateMenu() {
 
 export function MemberShell({ name, subtitle, children, signOut }: { name: string; subtitle: string; children: ReactNode; signOut: () => void }) {
   const path = usePathname() ?? "";
+  const params = useSearchParams();
+  const sp = new URLSearchParams(params?.toString() ?? "");
   const [more, setMore] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState(false);
   const [quick, setQuick] = useState(false);
   const [rail, setRail] = useState(false);
   const [closed, setClosed] = useState<string[]>([]);
   useEffect(() => { const p = readPref(); setRail(!!p.rail); setClosed(Array.isArray(p.closed) ? p.closed : []); }, []);
   const save = (r: boolean, c: string[]) => { setRail(r); setClosed(c); writePref({ rail: r, closed: c }); };
   const toggleGroup = (id: string) => save(rail, closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id]);
-  useEffect(() => { setMore(false); setQuick(false); }, [path]);
+  useEffect(() => { setMore(false); setQuick(false); setSearch(false); setFilter(""); }, [path]);
+  // ⌘K / Ctrl+K opens global search from anywhere in the portal.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); } };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, []);
   // Heartbeat while a portal page is in front: keeps "online / last seen" fresh, marks messages delivered, unread badge.
   const [unread, setUnread] = useState(0);
   useEffect(() => {
@@ -172,8 +207,8 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
     return () => { stop = true; clearTimeout(t); document.removeEventListener("visibilitychange", wake); window.removeEventListener("becci:presence", wake); };
   }, [path]);
   const badge = (href: string) => (href === "/messages" ? unread : 0);
-  const group = groupOf(path);
-  const here = ALL.find((i) => isActive(path, i.href));
+  const group = groupOf(path, sp);
+  const here = ALL.find((i) => isActive(path, i.href, sp));
 
   return (
     <div className="bdp flex min-h-screen">
@@ -187,8 +222,9 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
           <Avatar name={name} className="!size-8 !rounded-[6px] !bg-action-primary !text-text-on-inverse" />
           {!rail && <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m truncate text-text-primary">{name}</span><span className="t-caption truncate text-text-secondary" data-member-subtitle>{subtitle}</span></span>}
         </Link>
+        {!rail && <NavFilter value={filter} onChange={setFilter} />}
         <nav aria-label="Member" className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-3">
-          <NavGroups path={path} badge={badge} rail={rail} closed={closed} toggle={toggleGroup} />
+          <NavGroups path={path} sp={sp} badge={badge} rail={rail} closed={closed} toggle={toggleGroup} filter={rail ? "" : filter} />
         </nav>
         <div className={cx("flex shrink-0 flex-col gap-0.5 border-t border-border-subtle py-2", rail && "items-center")}>
           <form action={signOut} className="w-full"><button title={rail ? "Sign out" : undefined} aria-label={rail ? "Sign out" : undefined} className={cx("t-label-m ds-motion flex h-9 w-full items-center gap-3 rounded-ds-md text-text-secondary hover:bg-bg-subtle", rail ? "justify-center" : "px-3")}><Icon name="log-out" size={18} />{!rail && "Sign out"}</button></form>
@@ -206,12 +242,21 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
             {group ? <span className="truncate">{group.section}</span> : <span>BECCI member portal</span>}
           </p>
           <span className="flex-1" />
+          <button type="button" onClick={() => setSearch(true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
+            className="t-body-s ds-motion flex h-9 w-[min(360px,32vw)] items-center gap-2 rounded-ds-md border border-border-default bg-bg-subtle px-3 text-text-tertiary hover:border-border-strong hover:text-text-secondary">
+            <Icon name="search" size={16} /><span className="flex-1 truncate text-left">Search members, invoices, events…</span>
+            <kbd className="t-caption rounded-ds-sm border border-border-default bg-bg-surface px-1.5 font-sans text-text-tertiary">Ctrl K</kbd>
+          </button>
           <CreateMenu />
         </div>
         {/* Mobile app header — below 1024px */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border-default bg-bg-surface/95 px-4 backdrop-blur lg:hidden">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2"><Logo className="h-5 w-[82px] shrink-0" />{here && here.href !== "/dashboard" && <span className="t-caption truncate border-l border-border-default pl-2 text-text-secondary">{here.label}</span>}</Link>
           <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setSearch(true)} aria-label="Search" aria-haspopup="dialog"
+              className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
+              <Icon name="search" size={22} />
+            </button>
             <button type="button" onClick={() => setQuick(true)} aria-label="Quick actions"
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
               <Icon name="plus" size={22} />
@@ -233,7 +278,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
       {/* Mobile tab bar — below 1024px */}
       <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-border-default bg-bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {TABS.map((t) => {
-          const active = isActive(path, t.href);
+          const active = isActive(path, t.href, sp);
           return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", active ? "text-text-accent" : "text-text-secondary")}><Icon name={t.icon} size={22} />{t.label}</Link>;
         })}
         <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("relative t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}><Icon name="menu" size={22} />More</button>
@@ -261,13 +306,16 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
         </div>
       )}
 
+      <GlobalSearch open={search} onClose={() => setSearch(false)} />
+
       {more && (
         <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
           <div role="dialog" aria-modal="true" aria-label="More" className="elev-overlay absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-ds-lg bg-bg-surface p-4 pb-8 animate-[ds-rise_180ms_ease-out]">
             <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
             <Link href="/profile" className="mb-2 flex items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} /><span className="flex min-w-0 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span></Link>
+            <NavFilter value={filter} onChange={setFilter} />
             <div className="flex flex-col">
-              <NavGroups path={path} badge={badge} rail={false} closed={closed} toggle={toggleGroup} />
+              <NavGroups path={path} sp={sp} badge={badge} rail={false} closed={closed} toggle={toggleGroup} filter={filter} />
             </div>
             <form action={signOut} className="mt-4 border-t border-border-subtle pt-2"><button className="t-label-m flex h-11 w-full items-center gap-3 px-3 text-text-secondary"><Icon name="log-out" size={20} />Sign out</button></form>
           </div>

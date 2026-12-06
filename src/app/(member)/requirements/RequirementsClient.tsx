@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
 import { Dialog, Tabs, Toast } from "@/design/interactive";
@@ -46,15 +46,17 @@ const REQ_TONE: Record<ReqStatus, "info" | "warning" | "success" | "neutral"> = 
 export function RequirementsClient({
   meId,
   initialTab,
+  initialQ = "",
   rows,
 }: {
   meId: string;
   initialTab: "browse" | "mine" | "responding";
+  initialQ?: string;
   rows: RequirementRow[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"browse" | "mine" | "responding">(initialTab);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQ);
   const [catFilter, setCatFilter] = useState("");
   const [locFilter, setLocFilter] = useState("");
 
@@ -93,6 +95,16 @@ export function RequirementsClient({
     setErr("");
     setFormOpen(true);
   };
+
+  // "?new=1" (dashboard quick actions, the Create menu) opens the form straight away, once.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("new") !== "1") return;
+    u.searchParams.delete("new");
+    window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+    openCreate();
+     
+  }, []);
 
   const openEdit = (r: RequirementRow) => {
     setEditId(r.id);
@@ -172,7 +184,7 @@ export function RequirementsClient({
   }, [rows, tab, meId, catFilter, locFilter, query]);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Business Requirements Exchange"
         lead="Publish sourcing or service requirements, discover active member needs, and respond directly."

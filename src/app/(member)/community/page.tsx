@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Networking & Community" };
 
 const TABS: TabKey[] = ["discover", "connections", "communities", "collaborate"];
 
-export default async function NetworkingPage({ searchParams }: { searchParams: Promise<{ tab?: string; group?: string }> }) {
+export default async function NetworkingPage({ searchParams }: { searchParams: Promise<{ tab?: string; group?: string; q?: string }> }) {
   const me = await requireMember();
   const sp = await searchParams;
   const initialTab: TabKey = TABS.includes(sp.tab as TabKey) ? (sp.tab as TabKey) : "discover";
@@ -119,6 +119,7 @@ export default async function NetworkingPage({ searchParams }: { searchParams: P
     <NetworkingClient
       initialTab={initialTab}
       initialGroup={sp.group}
+      initialQ={(sp.q ?? "").slice(0, 60)}
       directory={directory}
       incoming={incoming}
       sent={sent}

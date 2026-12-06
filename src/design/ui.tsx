@@ -201,13 +201,13 @@ export function Card({ className, children, as: As = "div", ...p }: { className?
 /* Page header — overline + H1 + lead, actions right */
 export function PageHeader({ overline, title, lead, actions }: { overline?: ReactNode; title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div className="flex max-w-[680px] flex-col gap-1.5">
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
+      <div className="flex min-w-0 max-w-[680px] flex-col gap-1.5">
         {overline && <p className="t-label-s text-text-tertiary">{overline}</p>}
         <h1 className="t-h1 text-text-primary">{title}</h1>
         {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-3 md:max-w-[60%] md:shrink-0 md:justify-end">{actions}</div>}
     </header>
   );
 }

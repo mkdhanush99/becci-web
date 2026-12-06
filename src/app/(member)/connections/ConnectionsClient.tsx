@@ -78,7 +78,7 @@ export function ConnectionsClient({ rows }: { rows: ConnectionRow[] }) {
   const reminderCount = rows.filter((r) => Boolean(r.note?.followUpDate)).length;
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1160px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
       <PageHeader
         title="Connections & Private Notes"
         lead="Bookmark member connections, keep private meeting notes, and set follow-up reminders. Only you can see your notes."
