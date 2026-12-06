@@ -161,3 +161,14 @@ export const accentHex = (k: string) => (ACCENTS[k] ?? ACCENTS.navy).hex;
 
 /** Blank customer for the invoice editor (shared by server and client code). */
 export const emptyCustomer = () => ({ name: "", gstin: "", address: "", city: "", stateCode: "", pincode: "", email: "", phone: "" } as { id?: string; name: string; gstin: string; address: string; city: string; stateCode: string; pincode: string; email: string; phone: string });
+
+/* ---------- credit notes (section 34, CGST Act) ---------- */
+export const CREDIT_REASONS: [string, string][] = [
+  ["return", "Goods returned"], ["discount", "Discount after sale"], ["deficiency", "Deficiency in goods or services"],
+  ["excess", "Excess amount charged"], ["correction", "Correction in invoice"], ["other", "Other"],
+];
+export const creditReasonLabel = (k: string) => CREDIT_REASONS.find(([x]) => x === k)?.[1] ?? k;
+/** Last day to issue a credit note for an invoice of financial year "2026-27": 30 November 2027. */
+export const creditDeadline = (fy: string) => `${Number(fy.slice(0, 4)) + 1}-11-30`;
+/** Share of a line's taxable value for a returned quantity. */
+export const proRata = (taxable: number, qtyMilli: number, ofQtyMilli: number) => (ofQtyMilli > 0 ? Math.round((taxable * qtyMilli) / ofQtyMilli) : 0);

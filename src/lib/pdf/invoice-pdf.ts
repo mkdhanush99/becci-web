@@ -9,7 +9,7 @@ import { PDFDocument, degrees, rgb, type PDFImage, type PDFPage, type RGB } from
 import { C, Writer, loadAssets } from "./passport-pdf";
 import { UPLOAD_DIR } from "../upload";
 import { db } from "../db";
-import { accentHex, amountInWords, fromMilli, rateLabel, rupees, stateLabel, stateName } from "../gst";
+import { accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "../gst";
 import type { InvoiceView } from "../invoices";
 
 const W = 595.28, H = 841.89, M = 40;
@@ -30,7 +30,8 @@ async function logo(doc: PDFDocument, memberId: string, docId: string): Promise<
 
 export async function renderInvoice(v: InvoiceView, memberId: string) {
   const doc = await PDFDocument.create();
-  const title = v.number ? `Tax invoice ${v.number}` : "Draft invoice";
+  const cn = v.kind === "credit";
+  const title = cn ? `Credit note ${v.number}` : v.number ? `Tax invoice ${v.number}` : "Draft invoice";
   doc.setTitle(`${title} · ${v.seller.name}`); doc.setAuthor(v.seller.name); doc.setCreator("BECCI member portal"); doc.setProducer("BECCI member portal");
   const a = await loadAssets(doc);
   const F = a.fonts;
@@ -49,8 +50,8 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   function page() {
     p = doc.addPage([W, H]); pages.push(p); w.page = p;
     p.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: accent });
-    if (v.status === "draft") {
-      const t = "DRAFT", size = 110;
+    if (v.status === "draft" || v.cancelled) {
+      const t = v.cancelled ? "CANCELLED" : "DRAFT", size = v.cancelled ? 80 : 110;
       p.drawText(t, { x: W / 2 - (F.sansBold.widthOfTextAtSize(t, size) * Math.cos(Math.PI / 5)) / 2, y: H / 2 - 160, size, font: F.sansBold, color: rgb(0.86, 0.2, 0.2), opacity: 0.08, rotate: degrees(36) });
     }
     y = H - 34;
@@ -74,9 +75,12 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   if (contact) { T(contact, lx, ly, F.sans, 8, C.secondary); ly -= 11.5; }
 
   const rx = W - M;
-  R(v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE", rx, y - 14, F.sansBold, 15, accent);
-  R(v.status === "draft" ? "Not a tax invoice until issued" : "Original for recipient", rx, y - 27, F.sans, 7.5, C.tertiary);
-  const facts: [string, string][] = [
+  R(cn ? "CREDIT NOTE" : v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE", rx, y - 14, F.sansBold, 15, accent);
+  R(v.status === "draft" ? "Not a tax invoice until issued" : cn ? "Section 34, CGST Act · Original for recipient" : "Original for recipient", rx, y - 27, F.sans, 7.5, C.tertiary);
+  const facts: [string, string][] = cn ? [
+    ["Credit note no.", v.number ?? ""], ["Date", date(v.invoiceDate)], ["Against invoice", v.original?.number ?? "—"], ["Invoice date", v.original ? date(v.original.date) : "—"],
+    ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reason", creditReasonLabel(v.reason)],
+  ] : [
     ["Invoice no.", v.number ?? "Not issued yet"], ["Invoice date", date(v.invoiceDate)], ["Due date", date(v.dueDate)],
     ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reverse charge", v.reverseCharge ? "Yes" : "No"],
   ];
@@ -86,6 +90,13 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
     const t = `PAID ${v.paidAt ? date(v.paidAt) : ""}`.trim(), tw = w.width(t, F.sansBold, 8) + 14;
     p.drawRectangle({ x: rx - tw, y: fy - 5, width: tw, height: 15, borderColor: rgb(0.13, 0.5, 0.3), borderWidth: 1 });
     T(t, rx - tw + 7, fy, F.sansBold, 8, rgb(0.13, 0.5, 0.3)); fy -= 18;
+  }
+  if (v.cancelled) {
+    const t = `CANCELLED ${date(v.cancelled.at)}`, tw = w.width(t, F.sansBold, 8) + 14, red = rgb(0.7, 0.13, 0.13);
+    p.drawRectangle({ x: rx - tw, y: fy - 5, width: tw, height: 15, borderColor: red, borderWidth: 1 });
+    T(t, rx - tw + 7, fy, F.sansBold, 8, red); fy -= 14;
+    for (const l of lines(`Reason: ${v.cancelled.reason}`, F.sans, 7.5, 220).slice(0, 3)) { R(l, rx, fy, F.sans, 7.5, red); fy -= 10; }
+    fy -= 4;
   }
   y = Math.min(ly, fy) - 10;
 
@@ -108,8 +119,8 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   /* ---- items table ---- */
   // # | Description + HSN/SAC | Qty | Rate | Discount | Taxable value | GST | Amount
   const cols = [
-    { k: "#", w: 18, r: false }, { k: "Description", w: 172, r: false }, { k: "Qty", w: 46, r: true }, { k: "Rate", w: 56, r: true },
-    { k: "Discount", w: 50, r: true }, { k: "Taxable value", w: 64, r: true }, { k: "GST", w: 50, r: true }, { k: "Amount", w: 59.28, r: true },
+    { k: "#", w: 18, r: false }, { k: "Description", w: 172, r: false }, { k: cn ? "Returned" : "Qty", w: 46, r: true }, { k: "Rate", w: 56, r: true },
+    { k: "Discount", w: 50, r: true }, { k: cn ? "Credited" : "Taxable value", w: 64, r: true }, { k: "GST", w: 50, r: true }, { k: "Amount", w: 59.28, r: true },
   ];
   const xs: number[] = []; cols.reduce((x, c) => (xs.push(x), x + c.w), M);
   const head = () => {
@@ -130,8 +141,8 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
     T(String(i + 1), xs[0] + 5, ty, F.sans, 8.5, C.secondary);
     desc.forEach((l, j) => T(l, xs[1] + 5, ty - j * 11, F.sans, 8.5));
     T(code, xs[1] + 5, ty - desc.length * 11 - 1, F.sans, 7.5, C.tertiary);
-    R(`${fromMilli(it.qtyMilli)} ${it.unit}`, xs[2] + cols[2].w - 5, ty, F.sans, 8.5);
-    R(money(it.rate), xs[3] + cols[3].w - 5, ty, F.sans, 8.5);
+    R(cn ? (it.creditQtyMilli ? `${fromMilli(it.creditQtyMilli)} ${it.unit}` : "—") : `${fromMilli(it.qtyMilli)} ${it.unit}`, xs[2] + cols[2].w - 5, ty, F.sans, 8.5);
+    R(cn ? "—" : money(it.rate), xs[3] + cols[3].w - 5, ty, F.sans, 8.5);
     R(it.discount ? money(it.discount) : "—", xs[4] + cols[4].w - 5, ty, F.sans, 8.5);
     if (it.discount && it.discountType === "pct") R(pct(it.discountVal), xs[4] + cols[4].w - 5, ty - 11, F.sans, 7.5, C.tertiary);
     R(money(it.taxable), xs[5] + cols[5].w - 5, ty, F.sans, 8.5);
@@ -157,8 +168,12 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   let ty2 = y;
   for (const [k, val] of rows) { T(k, tx, ty2 - 10, F.sans, 8.5, C.secondary); R(val, W - M, ty2 - 10, F.sans, 8.5); ty2 -= 14; }
   p.drawRectangle({ x: tx - 8, y: ty2 - 24, width: 208, height: 24, color: accent });
-  T("Total", tx, ty2 - 16, F.sansBold, 10.5, C.white); R(rupees(t.total), W - M - 6, ty2 - 16, F.sansBold, 11, C.white);
+  T(cn ? "Total credit" : "Total", tx, ty2 - 16, F.sansBold, 10.5, C.white); R(rupees(t.total), W - M - 6, ty2 - 16, F.sansBold, 11, C.white);
   ty2 -= 32;
+  if (!cn && v.credited > 0) {
+    T("Less credit notes", tx, ty2 - 4, F.sans, 8.5, C.secondary); R(`− ${money(v.credited)}`, W - M, ty2 - 4, F.sans, 8.5); ty2 -= 14;
+    T("Balance", tx, ty2 - 4, F.sansBold, 9, C.primary); R(rupees(v.balance), W - M, ty2 - 4, F.sansBold, 9); ty2 -= 18;
+  }
 
   // Tax summary by rate
   let sy = y;
@@ -181,7 +196,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   const s = v.seller;
   const bank: [string, string][] = ([["Bank", s.bankName], ["Account no.", s.bankAccount], ["IFSC", s.bankIfsc], ["UPI", s.upiId]] as [string, string][]).filter(([, val]) => val);
   const blocks: { title: string; text: string[] }[] = [];
-  if (bank.length) blocks.push({ title: "Payment details", text: bank.map(([k, val]) => `${k}: ${val}`) });
+  if (bank.length && !cn) blocks.push({ title: "Payment details", text: bank.map(([k, val]) => `${k}: ${val}`) });
   if (v.notes) blocks.push({ title: "Notes", text: [v.notes] });
   if (v.terms) blocks.push({ title: "Terms and conditions", text: [v.terms] });
   for (const bl of blocks) {
@@ -201,7 +216,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   /* ---- footer on every page ---- */
   pages.forEach((pg, i) => {
     w.page = pg;
-    const left = v.status === "draft" ? "Draft — not valid for GST until issued." : "This is a computer-generated invoice.";
+    const left = v.status === "draft" ? "Draft — not valid for GST until issued." : v.cancelled ? "This document has been cancelled." : `This is a computer-generated ${cn ? "credit note" : "invoice"}.`;
     w.text(left, M, 28, F.sans, 6.5, C.tertiary, pg);
     const right = `Created with the BECCI member portal · Page ${i + 1} of ${pages.length}`;
     w.text(right, W - M - w.width(right, F.sans, 6.5), 28, F.sans, 6.5, C.tertiary, pg);

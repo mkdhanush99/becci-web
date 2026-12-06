@@ -4,7 +4,7 @@ import "server-only";
 import { db } from "./db";
 import { audit } from "./auth";
 import {
-  ACCENTS, PREFIX_RE, calcInvoice, financialYear, fromIstDate, gstinProblem, gstinState, hsnProblem, invoiceNumber, istDate, normGstin,
+  ACCENTS, CREDIT_REASONS, PREFIX_RE, calcInvoice, creditDeadline, proRata, financialYear, fromIstDate, gstinProblem, gstinState, hsnProblem, invoiceNumber, istDate, normGstin,
   parseMilli, parsePaise, stateName, GST_RATES, UNITS, type LineIn, type Totals,
 } from "./gst";
 
@@ -17,7 +17,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /* ---------------- business details ---------------- */
 export type ProfileInput = {
   businessName: string; gstin: string; pan: string; address: string; city: string; stateCode: string; pincode: string; email: string; phone: string;
-  logoDoc: string; accent: string; prefix: string; dueDays: number; bankName: string; bankAccount: string; bankIfsc: string; upiId: string; terms: string;
+  logoDoc: string; accent: string; prefix: string; creditPrefix: string; dueDays: number; bankName: string; bankAccount: string; bankIfsc: string; upiId: string; terms: string;
 };
 export type Profile = ProfileInput & { saved: boolean; logoOk: boolean };
 
@@ -29,7 +29,7 @@ export async function getProfile(m: M): Promise<Profile> {
   const g = normGstin(d.gstin || "");
   return {
     businessName: s(d.enterpriseName || ""), gstin: g, pan: g.length === 15 ? g.slice(2, 12) : "", address: "", city: s(d.city || ""),
-    stateCode: g.length === 15 ? gstinState(g) : "", pincode: "", email: s(m.email), phone: s(m.mobile), logoDoc: "", accent: "navy", prefix: "INV", dueDays: 15,
+    stateCode: g.length === 15 ? gstinState(g) : "", pincode: "", email: s(m.email), phone: s(m.mobile), logoDoc: "", accent: "navy", prefix: "INV", creditPrefix: "CN", dueDays: 15,
     bankName: "", bankAccount: "", bankIfsc: "", upiId: "", terms: "", saved: false, logoOk: false,
   };
 }
@@ -40,7 +40,7 @@ export async function saveProfile(m: M, raw: Record<string, unknown>): Promise<{
   const v: ProfileInput = {
     businessName: s(raw.businessName, 120), gstin: normGstin(s(raw.gstin, 20)), pan: s(raw.pan, 10).toUpperCase(), address: s(raw.address, 300), city: s(raw.city, 60),
     stateCode: s(raw.stateCode, 2), pincode: s(raw.pincode, 6), email: s(raw.email, 120).toLowerCase(), phone: s(raw.phone, 15),
-    logoDoc: s(raw.logoDoc, 40), accent: ACCENTS[s(raw.accent)] ? s(raw.accent) : "navy", prefix: s(raw.prefix, 5).toUpperCase(),
+    logoDoc: s(raw.logoDoc, 40), accent: ACCENTS[s(raw.accent)] ? s(raw.accent) : "navy", prefix: s(raw.prefix, 5).toUpperCase(), creditPrefix: (s(raw.creditPrefix, 5) || "CN").toUpperCase(),
     dueDays: Math.trunc(Number(raw.dueDays)), bankName: s(raw.bankName, 80), bankAccount: s(raw.bankAccount, 20).replace(/\s/g, ""),
     bankIfsc: s(raw.bankIfsc, 11).toUpperCase(), upiId: s(raw.upiId, 60), terms: s(raw.terms, 1000),
   };
@@ -56,6 +56,8 @@ export async function saveProfile(m: M, raw: Record<string, unknown>): Promise<{
   if (v.email && !EMAIL_RE.test(v.email)) e.email = "Enter a valid email address.";
   if (v.phone && !/^[0-9+\- ]{6,15}$/.test(v.phone)) e.phone = "Enter a valid phone number.";
   if (!PREFIX_RE.test(v.prefix)) e.prefix = "Use 1 to 5 letters or numbers, like INV.";
+  if (!PREFIX_RE.test(v.creditPrefix)) e.creditPrefix = "Use 1 to 5 letters or numbers, like CN.";
+  else if (v.creditPrefix === v.prefix) e.creditPrefix = "Use a different prefix from invoices, so the two number series never clash.";
   if (!Number.isFinite(v.dueDays) || v.dueDays < 0 || v.dueDays > 365) e.dueDays = "Enter 0 to 365 days.";
   if (v.bankAccount && !/^\d{6,18}$/.test(v.bankAccount)) e.bankAccount = "An account number has 6 to 18 digits.";
   if (v.bankIfsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.bankIfsc)) e.bankIfsc = "An IFSC has 11 characters, like SBIN0001234.";
@@ -265,8 +267,9 @@ export async function deleteDraft(m: M, id: string) {
 }
 
 export async function setPaid(m: M, id: string, paid: boolean, date: string, note: string) {
-  const inv = await db.invoice.findFirst({ where: { id, memberId: m.id, status: "issued" } });
+  const inv = await db.invoice.findFirst({ where: { id, memberId: m.id, status: "issued", kind: "invoice" } });
   if (!inv) return { ok: false as const, error: "Only issued invoices can be marked paid." };
+  if (inv.cancelledAt) return { ok: false as const, error: "This invoice is cancelled." };
   if (paid) {
     const d = date && validDate(date) ? date : istDate(new Date());
     if (d > istDate(new Date())) return { ok: false as const, error: "The payment date cannot be in the future." };
@@ -279,35 +282,51 @@ export async function setPaid(m: M, id: string, paid: boolean, date: string, not
 
 /* ---------------- listing ---------------- */
 export type ListFilter = { q?: string; status?: string };
-export const STATUS_TABS = [["all", "All"], ["draft", "Drafts"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"]] as const;
+export const STATUS_TABS = [["all", "All"], ["draft", "Drafts"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["credit", "Credit notes"], ["cancelled", "Cancelled"]] as const;
 
-export function displayStatus(i: { status: string; paidAt: Date | null; dueDate: Date }, now = new Date()) {
+export function displayStatus(i: { status: string; paidAt: Date | null; dueDate: Date; kind?: string; cancelledAt?: Date | null }, now = new Date()) {
+  if (i.cancelledAt) return "cancelled";
+  if (i.kind === "credit") return "credit";
   if (i.status === "draft") return "draft";
   if (i.paidAt) return "paid";
   return istDate(i.dueDate) < istDate(now) ? "overdue" : "unpaid";
+}
+
+/** Active (not cancelled) credit-note totals per original invoice. */
+async function creditsByInvoice(memberId: string, ids?: string[]) {
+  const rows = await db.invoice.groupBy({ by: ["originalId"], where: { memberId, kind: "credit", status: "issued", cancelledAt: null, ...(ids ? { originalId: { in: ids } } : {}) }, _sum: { total: true } });
+  return new Map(rows.map((r) => [r.originalId!, r._sum.total ?? 0]));
 }
 
 export async function listInvoices(m: { id: string }, f: ListFilter) {
   const today = fromIstDate(istDate(new Date()));
   const q = s(f.q, 80);
   const where: Record<string, unknown> = { memberId: m.id };
+  const live = { kind: "invoice", status: "issued", cancelledAt: null };
   const st = f.status;
   if (st === "draft") where.status = "draft";
-  if (st === "paid") Object.assign(where, { status: "issued", paidAt: { not: null } });
-  if (st === "unpaid") Object.assign(where, { status: "issued", paidAt: null });
-  if (st === "overdue") Object.assign(where, { status: "issued", paidAt: null, dueDate: { lt: today } });
+  if (st === "paid") Object.assign(where, live, { paidAt: { not: null } });
+  if (st === "unpaid") Object.assign(where, live, { paidAt: null });
+  if (st === "overdue") Object.assign(where, live, { paidAt: null, dueDate: { lt: today } });
+  if (st === "credit") Object.assign(where, { kind: "credit" });
+  if (st === "cancelled") Object.assign(where, { cancelledAt: { not: null } });
   if (q) where.OR = [{ number: { contains: q } }, { buyer: { contains: q } }, { customer: { name: { contains: q } } }, { items: { some: { description: { contains: q } } } }];
   const rows = await db.invoice.findMany({ where, orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }], take: 200, include: { customer: { select: { name: true } } } });
-  const all = await db.invoice.findMany({ where: { memberId: m.id, status: "issued" }, select: { total: true, paidAt: true, dueDate: true, invoiceDate: true } });
+  const all = await db.invoice.findMany({ where: { memberId: m.id, ...live }, select: { id: true, total: true, paidAt: true, dueDate: true, invoiceDate: true } });
+  const credits = await creditsByInvoice(m.id);
+  const originals = new Map((await db.invoice.findMany({ where: { id: { in: rows.filter((r) => r.originalId).map((r) => r.originalId!) } }, select: { id: true, number: true } })).map((o) => [o.id, o.number]));
   const fy = financialYear(new Date());
-  const unpaid = all.filter((i) => !i.paidAt);
+  const bal = (i: { id: string; total: number }) => Math.max(0, i.total - (credits.get(i.id) ?? 0));
+  const unpaid = all.filter((i) => !i.paidAt && bal(i) > 0);
   return {
     rows: rows.map((r) => ({
-      id: r.id, number: r.number, status: displayStatus(r), customer: r.status === "issued" ? (JSON.parse(r.buyer).name as string) : r.customer?.name ?? "",
-      invoiceDate: istDate(r.invoiceDate), dueDate: istDate(r.dueDate), total: r.total,
+      id: r.id, number: r.number, status: displayStatus(r), kind: r.kind, against: r.originalId ? originals.get(r.originalId) ?? null : null,
+      customer: r.status === "issued" ? (JSON.parse(r.buyer).name as string) : r.customer?.name ?? "",
+      invoiceDate: istDate(r.invoiceDate), dueDate: istDate(r.dueDate), total: r.kind === "credit" ? -r.total : r.total,
+      credited: r.kind === "invoice" ? credits.get(r.id) ?? 0 : 0,
     })),
     summary: {
-      outstanding: unpaid.reduce((a, i) => a + i.total, 0), unpaidCount: unpaid.length,
+      outstanding: unpaid.reduce((a, i) => a + bal(i), 0), unpaidCount: unpaid.length,
       overdue: unpaid.filter((i) => istDate(i.dueDate) < istDate(new Date())).length,
       paidThisYear: all.filter((i) => i.paidAt && financialYear(i.invoiceDate) === fy).reduce((a, i) => a + i.total, 0), fy,
     },
@@ -317,10 +336,14 @@ export async function listInvoices(m: { id: string }, f: ListFilter) {
 /* ---------------- one invoice, ready to render (HTML and PDF) ---------------- */
 export type Party = { name: string; gstin: string; address: string; city: string; stateCode: string; pincode: string; email: string; phone: string };
 export type InvoiceView = {
-  id: string; status: "draft" | "unpaid" | "overdue" | "paid"; number: string | null; invoiceDate: string; dueDate: string; placeOfSupply: string; reverseCharge: boolean;
+  id: string; status: "draft" | "unpaid" | "overdue" | "paid" | "credit" | "cancelled"; number: string | null; invoiceDate: string; dueDate: string; placeOfSupply: string; reverseCharge: boolean;
   seller: Party & { pan: string; logoDoc: string; accent: string; bankName: string; bankAccount: string; bankIfsc: string; upiId: string };
-  buyer: Party; items: { description: string; hsn: string; kind: string; qtyMilli: number; unit: string; rate: number; discountType: string; discountVal: number; gstRate: number; gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; amount: number }[];
+  buyer: Party; items: { description: string; hsn: string; kind: string; qtyMilli: number; unit: string; rate: number; discountType: string; discountVal: number; gstRate: number; gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; amount: number; creditQtyMilli: number }[];
   totals: Totals; notes: string; terms: string; paidAt: string | null; paidNote: string; emailedAt: string | null; emailCount: number;
+  kind: "invoice" | "credit"; issued: boolean; fy: string;
+  reason: string; original: { id: string; number: string; date: string } | null;
+  cancelled: { at: string; reason: string } | null;
+  credits: { id: string; number: string; date: string; total: number; cancelled: boolean }[]; credited: number; balance: number;
 };
 
 export async function getInvoice(m: M, id: string): Promise<InvoiceView | null> {
@@ -339,14 +362,24 @@ export async function getInvoice(m: M, id: string): Promise<InvoiceView | null> 
     buyer = { name: c?.name ?? "", gstin: c?.gstin ?? "", address: c?.address ?? "", city: c?.city ?? "", stateCode: c?.stateCode ?? "", pincode: c?.pincode ?? "", email: c?.email ?? "", phone: c?.phone ?? "" };
   }
   // Totals are recomputed from the stored lines with the stored supplier state, so the document always adds up.
+  // (Credit-note lines are stored as one unit at the credited taxable value.)
   const { totals } = calcInvoice(inv.items.map((i) => ({ qtyMilli: i.qtyMilli, rate: i.rate, discountType: i.discountType as "pct" | "amt", discountVal: i.discountVal, gstRate: i.gstRate })), seller.stateCode, inv.placeOfSupply);
+  const orig = inv.originalId ? await db.invoice.findFirst({ where: { id: inv.originalId, memberId: m.id }, select: { id: true, number: true, invoiceDate: true } }) : null;
+  const cns = inv.kind === "invoice" && inv.status === "issued"
+    ? await db.invoice.findMany({ where: { memberId: m.id, originalId: inv.id, kind: "credit" }, orderBy: { createdAt: "asc" }, select: { id: true, number: true, invoiceDate: true, total: true, cancelledAt: true } }) : [];
+  const credited = cns.filter((c) => !c.cancelledAt).reduce((a, c) => a + c.total, 0);
   return {
     id: inv.id, status: displayStatus(inv) as InvoiceView["status"], number: inv.number, invoiceDate: istDate(inv.invoiceDate), dueDate: istDate(inv.dueDate),
     placeOfSupply: inv.placeOfSupply, reverseCharge: inv.reverseCharge, seller, buyer,
     items: inv.items.map((i) => ({ description: i.description, hsn: i.hsn, kind: i.kind, qtyMilli: i.qtyMilli, unit: i.unit, rate: i.rate, discountType: i.discountType, discountVal: i.discountVal, gstRate: i.gstRate,
-      gross: i.gross, discount: i.discount, taxable: i.taxable, cgst: i.cgst, sgst: i.sgst, igst: i.igst, amount: i.amount })),
+      gross: i.gross, discount: i.discount, taxable: i.taxable, cgst: i.cgst, sgst: i.sgst, igst: i.igst, amount: i.amount, creditQtyMilli: i.creditQtyMilli })),
     totals, notes: inv.notes, terms: inv.terms, paidAt: inv.paidAt ? istDate(inv.paidAt) : null, paidNote: inv.paidNote,
     emailedAt: inv.emailedAt?.toISOString() ?? null, emailCount: inv.emailCount,
+    kind: inv.kind === "credit" ? "credit" : "invoice", issued: inv.status === "issued", fy: inv.fy, reason: inv.reason,
+    original: orig ? { id: orig.id, number: orig.number ?? "", date: istDate(orig.invoiceDate) } : null,
+    cancelled: inv.cancelledAt ? { at: istDate(inv.cancelledAt), reason: inv.cancelReason } : null,
+    credits: cns.map((c) => ({ id: c.id, number: c.number ?? "", date: istDate(c.invoiceDate), total: c.total, cancelled: !!c.cancelledAt })),
+    credited, balance: Math.max(0, totals.total - credited),
   };
 }
 
@@ -372,4 +405,115 @@ export async function emailAllowance(m: { id: string }, inv: { emailCount: numbe
   if (inv.emailCount >= 10) return "This invoice has already been emailed 10 times.";
   const today = await db.emailLog.count({ where: { template: "invoiceToCustomer", entity: { startsWith: `inv:${m.id}:` }, createdAt: { gt: new Date(Date.now() - 864e5) } } });
   return today >= 40 ? "You have emailed 40 invoices in the last 24 hours. Try again tomorrow." : null;
+}
+
+/* ---------------- credit notes and cancellation ---------------- */
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** What is still available to credit on each line of an issued invoice (cancelled credit notes free their amounts). */
+async function remaining(tx: Tx | typeof db, memberId: string, invoiceId: string) {
+  const inv = await tx.invoice.findFirst({ where: { id: invoiceId, memberId }, include: { items: { orderBy: { position: "asc" } } } });
+  if (!inv) return null;
+  const used = await tx.invoiceItem.findMany({ where: { invoice: { memberId, originalId: invoiceId, kind: "credit", status: "issued", cancelledAt: null } }, select: { originLine: true, taxable: true, creditQtyMilli: true } });
+  const lines = inv.items.map((it) => {
+    const u = used.filter((x) => x.originLine === it.position);
+    return { position: it.position, description: it.description, hsn: it.hsn, kind: it.kind, unit: it.unit, gstRate: it.gstRate, qtyMilli: it.qtyMilli, taxable: it.taxable,
+      remainingTaxable: Math.max(0, it.taxable - u.reduce((a, x) => a + x.taxable, 0)), remainingQty: Math.max(0, it.qtyMilli - u.reduce((a, x) => a + x.creditQtyMilli, 0)) };
+  });
+  return { inv, lines };
+}
+
+export function creditBlocker(inv: { kind: string; status: string; cancelledAt: Date | null; fy: string }, today = istDate(new Date())) {
+  if (inv.kind !== "invoice" || inv.status !== "issued") return "Credit notes can only be issued against an issued invoice.";
+  if (inv.cancelledAt) return "This invoice is cancelled.";
+  if (today > creditDeadline(inv.fy)) return `The last date for credit notes on financial year ${inv.fy} invoices was ${creditDeadline(inv.fy)} (30 November after the year ends).`;
+  return null;
+}
+
+export async function creditForm(m: M, invoiceId: string) {
+  const r = await remaining(db, m.id, invoiceId);
+  if (!r) return null;
+  return { id: r.inv.id, number: r.inv.number ?? "", invoiceDate: istDate(r.inv.invoiceDate), fy: r.inv.fy, deadline: r.inv.fy ? creditDeadline(r.inv.fy) : "", blocker: creditBlocker(r.inv),
+    interState: (JSON.parse(r.inv.seller || "{}").stateCode ?? "") !== r.inv.placeOfSupply, buyer: (JSON.parse(r.inv.buyer || "{}").name as string) ?? "", lines: r.lines };
+}
+
+export type CreditInput = { date: string; reason: string; note: string; lines: { position: number; mode: "qty" | "value"; qty: string; value: string }[] };
+
+export async function issueCreditNote(m: M, invoiceId: string, raw: CreditInput): Promise<{ ok: true; id: string; number: string } | { ok: false; errors: Errors }> {
+  const e: Errors = {};
+  const today = istDate(new Date());
+  const date = s(raw?.date, 10) || today;
+  const reason = s(raw?.reason, 20), note = s(raw?.note, 300);
+  const p = await getProfile(m);
+  if (!CREDIT_REASONS.some(([k]) => k === reason)) e.reason = "Choose a reason.";
+  if (reason === "other" && note.length < 5) e.note = "Describe the reason (at least 5 characters).";
+  try {
+    const out = await db.$transaction(async (tx) => {
+      const r = await remaining(tx, m.id, invoiceId);
+      if (!r) { e.form = "Invoice not found."; throw 0; }
+      const { inv, lines } = r;
+      const blk = creditBlocker(inv, today);
+      if (blk) { e.form = blk; throw 0; }
+      if (!validDate(date)) e.date = "Enter a valid date.";
+      else if (date > today) e.date = "The date cannot be in the future.";
+      else if (date < istDate(inv.invoiceDate)) e.date = "The credit note cannot be dated before the invoice.";
+      else if (date > creditDeadline(inv.fy)) e.date = `Credit notes for this invoice must be dated on or before ${creditDeadline(inv.fy)}.`;
+      const picked: { line: (typeof lines)[number]; taxable: number; qty: number }[] = [];
+      (Array.isArray(raw?.lines) ? raw.lines : []).forEach((x) => {
+        const line = lines.find((l) => l.position === Number(x?.position));
+        if (!line) return;
+        const k = (f: string) => `lines.${line.position}.${f}`;
+        if (x.mode === "qty") {
+          const q = parseMilli(x.qty ?? "");
+          if (q === null) { e[k("qty")] = "Enter a quantity."; return; }
+          if (q === 0) return;
+          if (q > line.remainingQty) { e[k("qty")] = `At most ${line.remainingQty / 1000} can still be returned.`; return; }
+          picked.push({ line, qty: q, taxable: Math.min(line.remainingTaxable, proRata(line.taxable, q, line.qtyMilli)) });
+        } else {
+          const v = parsePaise(x.value ?? "");
+          if (v === null) { e[k("value")] = "Enter an amount, like 250 or 250.50."; return; }
+          if (v === 0) return;
+          if (v > line.remainingTaxable) { e[k("value")] = `At most ₹${(line.remainingTaxable / 100).toFixed(2)} can still be credited on this line.`; return; }
+          picked.push({ line, qty: 0, taxable: v });
+        }
+      });
+      if (!picked.length && !Object.keys(e).some((x) => x.startsWith("lines."))) e.lines = "Enter a quantity or amount to credit on at least one line.";
+      if (Object.keys(e).length) throw 0;
+      const sellerState = JSON.parse(inv.seller || "{}").stateCode ?? "";
+      const { lines: calc, totals } = calcInvoice(picked.map((x) => ({ qtyMilli: 1000, rate: x.taxable, discountType: "pct" as const, discountVal: 0, gstRate: x.line.gstRate })), sellerState, inv.placeOfSupply);
+      const fy = financialYear(fromIstDate(date));
+      const ctr = await tx.invoiceCounter.upsert({ where: { memberId_fy: { memberId: m.id, fy: `CN:${fy}` } }, create: { memberId: m.id, fy: `CN:${fy}`, next: 2 }, update: { next: { increment: 1 } } });
+      const number = invoiceNumber(p.creditPrefix || "CN", fy, ctr.next - 1);
+      const cn = await tx.invoice.create({ data: {
+        memberId: m.id, kind: "credit", status: "issued", number, fy, seq: ctr.next - 1, originalId: inv.id, reason, customerId: inv.customerId,
+        seller: inv.seller, buyer: inv.buyer, invoiceDate: fromIstDate(date), dueDate: fromIstDate(date), placeOfSupply: inv.placeOfSupply, reverseCharge: inv.reverseCharge,
+        notes: note, issuedAt: new Date(), subtotal: totals.subtotal, discount: 0, taxable: totals.taxable, cgst: totals.cgst, sgst: totals.sgst, igst: totals.igst, roundOff: totals.roundOff, total: totals.total,
+        items: { create: picked.map((x, i) => ({ position: i, description: x.line.description, hsn: x.line.hsn, kind: x.line.kind, unit: x.line.unit, qtyMilli: 1000, rate: x.taxable, discountType: "pct", discountVal: 0, gstRate: x.line.gstRate,
+          originLine: x.line.position, creditQtyMilli: x.qty, ...calc[i] })) },
+      } });
+      return { id: cn.id, number, original: inv.number ?? "" };
+    });
+    await audit(m.id, "invoice.credit_note", `invoice:${invoiceId}`, `${out.number} against ${out.original}`);
+    return { ok: true, id: out.id, number: out.number };
+  } catch (x) {
+    if (x === 0 || Object.keys(e).length) return { ok: false, errors: Object.keys(e).length ? e : { form: "Could not issue the credit note." } };
+    throw x;
+  }
+}
+
+/** Cancel an issued invoice (unpaid, no active credit notes) or a credit note. The number is kept and never reused. */
+export async function cancelDocument(m: M, id: string, why: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const reason = s(why, 300);
+  if (reason.length < 5) return { ok: false, error: "Give the reason for cancelling (at least 5 characters)." };
+  const inv = await db.invoice.findFirst({ where: { id, memberId: m.id } });
+  if (!inv || inv.status !== "issued") return { ok: false, error: "Only issued documents can be cancelled. Delete a draft instead." };
+  if (inv.cancelledAt) return { ok: true };
+  if (inv.kind === "invoice") {
+    if (inv.paidAt) return { ok: false, error: "This invoice is marked paid. Mark it unpaid first, or issue a credit note for the refund." };
+    const n = await db.invoice.count({ where: { memberId: m.id, originalId: inv.id, kind: "credit", cancelledAt: null } });
+    if (n) return { ok: false, error: "This invoice has credit notes. Cancel them first, or issue a further credit note instead." };
+  }
+  await db.invoice.update({ where: { id: inv.id }, data: { cancelledAt: new Date(), cancelReason: reason } });
+  await audit(m.id, inv.kind === "credit" ? "invoice.credit_cancel" : "invoice.cancel", `invoice:${inv.id}`, `${inv.number}: ${reason}`);
+  return { ok: true };
 }

@@ -68,11 +68,11 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             {rows.map((r) => (
               <li key={r.id} data-invoice-row={r.number ?? r.id} data-status={r.status}>
                 <Link href={`/invoices/${r.id}`} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3 hover:bg-bg-subtle sm:grid-cols-[150px_1fr_120px_110px_130px] sm:items-center">
-                  <span className="t-label-m text-text-primary">{r.number ?? "Draft"}</span>
+                  <span className="t-label-m text-text-primary">{r.number ?? "Draft"}{r.against && <span className="t-caption block font-normal text-text-tertiary">against {r.against}</span>}</span>
                   <span className="t-body-m truncate text-text-primary sm:order-none">{r.customer || <span className="text-text-tertiary">No customer yet</span>}</span>
-                  <span className="t-body-s text-text-secondary">{date(r.invoiceDate)}{r.status !== "draft" && r.status !== "paid" && <span className="block text-text-tertiary">Due {date(r.dueDate)}</span>}</span>
+                  <span className="t-body-s text-text-secondary">{date(r.invoiceDate)}{(r.status === "unpaid" || r.status === "overdue") && <span className="block text-text-tertiary">Due {date(r.dueDate)}</span>}</span>
                   <span className="justify-self-end sm:justify-self-start"><InvoiceStatus s={r.status} /></span>
-                  <span className="t-label-m col-span-2 tabular-nums text-text-primary sm:col-span-1 sm:text-right">{rupees(r.total)}</span>
+                  <span className={`t-label-m col-span-2 tabular-nums sm:col-span-1 sm:text-right ${r.status === "cancelled" ? "text-text-tertiary line-through" : "text-text-primary"}`}>{r.total < 0 ? `− ${rupees(-r.total)}` : rupees(r.total)}{r.credited > 0 && r.status !== "cancelled" && <span className="t-caption block font-normal text-text-tertiary no-underline">{rupees(r.credited)} credited</span>}</span>
                 </Link>
               </li>
             ))}

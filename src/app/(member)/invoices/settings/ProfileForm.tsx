@@ -91,6 +91,8 @@ function Fields({ v, e, logoUrl }: { v: Record<string, string>; e: Record<string
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField id="prefix" label="Invoice number prefix" defaultValue={v.prefix} maxLength={5} autoCapitalize="characters" error={e.prefix}
             hint={`Numbers run per financial year, like ${(v.prefix || "INV").toUpperCase()}/26-27/0001.`} />
+          <TextField id="creditPrefix" label="Credit note number prefix" defaultValue={v.creditPrefix || "CN"} maxLength={5} autoCapitalize="characters" error={e.creditPrefix}
+            hint={`Credit notes have their own series, like ${(v.creditPrefix || "CN").toUpperCase()}/26-27/0001.`} />
           <TextField id="dueDays" label="Payment due after (days)" type="number" min={0} max={365} defaultValue={v.dueDays} error={e.dueDays} />
         </div>
       </fieldset>

@@ -87,3 +87,11 @@ test("amount in words, Indian numbering", () => {
   assert.equal(amountInWords(1234567850), "Rupees One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight and Fifty Paise Only");
   assert.equal(amountInWords(10000000), "Rupees One Lakh Only");
 });
+
+import { creditDeadline, proRata } from "../src/lib/gst";
+test("credit notes: deadline is 30 November after the financial year; pro-rata taxable value", () => {
+  assert.equal(creditDeadline("2026-27"), "2027-11-30");
+  assert.equal(proRata(135000, 1000, 3000), 45000);
+  assert.equal(proRata(100, 1000, 3000), 33);
+  assert.equal(proRata(100, 0, 0), 0);
+});

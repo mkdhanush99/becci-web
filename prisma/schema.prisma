@@ -759,6 +759,7 @@ model InvoiceProfile {
   logoDoc      String   @default("") // Document id (kind business_logo, same member)
   accent       String   @default("navy")
   prefix       String   @default("INV")
+  creditPrefix String   @default("CN")
   dueDays      Int      @default(15)
   bankName     String   @default("")
   bankAccount  String   @default("")
@@ -797,8 +798,13 @@ model InvoiceCounter {
 model Invoice {
   id            String           @id @default(cuid())
   memberId      String
+  kind          String           @default("invoice") // invoice | credit (credit note against originalId)
   status        String           @default("draft") // draft | issued
-  number        String?          // assigned on issue: PREFIX/26-27/0001
+  number        String?          // assigned on issue: PREFIX/26-27/0001 (credit notes: CN/26-27/0001)
+  originalId    String?          // credit note → the invoice it adjusts
+  reason        String           @default("") // credit note reason
+  cancelledAt   DateTime?
+  cancelReason  String           @default("")
   fy            String           @default("")
   seq           Int              @default(0)
   customerId    String?
@@ -830,6 +836,7 @@ model Invoice {
 
   @@unique([memberId, number])
   @@index([memberId, status, invoiceDate])
+  @@index([originalId])
 }
 
 model InvoiceItem {
@@ -853,6 +860,8 @@ model InvoiceItem {
   sgst         Int     @default(0)
   igst         Int     @default(0)
   amount       Int     @default(0)
+  originLine     Int?  // credit note line → position of the original invoice line
+  creditQtyMilli Int   @default(0) // quantity returned (0 = value-only credit)
 
   @@index([invoiceId, position])
 }

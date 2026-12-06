@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendNow } from "@/lib/email/send";
-import { canInvoice, deleteCustomer, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
+import { cancelDocument, canInvoice, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
 import { renderInvoice } from "@/lib/pdf/invoice-pdf";
 import { rupees } from "@/lib/gst";
 
@@ -75,13 +75,15 @@ export async function emailInvoiceAction(id: string, to: string, message: string
   const inv = await db.invoice.findFirst({ where: { id: String(id), memberId: m.id } });
   if (!inv) return { ok: false, error: "Invoice not found." };
   if (inv.status !== "issued") return { ok: false, error: "Issue the invoice before emailing it." };
+  if (inv.cancelledAt) return { ok: false, error: "Cancelled documents cannot be emailed." };
   const limit = await emailAllowance(m, inv);
   if (limit) return { ok: false, error: limit };
   const v = (await getInvoice(m, inv.id))!;
   const pdf = Buffer.from(await renderInvoice(v, m.id));
   const n = inv.emailCount + 1;
   const r = await sendNow("invoiceToCustomer", { email, name: v.buyer.name }, {
-    name: v.buyer.name, business: v.seller.name, number: v.number!, date: nice(v.invoiceDate), due: nice(v.dueDate), amount: rupees(v.totals.total), message: String(message || "").trim().slice(0, 1000) || undefined,
+    name: v.buyer.name, business: v.seller.name, number: v.number!, date: nice(v.invoiceDate), due: nice(v.dueDate), amount: rupees(v.totals.total),
+    ...(v.kind === "credit" ? { doc: "credit" as const, against: v.original ? `${v.original.number} dated ${nice(v.original.date)}` : "" } : {}), message: String(message || "").trim().slice(0, 1000) || undefined,
   }, { idem: `inv:${m.id}:${inv.id}:${n}`, entity: `inv:${m.id}:${inv.id}`, attachments: [{ filename: pdfName(v), content: pdf }], fromName: v.seller.name, replyTo: v.seller.email || undefined });
   if (r.status !== "sent") {
     return { ok: false, error: r.status === "suppressed" ? "This address has bounced or complained before, so BECCI cannot email it. Download the PDF and send it yourself." : r.status === "skipped" ? "Email is not set up on this server yet. Download the PDF and send it yourself." : "The email could not be sent. Try again in a few minutes." };
@@ -91,4 +93,18 @@ export async function emailInvoiceAction(id: string, to: string, message: string
   await audit(m.id, "invoice.email", `invoice:${inv.id}`, inv.number ?? "");
   revalidatePath(`/invoices/${inv.id}`);
   return { ok: true };
+}
+
+export async function issueCreditNoteAction(invoiceId: string, input: CreditInput) {
+  const m = await me();
+  const r = await issueCreditNote(m, String(invoiceId), input);
+  if (r.ok) { revalidatePath(`/invoices/${invoiceId}`); revalidatePath("/invoices"); }
+  return r;
+}
+
+export async function cancelAction(id: string, reason: string) {
+  const m = await me();
+  const r = await cancelDocument(m, String(id), String(reason || ""));
+  revalidatePath(`/invoices/${id}`); revalidatePath("/invoices");
+  return r;
 }

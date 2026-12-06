@@ -278,6 +278,117 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     ok(!JSON.parse((await db.invoice.findUnique({ where: { id: draftId } })).buyer).phone, 'issued snapshot changed');
     console.log('customers OK');
 
+    // 8b. Credit notes and cancellation.
+    const cnn = (n) => `CN/${fy}/${String(n).padStart(4, '0')}`;
+    // A paid invoice cannot be cancelled.
+    await p.goto(`${B}/invoices/${id2}`);
+    await p.getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.fill('#cancel-why', 'Raised by mistake');
+    await p.locator('[role=alertdialog]').getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.getByText('This invoice is marked paid.').waitFor();
+    await p.keyboard.press('Escape');
+    // Credit note on invoice 1: 1 of 3 returned on line 1 + ₹100 value on line 2.
+    await p.goto(`${B}/invoices/${draftId}`);
+    await p.getByRole('link', { name: 'Issue credit note' }).click(); await p.waitForURL('**/credit-note');
+    await p.getByRole('checkbox', { name: /Credit line 1/ }).check();
+    await p.fill('#cn0-qty', '1');
+    await p.getByRole('checkbox', { name: /Credit line 2/ }).check();
+    await p.selectOption('#cn1-mode', 'value'); await p.fill('#cn1-value', '100');
+    // line1 taxable 45000 + CGST/SGST 1125 each = 47250; line2 10000 + 900 + 900 = 11800; 59050 → 59100.
+    await p.waitForFunction(() => document.querySelector('[data-cn-total]')?.getAttribute('data-cn-total') === '59100');
+    await p.getByRole('button', { name: 'Issue credit note' }).click();
+    await p.locator('[role=dialog]').getByRole('button', { name: 'Issue credit note' }).click();
+    await p.waitForURL('**?issued=1');
+    const cn1 = p.url().split('/invoices/')[1].split('?')[0];
+    const c1 = await db.invoice.findUnique({ where: { id: cn1 }, include: { items: true } });
+    ok(c1.kind === 'credit' && c1.number === cnn(1) && c1.originalId === draftId && c1.total === 59100 && c1.cgst === 2025 && c1.items.find((i) => i.originLine === 0).creditQtyMilli === 1000, `credit note wrong ${JSON.stringify({ n: c1.number, t: c1.total, c: c1.cgst })}`);
+    await p.getByText('CREDIT NOTE', { exact: true }).waitFor();
+    ok((await p.locator('[data-fact="Against invoice"]').innerText()) === `PR/${fy}/0001`, 'against invoice');
+    ok((await p.locator('[data-words]').innerText()) === 'Rupees Five Hundred Ninety One Only', 'credit words');
+    const [cdl] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: 'Download PDF' }).click()]);
+    const cpdf = fs.readFileSync(await cdl.path());
+    ok(cdl.suggestedFilename() === `CN-${fy}-0001.pdf` && cpdf.subarray(0, 5).toString() === '%PDF-', 'credit pdf');
+    fs.writeFileSync(`${out}/credit-note.pdf`, cpdf);
+    // Email the credit note.
+    await p.getByRole('button', { name: 'Email to customer' }).click();
+    await p.locator('[role=dialog]').getByRole('button', { name: 'Send credit note' }).click();
+    await p.getByText('Credit note emailed to accounts@anand.example.in').waitFor();
+    const cmail = await waitMail((x) => x.template === 'invoiceToCustomer' && x.subject.startsWith('Credit note'), 'credit note email');
+    ok(cmail.subject === `Credit note ${cnn(1)} from Priya Rao Textiles` && cmail.html.includes(`PR/${fy}/0001`) && cmail.attachments[0].filename === `CN-${fy}-0001.pdf`, 'credit email content');
+    // Invoice 1 now shows the credit and the balance; list outstanding drops.
+    await p.goto(`${B}/invoices/${draftId}`);
+    await p.locator(`[data-credit-row="${cnn(1)}"]`).waitFor();
+    ok((await p.locator('[data-balance]').getAttribute('data-balance')) === String(200800 - 59100), 'balance after credit');
+    await p.goto(`${B}/invoices`);
+    ok((await p.locator('[data-summary="outstanding"]').innerText()).includes(money(200800 - 59100)), 'outstanding after credit');
+    await p.getByRole('link', { name: 'Credit notes', exact: true }).click(); await p.waitForURL('**status=credit');
+    ok((await p.locator(`[data-invoice-row="${cnn(1)}"]`).getAttribute('data-status')) === 'credit' && (await p.locator('[data-invoice-row]').count()) === 1, 'credit filter');
+    console.log('credit note OK');
+
+    // Over-crediting is refused; caps reflect what is left.
+    await p.goto(`${B}/invoices/${draftId}/credit-note`);
+    await p.getByRole('checkbox', { name: /Credit line 1/ }).check();
+    await p.fill('#cn0-qty', '3');
+    await p.getByRole('button', { name: 'Issue credit note' }).click();
+    await p.locator('[role=dialog]').getByRole('button', { name: 'Issue credit note' }).click();
+    await p.getByText('At most 2 can still be returned.').waitFor();
+    // An invoice with credit notes cannot be cancelled.
+    await p.goto(`${B}/invoices/${draftId}`);
+    await p.getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.fill('#cancel-why', 'Order withdrawn');
+    await p.locator('[role=alertdialog]').getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.getByText('This invoice has credit notes.').waitFor();
+    await p.keyboard.press('Escape');
+    // Cancel the credit note: the balance returns, the number is not reused.
+    await p.goto(`${B}/invoices/${cn1}`);
+    await p.getByRole('button', { name: 'Cancel credit note' }).click();
+    await p.fill('#cancel-why', 'Goods not returned after all');
+    await p.locator('[role=alertdialog]').getByRole('button', { name: 'Cancel credit note' }).click();
+    await p.getByText('Credit note cancelled').waitFor();
+    ok((await db.invoice.findUnique({ where: { id: cn1 } })).cancelReason === 'Goods not returned after all', 'credit not cancelled');
+    ok((await p.getByRole('button', { name: 'Email to customer' }).count()) === 0, 'email offered for cancelled');
+    await p.locator('[data-cancelled]').waitFor();
+    await p.goto(`${B}/invoices/${draftId}`);
+    ok((await p.locator('[data-balance]').count()) === 0, 'cancelled credit still reduces balance');
+    await p.getByRole('link', { name: 'Issue credit note' }).click(); await p.waitForURL('**/credit-note');
+    await p.getByRole('checkbox', { name: /Credit line 2/ }).check();
+    await p.selectOption('#cn1-mode', 'value'); await p.fill('#cn1-value', '50');
+    await p.selectOption('#cn-reason', 'discount');
+    await p.getByRole('button', { name: 'Issue credit note' }).click();
+    await p.locator('[role=dialog]').getByRole('button', { name: 'Issue credit note' }).click();
+    await p.waitForURL('**?issued=1');
+    ok((await db.invoice.findUnique({ where: { id: p.url().split('/invoices/')[1].split('?')[0] } })).number === cnn(2), 'credit number reused');
+    console.log('credit caps, cancel credit, numbering OK');
+
+    // Cancel an unpaid invoice with no credit notes.
+    await p.goto(`${B}/invoices/new`);
+    await p.locator('#customerPick').selectOption({ label: 'Anand Traders' });
+    await p.fill('#it0-desc', 'Sample bale'); await p.fill('#it0-hsn', '5208'); await p.fill('#it0-rate', '1000');
+    await p.getByRole('button', { name: 'Save and issue' }).click();
+    await p.locator('[role=dialog]').getByRole('button', { name: /^Issue for/ }).click();
+    await p.waitForURL('**?issued=1');
+    const id4 = p.url().split('/invoices/')[1].split('?')[0];
+    ok((await db.invoice.findUnique({ where: { id: id4 } })).number === `PR/${fy}/0003`, 'third invoice number');
+    await p.getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.fill('#cancel-why', 'x');
+    await p.locator('[role=alertdialog]').getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.getByText('Give the reason for cancelling').waitFor();
+    await p.fill('#cancel-why', 'Order cancelled before delivery');
+    await p.locator('[role=alertdialog]').getByRole('button', { name: 'Cancel invoice' }).click();
+    await p.getByText('Invoice cancelled').waitFor();
+    await p.locator('[data-cancelled]').waitFor();
+    ok((await p.getByRole('button', { name: 'Mark as paid' }).count()) === 0 && (await p.getByRole('link', { name: 'Issue credit note' }).count()) === 0, 'actions on cancelled invoice');
+    const [xdl] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: 'Download PDF' }).click()]);
+    fs.writeFileSync(`${out}/cancelled-invoice.pdf`, fs.readFileSync(await xdl.path()));
+    await p.goto(`${B}/invoices/${id4}/credit-note`);
+    await p.getByText('This invoice is cancelled.').waitFor();
+    await p.goto(`${B}/invoices?status=cancelled`);
+    ok((await p.locator(`[data-invoice-row="PR/${fy}/0003"]`).getAttribute('data-status')) === 'cancelled', 'cancelled filter');
+    await p.goto(`${B}/invoices?status=unpaid`);
+    ok((await p.locator(`[data-invoice-row="PR/${fy}/0003"]`).count()) === 0, 'cancelled invoice counted as unpaid');
+    ok((await db.invoiceCounter.findUnique({ where: { memberId_fy: { memberId: me.id, fy: `20${fy.slice(0, 2)}-${fy.slice(3)}` } } })).next === 4, 'number freed after cancel');
+    console.log('invoice cancellation OK');
+
     // 9. Access: another member cannot see these; a member who is not active sees the locked page.
     const o = await signIn(b, '9876500011');
     await o.p.goto(`${B}/invoices`);
@@ -294,7 +405,7 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     console.log('access control OK');
 
     // 10. Audit.
-    for (const a of ['invoice.profile', 'invoice.issue', 'invoice.email', 'invoice.paid', 'invoice.unpaid', 'invoice.delete_draft']) {
+    for (const a of ['invoice.profile', 'invoice.issue', 'invoice.email', 'invoice.paid', 'invoice.unpaid', 'invoice.delete_draft', 'invoice.credit_note', 'invoice.credit_cancel', 'invoice.cancel']) {
       ok(await db.auditLog.findFirst({ where: { actorId: me.id, action: a, at: { gte: since } } }), `not audited: ${a}`);
     }
     console.log('audit OK');
@@ -302,7 +413,7 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     // 11. Phone layout.
     const ph = await (await b.newContext({ viewport: { width: 390, height: 844 }, storageState: await ctx.storageState() })).newPage();
     ph.on('pageerror', (e) => errs.push(e.message));
-    for (const path of ['/invoices', `/invoices/${id2}`, '/invoices/new', '/invoices/settings', '/invoices/customers']) {
+    for (const path of ['/invoices', `/invoices/${id2}`, '/invoices/new', '/invoices/settings', '/invoices/customers', `/invoices/${draftId}/credit-note`, `/invoices/${cn1}`]) {
       await ph.goto(`${B}${path}`); await ph.waitForLoadState('networkidle');
       ok(await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `horizontal scroll on phone: ${path}`);
     }

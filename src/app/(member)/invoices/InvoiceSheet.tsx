@@ -1,5 +1,5 @@
 // On-screen and printable GST invoice (same content and order as the PDF). No client code.
-import { accentHex, amountInWords, fromMilli, rateLabel, rupees, stateLabel, stateName } from "@/lib/gst";
+import { accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "@/lib/gst";
 import type { InvoiceView } from "@/lib/invoices";
 
 const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
@@ -8,12 +8,18 @@ const place = (a: { address: string; city: string; stateCode: string; pincode: s
 
 export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string | null }) {
   const accent = accentHex(v.seller.accent);
-  const t = v.totals, inter = t.interState;
-  const bank = ([["Bank", v.seller.bankName], ["Account no.", v.seller.bankAccount], ["IFSC", v.seller.bankIfsc], ["UPI", v.seller.upiId]] as [string, string][]).filter(([, x]) => x);
+  const t = v.totals, inter = t.interState, cn = v.kind === "credit";
+  const title = cn ? "CREDIT NOTE" : v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE";
+  const facts: [string, string][] = cn
+    ? [["Credit note no.", v.number ?? ""], ["Date", date(v.invoiceDate)], ["Against invoice", v.original?.number ?? "—"], ["Invoice date", v.original ? date(v.original.date) : "—"],
+      ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reason", creditReasonLabel(v.reason)]]
+    : [["Invoice no.", v.number ?? "Not issued yet"], ["Invoice date", date(v.invoiceDate)], ["Due date", date(v.dueDate)], ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reverse charge", v.reverseCharge ? "Yes" : "No"]];
+  const bank = ([["Bank", v.seller.bankName], ["Account no.", v.seller.bankAccount], ["IFSC", v.seller.bankIfsc], ["UPI", v.seller.upiId]] as [string, string][]).filter(([, x]) => x && v.kind !== "credit");
   return (
     <article className="invoice-sheet relative overflow-hidden rounded-ds-lg border border-border-default bg-white text-[13px] leading-[1.45] text-[#121826] shadow-sm print:rounded-none print:border-0 print:shadow-none" style={{ ["--inv" as string]: accent }} data-invoice-sheet>
       <div className="h-1.5" style={{ background: accent }} />
-      {v.status === "draft" && <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="rotate-[-30deg] select-none text-[120px] font-bold tracking-widest text-[#DC3333]/[0.07]">DRAFT</span></div>}
+      {(v.status === "draft" || v.cancelled) && <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="rotate-[-30deg] select-none text-[96px] font-bold tracking-widest text-[#DC3333]/[0.08] sm:text-[120px]">{v.cancelled ? "CANCELLED" : "DRAFT"}</span></div>}
+      {v.cancelled && <p className="border-b border-[#F3C9C9] bg-[#FDECEC] px-5 py-2 text-[12px] text-[#9B1C1C] sm:px-8" data-cancelled>Cancelled on {date(v.cancelled.at)} · {v.cancelled.reason}</p>}
       <div className="flex flex-col gap-6 p-5 sm:p-8">
         <header className="flex flex-col gap-5 sm:flex-row sm:justify-between">
           <div className="flex min-w-0 gap-3">
@@ -27,10 +33,10 @@ export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string 
             </div>
           </div>
           <div className="shrink-0 sm:text-right">
-            <p className="text-[19px] font-bold tracking-wide" style={{ color: accent }}>{v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE"}</p>
-            <p className="text-[11px] text-[#5E6878]">{v.status === "draft" ? "Not a tax invoice until issued" : "Original for recipient"}</p>
+            <p className="text-[19px] font-bold tracking-wide" style={{ color: accent }}>{title}</p>
+            <p className="text-[11px] text-[#5E6878]">{v.status === "draft" ? "Not a tax invoice until issued" : cn ? "Issued under section 34 of the CGST Act · Original for recipient" : "Original for recipient"}</p>
             <dl className="mt-2 grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 sm:justify-end">
-              {([["Invoice no.", v.number ?? "Not issued yet"], ["Invoice date", date(v.invoiceDate)], ["Due date", date(v.dueDate)], ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reverse charge", v.reverseCharge ? "Yes" : "No"]] as const).map(([k, x]) => (
+              {facts.map(([k, x]) => (
                 <div key={k} className="contents"><dt className="text-[#5E6878]">{k}</dt><dd className="font-semibold" data-fact={k}>{x}</dd></div>
               ))}
             </dl>
@@ -48,15 +54,15 @@ export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string 
         <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 print:overflow-visible">
           <table className="w-full min-w-[640px] border-collapse tabular-nums">
             <thead><tr className="text-left text-[11px] text-white" style={{ background: accent }}>
-              {["#", "Description", "Qty", "Rate", "Discount", "Taxable value", "GST", "Amount"].map((h, i) => <th key={h} className={`px-2 py-2 font-semibold ${i > 1 ? "text-right" : ""}`}>{h}</th>)}
+              {["#", "Description", cn ? "Qty returned" : "Qty", "Rate", "Discount", cn ? "Credited value" : "Taxable value", "GST", "Amount"].map((h, i) => <th key={h} className={`px-2 py-2 font-semibold ${i > 1 ? "text-right" : ""}`}>{h}</th>)}
             </tr></thead>
             <tbody>
               {v.items.map((it, i) => (
                 <tr key={i} className="border-b border-[#D9E2EC] align-top" data-line={i}>
                   <td className="px-2 py-2 text-[#4A5568]">{i + 1}</td>
                   <td className="px-2 py-2"><span className="whitespace-pre-wrap">{it.description || "—"}</span><span className="block text-[11px] text-[#5E6878]">{it.kind === "service" ? "SAC" : "HSN"} {it.hsn || "—"}</span></td>
-                  <td className="whitespace-nowrap px-2 py-2 text-right">{fromMilli(it.qtyMilli)} {it.unit}</td>
-                  <td className="px-2 py-2 text-right">{rupees(it.rate)}</td>
+                  <td className="whitespace-nowrap px-2 py-2 text-right">{cn ? (it.creditQtyMilli ? `${fromMilli(it.creditQtyMilli)} ${it.unit}` : "—") : `${fromMilli(it.qtyMilli)} ${it.unit}`}</td>
+                  <td className="px-2 py-2 text-right">{cn ? "—" : rupees(it.rate)}</td>
                   <td className="px-2 py-2 text-right">{it.discount ? rupees(it.discount) : "—"}{it.discount > 0 && it.discountType === "pct" && <span className="block text-[11px] text-[#5E6878]">{pct(it.discountVal)}</span>}</td>
                   <td className="px-2 py-2 text-right">{rupees(it.taxable)}</td>
                   <td className="px-2 py-2 text-right">{rateLabel(it.gstRate)}<span className="block text-[11px] text-[#5E6878]">{inter ? `IGST ${rupees(it.igst)}` : `CGST ${rupees(it.cgst)} + SGST ${rupees(it.sgst)}`}</span></td>
@@ -90,7 +96,11 @@ export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string 
               ...(t.roundOff ? [["Round off", `${t.roundOff > 0 ? "+" : "−"} ${rupees(Math.abs(t.roundOff))}`]] : [])] as [string, string][]).map(([k, x]) => (
               <div key={k} className="flex justify-between py-0.5" data-total-row={k}><dt className="text-[#4A5568]">{k}</dt><dd>{x}</dd></div>
             ))}
-            <div className="mt-1 flex justify-between rounded-ds-sm px-2 py-2 text-[15px] font-bold text-white" style={{ background: accent }} data-grand-total={t.total}><dt>Total</dt><dd>{rupees(t.total)}</dd></div>
+            <div className="mt-1 flex justify-between rounded-ds-sm px-2 py-2 text-[15px] font-bold text-white" style={{ background: accent }} data-grand-total={t.total}><dt>{cn ? "Total credit" : "Total"}</dt><dd>{rupees(t.total)}</dd></div>
+            {!cn && v.credited > 0 && <>
+              <div className="flex justify-between pt-2 text-[#4A5568]" data-total-row="Credit notes"><dt>Less credit notes</dt><dd>− {rupees(v.credited)}</dd></div>
+              <div className="flex justify-between font-semibold" data-balance={v.balance}><dt>Balance</dt><dd>{rupees(v.balance)}</dd></div>
+            </>}
           </dl>
         </div>
 
@@ -103,7 +113,7 @@ export function InvoiceSheet({ v, logoUrl }: { v: InvoiceView; logoUrl?: string 
         )}
 
         <div className="flex items-end justify-between gap-4 pt-4">
-          <p className="text-[11px] text-[#5E6878]">{v.status === "draft" ? "Draft — not valid for GST until issued." : "This is a computer-generated invoice."}</p>
+          <p className="text-[11px] text-[#5E6878]">{v.status === "draft" ? "Draft — not valid for GST until issued." : `This is a computer-generated ${cn ? "credit note" : "invoice"}.`}</p>
           <div className="text-right"><p className="font-semibold">For {v.seller.name}</p><div className="mt-9 border-t border-[#D9E2EC] pt-1 text-[11px] text-[#5E6878]">Authorised signatory</div></div>
         </div>
       </div>
