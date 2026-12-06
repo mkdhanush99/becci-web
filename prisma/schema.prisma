@@ -72,6 +72,10 @@ model Member {
   validFrom        DateTime?
   validUntil       DateTime?
   certificateAt    DateTime? // first certificate issue (the PDF is generated on request, never stored)
+  // Direct messages: presence and read receipts are reciprocal (turn one off and you stop seeing others').
+  lastActiveAt     DateTime?
+  dmShowPresence   Boolean    @default(true)
+  dmReceipts       Boolean    @default(true)
   createdAt        DateTime   @default(now())
   sessions         Session[]
 }
@@ -176,6 +180,54 @@ model Meeting {
   @@index([requesterId, status])
   @@index([inviteeId, status])
   @@index([status, startsAt])
+}
+
+// Direct messages between connected members. aId < bId (one row per pair).
+model Conversation {
+  id            String    @id @default(cuid())
+  aId           String
+  bId           String
+  lastAt        DateTime  @default(now())
+  aViewAt       DateTime? // last time A had this chat open (no push while open)
+  bViewAt       DateTime?
+  aTypingUntil  DateTime?
+  bTypingUntil  DateTime?
+  blockedBy     String    @default("")
+  createdAt     DateTime  @default(now())
+  messages      Message[]
+
+  @@unique([aId, bId])
+  @@index([aId, lastAt])
+  @@index([bId, lastAt])
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId String
+  senderId       String
+  body           String
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, id])
+  @@index([conversationId, senderId, readAt])
+}
+
+// Web Push subscriptions (one per browser/device). Keys are the browser's public keys, not secrets of ours.
+model PushSubscription {
+  id        Int       @id @default(autoincrement())
+  memberId  String
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  device    String    @default("")
+  failures  Int       @default(0)
+  createdAt DateTime  @default(now())
+  lastOkAt  DateTime?
+
+  @@index([memberId])
 }
 
 model Event {

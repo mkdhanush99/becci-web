@@ -2,6 +2,7 @@
 // Interactive pieces of the Figma design system (Checkbox, Radio, Toggle, Chip, Role card, Visibility menu,
 // Dialog, Sheet, Toast, Tab, OTP input, Upload tile). Native inputs underneath for accessibility.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Toaster as SonnerToaster, toast } from "sonner";
 import { Icon, VIS, VisibilityPill, cx, type Vis } from "./ui";
 import type { IconName } from "./icon-data";
@@ -140,7 +141,8 @@ export function Dialog({ open, onClose, title, children, actions, tone = "defaul
     return () => { document.removeEventListener("keydown", k); prev?.focus(); };
   }, [open]);
   if (!open) return null;
-  return (
+  // Rendered into the shell root (keeps brand fonts) or <body>, so no page wrapper (e.g. the page-entrance animation's stacking context) can trap it under the sticky header.
+  const panel = (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-bg-inverse/50 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} tabIndex={-1} role={tone === "destructive" ? "alertdialog" : "dialog"} aria-modal="true" aria-label={typeof title === "string" ? title : undefined}
         className="elev-overlay flex w-full flex-col gap-4 rounded-t-ds-lg bg-bg-surface p-6 outline-none md:w-[480px] md:rounded-ds-lg animate-[ds-rise_180ms_ease-out]">
@@ -151,6 +153,8 @@ export function Dialog({ open, onClose, title, children, actions, tone = "defaul
       </div>
     </div>
   );
+  if (typeof document === "undefined") return panel;
+  return createPortal(panel, document.querySelector(".bdp-admin, .bdp") ?? document.body);
 }
 
 /* Toast — 44px dark pill, auto-dismiss. Rendered by Sonner (stacking, swipe to dismiss, pause on hover, aria-live).

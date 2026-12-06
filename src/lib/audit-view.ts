@@ -13,6 +13,7 @@ export const ACTION_GROUPS: Record<string, { label: string; prefixes: string[] }
   verification: { label: "verification", prefixes: ["verification:", "idspay:"] },
   events: { label: "events", prefixes: ["event.", "meeting.create", "meeting.qr_enable"] },
   meetings: { label: "1:1 meetings", prefixes: ["one2one."] },
+  messages: { label: "Direct messages", prefixes: ["dm.", "push."] },
   admins: { label: "admin access", prefixes: ["admin:", "adminuser:"] },
   export: { label: "export", prefixes: ["members:export", "audit:export", "export"] },
 };
@@ -39,6 +40,8 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^verification:view_doc$/, () => "Opened a verification document"], [/^verification:register_check(:cached)?$/, () => "Government register lookup"],
   [/^one2one\.request$/, () => "Requested a 1:1 meeting"], [/^one2one\.accept$/, () => "Accepted a 1:1 meeting"], [/^one2one\.decline$/, () => "Declined a 1:1 meeting"],
   [/^one2one\.propose$/, () => "Proposed a new 1:1 time"], [/^one2one\.cancel$/, () => "Cancelled a 1:1 meeting"], [/^one2one\.complete$/, () => "Marked a 1:1 as met"],
+  [/^dm\.block$/, () => "Blocked a member in Messages"], [/^dm\.unblock$/, () => "Unblocked a member in Messages"], [/^dm\.report$/, () => "Reported a direct message"],
+  [/^dm\.settings$/, () => "Changed chat privacy settings"], [/^push\.subscribe$/, () => "Turned on push notifications"], [/^push\.unsubscribe$/, () => "Turned off push notifications"],
   [/^event\.create$/, () => "Event created"], [/^event\.cancel$/, () => "Event cancelled"], [/^event\.qr_enable$/, () => "Shared check-in QR enabled"],
   [/^event\.checkin_pass$/, () => "Checked a member in (entry pass)"], [/^event\.checkin_admin$/, () => "Checked a member in (register)"],
   [/^event\.qr_checkin$/, () => "Checked in with the shared QR"], [/^event\.rsvp_going$/, () => "Registered for an event"], [/^event\.rsvp_declined$/, () => "Cancelled event registration"], [/^event\.rsvp_maybe$/, () => "Replied maybe to an event"],

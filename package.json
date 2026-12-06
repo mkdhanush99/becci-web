@@ -28,7 +28,8 @@
     "resend": "^4.8.0",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -38,6 +39,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",

@@ -16,6 +16,7 @@ const PRIVATE_PREFIXES = [
   "/businesses",
   "/settings",
   "/notifications",
+  "/messages",
   "/verification",
   "/profile",
   "/onboarding",
@@ -90,4 +91,40 @@ self.addEventListener("fetch", (event) => {
       }),
     );
   }
+});
+
+// Push notifications (direct messages). The payload never carries message text.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = {}; }
+  const url = typeof d.url === "string" && d.url.startsWith("/") ? d.url : "/messages";
+  event.waitUntil((async () => {
+    // Skip the alert when that chat is already open and in front.
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (wins.some((w) => w.focused && new URL(w.url).pathname + new URL(w.url).search === url)) return;
+    await self.registration.showNotification(String(d.title || "BECCI"), {
+      body: String(d.body || "New message"),
+      tag: String(d.tag || "becci"),
+      renotify: true,
+      icon: "/apple-touch-icon.png",
+      badge: "/logo-symbol.svg",
+      data: { url },
+    });
+  })());
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/messages";
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) {
+      if (new URL(w.url).origin === self.location.origin && "focus" in w) {
+        await w.focus();
+        if ("navigate" in w) await w.navigate(url);
+        return;
+      }
+    }
+    await self.clients.openWindow(url);
+  })());
 });

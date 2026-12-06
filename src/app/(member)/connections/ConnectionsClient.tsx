@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, EmptyState, PageHeader, StatusPill, TextField, inputClass } from "@/design/ui";
+import { Alert, Button, ButtonLink, Card, EmptyState, PageHeader, StatusPill, TextField, inputClass } from "@/design/ui";
 import { Dialog, Tabs, Toast } from "@/design/interactive";
 import type { ConnectionNote } from "@/lib/connections";
 import { removeConnectionNote, saveConnectionNote } from "./actions";
@@ -144,9 +144,12 @@ export function ConnectionsClient({ rows }: { rows: ConnectionRow[] }) {
                 <span className="t-caption text-text-secondary">
                   {r.note?.followUpDate ? `Follow-up: ${r.note.followUpDate}` : "No follow-up reminder"}
                 </span>
-                <Button type="button" variant="secondary" onClick={() => openEditor(r)}>
-                  {r.note ? "Edit note & reminder" : "Save & add note"}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {r.connected && <ButtonLink href={`/messages?to=${r.id}`} variant="secondary" iconLeft="message">Message</ButtonLink>}
+                  <Button type="button" variant="secondary" onClick={() => openEditor(r)}>
+                    {r.note ? "Edit note & reminder" : "Save & add note"}
+                  </Button>
+                </div>
               </div>
             </Card>
           ))}

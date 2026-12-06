@@ -98,7 +98,9 @@ const istDate = (ms) => new Date(Date.now() + ms).toLocaleDateString('en-CA', { 
     const cron = async () => (await (await b.newContext()).request.get(`${B}/api/cron/events`, { headers: { authorization: 'Bearer test-cron-secret' } })).json();
     const r1 = await cron(); ok(r1.oneToOne && r1.oneToOne.reminded >= 1, 'reminder not sent: ' + JSON.stringify(r1));
     const r2 = await cron(); ok((await db.meeting.findUnique({ where: { id: mt.id } })).remindedAt && r2.oneToOne.reminded === 0, 'reminder sent twice');
-    ok((await db.emailLog.count({ where: { template: 'meeting', entity: { startsWith: `one2one:${mt.ref}:reminder` } } })) >= 2, 'reminder emails missing');
+    let mails = 0;
+    for (let i = 0; i < 25 && mails < 2; i++) { mails = await db.emailLog.count({ where: { template: 'meeting', entity: { startsWith: `one2one:${mt.ref}:reminder` } } }); if (mails < 2) await new Promise((r) => setTimeout(r, 200)); }
+    ok(mails >= 2, 'reminder emails missing');
     console.log('reminder OK');
 
     // 5. After the time: mark as met.

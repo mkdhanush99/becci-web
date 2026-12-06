@@ -34,6 +34,7 @@ export const NAV: { section?: string; items: NavItem[] }[] = [
     { label: "Privacy", href: "/settings/privacy", icon: "lock", ready: true },
   ] },
   { section: "Inbox", items: [
+    { label: "Messages", href: "/messages", icon: "message", ready: true },
     { label: "Enquiries", href: "/enquiries", icon: "message", ready: true },
     { label: "Notifications", href: "/notifications", icon: "bell", ready: true },
     { label: "Support", href: "/support", icon: "message", ready: true },
@@ -59,7 +60,11 @@ const isActive = (path: string, href: string) => {
   return !ALL_HREFS.some((h) => h !== href && h.length > href.length && matches(p, h));
 };
 
-function NavLink({ item, path }: { item: NavItem; path: string }) {
+const Badge = ({ n, className }: { n: number; className?: string }) => n > 0
+  ? <span className={cx("t-caption flex h-5 min-w-5 items-center justify-center rounded-full bg-signature-gold px-1.5 font-semibold text-bg-inverse", className)} aria-label={`${n} unread`} data-unread={n}>{n > 99 ? "99+" : n}</span>
+  : null;
+
+function NavLink({ item, path, badge = 0 }: { item: NavItem; path: string; badge?: number }) {
   const active = isActive(path, item.href);
   const cls = "t-label-m ds-motion flex h-10 items-center gap-3 rounded-ds-md px-3 py-2";
   if (!item.ready) return (
@@ -69,7 +74,7 @@ function NavLink({ item, path }: { item: NavItem; path: string }) {
   );
   return (
     <Link href={item.href} aria-current={active ? "page" : undefined} className={cx(cls, active ? "bg-bg-accent-soft text-text-accent" : "text-text-primary hover:bg-bg-subtle")}>
-      <Icon name={item.icon} size={20} />{item.label}
+      <Icon name={item.icon} size={20} />{item.label}{badge > 0 && <Badge n={badge} className="ml-auto" />}
     </Link>
   );
 }
@@ -79,6 +84,26 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
   const [more, setMore] = useState(false);
   const [quick, setQuick] = useState(false);
   useEffect(() => { setMore(false); setQuick(false); }, [path]);
+  // Heartbeat while a portal page is in front: keeps "online / last seen" fresh, marks messages delivered, unread badge.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    let stop = false, t: ReturnType<typeof setTimeout>;
+    const beat = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const r = await fetch("/api/presence", { method: "POST", cache: "no-store" });
+          if (r.ok && !stop) setUnread((await r.json()).unread ?? 0);
+        } catch { /* offline */ }
+      }
+      if (!stop) t = setTimeout(beat, 30_000);
+    };
+    beat();
+    const wake = () => { if (document.visibilityState === "visible") { clearTimeout(t); beat(); } };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("becci:presence", wake);
+    return () => { stop = true; clearTimeout(t); document.removeEventListener("visibilitychange", wake); window.removeEventListener("becci:presence", wake); };
+  }, [path]);
+  const badge = (href: string) => (href === "/messages" ? unread : 0);
   return (
     <div className="bdp flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-border-default bg-bg-surface px-4 py-6 lg:flex">
@@ -91,7 +116,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
           {NAV.map((g, i) => (
             <div key={i} className="flex flex-col gap-1">
               {g.section && <p className="t-overline pb-1.5 pl-3 pt-5 text-text-tertiary">{g.section}</p>}
-              {g.items.map((it) => <NavLink key={it.href} item={it} path={path} />)}
+              {g.items.map((it) => <NavLink key={it.href} item={it} path={path} badge={badge(it.href)} />)}
             </div>
           ))}
         </nav>
@@ -108,6 +133,11 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
               <Icon name="plus" size={22} />
             </button>
+            <Link href="/messages" aria-label={unread ? `Messages, ${unread} unread` : "Messages"}
+              className="relative flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
+              <Icon name="message" size={22} />
+              <Badge n={unread} className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] px-1 text-[10px]" />
+            </Link>
             <Link href="/notifications" aria-label="Notifications"
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
               <Icon name="bell" size={22} />
@@ -127,7 +157,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
             ? <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cls}><Icon name={t.icon} size={24} />{t.label}</Link>
             : <span key={t.href} aria-disabled="true" className={cls}><Icon name={t.icon} size={24} />{t.label}</span>;
         })}
-        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}><Icon name="menu" size={24} />More</button>
+        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("relative t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}><Icon name="menu" size={24} />More</button>
       </nav>
 
       {quick && (
@@ -153,7 +183,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
             {NAV.map((g, i) => (
               <div key={i} className="flex flex-col gap-1">
                 {g.section && <p className="t-overline pb-1.5 pl-3 pt-4 text-text-tertiary">{g.section}</p>}
-                {g.items.filter((it) => !TABS.some((t) => t.href === it.href)).map((it) => <NavLink key={it.href} item={it} path={path} />)}
+                {g.items.filter((it) => !TABS.some((t) => t.href === it.href)).map((it) => <NavLink key={it.href} item={it} path={path} badge={badge(it.href)} />)}
               </div>
             ))}
             <form action={signOut} className="mt-4 border-t border-border-subtle pt-2"><button className="t-label-m flex h-11 w-full items-center gap-3 px-3 text-text-secondary"><Icon name="log-out" size={20} />Sign out</button></form>
