@@ -37,7 +37,7 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
   const cust = await db.invoiceCustomer.findFirst({ where: { memberId: me.id, email: 'buyer@kaveri.example.in' } });
   ok(cust, 'run e2e-invoices first (customer missing)');
   const since = new Date();
-  await db.invoiceProfile.update({ where: { memberId: me.id }, data: { upiId: UPI } });
+  await db.invoiceProfile.update({ where: { memberId: me.id }, data: { upiId: UPI, accent: 'becci' } });
   // A ₹1,000 + 18% intra-state draft (₹1,180), issued through the UI below.
   const d = new Date(`${today()}T00:00:00+05:30`);
   const draft = await db.invoice.create({ data: {

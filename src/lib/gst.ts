@@ -154,10 +154,14 @@ export function amountInWords(paise: number) {
 }
 
 export const ACCENTS: Record<string, { label: string; hex: string }> = {
+  becci: { label: "BECCI navy and gold", hex: "#0A2352" },
   navy: { label: "Navy", hex: "#10365C" }, teal: { label: "Teal", hex: "#0F5E5A" }, maroon: { label: "Maroon", hex: "#7A1F2B" },
   green: { label: "Green", hex: "#1F5F2E" }, charcoal: { label: "Charcoal", hex: "#2D3340" }, indigo: { label: "Indigo", hex: "#3B2F7A" },
 };
-export const accentHex = (k: string) => (ACCENTS[k] ?? ACCENTS.navy).hex;
+export const accentHex = (k: string) => (ACCENTS[k] ?? ACCENTS.becci).hex;
+/** The BECCI house style adds gold detailing (header rule, bill-to bar, total edge) to the navy. */
+export const BECCI_GOLD = "#C6A15B";
+export const accentGold = (k: string) => (k === "becci" || !ACCENTS[k] ? BECCI_GOLD : null);
 
 /** Blank customer for the invoice editor (shared by server and client code). */
 export const emptyCustomer = () => ({ name: "", gstin: "", address: "", city: "", stateCode: "", pincode: "", email: "", phone: "" } as { id?: string; name: string; gstin: string; address: string; city: string; stateCode: string; pincode: string; email: string; phone: string });

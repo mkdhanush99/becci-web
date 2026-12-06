@@ -1,5 +1,5 @@
 // On-screen and printable GST invoice (same content and order as the PDF). No client code.
-import { accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "@/lib/gst";
+import { accentGold, accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "@/lib/gst";
 import type { InvoiceView } from "@/lib/invoices";
 
 const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
@@ -8,6 +8,7 @@ const place = (a: { address: string; city: string; stateCode: string; pincode: s
 
 export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: string | null; qrSvg?: string | null }) {
   const accent = accentHex(v.seller.accent);
+  const gold = accentGold(v.seller.accent);
   const t = v.totals, inter = t.interState, cn = v.kind === "credit";
   const title = cn ? "CREDIT NOTE" : v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE";
   const facts: [string, string][] = cn
@@ -18,6 +19,7 @@ export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: 
   return (
     <article className="invoice-sheet relative overflow-hidden rounded-ds-lg border border-border-default bg-white text-[13px] leading-[1.45] text-[#121826] shadow-sm print:rounded-none print:border-0 print:shadow-none" style={{ ["--inv" as string]: accent }} data-invoice-sheet>
       <div className="h-1.5" style={{ background: accent }} />
+      {gold && <div className="h-0.5" style={{ background: gold }} />}
       {(v.status === "draft" || v.cancelled) && <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center"><span className="rotate-[-30deg] select-none text-[96px] font-bold tracking-widest text-[#DC3333]/[0.08] sm:text-[120px]">{v.cancelled ? "CANCELLED" : "DRAFT"}</span></div>}
       {v.cancelled && <p className="border-b border-[#F3C9C9] bg-[#FDECEC] px-5 py-2 text-[12px] text-[#9B1C1C] sm:px-8" data-cancelled>Cancelled on {date(v.cancelled.at)} · {v.cancelled.reason}</p>}
       <div className="flex flex-col gap-6 p-5 sm:p-8">
@@ -43,7 +45,8 @@ export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: 
           </div>
         </header>
 
-        <section className="rounded-ds-md border-l-[3px] bg-[#F6F7F9] px-4 py-3" style={{ borderColor: accent }}>
+        {gold && <hr className="-mt-2 border-0 border-t" style={{ borderColor: gold }} />}
+        <section className="rounded-ds-md border-l-[3px] bg-[#F6F7F9] px-4 py-3" style={{ borderColor: gold ?? accent }}>
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">Bill to</p>
           <p className="mt-1 text-[15px] font-semibold" data-buyer>{v.buyer.name || "Customer"}</p>
           {place(v.buyer) && <p className="text-[#4A5568]">{place(v.buyer)}</p>}
@@ -96,7 +99,7 @@ export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: 
               ...(t.roundOff ? [["Round off", `${t.roundOff > 0 ? "+" : "−"} ${rupees(Math.abs(t.roundOff))}`]] : [])] as [string, string][]).map(([k, x]) => (
               <div key={k} className="flex justify-between py-0.5" data-total-row={k}><dt className="text-[#4A5568]">{k}</dt><dd>{x}</dd></div>
             ))}
-            <div className="mt-1 flex justify-between rounded-ds-sm px-2 py-2 text-[15px] font-bold text-white" style={{ background: accent }} data-grand-total={t.total}><dt>{cn ? "Total credit" : "Total"}</dt><dd>{rupees(t.total)}</dd></div>
+            <div className="mt-1 flex justify-between rounded-ds-sm px-2 py-2 text-[15px] font-bold text-white" style={{ background: accent, boxShadow: gold ? `inset 3px 0 0 ${gold}` : undefined }} data-grand-total={t.total}><dt>{cn ? "Total credit" : "Total"}</dt><dd>{rupees(t.total)}</dd></div>
             {!cn && (v.credited > 0 || v.received > 0) && <>
               {v.credited > 0 && <div className="flex justify-between pt-2 text-[#4A5568]" data-total-row="Credit notes"><dt>Less credit notes</dt><dd>− {rupees(v.credited)}</dd></div>}
               {v.received > 0 && <div className="flex justify-between pt-0.5 text-[#4A5568]" data-total-row="Received"><dt>Received</dt><dd>− {rupees(v.received)}</dd></div>}

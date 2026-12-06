@@ -31,7 +31,7 @@ export async function getProfile(m: M): Promise<Profile> {
   const g = normGstin(d.gstin || "");
   return {
     businessName: s(d.enterpriseName || ""), gstin: g, pan: g.length === 15 ? g.slice(2, 12) : "", address: "", city: s(d.city || ""),
-    stateCode: g.length === 15 ? gstinState(g) : "", pincode: "", email: s(m.email), phone: s(m.mobile), logoDoc: "", accent: "navy", prefix: "INV", creditPrefix: "CN", dueDays: 15,
+    stateCode: g.length === 15 ? gstinState(g) : "", pincode: "", email: s(m.email), phone: s(m.mobile), logoDoc: "", accent: "becci", prefix: "INV", creditPrefix: "CN", dueDays: 15,
     bankName: "", bankAccount: "", bankIfsc: "", upiId: "", terms: "", saved: false, logoOk: false,
   };
 }
@@ -42,7 +42,7 @@ export async function saveProfile(m: M, raw: Record<string, unknown>): Promise<{
   const v: ProfileInput = {
     businessName: s(raw.businessName, 120), gstin: normGstin(s(raw.gstin, 20)), pan: s(raw.pan, 10).toUpperCase(), address: s(raw.address, 300), city: s(raw.city, 60),
     stateCode: s(raw.stateCode, 2), pincode: s(raw.pincode, 6), email: s(raw.email, 120).toLowerCase(), phone: s(raw.phone, 15),
-    logoDoc: s(raw.logoDoc, 40), accent: ACCENTS[s(raw.accent)] ? s(raw.accent) : "navy", prefix: s(raw.prefix, 5).toUpperCase(), creditPrefix: (s(raw.creditPrefix, 5) || "CN").toUpperCase(),
+    logoDoc: s(raw.logoDoc, 40), accent: ACCENTS[s(raw.accent)] ? s(raw.accent) : "becci", prefix: s(raw.prefix, 5).toUpperCase(), creditPrefix: (s(raw.creditPrefix, 5) || "CN").toUpperCase(),
     dueDays: Math.trunc(Number(raw.dueDays)), bankName: s(raw.bankName, 80), bankAccount: s(raw.bankAccount, 20).replace(/\s/g, ""),
     bankIfsc: s(raw.bankIfsc, 11).toUpperCase(), upiId: s(raw.upiId, 60), terms: s(raw.terms, 1000),
   };

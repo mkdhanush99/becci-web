@@ -9,7 +9,7 @@ import { PDFDocument, degrees, rgb, type PDFImage, type PDFPage, type RGB } from
 import { C, Writer, drawQr, loadAssets } from "./passport-pdf";
 import { UPLOAD_DIR } from "../upload";
 import { db } from "../db";
-import { accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "../gst";
+import { accentGold, accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "../gst";
 import type { InvoiceView } from "../invoices";
 
 const W = 595.28, H = 841.89, M = 40;
@@ -37,6 +37,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   const F = a.fonts;
   const w = new Writer(doc, a, F.serif);
   const accent = hex(accentHex(v.seller.accent));
+  const goldHex = accentGold(v.seller.accent), gold = goldHex ? hex(goldHex) : null;
   const tint = rgb(0.965, 0.969, 0.976);
   const img = await logo(doc, memberId, v.seller.logoDoc);
   const inter = v.totals.interState;
@@ -50,6 +51,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   function page() {
     p = doc.addPage([W, H]); pages.push(p); w.page = p;
     p.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: accent });
+    if (gold) p.drawRectangle({ x: 0, y: H - 8, width: W, height: 2, color: gold });
     if (v.status === "draft" || v.cancelled) {
       const t = v.cancelled ? "CANCELLED" : "DRAFT", size = v.cancelled ? 80 : 110;
       p.drawText(t, { x: W / 2 - (F.sansBold.widthOfTextAtSize(t, size) * Math.cos(Math.PI / 5)) / 2, y: H / 2 - 160, size, font: F.sansBold, color: rgb(0.86, 0.2, 0.2), opacity: 0.08, rotate: degrees(36) });
@@ -99,6 +101,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
     fy -= 4;
   }
   y = Math.min(ly, fy) - 10;
+  if (gold) { p.drawLine({ start: { x: M, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: 0.8, color: gold }); y -= 8; }
 
   /* ---- bill to ---- */
   const b = v.buyer;
@@ -107,7 +110,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   ];
   const boxH = 22 + 15 + bLines.length * 11.5 + (b.gstin ? 11.5 : 0) + (b.stateCode ? 11.5 : 0) + 8;
   p.drawRectangle({ x: M, y: y - boxH, width: W - 2 * M, height: boxH, color: tint });
-  p.drawRectangle({ x: M, y: y - boxH, width: 3, height: boxH, color: accent });
+  p.drawRectangle({ x: M, y: y - boxH, width: 3, height: boxH, color: gold ?? accent });
   w.overline("Bill to", M + 14, y - 16, C.tertiary, 7, 1.2);
   let by = y - 32;
   T(b.name || "Customer", M + 14, by, F.sansBold, 10.5); by -= 14;
@@ -168,6 +171,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   let ty2 = y;
   for (const [k, val] of rows) { T(k, tx, ty2 - 10, F.sans, 8.5, C.secondary); R(val, W - M, ty2 - 10, F.sans, 8.5); ty2 -= 14; }
   p.drawRectangle({ x: tx - 8, y: ty2 - 24, width: 208, height: 24, color: accent });
+  if (gold) p.drawRectangle({ x: tx - 8, y: ty2 - 24, width: 3, height: 24, color: gold });
   T(cn ? "Total credit" : "Total", tx, ty2 - 16, F.sansBold, 10.5, C.white); R(rupees(t.total), W - M - 6, ty2 - 16, F.sansBold, 11, C.white);
   ty2 -= 32;
   if (!cn && (v.credited > 0 || v.received > 0)) {

@@ -79,7 +79,7 @@ function Fields({ v, e, logoUrl }: { v: Record<string, string>; e: Record<string
             {Object.entries(ACCENTS).map(([k, a]) => (
               <label key={k} className={cx("t-label-m flex cursor-pointer items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3", accent === k ? "border-text-accent bg-bg-accent-soft" : "border-border-default")}>
                 <input type="radio" name="accent" value={k} checked={accent === k} onChange={() => setAccent(k)} className="sr-only" />
-                <span className="size-6 rounded-full" style={{ background: a.hex }} aria-hidden />{a.label}
+                <span className="size-6 rounded-full" style={{ background: a.hex, boxShadow: k === "becci" ? "inset 0 -6px 0 #C6A15B" : undefined }} aria-hidden />{a.label}
               </label>
             ))}
           </div>
