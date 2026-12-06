@@ -33,7 +33,7 @@ export default async function AdminReportsPage() {
     db.referral.aggregate({ where: { status: "WON" }, _sum: { confirmedValue: true } }),
     db.referral.aggregate({ where: { status: "WON", verified: true }, _sum: { confirmedValue: true } }),
     db.event.count(),
-    db.post.count({ where: { kind: "MEETING_1TO1" } }),
+    db.meeting.count({ where: { status: "completed" } }),
     db.invitation.count(),
     db.ticket.count({ where: { status: { in: ["pending", "in_progress"] } } }),
     db.recoveryRequest.count({ where: { status: "OPEN" } }),
@@ -71,7 +71,7 @@ export default async function AdminReportsPage() {
         </section>
         <section>
           <h2 className="t-h3 text-text-primary">Biz Connect activity</h2>
-          {rows([["Chapter events", eventsCount], ["1:1 meetings", oneToOneCount], ["Visitor invitations", visitorCount], ...referralGroups.map((g) => [`Referrals: ${(REF_STATUS[g.status] ?? g.status).toLowerCase()}`, g._count._all] as [string, number])])}
+          {rows([["Chapter events", eventsCount], ["1:1 meetings held", oneToOneCount], ["Visitor invitations", visitorCount], ...referralGroups.map((g) => [`Referrals: ${(REF_STATUS[g.status] ?? g.status).toLowerCase()}`, g._count._all] as [string, number])])}
         </section>
       </div>
     </>

@@ -273,10 +273,14 @@ export const TEMPLATES = {
     render: (d) => mk("events", `Reminder: ${d.event} — ${d.when}`, d.venue, "Reminder", d.event, [greet(d.name), facts([["When", d.when], ["Venue", d.venue]]), button("View details", u("/meetings")), signature("Events Desk")]),
   }),
   // 24 — Meeting invitation / change
-  meeting: def<Named & { title: string; when: string; venue: string; change: "invited" | "confirmed" | "rescheduled" | "cancelled" }>({
+  meeting: def<Named & { title: string; when: string; venue: string; change: "invited" | "confirmed" | "rescheduled" | "cancelled" | "declined" | "reminder" }>({
     category: "meetings", title: "Meeting invitation", sample: { name: "Lakshmi Murthy", title: "One-to-one: packaging partnership", when: "18 Jan 2027, 16:00 IST", venue: "Online", change: "invited" },
-    render: (d) => mk("meetings", d.change === "invited" ? `Meeting invitation: ${d.title}` : `Meeting ${d.change}: ${d.title}`, `${d.when} · ${d.venue}`, "Meetings", d.change === "invited" ? "You're invited to a meeting" : `Meeting ${d.change}`, [
-      greet(d.name), facts([["Meeting", d.title], ["When", d.when], ["Where", d.venue]]), button(d.change === "cancelled" ? "View meetings" : "Respond in the portal", u("/meetings")), signature(),
+    render: (d) => mk("meetings",
+      d.change === "invited" ? `Meeting invitation: ${d.title}` : d.change === "reminder" ? `Reminder: ${d.title} tomorrow` : d.change === "rescheduled" ? `New time proposed: ${d.title}` : `Meeting ${d.change}: ${d.title}`,
+      `${d.when} · ${d.venue}`, "Meetings",
+      d.change === "invited" ? "You're invited to a meeting" : d.change === "reminder" ? "Your meeting is tomorrow" : d.change === "rescheduled" ? "A new time was proposed" : `Meeting ${d.change}`, [
+      greet(d.name), facts([["Meeting", d.title], ["When", d.when], ["Where", d.venue]]),
+      button(["invited", "rescheduled"].includes(d.change) ? "Respond in the portal" : "View meetings", u("/meetings")), signature(),
     ]),
   }),
   // 25 — Visitor invitation (to a non-member; contains only what the inviter entered)

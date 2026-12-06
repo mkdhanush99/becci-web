@@ -5,58 +5,33 @@ import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
 import { istWhen, loadState, passCode, passImage, phase, regNo, saveState } from "@/lib/events";
-import { parseOneToOne, type OneToOneData, type OneToOneStatus, type RsvpChoice } from "@/lib/meetings";
+import type { RsvpChoice } from "@/lib/meetings";
+import * as one from "@/lib/one-to-one";
+import type { MeetingInput } from "@/lib/one-to-one";
 
-const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-export async function requestOneToOne(payload: {
-  toId: string; title: string; dateTime: string; mode: "in_person" | "online"; location: string; agenda: string;
-}) {
+type R = { ok: true } | { error: string; field?: string };
+const done = <T extends R>(r: T) => { if ("ok" in r) { revalidatePath("/meetings"); revalidatePath("/biz-connect"); } return r; };
+
+export async function requestMeeting(i: MeetingInput) {
   const me = await requireMember();
-  if (!payload.toId || payload.toId === me.id) return { error: "Select another BECCI member." };
-  const title = clean(payload.title, 120) || "1:1 Business Meeting";
-  const dateTime = clean(payload.dateTime, 40);
-  const location = clean(payload.location, 140);
-  const agenda = String(payload.agenda ?? "").trim().slice(0, 600);
-  if (!dateTime) return { error: "Choose a date and time." };
-  if (!location) return { error: "Enter a meeting location or video link." };
-
-  const peer = await db.member.findUnique({ where: { id: payload.toId }, select: { id: true, name: true } });
-  if (!peer) return { error: "Member not found." };
-
-  const recent = await db.auditLog.count({ where: { actorId: me.id, action: "meeting.request", at: { gt: new Date(Date.now() - 86400_000) } } });
-  if (recent >= 15) return { error: "Daily meeting request limit reached." };
-
-  const body: OneToOneData = {
-    fromId: me.id, toId: peer.id, fromName: me.name, toName: peer.name,
-    dateTime, mode: payload.mode === "online" ? "online" : "in_person", location, agenda, status: "REQUESTED",
-  };
-  const post = await db.post.create({
-    data: { kind: "MEETING_1TO1", title, body: JSON.stringify(body), link: `${me.id}:${peer.id}` },
-  });
-  emailMember(peer.id, "meeting", { title, when: dateTime.replace("T", " "), venue: "See details in the portal", change: "invited" }, { entity: `mtg:${me.id}:${dateTime}` });
-  await notify(peer.id, `${me.name} requested a 1:1 meeting`, `${title} · ${dateTime.replace("T", " ")}`, "/meetings");
-  await audit(me.id, "meeting.request", `1:1 ${post.id} -> ${peer.id}`);
-  revalidatePath("/meetings");
-  return { ok: true as const };
+  return done(await one.requestMeeting(me, i));
 }
-
-export async function updateOneToOne(id: number, status: OneToOneStatus) {
+export async function answerMeeting(id: string, answer: "accept" | "decline", note = "") {
   const me = await requireMember();
-  const post = await db.post.findFirst({ where: { id, kind: "MEETING_1TO1" } });
-  const parsed = post ? parseOneToOne(post) : null;
-  if (!post || !parsed) return { error: "Meeting not found." };
-  if (parsed.fromId !== me.id && parsed.toId !== me.id) return { error: "Not allowed." };
-  if (status === "CONFIRMED" && parsed.toId !== me.id) return { error: "Only the recipient can confirm." };
-
-  const next: OneToOneData = { ...parsed, status };
-  await db.post.update({ where: { id }, data: { body: JSON.stringify(next) } });
-  const otherId = parsed.fromId === me.id ? parsed.toId : parsed.fromId;
-  if (status === "CONFIRMED" || status === "CANCELLED") emailMember(otherId, "meeting", { title: parsed.title, when: String(parsed.dateTime ?? "").replace("T", " "), venue: parsed.location || "See details in the portal", change: status === "CONFIRMED" ? "confirmed" : "cancelled" }, { entity: `mtg:${id}:${status}` });
-  await notify(otherId, `1:1 meeting ${status.toLowerCase()}`, `${me.name}: ${parsed.title}`, "/meetings");
-  await audit(me.id, `meeting.${status.toLowerCase()}`, `1:1 ${id}`);
-  revalidatePath("/meetings");
-  return { ok: true as const };
+  return done(await one.respond(me, id, answer, note));
+}
+export async function proposeMeetingTime(id: string, i: { date: string; time: string; minutes: number; mode?: string; place?: string }) {
+  const me = await requireMember();
+  return done(await one.propose(me, id, i));
+}
+export async function cancelMeeting(id: string, note: string) {
+  const me = await requireMember();
+  return done(await one.cancelMeeting(me, id, note));
+}
+export async function markMeetingMet(id: string) {
+  const me = await requireMember();
+  return done(await one.completeMeeting(me, id));
 }
 
 export async function setEventRsvp(eventId: number, choice: RsvpChoice) {

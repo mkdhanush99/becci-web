@@ -1,4 +1,4 @@
-// Meetings (1:1, Calendar, RSVP, QR Attendance) & Visitors E2E test at 1440px and 390px.
+// Chapter calendar (RSVP, QR attendance) & Visitors E2E test at 1440px and 390px. 1:1 meetings: e2e-one-to-one.cjs.
 const { chromium } = require('playwright');
 const { PrismaClient } = require('@prisma/client');
 const B = 'http://localhost:3000';
@@ -13,7 +13,6 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   ok(m1 && m2, 'missing test members 9876500011/13');
 
   await db.event.deleteMany({ where: { title: 'Hyderabad Chapter Monthly Meet' } });
-  await db.post.deleteMany({ where: { kind: 'MEETING_1TO1', title: 'Packaging intro 1:1' } });
   await db.invitation.deleteMany({ where: { inviterId: m1.id, mobile: '9876500099' } });
   await db.otp.deleteMany({ where: { mobile: { in: ['9876500011', '9876500013', '9999999999'] } } });
 
@@ -46,18 +45,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const checkinUrl = checkinLine.replace('Check-in URL:', '').trim();
   console.log('admin meeting & QR OK');
 
-  // 2. Member 1 requests 1:1, RSVPs Going, checks in via QR, invites visitor
+  // 2. Member 1 RSVPs Going, checks in via QR, invites visitor
   const u1 = await signIn('9876500011', { width: 1440, height: 1024 });
   await u1.p.goto(`${B}/meetings`);
-  await u1.p.getByRole('button', { name: 'Request 1:1 meeting' }).click();
-  await u1.p.selectOption('#m-peer', m2.id);
-  await u1.p.fill('#m-title', 'Packaging intro 1:1');
-  await u1.p.fill('#m-dt', '2026-12-18T15:00');
-  await u1.p.fill('#m-loc', 'Begumpet Cafe');
-  await u1.p.getByRole('button', { name: 'Send request' }).click();
-  await u1.p.getByText('Packaging intro 1:1').waitFor();
-  await u1.p.screenshot({ path: `${out}/meetings-1to1-desktop.png`, fullPage: true });
-
   await u1.p.getByRole('tab', { name: /Chapter Calendar/ }).click();
   await u1.p.getByText('Hyderabad Chapter Monthly Meet').waitFor();
   await u1.p.locator('li', { hasText: 'Hyderabad Chapter Monthly Meet' }).getByRole('button', { name: 'Register' }).click();
@@ -65,7 +55,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 
   await u1.p.goto(checkinUrl);
   await u1.p.getByText('Attendance recorded').waitFor();
-  console.log('1:1 request, RSVP & QR check-in OK');
+  console.log('RSVP & QR check-in OK');
 
   await u1.p.goto(`${B}/visitors`);
   await u1.p.getByRole('button', { name: 'Invite visitor' }).click();
@@ -81,12 +71,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u1.p.screenshot({ path: `${out}/visitors-desktop.png`, fullPage: true });
   console.log('visitors & follow-up OK');
 
-  // 3. Member 2 confirms 1:1
+  // 3. Member 2 opens the calendar
   const u2 = await signIn('9876500013', { width: 1440, height: 1024 });
-  await u2.p.goto(`${B}/meetings`);
-  await u2.p.getByRole('button', { name: 'Confirm' }).first().click();
-  await u2.p.getByText('Confirmed', { exact: true }).first().waitFor();
-  console.log('1:1 confirm OK');
+  await u2.p.goto(`${B}/meetings?tab=calendar`);
 
   // 4. Admin sees attendance & visitor
   await adm.p.goto(`${B}/admin/meetings/${evId}`);

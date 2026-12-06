@@ -5,7 +5,7 @@ import { Icon, PageHeader, StatusPill } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { parseOneToOne } from "@/lib/meetings";
+import { meetingCounts } from "@/lib/one-to-one";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biz Connect" };
@@ -15,22 +15,21 @@ const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSIT
 export default async function BizConnectHubPage() {
   const me = await requireMember();
   const now = new Date();
-  const [toAck, givenOpen, meetingPosts, upcomingEvents, visitors, passport] = await Promise.all([
+  const [toAck, givenOpen, mc, upcomingEvents, visitors, passport] = await Promise.all([
     db.referral.count({ where: { toId: me.id, status: "SUBMITTED" } }),
     db.referral.count({ where: { fromId: me.id, status: { in: OPEN_REF } } }),
-    db.post.findMany({ where: { kind: "MEETING_1TO1", link: { contains: me.id } }, select: { id: true, title: true, body: true, createdAt: true } }),
+    meetingCounts(me.id),
     db.event.count({ where: { date: { gte: now } } }),
     db.invitation.count({ where: { inviterId: me.id } }),
     db.passport.findUnique({ where: { memberId: me.id }, select: { status: true } }),
   ]);
-  const meetings = meetingPosts.map(parseOneToOne).filter((m): m is NonNullable<typeof m> => !!m);
-  const requestsToMe = meetings.filter((m) => m.toId === me.id && m.status === "REQUESTED").length;
-  const confirmedAhead = meetings.filter((m) => m.status === "CONFIRMED" && (!m.dateTime || new Date(m.dateTime) >= now)).length;
+  const requestsToMe = mc.toAnswer;
+  const confirmedAhead = mc.ahead;
 
   const queue: { icon: IconName; title: string; sub: string; n: number; href: string; act?: boolean }[] = [
     { icon: "award", title: "Referrals waiting for your acknowledgement", sub: "Members passed you a lead", n: toAck, href: "/referrals", act: true },
-    { icon: "calendar", title: "1:1 meeting requests to answer", sub: "Accept or decline", n: requestsToMe, href: "/meetings", act: true },
-    { icon: "calendar", title: "Confirmed 1:1 meetings ahead", sub: "Mark them completed afterwards", n: confirmedAhead, href: "/meetings" },
+    { icon: "calendar", title: "1:1 meeting requests to answer", sub: "Accept, decline or propose a new time", n: requestsToMe, href: "/meetings", act: true },
+    { icon: "calendar", title: "Accepted 1:1 meetings ahead", sub: "Mark them as met afterwards", n: confirmedAhead, href: "/meetings" },
     { icon: "award", title: "Referrals you gave that are still open", sub: "Follow up until they close", n: givenOpen, href: "/referrals?tab=given" },
     { icon: "calendar", title: "Upcoming chapter events", sub: "RSVP and check in with QR", n: upcomingEvents, href: "/meetings?tab=calendar" },
     { icon: "users", title: "Visitors you invited", sub: "Record follow-ups", n: visitors, href: "/visitors" },

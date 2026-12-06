@@ -28,7 +28,7 @@ export default async function GrowthTrackerPage() {
       select: { id: true, name: true, profession: true },
     }),
     db.event.count({ where: { date: { gte: new Date() } } }),
-    db.post.count({ where: { kind: "MEETING_1TO1" } }),
+    db.meeting.count({ where: { status: "completed" } }),
   ]);
 
   const memberMap = new Map(activeMembers.map((m) => [m.id, m]));
@@ -87,7 +87,7 @@ export default async function GrowthTrackerPage() {
           { label: "Active members", value: memberMap.size },
           { label: "Referrals tracked", value: allRefs.length },
           { label: "Closed business", value: chapterValue, format: "inr", note: `${inr(verifiedValue)} verified` },
-          { label: "1:1 meetings", value: oneToOnes, note: `${upcomingEvents} upcoming chapter event${upcomingEvents === 1 ? "" : "s"}` },
+          { label: "1:1 meetings held", value: oneToOnes, note: `${upcomingEvents} upcoming chapter event${upcomingEvents === 1 ? "" : "s"}` },
         ]} />
       </section>
 

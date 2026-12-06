@@ -150,6 +150,34 @@ model Scheme {
   updatedAt    DateTime @default(now()) @updatedAt
 }
 
+/// One-to-one business meeting between two connected members. The member who must answer next is `awaitingId`
+/// (the invitee at first; the other member after a new time is proposed). Times are stored in UTC, shown in IST.
+model Meeting {
+  id          String    @id @default(cuid())
+  ref         String    @unique // MTG-YYYY-NNNNNN
+  requesterId String
+  inviteeId   String
+  awaitingId  String?   // who must accept, decline or propose; null once decided
+  topic       String
+  agenda      String    @default("")
+  mode        String    // in_person | online
+  place       String    // venue / area, or an https meeting link
+  startsAt    DateTime
+  minutes     Int       @default(45)
+  status      String    @default("requested") // requested | accepted | declined | cancelled | completed
+  proposals   Int       @default(0) // new times proposed so far (max 3)
+  note        String    @default("") // reason given when declining or cancelling
+  closedById  String?
+  remindedAt  DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([requesterId, status])
+  @@index([inviteeId, status])
+  @@index([status, startsAt])
+}
+
 model Event {
   id          Int      @id @default(autoincrement())
   title       String

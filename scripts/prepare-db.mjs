@@ -9,3 +9,4 @@ if (url.startsWith("file:/")) mkdirSync(dirname(url.slice(5)), { recursive: true
 if (process.env.UPLOAD_DIR) mkdirSync(process.env.UPLOAD_DIR, { recursive: true });
 execSync("npx prisma db push --skip-generate", { stdio: "inherit" });
 execSync("node prisma/seed.mjs", { stdio: "inherit" });
+execSync("node scripts/migrate-one-to-one.mjs", { stdio: "inherit" });

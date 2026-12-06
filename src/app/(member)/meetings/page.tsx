@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { parseEventState, parseOneToOne } from "@/lib/meetings";
+import { parseEventState } from "@/lib/meetings";
+import { listFor, peersFor } from "@/lib/one-to-one";
 import { istWhen, phase } from "@/lib/events";
 import { MeetingsClient } from "./MeetingsClient";
 
@@ -13,25 +14,12 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const initialTab = sp.tab === "calendar" ? "calendar" : "one2one";
 
-  const [members, one2onePosts, events, rsvpPosts] = await Promise.all([
-    db.member.findMany({
-      where: { status: { in: ["ACTIVE", "APPROVED", "SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"] }, role: "member", id: { not: me.id } },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-      take: 200,
-    }),
-    db.post.findMany({
-      where: { kind: "MEETING_1TO1", link: { contains: me.id } },
-      orderBy: { createdAt: "desc" },
-      take: 60,
-    }),
+  const [peers, meetings, events, rsvpPosts] = await Promise.all([
+    peersFor(me.id),
+    listFor(me.id),
     db.event.findMany({ where: { date: { gt: new Date(Date.now() - 30 * 864e5) } }, orderBy: { date: "asc" }, take: 40 }),
     db.post.findMany({ where: { kind: "EVENT_RSVP" } }),
   ]);
-
-  const meetings = one2onePosts
-    .map(parseOneToOne)
-    .filter((m): m is NonNullable<typeof m> => !!m && (m.fromId === me.id || m.toId === me.id));
 
   const stateByEvent = new Map(rsvpPosts.map((p) => [p.title, parseEventState(p.body)]));
   const calendar = events.map((e) => {
@@ -53,9 +41,8 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <MeetingsClient
-      meId={me.id}
       initialTab={initialTab}
-      peers={members}
+      peers={peers}
       meetings={meetings}
       calendar={calendar}
     />
