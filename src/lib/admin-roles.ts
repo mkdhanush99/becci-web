@@ -16,7 +16,7 @@ export const isAdminRole = (r: string): r is AdminRole => r in ADMIN_ROLES;
 export type Level = "full" | "view" | "own" | "public" | "reported" | null;
 export type Capability =
   | "members.view" | "members.reveal" | "members.suspend" | "moderation" | "masterdata"
-  | "enquiries" | "audit" | "admins" | "operations";
+  | "enquiries" | "audit" | "admins" | "operations" | "system";
 
 export const CAPABILITIES: { key: Capability; label: string }[] = [
   { key: "members.view", label: "View member list" },
@@ -28,6 +28,7 @@ export const CAPABILITIES: { key: Capability; label: string }[] = [
   { key: "audit", label: "View audit log" },
   { key: "admins", label: "Manage admin users" },
   { key: "operations", label: "Membership operations (applications, programmes)" },
+  { key: "system", label: "System monitoring (errors, jobs, health)" },
 ];
 
 const M: Record<Capability, Record<AdminRole, Level>> = {
@@ -40,6 +41,7 @@ const M: Record<Capability, Record<AdminRole, Level>> = {
   audit:             { super_admin: "full", membership_officer: "own", moderator: "own", data_steward: "own", support: "own", auditor: "full" },
   admins:            { super_admin: "full", membership_officer: null, moderator: null, data_steward: null, support: null, auditor: "view" },
   operations:        { super_admin: "full", membership_officer: "full", moderator: null, data_steward: null, support: null, auditor: null },
+  system:            { super_admin: "full", membership_officer: null, moderator: null, data_steward: null, support: null, auditor: "view" },
 };
 
 export const level = (role: string, cap: Capability): Level => (isAdminRole(role) ? M[cap][role] : null);

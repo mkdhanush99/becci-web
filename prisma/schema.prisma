@@ -688,3 +688,58 @@ model VerificationRequest {
   @@index([memberId])
   @@index([status])
 }
+
+// ---- Monitoring (no always-running worker: checks run from a cron call and on admin page views) ----
+
+// Errors grouped by fingerprint. Messages are scrubbed of phone numbers, emails, codes and tokens before storing.
+model ErrorEvent {
+  id          Int       @id @default(autoincrement())
+  fingerprint String    @unique
+  source      String    // server | client
+  route       String    @default("")
+  message     String
+  sample      String    @default("") // first stack lines (scrubbed)
+  digest      String    @default("")
+  count       Int       @default(1)
+  firstAt     DateTime  @default(now())
+  lastAt      DateTime  @default(now())
+  resolvedAt  DateTime?
+  resolvedBy  String    @default("")
+
+  @@index([lastAt])
+}
+
+// One row per scheduled job run (cron calls).
+model JobRun {
+  id         Int       @id @default(autoincrement())
+  job        String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean?
+  detail     String    @default("") // summary or error message (scrubbed)
+  ms         Int       @default(0)
+
+  @@index([job, startedAt])
+}
+
+// Result of each monitoring pass.
+model MonitorCheck {
+  id      Int      @id @default(autoincrement())
+  at      DateTime @default(now())
+  ok      Boolean
+  results String   // JSON [{ key, status, detail }]
+
+  @@index([at])
+}
+
+model Incident {
+  id         Int       @id @default(autoincrement())
+  key        String    // check key, e.g. "disk", "job:events"
+  severity   String    // warning | critical
+  title      String
+  detail     String    @default("")
+  openedAt   DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([key, resolvedAt])
+}

@@ -3,10 +3,13 @@
 // Sends one email per opted-in member summarising unread in-app notifications from the last 7 days.
 import { db } from "@/lib/db";
 import { sendNow } from "@/lib/email";
+import { cronRoute } from "@/lib/monitoring";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("forbidden", { status: 403 });
+  return cronRoute(req, "digest", runDigest);
+}
+
+async function runDigest() {
   const since = new Date(Date.now() - 7 * 864e5), week = new Date().toISOString().slice(0, 10);
   const unread = await db.notification.groupBy({ by: ["memberId"], where: { readAt: null, createdAt: { gt: since } }, _count: true });
   let sent = 0;
@@ -17,5 +20,5 @@ export async function GET(req: Request) {
     const r = await sendNow("digest", { email: m.email, name: m.name, memberId: m.id }, { name: m.name, items: u._count > items.length ? [...items, `…and ${u._count - items.length} more`] : items }, { idem: `digest:${m.id}:${week}` });
     if (r.status === "sent") sent++;
   }
-  return Response.json({ members: unread.length, sent });
+  return { members: unread.length, sent };
 }

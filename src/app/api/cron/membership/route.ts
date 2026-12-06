@@ -2,9 +2,8 @@
 //   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://member.becci.in/api/cron/membership
 // Marks ended terms EXPIRED and sends the 30- and 7-day renewal reminders (idempotent per term and threshold).
 import { runMembershipJobs } from "@/lib/membership";
+import { cronRoute } from "@/lib/monitoring";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("forbidden", { status: 403 });
-  return Response.json(await runMembershipJobs());
+  return cronRoute(req, "membership", () => runMembershipJobs());
 }

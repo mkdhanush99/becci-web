@@ -3,9 +3,8 @@
 // Sends the day-before reminder to members registered for tomorrow's events (once per event and member).
 import { runEventJobs } from "@/lib/events";
 import { runMeetingReminders } from "@/lib/one-to-one";
+import { cronRoute } from "@/lib/monitoring";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("forbidden", { status: 403 });
-  return Response.json({ ...(await runEventJobs()), oneToOne: await runMeetingReminders() });
+  return cronRoute(req, "events", async () => ({ ...(await runEventJobs()), oneToOne: await runMeetingReminders() }));
 }

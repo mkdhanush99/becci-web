@@ -1,7 +1,10 @@
 "use client";
+import { useEffect } from "react";
 import { Alert, Button, MemberPage } from "@/design/ui";
+import { reportClientError } from "@/components/ErrorReporter";
 
-export default function MemberError({ reset }: { error: Error; reset: () => void }) {
+export default function MemberError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { reportClientError(error.message || "Page failed to render", error.stack, error.digest); }, [error]);
   return (
     <MemberPage crumb="Status" title="Something went wrong" lead="We could not load this screen. Your saved data is safe.">
       <div className="flex flex-col gap-4">

@@ -42,6 +42,7 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^one2one\.request$/, () => "Requested a 1:1 meeting"], [/^one2one\.accept$/, () => "Accepted a 1:1 meeting"], [/^one2one\.decline$/, () => "Declined a 1:1 meeting"],
   [/^one2one\.propose$/, () => "Proposed a new 1:1 time"], [/^one2one\.cancel$/, () => "Cancelled a 1:1 meeting"], [/^one2one\.complete$/, () => "Marked a 1:1 as met"],
   [/^analytics\.export$/, () => "Downloaded analytics CSV"],
+  [/^monitoring\.run$/, () => "Ran monitoring checks"], [/^monitoring\.resolve_error$/, () => "Marked an error resolved"], [/^monitoring\.resolve_incident$/, () => "Closed an incident"],
   [/^chapter\.create$/, () => "Created a chapter"], [/^chapter\.update$/, () => "Updated a chapter"], [/^chapter\.join$/, () => "Joined a chapter"],
   [/^chapter\.join_request$/, () => "Asked to join a chapter"], [/^chapter\.request_withdraw$/, () => "Withdrew a chapter request"], [/^chapter\.approve$/, () => "Approved a chapter join request"],
   [/^chapter\.decline$/, () => "Declined a chapter join request"], [/^chapter\.leave$/, () => "Left a chapter"], [/^chapter\.home$/, () => "Changed home chapter"],

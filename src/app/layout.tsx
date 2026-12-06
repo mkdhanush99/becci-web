@@ -1,3 +1,4 @@
+import { ErrorReporter } from "@/components/ErrorReporter";
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans, Playfair_Display, Onest, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} ${jakarta.variable} ${playfair.variable} ${onest.variable} ${serif4.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
         <PwaManager />
+        <ErrorReporter />
         <PublicChrome><Header /></PublicChrome>
         <main className="flex-1">{children}</main>
         <PublicChrome><Footer /></PublicChrome>
