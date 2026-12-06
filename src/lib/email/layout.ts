@@ -54,6 +54,7 @@ export type LayoutInput = { subject: string; preview: string; eyebrow: string; t
 
 /** Full message: hidden preheader, dark institutional header, ivory canvas, white letter card, gold rule, dark footer. */
 export function layout(i: LayoutInput) {
+  const ext = i.category === "invoices"; // sent by a member business to its own customer (not a BECCI member)
   const base = portal(), assets = assetBase();
   const prefs = `${base}/settings/communication`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(i.subject)}</title>
@@ -79,14 +80,14 @@ export function layout(i: LayoutInput) {
   <div style="padding-top:14px;font:12px/19px ${FONT};color:${C.secondary}">Registered Office: ${esc(ORG_EMAIL.office)}<br>
   Grievance: <a href="mailto:${ORG_EMAIL.grievance}" style="color:${C.silver}">${ORG_EMAIL.grievance}</a> &nbsp;·&nbsp; Website: <a href="${ORG_EMAIL.website}" style="color:${C.silver}">becci.in</a></div>
   <div style="padding-top:14px;font:11px/17px ${FONT};color:${C.secondary}">BECCI will never ask for your OTP, passwords or bank details by email.
-  <a href="${esc(base)}/privacy" style="color:${C.silver}">Privacy</a> &nbsp;·&nbsp; <a href="${esc(prefs)}" style="color:${C.silver}">${i.optional ? "Manage or turn off these emails" : "Communication preferences"}</a></div>
-  <div style="padding-top:8px;font:11px/17px ${FONT};color:#7D8A9C">${i.optional ? "You receive this because you opted in to these updates." : "This is a required service message about your BECCI account."}</div>
+  <a href="${esc(base)}/privacy" style="color:${C.silver}">Privacy</a>${ext ? "" : ` &nbsp;·&nbsp; <a href="${esc(prefs)}" style="color:${C.silver}">${i.optional ? "Manage or turn off these emails" : "Communication preferences"}</a>`}</div>
+  <div style="padding-top:8px;font:11px/17px ${FONT};color:#7D8A9C">${ext ? "You received this because a BECCI member business sent you an invoice. Reply to this email to contact that business." : i.optional ? "You receive this because you opted in to these updates." : "This is a required service message about your BECCI account."}</div>
 </td></tr></table></td></tr></table></body></html>`;
   const text = [
     "BECCI — Bahujan Entrepreneurs Chamber for Commerce & Industry", ORG_EMAIL.headline, "",
     i.title.toUpperCase(), "", ...i.blocks.map((b) => b[1]).filter(Boolean).flatMap((t) => [t, ""]),
     "—", ORG_EMAIL.name, ORG_EMAIL.promise, `Registered Office: ${ORG_EMAIL.office}`, `Grievance: ${ORG_EMAIL.grievance}`, `Website: ${ORG_EMAIL.website}`,
-    "BECCI will never ask for your OTP, passwords or bank details by email.", `Communication preferences: ${prefs}`,
+    "BECCI will never ask for your OTP, passwords or bank details by email.", ext ? "You received this because a BECCI member business sent you an invoice. Reply to this email to contact that business." : `Communication preferences: ${prefs}`,
   ].join("\n");
   return { subject: i.subject, preview: i.preview, html, text };
 }

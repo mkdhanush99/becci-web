@@ -11,7 +11,13 @@ import { maskAddress, shortHash, validEmail } from "./logging";
 import { TEMPLATES, isOptional, render, type TemplateData, type TemplateKey } from "./templates";
 import type { Recipient } from "./types";
 
-export type SendOpts = { idem?: string; entity?: string; urgent?: boolean };
+export type SendOpts = {
+  idem?: string; entity?: string; urgent?: boolean;
+  /** Files attached to the message (e.g. an invoice PDF). */
+  attachments?: { filename: string; content: Buffer }[];
+  /** Display name for the sender (address stays on the verified domain), and where replies go. */
+  fromName?: string; replyTo?: string;
+};
 export type SendResult = { status: string; id?: number };
 const TRANSIENT = new Set(["rate_limit_exceeded", "application_error", "internal_server_error", "daily_quota_exceeded_retry"]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -51,7 +57,8 @@ export async function sendNow<K extends TemplateKey>(key: K, to: Recipient, data
   if (process.env.EMAIL_TRANSPORT === "capture" && process.env.APP_ENV !== "production") {
     const dir = process.env.EMAIL_CAPTURE_DIR || "/tmp/becci-mail";
     mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/${log.id}-${key}.json`, JSON.stringify({ to: email, template: key, subject: msg.subject, text: msg.text, html: msg.html }));
+    writeFileSync(`${dir}/${log.id}-${key}.json`, JSON.stringify({ to: email, template: key, subject: msg.subject, text: msg.text, html: msg.html, replyTo: opts.replyTo, fromName: opts.fromName,
+      attachments: opts.attachments?.map((a) => ({ filename: a.filename, size: a.content.length, head: a.content.subarray(0, 5).toString("latin1") })) }));
     await db.emailLog.update({ where: { id: log.id }, data: { status: "sent", detail: "captured (test transport)", attempts: 1 } });
     return { status: "sent", id: log.id };
   }
@@ -61,11 +68,15 @@ export async function sendNow<K extends TemplateKey>(key: K, to: Recipient, data
     await db.emailLog.update({ where: { id: log.id }, data: { status: "skipped", detail: "email provider not configured" } });
     return { status: "skipped", id: log.id };
   }
-  const from = t.category === "security" || t.category === "otp" ? SENDERS.security() : SENDERS.default();
+  let from = t.category === "security" || t.category === "otp" ? SENDERS.security() : SENDERS.default();
+  if (opts.fromName) {
+    const addr = from.match(/<([^>]+)>/)?.[1] ?? from;
+    from = `${opts.fromName.replace(/[^\p{L}\p{N} &.,'()-]/gu, "").slice(0, 60).trim() || "BECCI member"} via BECCI <${addr}>`;
+  }
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const { data: res, error } = await client.emails.send(
-        { from, to: email, subject: msg.subject, html: msg.html, text: msg.text, replyTo: replyTo(), headers: { "X-Entity-Ref-ID": idemKey.slice(0, 120) }, tags: [{ name: "template", value: key }, { name: "category", value: t.category }] },
+        { from, to: email, subject: msg.subject, html: msg.html, text: msg.text, replyTo: opts.replyTo || replyTo(), attachments: opts.attachments, headers: { "X-Entity-Ref-ID": idemKey.slice(0, 120) }, tags: [{ name: "template", value: key }, { name: "category", value: t.category }] },
         { idempotencyKey: idemKey.slice(0, 256) },
       );
       if (res?.id) {

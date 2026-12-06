@@ -145,7 +145,7 @@ export function Dialog({ open, onClose, title, children, actions, tone = "defaul
   const panel = (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-bg-inverse/50 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} tabIndex={-1} role={tone === "destructive" ? "alertdialog" : "dialog"} aria-modal="true" aria-label={typeof title === "string" ? title : undefined}
-        className="elev-overlay flex w-full flex-col gap-4 rounded-t-ds-lg bg-bg-surface p-6 outline-none md:w-[480px] md:rounded-ds-lg animate-[ds-rise_180ms_ease-out]">
+        className="elev-overlay flex max-h-[92dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-ds-lg bg-bg-surface p-6 outline-none md:w-[480px] md:rounded-ds-lg animate-[ds-rise_180ms_ease-out]">
         <span className="mx-auto h-1 w-10 rounded-full bg-border-default md:hidden" aria-hidden />
         <h2 className="t-h3 text-text-primary">{title}</h2>
         {children && <div className="t-body-m text-text-secondary">{children}</div>}

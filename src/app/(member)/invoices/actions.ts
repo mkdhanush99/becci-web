@@ -1,0 +1,94 @@
+"use server";
+// Invoice actions. Every one re-checks the signed-in member and works only on that member's records.
+import { revalidatePath } from "next/cache";
+import { audit, requireMember } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { sendNow } from "@/lib/email/send";
+import { canInvoice, deleteCustomer, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
+import { renderInvoice } from "@/lib/pdf/invoice-pdf";
+import { rupees } from "@/lib/gst";
+
+async function me() {
+  const m = await requireMember();
+  if (!canInvoice(m)) throw new Error("Invoicing is available to active members.");
+  return m;
+}
+const nice = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+export type FormState = { ok?: boolean; errors?: Errors; at?: number; values?: Record<string, string> };
+
+export async function saveProfileAction(_: FormState, fd: FormData): Promise<FormState> {
+  const m = await me();
+  const values = Object.fromEntries([...fd.entries()].filter(([k, v]) => typeof v === "string" && !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
+  const r = await saveProfile(m, values);
+  if (!r.ok) return { errors: r.errors, at: Date.now(), values };
+  revalidatePath("/invoices");
+  return { ok: true, at: Date.now() };
+}
+
+export async function saveCustomerAction(raw: Record<string, unknown>) {
+  const m = await me();
+  const r = await saveCustomer(m, raw);
+  if (r.ok) revalidatePath("/invoices/customers");
+  return r;
+}
+
+export async function deleteCustomerAction(id: string) {
+  const m = await me();
+  const ok = await deleteCustomer(m, String(id));
+  revalidatePath("/invoices/customers");
+  return { ok };
+}
+
+export async function saveInvoiceAction(input: InvoiceInput, id: string | null, doIssue: boolean) {
+  const m = await me();
+  const r = await saveInvoice(m, input, { id: id ?? undefined, issue: doIssue });
+  if (r.ok) revalidatePath("/invoices");
+  return r;
+}
+
+export async function issueAction(id: string) {
+  const m = await me();
+  const r = await issue(m, String(id));
+  revalidatePath(`/invoices/${id}`);
+  return r;
+}
+
+export async function deleteDraftAction(id: string) {
+  const m = await me();
+  const ok = await deleteDraft(m, String(id));
+  revalidatePath("/invoices");
+  return { ok };
+}
+
+export async function setPaidAction(id: string, paid: boolean, date: string, note: string) {
+  const m = await me();
+  const r = await setPaid(m, String(id), !!paid, String(date || ""), String(note || ""));
+  revalidatePath(`/invoices/${id}`); revalidatePath("/invoices");
+  return r;
+}
+
+export async function emailInvoiceAction(id: string, to: string, message: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const m = await me();
+  const email = String(to || "").trim().toLowerCase().slice(0, 120);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: "Enter a valid email address." };
+  const inv = await db.invoice.findFirst({ where: { id: String(id), memberId: m.id } });
+  if (!inv) return { ok: false, error: "Invoice not found." };
+  if (inv.status !== "issued") return { ok: false, error: "Issue the invoice before emailing it." };
+  const limit = await emailAllowance(m, inv);
+  if (limit) return { ok: false, error: limit };
+  const v = (await getInvoice(m, inv.id))!;
+  const pdf = Buffer.from(await renderInvoice(v, m.id));
+  const n = inv.emailCount + 1;
+  const r = await sendNow("invoiceToCustomer", { email, name: v.buyer.name }, {
+    name: v.buyer.name, business: v.seller.name, number: v.number!, date: nice(v.invoiceDate), due: nice(v.dueDate), amount: rupees(v.totals.total), message: String(message || "").trim().slice(0, 1000) || undefined,
+  }, { idem: `inv:${m.id}:${inv.id}:${n}`, entity: `inv:${m.id}:${inv.id}`, attachments: [{ filename: pdfName(v), content: pdf }], fromName: v.seller.name, replyTo: v.seller.email || undefined });
+  if (r.status !== "sent") {
+    return { ok: false, error: r.status === "suppressed" ? "This address has bounced or complained before, so BECCI cannot email it. Download the PDF and send it yourself." : r.status === "skipped" ? "Email is not set up on this server yet. Download the PDF and send it yourself." : "The email could not be sent. Try again in a few minutes." };
+  }
+  await db.invoice.update({ where: { id: inv.id }, data: { emailedAt: new Date(), emailCount: n } });
+  if (v.buyer.email !== email && inv.customerId) await db.invoiceCustomer.updateMany({ where: { id: inv.customerId, memberId: m.id, email: "" }, data: { email } });
+  await audit(m.id, "invoice.email", `invoice:${inv.id}`, inv.number ?? "");
+  revalidatePath(`/invoices/${inv.id}`);
+  return { ok: true };
+}

@@ -200,6 +200,11 @@
   html.mc-printing body * { visibility: hidden !important; }
   html.mc-printing #mc-print, html.mc-printing #mc-print * { visibility: visible !important; }
   html.mc-printing #mc-print { position: absolute; inset: 0 auto auto 0; display: flex !important; gap: 8mm; padding: 10mm; }
+  /* Invoice: print only the invoice sheet, full width, colours kept. */
+  html.inv-printing body * { visibility: hidden !important; }
+  html.inv-printing .invoice-sheet, html.inv-printing .invoice-sheet * { visibility: visible !important; }
+  html.inv-printing .invoice-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html.inv-printing .invoice-sheet table { min-width: 0 !important; }
   html.mc-printing #mc-print .mc-print-face { width: 85.6mm; height: 53.98mm; position: relative; border-radius: 3mm; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

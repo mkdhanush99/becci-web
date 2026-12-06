@@ -10,7 +10,8 @@
     "seed": "node prisma/seed.mjs",
     "postinstall": "prisma generate",
     "test:passport": "tsx --test scripts/test-passport-filter.ts",
-    "test:email": "tsx --test scripts/test-email.ts"
+    "test:email": "tsx --test scripts/test-email.ts",
+    "test:gst": "tsx --test scripts/test-gst.ts"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

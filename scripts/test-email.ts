@@ -27,7 +27,8 @@ for (const k of keys) test(`template ${k}: subject, preview, html, text, brand, 
   assert.match(m.html, /Where Community Meets Commerce\./);
   assert.match(m.html, /H No\.1-10-176, AltF Green Tower, Main Road, Begumpet-500016, Telangana, India\./);
   assert.match(m.html, /grievance@becci\.in/);
-  assert.match(m.html, /\/settings\/communication/, "preferences link");
+  if (TEMPLATES[k].category === "invoices") assert.ok(!/\/settings\/communication/.test(m.html) && m.html.includes("sent you an invoice"), "customer email: no member preferences link, explains why it was received");
+  else assert.match(m.html, /\/settings\/communication/, "preferences link");
   assert.doesNotMatch(m.html + m.text, /undefined|\[object Object\]|NaN/, "no broken interpolation");
   assert.ok(m.text.includes("Registered Office") && !/<[a-z]/i.test(m.text), "plain text has footer and no tags");
   for (const href of m.html.matchAll(/href="([^"]+)"/g)) assert.match(href[1], /^(https?:|mailto:)/, `bad link ${href[1]}`);

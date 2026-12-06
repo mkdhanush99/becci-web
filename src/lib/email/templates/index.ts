@@ -343,6 +343,18 @@ export const TEMPLATES = {
     ]),
   }),
   // 30 — Admin action notification (role-appropriate recipients; never contains member contact data)
+  // Invoice from a member business to its customer (PDF attached). Transactional; sent only when the member asks.
+  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string }>({
+    category: "invoices", title: "Invoice to a member's customer", sample: { name: "Anand Traders", business: "Murthy Textiles", number: "INV/26-27/0001", date: "6 Dec 2026", due: "21 Dec 2026", amount: "₹1,06,200.00", message: "Thank you for your order." },
+    render: (d) => mk("invoices", `Invoice ${d.number} from ${d.business}`, `${d.amount} due by ${d.due}`, "Tax invoice", `Invoice ${d.number}`, [
+      greet(d.name), para(`${d.business} has sent you a tax invoice. The PDF is attached to this email.`),
+      ...(d.message ? [para(d.message)] : []),
+      facts([["From", d.business], ["Invoice number", d.number], ["Invoice date", d.date], ["Due date", d.due], ["Amount", d.amount]]),
+      para(`For questions about this invoice or payment, reply to this email to reach ${d.business}.`),
+      note("BECCI does not collect payment for this invoice. Pay only using the details printed on the invoice, and check them with the business if they look different from before."),
+      para(`With regards, ${d.business}`),
+    ]),
+  }),
   adminAlert: def<{ name?: string; what: string; detail: string; path: string }>({
     category: "admin", title: "Admin action notification", sample: { what: "New membership application", detail: "BDP-TS-2026-000184 · submitted 1 Dec 2026", path: "/admin/applications" },
     render: (d) => mk("admin", `[BECCI Admin] ${d.what}`, d.detail, "Administration", d.what, [

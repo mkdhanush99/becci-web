@@ -43,7 +43,7 @@ const waitMail = async (pred, what) => { for (let i = 0; i < 40; i++) { const m 
     // 3. Browser error: cross-origin refused; same-origin stored scrubbed.
     ok((await anon.post(`${B}/api/monitoring/client-error`, { data: { message: 'x' }, headers: { origin: 'https://evil.example' } })).status() === 403, 'cross-origin report accepted');
     const pg = await (await b.newContext()).newPage();
-    await pg.goto(`${B}/sign-in`);
+    await pg.goto(`${B}/sign-in`); await pg.waitForLoadState('networkidle');
     const tag = `E2E-${Date.now().toString(36)}`;
     await pg.evaluate((tag) => setTimeout(() => { throw new Error(`${tag} failed for 9876500011 lakshmi.test@example.in otp=4821 token=abcDEF123456789012345678`); }), tag);
     let ce = null;

@@ -18,6 +18,7 @@ const PRIVATE_PREFIXES = [
   "/notifications",
   "/messages",
   "/chapters",
+  "/invoices",
   "/verification",
   "/profile",
   "/onboarding",

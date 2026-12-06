@@ -743,3 +743,116 @@ model Incident {
 
   @@index([key, resolvedAt])
 }
+
+// GST invoicing — a member's own tax invoices to their customers. Private to the member; amounts in paise.
+model InvoiceProfile {
+  memberId     String   @id
+  businessName String   @default("")
+  gstin        String   @default("")
+  pan          String   @default("")
+  address      String   @default("")
+  city         String   @default("")
+  stateCode    String   @default("") // GST state code, e.g. "36"
+  pincode      String   @default("")
+  email        String   @default("")
+  phone        String   @default("")
+  logoDoc      String   @default("") // Document id (kind business_logo, same member)
+  accent       String   @default("navy")
+  prefix       String   @default("INV")
+  dueDays      Int      @default(15)
+  bankName     String   @default("")
+  bankAccount  String   @default("")
+  bankIfsc     String   @default("")
+  upiId        String   @default("")
+  terms        String   @default("")
+  updatedAt    DateTime @updatedAt
+}
+
+model InvoiceCustomer {
+  id        String   @id @default(cuid())
+  memberId  String
+  name      String
+  gstin     String   @default("")
+  address   String   @default("")
+  city      String   @default("")
+  stateCode String   @default("")
+  pincode   String   @default("")
+  email     String   @default("")
+  phone     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  invoices  Invoice[]
+
+  @@index([memberId, name])
+}
+
+model InvoiceCounter {
+  memberId String
+  fy       String // "2026-27"
+  next     Int    @default(1)
+
+  @@id([memberId, fy])
+}
+
+model Invoice {
+  id            String           @id @default(cuid())
+  memberId      String
+  status        String           @default("draft") // draft | issued
+  number        String?          // assigned on issue: PREFIX/26-27/0001
+  fy            String           @default("")
+  seq           Int              @default(0)
+  customerId    String?
+  customer      InvoiceCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  seller        String           @default("{}") // snapshot at issue (JSON)
+  buyer         String           @default("{}") // snapshot (JSON)
+  invoiceDate   DateTime
+  dueDate       DateTime
+  placeOfSupply String           @default("") // state code
+  reverseCharge Boolean          @default(false)
+  notes         String           @default("")
+  terms         String           @default("")
+  subtotal      Int              @default(0)
+  discount      Int              @default(0)
+  taxable       Int              @default(0)
+  cgst          Int              @default(0)
+  sgst          Int              @default(0)
+  igst          Int              @default(0)
+  roundOff      Int              @default(0)
+  total         Int              @default(0)
+  paidAt        DateTime?
+  paidNote      String           @default("")
+  issuedAt      DateTime?
+  emailedAt     DateTime?
+  emailCount    Int              @default(0)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  items         InvoiceItem[]
+
+  @@unique([memberId, number])
+  @@index([memberId, status, invoiceDate])
+}
+
+model InvoiceItem {
+  id           String  @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  position     Int
+  description  String
+  hsn          String  @default("")
+  kind         String  @default("goods") // goods (HSN) | service (SAC)
+  qtyMilli     Int     // quantity × 1000
+  unit         String  @default("NOS")
+  rate         Int     // paise per unit
+  discountType String  @default("pct") // pct | amt
+  discountVal  Int     @default(0) // pct: hundredths of a percent; amt: paise
+  gstRate      Int     @default(1800) // hundredths of a percent (1800 = 18%)
+  gross        Int     @default(0)
+  discount     Int     @default(0)
+  taxable      Int     @default(0)
+  cgst         Int     @default(0)
+  sgst         Int     @default(0)
+  igst         Int     @default(0)
+  amount       Int     @default(0)
+
+  @@index([invoiceId, position])
+}
