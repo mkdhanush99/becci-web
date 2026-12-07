@@ -12,6 +12,10 @@ export function middleware(req: NextRequest) {
   const portal = host.startsWith("admin.") ? "/admin" : host.startsWith("member.") ? "/dashboard" : null;
   // The admin console layout needs the path to apply role checks to operations pages.
   const pass = () => { const h = new Headers(req.headers); h.set("x-pathname", pathname); return NextResponse.next({ request: { headers: h } }); };
+  // Agents asking for Markdown get the portal summary instead of the HTML sign-in page.
+  if (!host.startsWith("admin.") && ["/", "/sign-in", "/register"].includes(pathname) && /\btext\/markdown\b/i.test(req.headers.get("accept") ?? "")) {
+    const res = NextResponse.rewrite(new URL("/index.md", req.url)); res.headers.set("Vary", "Accept"); return res;
+  }
   if (!portal) return pass();
   if (pathname === "/") return NextResponse.redirect(new URL(portal, req.url));
   // Marketing pages live on becci.in only.

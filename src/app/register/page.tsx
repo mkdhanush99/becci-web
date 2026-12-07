@@ -1,11 +1,19 @@
 // Figma 05 · A1 Registration landing — Desktop 1440 (8:2) / Mobile 390 (9:480)
+import { siteOrigin } from "@/lib/agent";
 import type { Metadata } from "next";
 import { ButtonLink, Icon, Logo } from "@/design/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { IconName } from "@/design/icon-data";
+import { OrgJsonLd, PortalFooter } from "@/components/AgentSignals";
 
-export const metadata: Metadata = { title: "Create your Digital Passport" };
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+  title: "Create your Digital Passport",
+  description: "Register for BECCI membership and create your Digital Business Passport: one identity for your work, enterprise and network.",
+  alternates: { canonical: `${await siteOrigin()}/register` },
+};
+}
 
 const STEPS: [IconName, string, string][] = [
   ["user", "Your basic details", "Name, date of birth, contact, where you live."],
@@ -35,6 +43,8 @@ export default async function RegisterLanding({ searchParams }: { searchParams: 
         </div>
         <span className="hidden flex-1 md:block" />
         <p className="t-quote hidden text-text-on-inverse-muted md:block">Building Businesses • Building Bharat</p>
+        <div className="-mx-6 md:-mx-12 lg:-mx-20"><PortalFooter tone="dark" /></div>
+        <OrgJsonLd path="/register" title="Create your Digital Passport" desc="Register for BECCI membership and create a Digital Business Passport." />
       </section>
 
       {/* Start (desktop only) */}
