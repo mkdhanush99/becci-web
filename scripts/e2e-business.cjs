@@ -63,7 +63,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await save(); await p.getByText('Write a short description').first().waitFor();
   await p.fill('#shortDesc', 'Homemade Andhra pickles and podis, made in small batches.');
   await p.fill('#fullDesc', 'Started in 2019 from our home kitchen. We make 12 traditional pickles and podis using family recipes.'); await shot('G6-desktop');
-  await save(); await p.waitForURL(`${B}/businesses`);
+  await save(); await p.waitForURL('**/presence?from=onboarding'); // setup continues to the next journey step
+  await p.goto(`${B}/businesses`);
   await p.getByText('100% complete').waitFor(); await p.getByText('Primary', { exact: true }).waitFor(); await shot('G0-desktop');
   console.log('G0–G6 flow OK');
 
