@@ -120,7 +120,7 @@ export default async function Dashboard() {
     ["Partnership requests out", partnerSentCount, "/partnerships?tab=sent"],
   ];
   const facts: [string, ReactNode][] = [
-    ["Membership no.", <span key="n" data-member-no>{memberNo ?? (m.status === "ACTIVE" ? <Link href="/support" className="text-[#174A78] hover:underline">Not issued yet — Secretariat will add it</Link> : "Issued on approval")}</span>],
+    ["Membership no.", <span key="n" data-member-no>{memberNo ?? (m.status === "ACTIVE" ? <Link href="/support" className="text-[#174A78] hover:underline" title="The Secretariat will add it">Not issued yet</Link> : "Issued on approval")}</span>],
     ["Registration", v.registrationId],
     ...(m.validUntil && m.status === "ACTIVE" ? [["Valid until", m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })] as [string, ReactNode]] : []),
     ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="text-[#174A78] hover:underline">Not added yet</Link>],
@@ -274,8 +274,8 @@ export default async function Dashboard() {
                   <MiniPassport view={mini} />
                 </Link>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="t-caption flex-1 text-[#667085]">{pState} · link, QR and PDF</span>
-                  {passport?.status === "live" && pActive && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
+                  <span className="t-caption flex-1 text-[#667085]">{pState === "Live" && !mini.sections.length ? "Live, but empty · add what visitors see" : `${pState} · link, QR and PDF`}</span>
+                  {passport?.status === "live" && pActive && mini.sections.length > 0 && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
                 </div>
               </>
             ) : (
