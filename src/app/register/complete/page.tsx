@@ -23,13 +23,13 @@ export default async function Complete() {
       <FlowTopBar phase={3} mobileTitle="Your Passport" showSave={false} />
       <main className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-10 md:py-14">
         <Preparing steps={[`Registration ID ${rid} issued`, "Mobile number confirmed", "Passport link and QR code created", "Privacy set to show only what you choose"]}>
-          <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
             <div className="flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-6">
               <div className="flex flex-wrap gap-2"><StatusPill tone="success">Passport created</StatusPill><StatusPill tone="neutral">Membership not applied yet</StatusPill></div>
               <div className="flex flex-col gap-2">
                 <p className="t-overline text-text-tertiary">Passport completion</p>
                 <p className="t-display-m text-text-primary" data-completion>{j.completion}%</p>
-                <Progress label="Passport completion" value={j.completion} />
+                <Progress bare label="Passport completion" value={j.completion} />
               </div>
               <p className="t-body-m text-text-secondary">Add your profession and details so your Passport shows your work. Then apply for BECCI membership.</p>
               <ol className="flex flex-col gap-1.5" aria-label="Your Passport steps">
@@ -41,7 +41,7 @@ export default async function Complete() {
                 ))}
               </ol>
               <div className="flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href={next?.href ?? "/onboarding/profession"} icon="arrow-right">{next ? `Continue: ${next.title}` : "Choose your profession"}</ButtonLink>
+                <ButtonLink href={next?.href ?? "/onboarding/profession"} icon="arrow-right" className="!whitespace-normal text-center">{next ? `Continue: ${next.title}` : "Choose your profession"}</ButtonLink>
                 <ButtonLink href="/passport" variant="secondary">Open my Passport</ButtonLink>
               </div>
             </div>

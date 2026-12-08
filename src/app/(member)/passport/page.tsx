@@ -14,7 +14,7 @@ export default async function PassportHubPage({ searchParams }: { searchParams: 
   return (
     <HubClient hub={hub} completion={j.completion} journey={<>
       <MembershipBanner state={j.membership} appRef={me.appRef} applied={sp.applied === "1"} statusNote={me.statusNote} />
-      <JourneyCard completion={j.completion} steps={j.steps} next={j.next} remaining={j.remaining} />
+      <JourneyCard completion={j.completion} steps={j.steps} next={j.next} remaining={j.remaining} primary={j.membership !== "not_applied"} />
     </>} />
   );
 }

@@ -171,12 +171,13 @@ export function TrustNote({ children, className }: { children: ReactNode; classN
 }
 
 /* Progress */
-export function Progress({ label, value, className }: { label: ReactNode; value: number; className?: string }) {
+/* `bare`: the bar alone, for when the percentage is already shown large beside it (label becomes the accessible name). */
+export function Progress({ label, value, className, bare }: { label: ReactNode; value: number; className?: string; bare?: boolean }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div className={cx("flex flex-col gap-2", className)}>
-      <div className="t-label-m flex"><span className="flex-1 text-text-primary">{label}</span><span className="text-text-accent">{v}%</span></div>
-      <div className="h-1.5 overflow-hidden rounded-[3px] bg-border-subtle" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
+      {!bare && <div className="t-label-m flex"><span className="flex-1 text-text-primary">{label}</span><span className="text-text-accent">{v}%</span></div>}
+      <div className="h-1.5 overflow-hidden rounded-[3px] bg-border-subtle" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={bare && typeof label === "string" ? label : undefined}>
         <div className="ds-motion h-1.5 rounded-[3px] bg-action-primary" style={{ width: `${v}%` }} />
       </div>
     </div>
@@ -223,7 +224,7 @@ export function MemberPage({ crumb, title, lead, back, aside, children }: { crum
         <h1 className="t-h1 text-text-primary">{title}</h1>
         {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
       </header>
-      {aside ? <div className="grid gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className="max-w-[580px]">{children}</div>}
+      {aside ? <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className="max-w-[580px]">{children}</div>}
     </main>
   );
 }

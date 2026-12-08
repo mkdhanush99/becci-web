@@ -194,7 +194,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { valu
     <div role="tablist" className="flex gap-1 border-b border-border-default">
       {tabs.map((t) => (
         <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-          className={cx("ds-motion t-label-m -mb-px min-h-[38px] border-b-2 px-3 py-2", value === t.value ? "border-action-primary text-text-accent" : "border-transparent text-text-secondary hover:text-text-primary")}>
+          className={cx("ds-motion t-label-m -mb-px min-h-11 border-b-2 px-3 py-2", value === t.value ? "border-action-primary text-text-accent" : "border-transparent text-text-secondary hover:text-text-primary")}>
           {t.label}
         </button>
       ))}
