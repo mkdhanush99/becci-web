@@ -1,4 +1,4 @@
-// One-time fresh start, confirmed by the owner before the 2026-12-08 deploy: erases every member and everything tied to
+// One-time fresh start, confirmed by the owner before the 2026-12-08 deploys (run twice: -2 is the second request): erases every member and everything tied to
 // members (sessions, OTPs, passports, businesses, documents and uploaded files, payments, invoices, messages, logs…).
 // Keeps reference data (communities, categories, schemes), the Prisma bookkeeping table and opt-out / suppression lists.
 // Runs once per RESET_ID: a marker file next to the database records that it ran, so later builds do nothing.
@@ -7,7 +7,7 @@ import { PrismaClient } from "@prisma/client";
 import { existsSync, writeFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const RESET_ID = "fresh-2026-12-08";
+const RESET_ID = "fresh-2026-12-08-2";
 const KEEP = new Set(["Community", "Category", "Scheme", "EmailSuppression", "ContactOptOut", "_prisma_migrations"]);
 
 const url = process.env.DATABASE_URL || "file:./dev.db";
