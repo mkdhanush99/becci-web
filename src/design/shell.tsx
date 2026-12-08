@@ -226,6 +226,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
 
   return (
     <div className="bdp bdp-member flex min-h-screen">
+      <a href="#content" className="t-label-m sr-only z-50 rounded-ds-md bg-bg-surface px-4 py-3 text-text-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-border-focus)]">Skip to content</a>
       {/* Sidebar: primary navigation only. Logo, section finder, grouped links, collapse control. */}
       <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border-default bg-bg-surface lg:flex", rail ? "w-[72px] px-2" : "w-[248px] px-3")} data-rail={rail || undefined}>
         <Link href="/dashboard" className={cx("flex h-16 shrink-0 items-center gap-2.5", rail ? "justify-center" : "pl-3")} aria-label="BECCI Digital Passport, dashboard">
@@ -283,7 +284,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
             <span className="ml-1"><ProfileMenu name={name} subtitle={subtitle} avatar={avatar} signOut={signOut} /></span>
           </div>
         </header>
-        <div className="bdp-content flex min-w-0 flex-1 flex-col">{children}</div>
+        <div id="content" tabIndex={-1} className="bdp-content flex min-w-0 flex-1 flex-col outline-none">{children}</div>
       </div>
 
       {/* Mobile tab bar — below 1024px */}

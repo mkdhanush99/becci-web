@@ -295,7 +295,7 @@ export function MiniPassport({ view }: { view: PassportView }) {
       </div>
       {rows.length
         ? <dl className="flex flex-col gap-3 px-6 py-5">{rows.map(([k, val]) => <div key={k} className="flex min-w-0 flex-col gap-0.5"><dt className="t-overline text-text-tertiary">{k}</dt><dd className="t-body-s truncate text-text-primary">{val}</dd></div>)}</dl>
-        : <p className="t-body-s px-6 py-5 text-text-tertiary">No sections shared with this audience yet.</p>}
+        : <p className="t-body-s px-6 py-5 text-text-tertiary">Nothing added yet beyond the name card.</p>}
     </div>
   );
 }

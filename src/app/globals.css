@@ -460,6 +460,8 @@
 [data-ds3] .v3-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: #174A78; }
 [data-ds3] .v3-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1023.98px) { [data-ds3] .v3-link { min-height: 44px; } }
+/* Tailwind's lg:hidden loses to the .v3-btn display rule above; restate it at equal specificity. */
+@media (min-width: 1024px) { [data-ds3] .v3-btn.lg\:hidden { display: none; } }
 
 /* Tab strip: coloured blocks that sit on one baseline (the "teams" strip). Each block is a link to a tool. */
 [data-ds3] .v3-strip { display: grid; gap: 8px; }
