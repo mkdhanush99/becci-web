@@ -57,7 +57,7 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
   const allDone = community && (!biz || kyb);
 
   return (
-    <div className="bdp bdp-flow min-h-screen">
+    <div className="bdp bdp-flow min-h-dvh">
       <FlowTopBar phase={7} mobileTitle="Verify" backHref="/onboarding/presence" showSave={false} progress={100} done={railDone} />
       <FlowColumn overline="Last step" title="Verify" lead={biz ? "Your business from its register, your community, and optionally Aadhaar. Do it now or later — your membership review continues either way." : "Your community, and optionally Aadhaar. Do it now or later — your membership review continues either way."}>
         {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}

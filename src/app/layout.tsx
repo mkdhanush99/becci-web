@@ -16,7 +16,7 @@ const serif4 = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif4-var
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", style: "italic", preload: false });
 
 export const viewport: Viewport = {
-  themeColor: "#081A30",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${jakarta.variable} ${playfair.variable} ${onest.variable} ${serif4.variable}`}>
-      <body className="flex min-h-screen flex-col antialiased">
+      <body className="flex min-h-dvh flex-col antialiased">
         <PwaManager />
         <ErrorReporter />
         <PublicChrome><Header /></PublicChrome>

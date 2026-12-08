@@ -34,7 +34,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
   const href = (patch: Record<string, string>) => `/enquiries?${new URLSearchParams(Object.entries({ status, ...(sel ? { id: sel.id } : {}), ...patch }).filter(([, v]) => v) as [string, string][])}`;
 
   return (
-    <main className="grid min-h-[calc(100vh-64px)] grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)]">
+    <main className="grid min-h-[calc(100svh-64px)] grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)]">
       {/* Q2 list */}
       <section aria-labelledby="enq-title" className={cx("flex flex-col border-border-default lg:border-r", sel && "max-lg:hidden")}>
         <div className="flex flex-col gap-4 px-4 pb-4 pt-6 lg:px-6">

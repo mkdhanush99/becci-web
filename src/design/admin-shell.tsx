@@ -47,8 +47,8 @@ export function AdminShell({ groups, name, role, signOut, children }: { groups: 
     </div>
   );
   return (
-    <div className="bdp bdp-admin flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col overflow-y-auto bg-bg-inverse px-3 py-6 lg:flex">
+    <div className="bdp bdp-admin flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col overflow-y-auto bg-bg-inverse px-3 py-6 lg:flex">
         {brand}
         <div className="mt-6 flex-1"><Nav groups={groups} path={path} /></div>
         <div className="pt-6">{who}</div>

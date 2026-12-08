@@ -27,7 +27,7 @@ export default async function Complete() {
     submitted ? `Membership application sent to BECCI on ${when(m.submittedAt!)}` : "Registration saved",
   ];
   return (
-    <div className="bdp bdp-flow min-h-screen">
+    <div className="bdp bdp-flow min-h-dvh">
       <FlowTopBar phase={3} mobileTitle="Registration complete" showSave={false} />
       <main className="mx-auto flex w-full max-w-[560px] flex-col gap-8 px-4 pb-16 pt-10 md:pt-16" data-register-complete>
         <header className="flex flex-col items-center gap-4 text-center">

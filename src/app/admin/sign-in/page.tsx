@@ -39,7 +39,7 @@ export default async function AdminSignIn({ searchParams }: { searchParams: Prom
   } else body = step === "otp" ? <OtpStep /> : <MobileStep />;
 
   return (
-    <main className="bdp flex min-h-screen items-center justify-center !bg-bg-inverse px-4 py-10">
+    <main className="bdp flex min-h-dvh items-center justify-center !bg-bg-inverse px-4 py-10">
       <div className="w-full max-w-[440px] rounded-ds-lg bg-bg-surface p-6 sm:p-10">
         <Logo className="h-6 w-[90px]" />
         <p className="t-body-s mt-4 text-text-secondary">BECCI Digital Passport · Administration</p>

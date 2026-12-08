@@ -1,4 +1,5 @@
 // Admin console layout — Figma 13 · Administration. Every page/action also checks its own capability server-side.
+import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAnyAdmin } from "@/lib/auth";
@@ -8,6 +9,9 @@ import { adminSignOut } from "../sign-in/actions";
 
 // U1–U7 pages check their own capability; everything else is a membership-operations page.
 const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring"];
+
+// Admin console bar is navy on phones; the browser status bar matches it.
+export const viewport: Viewport = { themeColor: "#081A30" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const a = await requireAnyAdmin();

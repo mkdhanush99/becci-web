@@ -20,7 +20,7 @@ export function PublicTopBar({ signedIn }: { signedIn: boolean }) {
 /** Page frame for public Passport routes (the Passport, its gates and the enquiry form): skip link, top bar, main. */
 export function PublicShell({ signedIn, children, skipLabel = "Skip to the Passport" }: { signedIn: boolean; children: ReactNode; skipLabel?: string }) {
   return (
-    <div className="bdp flex min-h-screen flex-col bg-bg-page">
+    <div className="bdp flex min-h-dvh flex-col bg-bg-page">
       <a href="#passport-main" className="t-label-m sr-only z-50 rounded-ds-md bg-bg-surface px-4 py-3 text-text-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-2">{skipLabel}</a>
       <PublicTopBar signedIn={signedIn} /><div id="passport-main" tabIndex={-1} className="flex-1 outline-none">{children}</div>
     </div>
@@ -246,7 +246,7 @@ export function PassportFooter() {
 /** S2-Pr gates (17:535 / 40:2586 members-only; 17:576 / 40:2612 not available). */
 export function MembersOnlyGate({ next }: { next: string }) {
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col items-center bg-bg-inverse px-4 pt-24 text-center text-text-on-inverse md:pt-32">
+    <div className="flex min-h-[calc(100svh-56px)] flex-col items-center bg-bg-inverse px-4 pt-24 text-center text-text-on-inverse md:pt-32">
       <span className="flex size-16 items-center justify-center rounded-full border border-signature-gold"><Icon name="users" size={26} /></span>
       <h1 className="t-display-m mt-6 max-w-[560px]">This Passport is shared with BECCI members only</h1>
       <p className="t-body-m mt-4 max-w-[560px] text-text-on-inverse-muted">Sign in with your registered mobile to view it. Registration is free.</p>
@@ -257,7 +257,7 @@ export function MembersOnlyGate({ next }: { next: string }) {
 }
 export function NotAvailable() {
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col items-center bg-bg-page px-4 pt-24 text-center md:pt-32">
+    <div className="flex min-h-[calc(100svh-56px)] flex-col items-center bg-bg-page px-4 pt-24 text-center md:pt-32">
       <span className="flex size-16 items-center justify-center rounded-full bg-bg-muted text-text-secondary"><Icon name="eye-off" size={26} /></span>
       <h1 className="t-h2 mt-6 text-text-primary">This Passport is not available</h1>
       <p className="t-body-m mt-3 max-w-[460px] text-text-secondary">The link may have changed, or the member has chosen not to share their profile right now. No details are shown.</p>

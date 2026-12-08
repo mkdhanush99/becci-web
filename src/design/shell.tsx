@@ -225,10 +225,10 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
   const here = ALL.find((i) => isActive(path, i.href, sp));
 
   return (
-    <div className="bdp bdp-member flex min-h-screen">
+    <div className="bdp bdp-member flex min-h-dvh">
       <a href="#content" className="t-label-m sr-only z-50 rounded-ds-md bg-bg-surface px-4 py-3 text-text-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-border-focus)]">Skip to content</a>
       {/* Sidebar: primary navigation only. Logo, section finder, grouped links, collapse control. */}
-      <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border-default bg-bg-surface lg:flex", rail ? "w-[72px] px-2" : "w-[248px] px-3")} data-rail={rail || undefined}>
+      <aside className={cx("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border-default bg-bg-surface lg:flex", rail ? "w-[72px] px-2" : "w-[248px] px-3")} data-rail={rail || undefined}>
         <Link href="/dashboard" className={cx("flex h-16 shrink-0 items-center gap-2.5", rail ? "justify-center" : "pl-3")} aria-label="BECCI Digital Passport, dashboard">
           {rail ? <span className="flex size-9 items-center justify-center rounded-ds-md bg-bg-inverse font-serif4 text-[15px] font-semibold text-signature-gold" aria-hidden>B</span>
             : <><Logo className="h-5 w-[84px]" /><span className="t-caption text-text-secondary">Member portal</span></>}

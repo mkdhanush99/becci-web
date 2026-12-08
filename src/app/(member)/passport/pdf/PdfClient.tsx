@@ -38,7 +38,7 @@ export function PdfClient({ active, pdf, name, included }: { active: boolean; pd
       <div className="flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="hidden min-h-[720px] overflow-hidden rounded-ds-lg bg-bg-muted p-4 md:block">
           {active
-            ? <iframe key={src} src={src} title={`Preview of the ${view === "member" ? "BECCI-members" : "Public"} PDF`} className="h-[min(1100px,calc(100vh-180px))] min-h-[700px] w-full rounded-ds-md bg-bg-surface" />
+            ? <iframe key={src} src={src} title={`Preview of the ${view === "member" ? "BECCI-members" : "Public"} PDF`} className="h-[min(1100px,calc(100svh-180px))] min-h-[700px] w-full rounded-ds-md bg-bg-surface" />
             : <p className="t-body-m p-6 text-text-secondary">The preview is available once your Passport is active.</p>}
         </div>
         <section className="flex flex-col gap-5 self-start rounded-ds-lg border border-border-default bg-bg-surface p-6">

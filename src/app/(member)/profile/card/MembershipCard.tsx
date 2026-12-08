@@ -101,7 +101,7 @@ export function MembershipCard({ d }: { d: CardData }) {
   return (
     <>
     <section key={take} aria-labelledby="mc-title" className="mc-play w-full max-w-[1320px] overflow-hidden rounded-ds-lg bg-bg-inverse text-text-on-inverse">
-      <div className="grid min-h-[min(760px,calc(100vh-112px))] grid-cols-1 items-center gap-10 px-6 py-10 md:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6 lg:py-12 xl:px-14">
+      <div className="grid min-h-[min(760px,calc(100svh-112px))] grid-cols-1 items-center gap-10 px-6 py-10 md:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6 lg:py-12 xl:px-14">
         {/* Copy */}
         <div className="order-2 flex flex-col gap-5 lg:order-1">
           <p className="mc-copy t-overline text-text-on-inverse-muted" style={{ ["--i" as string]: 0 }}>Membership credential</p>
