@@ -7,6 +7,12 @@ import { db } from "./db";
 import { digilockerFetch, digilockerSession, digilockerStart, mapAadhaar, type AadhaarPrefill } from "./idspay";
 
 const COOKIE = "becci_dl";
+// The provider's own status message, made safe to log: credentials are masked and long digit runs (IDs) are cut.
+function why(msg: string) {
+  let m = String(msg || "").replace(/\s+/g, " ").slice(0, 200);
+  for (const k of [process.env.IDSPAY_API_KEY, process.env.IDSPAY_TOKEN_ID, process.env.IDSPAY_API_ID]) if (k && k.length > 3) m = m.split(k).join("***");
+  return m.replace(/\d{6,}/g, "#");
+}
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 export const DIGILOCKER_LOGO = () => `${site()}/brand/becci-logo-navy.png`;
 
@@ -27,7 +33,7 @@ export async function startDigilocker(returnPath: string, opts: { key?: string; 
     const r = await digilockerStart(`${site()}${returnPath}`, DIGILOCKER_LOGO());
     const s = r.ok ? digilockerSession(r.data) : null;
     await db.apiUsage.create({ data: { provider: "idspay", endpoint: "digilocker-token", key: opts.flow, ip: key, status: s ? 200 : r.httpStatus, costPaise: 0 } });
-    if (!s) { console.error(`[digilocker] generateToken failed: ${r.httpStatus}`); return { error: "start" }; }
+    if (!s) { console.error(`[digilocker] generateToken failed: ${r.httpStatus} (http ${r.transportStatus}) ${why(r.message)}`); return { error: "start" }; }
     (await cookies()).set(COOKIE, JSON.stringify({ c: s.clientId, f: opts.flow }), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: s.expires });
     return { url: s.url };
   } catch (e) {
@@ -47,7 +53,7 @@ export async function finishDigilocker(flow: string): Promise<{ prefill: Aadhaar
     const r = await digilockerFetch(st.c);
     const prefill = r.ok ? mapAadhaar(r.data) : null;
     await db.apiUsage.create({ data: { provider: "idspay", endpoint: "digilocker-fetch", key: flow, ip: await actorKey(), status: prefill ? 200 : r.httpStatus, costPaise: r.ok ? 230 : 0 } });
-    if (!prefill) { console.error(`[digilocker] fetchDetails: ${r.httpStatus}${r.ok ? " (no readable details)" : ""}`); return { error: "fetch" }; }
+    if (!prefill) { console.error(`[digilocker] fetchDetails: ${r.httpStatus}${r.ok ? " (no readable details)" : ` ${why(r.message)}`}`); return { error: "fetch" }; }
     return { prefill, clientId: st.c };
   } catch (e) {
     console.error(`[digilocker] fetchDetails error: ${(e as Error).name}`);
