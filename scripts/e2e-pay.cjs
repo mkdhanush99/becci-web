@@ -189,7 +189,7 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     await p.locator('[role=alertdialog]').getByRole('button', { name: 'Remove payment' }).click();
     await p.getByText('Payment removed').waitFor();
     ok(!(await db.invoice.findUnique({ where: { id } })).paidAt, 'still paid after removing a payment');
-    ok((await p.locator('[data-balance]').getAttribute('data-balance')) === '68000', 'balance after remove');
+    ok(await p.locator('[data-balance="68000"]').waitFor({ timeout: 10000 }).then(() => true, () => false), 'balance after remove');
     console.log('remove OK');
 
     // 11. Email has a Pay button to the private link.
