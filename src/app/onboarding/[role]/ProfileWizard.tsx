@@ -62,7 +62,7 @@ export default function ProfileWizard({ role, label, stepIdx, total, step, initi
         <section className="grid gap-6 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:grid-cols-2 md:gap-x-4 md:p-6">
           {step.fields.map((f) => <FieldView key={f.k} f={f} v={v} set={set} errors={errors} />)}
         </section>
-        {nextRole && <Alert tone="info" title="You chose more than one role">After this, we will continue with {nextRole}. Your Passport leads with your primary role.</Alert>}
+        {nextRole && <Alert tone="info" title="Your other roles can wait">We start with your primary role. Add {nextRole} later from My profile — nothing is lost.</Alert>}
         <FlowActions back={<ButtonLink href={backHref} variant="secondary">Back</ButtonLink>} note={savedAt || undefined}
           primary={<Button icon={pending ? undefined : "arrow-right"} onClick={submit} disabled={pending}>{pending ? "Saving…" : "Save and continue"}</Button>} />
       </main>

@@ -78,6 +78,15 @@ export const SECTION_LABELS: Record<PassportSectionKey, string> = {
   locations: "Locations", networking: "Networking", credentials: "Credentials", presence: "Digital presence", education: "Education", membersOnly: "For BECCI members",
 };
 export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
+/** Where a member adds content for each section (existing editors only). */
+export const SECTION_ADD: Record<PassportSectionKey, { href: string; cta: string }> = {
+  about: { href: "/onboarding/profession", cta: "Add about you" }, enterprise: { href: "/businesses", cta: "Add your business" },
+  catalogue: { href: "/businesses", cta: "Add products" }, services: { href: "/onboarding/profession", cta: "Add services" },
+  hours: { href: "/businesses", cta: "Add hours" }, locations: { href: "/businesses", cta: "Add locations" },
+  networking: { href: "/networking", cta: "Add what you offer" }, credentials: { href: "/profile/credentials", cta: "Add credentials" },
+  presence: { href: "/presence", cta: "Add links" }, education: { href: "/onboarding/profession", cta: "Add education" },
+  membersOnly: { href: "/settings/privacy", cta: "Choose member-only details" },
+};
 // Sections fed by modules that are not built yet (Business builder, catalogue, credentials, presence).
 const LATER: Partial<Record<PassportSectionKey, string>> = {
   enterprise: "Add a business in My businesses", catalogue: "Add products in your business catalogue",

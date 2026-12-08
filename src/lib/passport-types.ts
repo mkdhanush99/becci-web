@@ -24,5 +24,7 @@ export type PassportView = {
   enquiryHref: string | null;                    // null hides the CTA
 };
 export type PassportHub = { view: PassportView; sharedCount: number; privateCount: number; lastChanged: string; pdf: { lastGenerated: string | null; pages: number | null; version: number }; audienceSummary: string;
-  settings: { status: "live" | "hidden"; audience: "public" | "members"; publicPdf: boolean }; sectionsOn: number; sectionsTotal: number };
+  settings: { status: "live" | "hidden"; audience: "public" | "members"; publicPdf: boolean }; sectionsOn: number; sectionsTotal: number;
+  /** What a visitor of the current audience sees, section by section, with the real reason when something is not shown. */
+  visible: { key: PassportSectionKey; label: string; state: "shown" | "hidden" | "empty" | "restricted"; count: number; href: string; cta: string }[] };
 export type PassportConfig = { leadWith: string; sections: { key: PassportSectionKey; label: string; on: boolean; count: number | null; note: string | null }[] };

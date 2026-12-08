@@ -13,8 +13,10 @@ export default async function PassportHubPage({ searchParams }: { searchParams: 
   const j = await loadJourney(me);
   // One filled button per screen: the membership call-to-action first, then the next completion step, else Share.
   const bannerPrimary = j.membership === "not_applied" || j.membership === "action";
-  const journeyPrimary = !bannerPrimary && !!j.next?.href;
-  const sharePrimary = !bannerPrimary && !journeyPrimary;
+  // A live Passport with nothing shown leads with "Add what visitors see" in the hero instead.
+  const emptyLive = hub.view.status === "live" && hub.settings.status === "live" && !hub.visible.some((x) => x.state === "shown");
+  const journeyPrimary = !bannerPrimary && !emptyLive && !!j.next?.href;
+  const sharePrimary = !bannerPrimary && !journeyPrimary && !emptyLive;
   return (
     <HubClient hub={hub} completion={j.completion} sharePrimary={sharePrimary} journey={<>
       <MembershipBanner state={j.membership} appRef={me.appRef} applied={sp.applied === "1"} statusNote={me.statusNote} />

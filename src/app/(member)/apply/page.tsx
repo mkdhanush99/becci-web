@@ -30,7 +30,7 @@ export default async function ApplyPage() {
       <Card className="flex flex-col gap-3 p-5">
         <p className="t-overline text-text-tertiary">Your Digital Passport</p>
         <p className="t-display-m text-text-primary">{j.completion}%</p>
-        <Progress bare label="Passport completion" value={j.completion} />
+        <Progress bare label="Profile completion" value={j.completion} />
         <p className="t-body-s text-text-secondary">You can keep adding details while BECCI reviews your application.</p>
         <ButtonLink href="/passport" variant="secondary">Open my Passport</ButtonLink>
       </Card>

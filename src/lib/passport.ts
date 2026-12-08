@@ -8,7 +8,7 @@ import { audit, getMember, requireMember } from "./auth";
 import { emailMember } from "./email";
 import { renderPassportPdf } from "./pdf/passport-pdf";
 import { primaryBusiness } from "./business-server";
-import { buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
+import { SECTION_ADD, buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
 /** Member + primary business → filter input. */
 export async function sourceOf(m: MemberRow) {
   const b = await primaryBusiness(m.id);
@@ -120,7 +120,20 @@ export async function getPassportHub(): Promise<PassportHub> {
   const members = buildView(src, cfgOf(p), "member").view as PassportView;
   const config = configFor(src, cfgOf(p));
   const extra = countItems(members) - countItems(view);
+  // What the current audience actually sees, section by section (same rules as the live page).
+  const seen = (p.audience === "members" ? members : view) as PassportView;
+  const off = new Set(cfgOf(p).off ?? []);
+  const visible = config.sections.map((sec) => {
+    const count = sec.count ?? 0;
+    const shown = !off.has(sec.key) && seen[sec.key as keyof PassportView] !== undefined;
+    const state = shown ? "shown" as const : count === 0 ? "empty" as const : off.has(sec.key) ? "hidden" as const : "restricted" as const;
+    const link = state === "hidden" ? { href: "/passport/configure", cta: "Show" }
+      : state === "restricted" ? { href: "/settings/privacy", cta: "Change in Privacy" }
+        : state === "empty" ? SECTION_ADD[sec.key] : { href: "/passport/configure", cta: "Edit" };
+    return { key: sec.key, label: sec.label, state, count, ...link };
+  });
   return {
+    visible,
     view, sharedCount: countItems(view), privateCount: built.privateCount,
     lastChanged: p.updatedAt.toISOString(),
     pdf: { lastGenerated: p.lastPdfAt?.toISOString() ?? null, pages: p.pdfPages, version: p.pdfVersion },

@@ -35,10 +35,15 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
   };
   const run = (fn: () => Promise<unknown>, msg: string, after?: () => void) => start(async () => { await fn(); after?.(); router.refresh(); setToast(msg); });
 
-  const title = !active ? "Your Passport is not active" : s.status === "hidden" ? "Your Passport is hidden" : s.audience === "members" ? "Shared with BECCI members" : "Your Passport is live";
+  // Hub states: not active · hidden · live but empty · live. Each has exactly one primary action.
+  const shownCount = hub.visible.filter((x) => x.state === "shown").length;
+  const empty = active && s.status === "live" && shownCount === 0;
+  const firstAdd = hub.visible.find((x) => x.state === "empty" || x.state === "restricted");
+  const title = !active ? "Your Passport is not active" : s.status === "hidden" ? "Your Passport is hidden" : empty ? "Live, but empty" : s.audience === "members" ? "Shared with BECCI members" : "Your Passport is live";
   const lead = !active
     ? v.status === "suspended" ? "Your account is on hold, so your Passport link shows a “not available” page. Contact BECCI support for help." : "Your Passport becomes shareable once your registration is complete and active."
     : s.status === "hidden" ? "Anyone opening your link sees a “not available” page until you show it again."
+      : empty ? "Your link works, but visitors see only your name. Add what they should see — each section below links to the place you add it."
       : `Showing the ${s.audience === "members" ? "BECCI-members" : "Public"} view. ${hub.sharedCount} item${hub.sharedCount === 1 ? "" : "s"} shared${hub.privateCount ? ` · ${hub.privateCount} kept private` : ""}. Last changed ${fmt(hub.lastChanged)}.`;
 
   // Settings: navigation rows end in a chevron; only "Copy" (an action, not a page) and "Change" stay as buttons.
@@ -71,10 +76,12 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
             <span className="v3-chip" data-hue={state.live ? "emerald" : "navy"}>{state.live && <i />}{state.label}</span>
             {active && s.status !== "hidden" && <span className="v3-chip">{hub.sharedCount} shared</span>}
             {active && hub.privateCount > 0 && <span className="v3-chip">{hub.privateCount} private</span>}
-            {completion !== undefined && <span className="v3-chip">{completion}% complete</span>}
+            {completion !== undefined && <span className="v3-chip" data-completion-chip>Profile completion {completion}%</span>}
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="button" className={cx("v3-btn", sharePrimary ? "v3-btn-solid" : "v3-btn-line")} onClick={() => setDialog("share")} disabled={!active}><Icon name="share" size={16} />Share</button>
+            {empty && firstAdd && <a href="#visitors-h" className="v3-btn v3-btn-solid" data-hero-primary>Add what visitors see<Icon name="chevron-down" size={16} /></a>}
+            {active && s.status === "hidden" && <button type="button" className={cx("v3-btn", sharePrimary ? "v3-btn-solid" : "v3-btn-line")} onClick={() => setDialog("who")} data-hero-primary={sharePrimary || undefined}><Icon name="eye" size={16} />Show it again</button>}
+            {active && s.status === "live" && shownCount > 0 && <button type="button" className={cx("v3-btn", sharePrimary ? "v3-btn-solid" : "v3-btn-line")} onClick={() => setDialog("share")} data-hero-primary={sharePrimary || undefined}><Icon name="share" size={16} />Share</button>}
             <Link href={`/p/${v.slug}`} target="_blank" className="v3-btn v3-btn-line"><Icon name="eye" size={16} />Preview as visitor</Link>
           </div>
         </div>
@@ -84,9 +91,35 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
         </div>
       </section>
 
+      {active && (
+        <section aria-labelledby="visitors-h" id="visitors" data-visitors className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 id="visitors-h" className="v3-over scroll-mt-24">What visitors see</h2>
+              <p className="t-body-s text-[#667085]">{s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} · {shownCount} of {hub.visible.length} sections shown</p>
+            </div>
+            <Link href={`/p/${v.slug}`} target="_blank" className="v3-link">Preview as visitor<Icon name="arrow-right" size={14} /></Link>
+          </div>
+          <ul className="v3-grid grid-cols-1 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2" role="list">
+            {hub.visible.map((x) => (
+              <li key={x.key} className="flex" data-visible={x.key} data-state={x.state}>
+                <Link href={x.href} className="v3-row w-full !px-5 !py-3.5">
+                  <span className={cx("size-2 shrink-0 rounded-full", x.state === "shown" ? "bg-status-success" : x.state === "empty" ? "bg-[#D0D7E2]" : "bg-signature-gold")} aria-hidden />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="t-label-m text-[#081A30]">{x.label}</span>
+                    <span className="t-body-s truncate text-[#667085]">{x.state === "shown" ? `Shown${x.count ? ` · ${x.count} item${x.count === 1 ? "" : "s"}` : ""}` : x.state === "hidden" ? "Hidden by you" : x.state === "restricted" ? (x.key === "membersOnly" ? "BECCI members only" : "Kept private in Privacy") : "Nothing added yet"}</span>
+                  </span>
+                  <span className={cx("v3-link", x.state === "shown" && "!text-[#667085]")}>{x.cta}<Icon name="arrow-right" size={14} /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {journey}
 
-      {active && s.status === "live" && (
+      {active && s.status === "live" && shownCount > 0 && (
         <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 id="share-h" className="v3-over">Share your Passport</h2>

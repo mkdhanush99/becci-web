@@ -24,8 +24,8 @@ export async function saveProfileStep(role: string, stepIdx: number, values: Rec
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
   if (draft) return { saved: true };
   if (stepIdx + 1 < schema.steps.length) return { next: `/onboarding/${role}?step=${stepIdx + 2}` };
-  const queue = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "");
-  const after = queue[queue.indexOf(role as never) + 1];
-  if (after) return { next: `/onboarding/${after}` };
-  return { next: (bdp.roles ?? []).includes("business") ? "/businesses/new" : "/presence?from=onboarding" };
+  // Only the primary role is asked during onboarding; other roles are added later from My profile.
+  const primary = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "")[0];
+  if (role !== primary) return { next: "/profile?tab=profile" };
+  return { next: "/presence?from=onboarding" };
 }

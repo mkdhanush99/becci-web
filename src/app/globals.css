@@ -360,7 +360,7 @@
    Champagne Gold #C6A15B · Muted Gold #A9874C · Silver Blue #D9E2EC · Secondary text #667085.
    Accent hues are for meaning only (category, status, data); each = tint surface + hairline + ink (AA on tint).
    ─────────────────────────────────────────────────────────────────────────── */
-.bdp-member {
+.bdp-member, .bdp-flow {
   --color-bg-page: #FFFFFF; --color-bg-subtle: #F8FAFC; --color-bg-muted: #F1F4F8; --color-bg-accent-soft: #EAF1FA;
   --color-text-primary: #081A30; --color-text-secondary: #667085; --color-text-tertiary: #667085;
   --color-border-subtle: #EEF1F5; --color-border-default: #E3E8EF; --color-border-strong: #98A2B3;

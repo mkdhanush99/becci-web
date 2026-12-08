@@ -35,12 +35,13 @@ export function JourneyCard({ completion, steps, next, remaining, primary = true
     <section aria-labelledby="journey-h" data-journey className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <p className="t-overline text-text-tertiary">Passport completion</p>
-          <h2 id="journey-h" className="t-h3 text-text-primary"><span data-completion>{completion}%</span> complete · {done} of {steps.length} steps</h2>
+          <p className="t-overline text-text-tertiary">Passport steps</p>
+          <h2 id="journey-h" className="t-h3 text-text-primary">Profile completion <span data-completion>{completion}%</span></h2>
+          <p className="t-body-s text-text-secondary">Steps: {done} of {steps.length} done</p>
         </div>
         {next?.href && <ButtonLink href={next.href} variant={primary ? "primary" : "secondary"} icon="arrow-right" className="w-full !whitespace-normal text-center sm:w-auto">Continue: {next.title}</ButtonLink>}
       </div>
-      <Progress bare label="Passport completion" value={completion} />
+      <Progress bare label="Profile completion" value={completion} />
       <ol className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-[16px] border border-border-default bg-border-default sm:grid-cols-2 lg:grid-cols-3 sm:max-lg:[&>li:last-child:nth-child(odd)]:col-span-2 lg:[&>li:last-child:nth-child(3n+1)]:col-span-3 lg:[&>li:last-child:nth-child(3n+2)]:col-span-2">
         {steps.map((s) => {
           const isNext = next?.key === s.key;

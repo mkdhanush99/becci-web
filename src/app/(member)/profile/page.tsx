@@ -88,7 +88,7 @@ async function MembershipTab({ id }: { id: string }) {
           {ms.lapsed && <Alert tone="warning" title="Your membership has expired">Contact the Secretariat through <Link href="/support" className="font-medium text-text-accent hover:underline">Support</Link> to renew.</Alert>}
           <Facts rows={[
             { k: "Status", v: <StatusPill tone={view.membership.tone}>{view.membership.label}</StatusPill> },
-            { k: "Category", v: m.category ? `${m.category.name}${m.category.fee ? ` · ₹${m.category.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : "Assigned after approval" },
+            { k: "Category", v: m.category ? `${m.category.name}${m.category.fee ? ` · ₹${m.category.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : ms.active ? <>Not assigned yet — the Secretariat will add it. <Link href="/support" className="text-text-accent hover:underline">Ask Support</Link></> : "Assigned after approval" },
             ...(ms.memberSince ? [{ k: "Member since", v: termDay(ms.memberSince, "local") }] : []),
             { k: "Valid until", testId: "valid-until", v: ms.validUntil ? `${termDay(ms.validUntil)}${ms.active && ms.daysLeft !== null ? ` · ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"} left` : ""}` : ms.active ? "Not recorded yet" : "—" },
             ...(features.length ? [{ k: "Benefits", v: <span className="flex flex-wrap gap-1.5">{features.map((f) => <StatusPill key={f} tone="neutral">{f}</StatusPill>)}</span> }] : []),
@@ -99,7 +99,7 @@ async function MembershipTab({ id }: { id: string }) {
           action={<Link href="/verification" className={textLink}>Verification status<Icon name="arrow-right" size={14} /></Link>}>
           <Facts rows={[
             { k: "Registration ID", v: <span className="font-mono">{view.registrationId || "Not issued yet"}</span> },
-            { k: "Member No.", v: memberNo ? <span className="font-mono">{memberNo}</span> : <span className="text-text-secondary">Issued by BECCI after approval</span> },
+            { k: "Member No.", v: memberNo ? <span className="font-mono">{memberNo}</span> : <span className="text-text-secondary">{ms.active ? "Not issued yet — the Secretariat will add it" : "Issued by BECCI after approval"}</span> },
             { k: "Registered on", v: termDay(registeredOn, "local") },
             { k: "Community", v: m.community ? `${m.community.name} (${m.community.state})` : "Not specified" },
           ]} />
@@ -210,7 +210,7 @@ async function ProfileTab({ me }: { me: Awaited<ReturnType<typeof requireMember>
                     <span className="t-caption text-text-secondary">{r.nextStep ? `Next: ${r.nextStep}` : "Complete"}</span>
                   </span>
                   <span className="t-label-s w-12 text-right tabular-nums text-text-secondary">{r.pct}%</span>
-                  {r.nextHref && <Link href={r.nextHref} className={textLink}>Continue</Link>}
+                  {r.nextHref && <Link href={r.nextHref} className={textLink}>{r.pct === 0 && !r.primary ? "Add later" : "Continue"}</Link>}
                 </li>
               ))}
             </ul>

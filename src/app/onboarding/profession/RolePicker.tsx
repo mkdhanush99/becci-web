@@ -38,14 +38,15 @@ export default function RolePicker({ initial, initialPrimary }: { initial: strin
         <div>
           {sel.length > 0 && <p className="t-body-s flex items-start gap-2 rounded-[14px] border border-border-default bg-bg-surface px-4 py-3 text-text-secondary" data-next-questions>
             <span className="mt-1 size-1.5 shrink-0 rounded-full bg-signature-gold" aria-hidden />
-            <span>Next, a few short questions for {sel.map((k) => roleTitle(k)).join(", ").replace(/, ([^,]*)$/, " and $1")}. Only what applies to you is asked.</span>
+            <span>Next, a few short questions for {roleTitle(primary) || "your primary role"}.{sel.length > 1 ? " Your other roles can be added later from My profile." : ""}</span>
           </p>}
         </div>
       </div>
       <Alert tone="info" title="Changing roles never deletes what you entered" className="md:max-w-[480px]">If you remove a role, its details are kept aside. We ask before anything is deleted.</Alert>
+      {!sel.length && <p className="t-body-s text-text-secondary md:hidden" data-continue-hint>Choose at least one role to continue.</p>}
       <FlowActions
         back={<ButtonLink href="/dashboard" variant="secondary">Back</ButtonLink>}
-        note={sel.length ? `${sel.length} ${sel.length === 1 ? "role" : "roles"} · Primary: ${roleTitle(primary).toLowerCase().replace(/^./, (c) => c.toUpperCase())}` : undefined}
+        note={sel.length ? `${sel.length} ${sel.length === 1 ? "role" : "roles"} · Primary: ${roleTitle(primary).toLowerCase().replace(/^./, (c) => c.toUpperCase())}` : <span data-continue-hint>Choose at least one role to continue</span>}
         primary={<Button icon="arrow-right" onClick={submit} loading={pending} disabled={!sel.length}>{pending ? "Saving…" : "Continue"}</Button>}
       />
       <Dialog open={!!confirm} onClose={() => setConfirm(null)} title={`Remove ${confirm ? roleTitle(confirm) : ""}?`}

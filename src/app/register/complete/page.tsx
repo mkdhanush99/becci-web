@@ -27,9 +27,9 @@ export default async function Complete() {
             <div className="flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-6">
               <div className="flex flex-wrap gap-2"><StatusPill tone="success">Passport created</StatusPill><StatusPill tone="warning">Membership under review</StatusPill></div>
               <div className="flex flex-col gap-2">
-                <p className="t-overline text-text-tertiary">Passport completion</p>
+                <p className="t-overline text-text-tertiary">Profile completion</p>
                 <p className="t-display-m text-text-primary" data-completion>{j.completion}%</p>
-                <Progress bare label="Passport completion" value={j.completion} />
+                <Progress bare label="Profile completion" value={j.completion} />
               </div>
               <p className="t-body-m text-text-secondary">Your membership application{r.member.appRef ? ` ${r.member.appRef}` : ""} is with BECCI. Add your profession and details next — a complete Passport helps the review.</p>
               <ol className="flex flex-col gap-1.5" aria-label="Your Passport steps">

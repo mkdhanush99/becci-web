@@ -18,11 +18,12 @@ import { KpiNumber } from "@/design/KpiNumber";
 import type { IconName } from "@/design/icon-data";
 import { MiniPassport } from "@/design/passport/PassportDocument";
 import { getPassportHub } from "@/lib/passport";
+import { unreadTotal } from "@/lib/dm";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
-type Step = { icon: IconName; title: string; sub: string; href: string; cta: string; tone?: "warning" };
+type Step = { icon: IconName; title: string; sub: string; href: string; cta: string; tone?: "warning"; profile?: boolean };
 const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSITIVE"];
 const inr = (rupees: number) => `₹${Math.round(rupees).toLocaleString("en-IN")}`;
 const when = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -33,7 +34,7 @@ export default async function Dashboard() {
   const pb = await primaryBusiness(m.id);
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
   const invoicing = canInvoice(m);
-  const [activity, myReqCount, respondingReqCount, myPartnerCount, partnerReqPosts, refs, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries, connections, schemeCount, oppPosts] = await Promise.all([
+  const [activity, myReqCount, respondingReqCount, myPartnerCount, partnerReqPosts, refs, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries, connections, unreadMsgs] = await Promise.all([
     recentActivity(m.id),
     db.listing.count({ where: { memberId: m.id, kind: { in: ["BUY", "RFQ"] }, status: { not: "closed" } } }),
     db.listing.count({ where: { memberId: { not: m.id }, kind: { in: ["BUY", "RFQ"] }, replies: { some: { fromId: m.id } } } }),
@@ -51,11 +52,8 @@ export default async function Dashboard() {
     invoicing ? db.invoice.count({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null } }) : 0,
     db.passportEnquiry.count({ where: { toId: m.id, status: "new" } }),
     db.contactRequest.count({ where: { status: "approved", expiresAt: { gt: now }, OR: [{ fromId: m.id }, { toId: m.id }] } }),
-    db.scheme.count({ where: { status: "published" } }),
-    db.post.findMany({ where: { kind: "OPPORTUNITY" }, select: { body: true }, take: 500 }),
+    unreadTotal(m.id),
   ]);
-  // Published opportunities only (schemes + BECCI posts); drafts and illustrative samples are never counted.
-  const oppCount = schemeCount + oppPosts.filter((p) => { try { return JSON.parse(p.body || "{}").status === "published"; } catch { return false; } }).length;
   const partnerReqs = partnerReqPosts.map((p) => parsePartnerReq(p.body)).filter((x): x is NonNullable<typeof x> => Boolean(x));
   const partnerReceivedCount = partnerReqs.filter((r) => r.toId === m.id).length;
   const partnerSentCount = partnerReqs.filter((r) => r.fromId === m.id).length;
@@ -76,30 +74,33 @@ export default async function Dashboard() {
   const pActive = !!m.tempNo && !["REJECTED", "CANCELLED", "EXPIRED", "OTP_PENDING", "DRAFT", "HOLD"].includes(m.status);
   const pState = !passport ? null : !pActive ? "Not active" : passport.status === "hidden" ? "Hidden" : passport.audience === "members" ? "BECCI members only" : "Live";
 
-  // Needs your attention: genuine pending items only, most urgent first.
+  // Needs your attention: one list of genuine pending items (existing counts only), most urgent first,
+  // each with one verb, and at most one profile step.
   const steps: Step[] = [];
   if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Apply for BECCI membership", sub: "Your Passport is ready · membership is a separate application", href: "/apply", cta: "Apply", tone: "warning" });
-  if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.push({ icon: "alert-circle", title: "BECCI needs more information", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Review", tone: "warning" });
-  if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: "See your term and payment receipts", href: "/profile", cta: "View", tone: "warning" });
-  if (refToAck) steps.push({ icon: "share", title: `${refToAck} referral${refToAck === 1 ? "" : "s"} to acknowledge`, sub: "Members passed you a lead", href: "/referrals", cta: "Review", tone: "warning" });
+  if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.push({ icon: "alert-circle", title: "BECCI needs more information", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Update", tone: "warning" });
+  if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: "Renewals are recorded by the Secretariat", href: "/profile", cta: "Renew", tone: "warning" });
+  if (unreadMsgs) steps.push({ icon: "message", title: `${unreadMsgs} message${unreadMsgs === 1 ? "" : "s"} to reply to`, sub: "Members are waiting for your answer", href: "/messages", cta: "Reply", tone: "warning" });
+  if (newEnquiries) steps.push({ icon: "mail", title: `${newEnquiries} new enquir${newEnquiries === 1 ? "y" : "ies"} from your Passport`, sub: "Reply through BECCI", href: "/enquiries", cta: "Reply", tone: "warning" });
   if (meetToAnswer) steps.push({ icon: "calendar", title: `${meetToAnswer} 1:1 meeting request${meetToAnswer === 1 ? "" : "s"} to answer`, sub: "Accept, decline or propose a new time", href: "/meetings", cta: "Answer", tone: "warning" });
-  if (pendingConn) steps.push({ icon: "users", title: `${pendingConn} connection request${pendingConn === 1 ? "" : "s"}`, sub: "Accept or decline in Community", href: "/community?tab=connections", cta: "Review" });
-  if (payReports) steps.push({ icon: "file-text", title: `${payReports} customer payment${payReports === 1 ? "" : "s"} to confirm`, sub: "Check your bank or UPI app, then confirm", href: "/invoices", cta: "Check" });
-  if (newEnquiries) steps.push({ icon: "mail", title: `${newEnquiries} new enquir${newEnquiries === 1 ? "y" : "ies"} from your Passport`, sub: "Reply through BECCI", href: "/enquiries", cta: "Open" });
-  if (!v.roles.length) steps.push({ icon: "briefcase", title: "Tell us what you do", sub: "Choose your roles · 1 min", href: "/onboarding/profession", cta: "Start" });
-  if (v.resume) steps.push({ icon: "user", title: `Complete your ${v.resume.title.toLowerCase()} profile`, sub: `Next: ${v.resume.nextStep} · ${v.resume.done} of ${v.resume.total} steps done`, href: v.resume.nextHref!, cta: v.resume.done ? "Continue" : "Start" });
-  if (v.hasBusinessRole && !v.business) steps.push({ icon: "building", title: "Add your business", sub: "Name, category and description · 5 min", href: "/businesses/new", cta: "Start" });
-  else if (v.business && !v.business.core) steps.push({ icon: "building", title: `Complete ${v.business.name}`, sub: `${v.business.pct}% complete · category, set-up and description`, href: `/businesses/${v.business.id}/identity`, cta: "Continue" });
-  if (!passport) steps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Open" });
+  if (refToAck) steps.push({ icon: "share", title: `${refToAck} referral${refToAck === 1 ? "" : "s"} to acknowledge`, sub: "Members passed you a lead", href: "/referrals", cta: "Acknowledge", tone: "warning" });
+  if (pendingConn) steps.push({ icon: "users", title: `${pendingConn} connection request${pendingConn === 1 ? "" : "s"}`, sub: "Accept or decline in Community", href: "/community?tab=connections", cta: "Answer" });
+  if (payReports) steps.push({ icon: "file-text", title: `${payReports} customer payment${payReports === 1 ? "" : "s"} to confirm`, sub: "Check your bank or UPI app, then confirm", href: "/invoices", cta: "Confirm" });
+  const profileSteps: Step[] = [];
+  if (!v.roles.length) profileSteps.push({ icon: "briefcase", title: "Tell us what you do", sub: "Choose your roles · 1 min", href: "/onboarding/profession", cta: "Add", profile: true });
+  if (v.resume) profileSteps.push({ icon: "user", title: `Complete your ${v.resume.title.toLowerCase()} profile`, sub: `Next: ${v.resume.nextStep} · ${v.resume.done} of ${v.resume.total} steps done`, href: v.resume.nextHref!, cta: "Continue", profile: true });
+  if (v.hasBusinessRole && !v.business) profileSteps.push({ icon: "building", title: "Add your business", sub: "Name, category and description · 5 min", href: "/businesses/new", cta: "Add", profile: true });
+  else if (v.business && !v.business.core) profileSteps.push({ icon: "building", title: `Complete ${v.business.name}`, sub: `${v.business.pct}% complete · category, set-up and description`, href: `/businesses/${v.business.id}/identity`, cta: "Continue", profile: true });
+  if (!passport) profileSteps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Review", profile: true });
+  if (profileSteps[0]) steps.push(profileSteps[0]);
 
   // Lead metrics first (business won, referrals received); the rest stay quiet. Requirements live in the exchange, never twice.
   const kpis: { label: string; value: number; money?: boolean; sub: string; zero: string; href: string; lead?: boolean }[] = [
-    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", zero: "Close a referral to see it here", href: "/growth-tracker", lead: true },
+    { label: "Verified business", value: verifiedWon, money: true, sub: "Referrals given and received, confirmed by BECCI", zero: "Close a referral to see it here", href: "/growth-tracker", lead: true },
     { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", zero: "Share your Passport to get referred", href: "/referrals", lead: true },
     { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", zero: "Find members to connect", href: "/community?tab=connections" },
     { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, zero: "Give your first referral", href: "/referrals?tab=given" },
     { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, zero: "Book a 1:1 meeting", href: "/meetings" },
-    { label: "Opportunities", value: oppCount, sub: "Published schemes and openings", zero: "None published yet", href: "/opportunities" },
   ];
   if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", zero: "Nothing outstanding", href: "/invoices?status=unpaid" });
   const leadKpis = kpis.filter((k) => k.lead), restKpis = kpis.filter((k) => !k.lead);
@@ -119,7 +120,7 @@ export default async function Dashboard() {
     ["Partnership requests out", partnerSentCount, "/partnerships?tab=sent"],
   ];
   const facts: [string, ReactNode][] = [
-    ["Membership no.", <span key="n" data-member-no>{memberNo ?? "Issued on approval"}</span>],
+    ["Membership no.", <span key="n" data-member-no>{memberNo ?? (m.status === "ACTIVE" ? <Link href="/support" className="text-[#174A78] hover:underline">Not issued yet — Secretariat will add it</Link> : "Issued on approval")}</span>],
     ["Registration", v.registrationId],
     ...(m.validUntil && m.status === "ACTIVE" ? [["Valid until", m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })] as [string, ReactNode]] : []),
     ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="text-[#174A78] hover:underline">Not added yet</Link>],
@@ -166,7 +167,7 @@ export default async function Dashboard() {
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="v3-k">Profile completion</span>
               <span className="t-label-m text-[#081A30]">{v.completion >= 100 ? "Complete" : `${100 - v.completion}% to go`}</span>
-              <span className="v3-link group-hover:underline">See what is missing<Icon name="arrow-right" size={14} /></span>
+              {!steps[0]?.profile && v.completion < 100 && <span className="v3-link group-hover:underline">See what is missing<Icon name="arrow-right" size={14} /></span>}
             </span>
           </Link>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[#EEF1F5] pt-4">

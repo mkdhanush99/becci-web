@@ -10,7 +10,7 @@ import { MiniPassport } from "@/design/passport/PassportDocument";
 
 type Opt = { value: string; label: string };
 
-export function ConfigureClient({ initial, views, roles }: { initial: PassportConfig; views: { public: PassportView; member: PassportView }; roles: Opt[] }) {
+export function ConfigureClient({ initial, views, roles, add }: { initial: PassportConfig; views: { public: PassportView; member: PassportView }; roles: Opt[]; add: Record<string, { href: string; cta: string }> }) {
   const router = useRouter();
   const [cfg, setCfg] = useState(initial);
   const [tab, setTab] = useState<"public" | "member">("public");
@@ -68,15 +68,19 @@ export function ConfigureClient({ initial, views, roles }: { initial: PassportCo
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <p className={cx("t-body-m", empty ? "text-text-tertiary" : "text-text-primary")}>{s.label}{s.count ? ` (${s.count})` : ""}</p>
-                    {s.note && <p className="t-caption text-text-tertiary">{s.note}</p>}
+                    {empty ? <p className="t-caption text-text-tertiary">Nothing added yet</p> : s.note && <p className="t-caption text-text-tertiary">{s.note}</p>}
                   </div>
-                  <label className={cx("flex min-h-11 items-center gap-3", empty ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
-                    <input type="checkbox" role="switch" className="peer sr-only" checked={s.on} disabled={empty} onChange={() => toggle(i)} aria-label={`Show ${s.label}`} />
+                  {empty ? (
+                    <Link href={add[s.key]?.href ?? "/profile?tab=profile"} className="t-label-m inline-flex min-h-11 shrink-0 items-center gap-1 text-text-accent hover:underline" data-add={s.key}>{add[s.key]?.cta ?? "Add"}<Icon name="arrow-right" size={14} /></Link>
+                  ) : (
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input type="checkbox" role="switch" className="peer sr-only" checked={s.on} onChange={() => toggle(i)} aria-label={`Show ${s.label}`} />
                     <span className="ds-motion relative h-6 w-10 shrink-0 rounded-full bg-border-strong peer-checked:bg-action-primary peer-focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-border-focus)] peer-checked:[&>span]:translate-x-4">
                       <span className="ds-motion absolute left-[3px] top-[3px] size-[18px] rounded-full bg-white" />
                     </span>
                     <span className="t-body-m w-12 text-text-primary">{s.on ? "Shown" : "Off"}</span>
                   </label>
+                  )}
                 </li>
               );
             })}

@@ -197,3 +197,31 @@ Remaining: #6 (long titles), #7 (filters), #11 (Inbox tab), #15 (tab cut-off) an
 5. **Share:** stays as is (WhatsApp, LinkedIn, Copy link, More), shown only once at least one section is visible.
 
 Nothing here adds a module or changes the database. Recommendations #1 and #2 change only how existing numbers are computed for display.
+
+---
+
+## 4. Applied (approved proposals)
+
+No new modules, no schema change, nothing deployed.
+
+**Dashboard (§3.1, #1, #2, #4)**
+- "Needs your attention" is one list, most urgent first, built from existing counts: messages to reply to (new), Passport enquiries, 1:1 requests, referrals to acknowledge, connection requests, payments to confirm, renewal or application actions. Each row has one verb (Reply, Answer, Acknowledge, Confirm, Renew, Add).
+- Profile steps are collapsed to the **next** one only.
+- The hero has one primary button (the top attention item). "See what is missing" is hidden when the top item is already a profile step.
+- "Opportunities" was removed from Your activity (it is a catalogue count).
+- "Verified business" uses one definition on the Dashboard and on Referrals: verified closed value on referrals given **and** received.
+- An active member with no number or category recorded sees "Not issued / assigned yet — the Secretariat will add it", with a Support link (Dashboard and Profile).
+
+**Onboarding (§3.2, #16)**
+- The rail shows only what is left: Roles → Role details → Presence → Verify (optional).
+- Disabled Continue explains itself ("Choose at least one role to continue").
+- Only the primary role's questions are asked. Other roles show "Add later" on My profile → Profile; finishing one of those returns to Profile. Presence and Verify follow the primary role.
+- There is a single exit: "Save and finish later" (desktop) / "Finish later" (mobile) back to the Dashboard.
+- The flow uses the white tokens (no cream).
+
+**Digital Passport (§3.3, #5, #1)**
+- Hub states: Not active · Hidden ("Show it again") · **Live, but empty** ("Add what visitors see") · Live (Share). Each has one primary action.
+- New "What visitors see" panel. It shows each section with its real state (Shown / Hidden by you / Kept private in Privacy / BECCI members only / Nothing added yet) and links to the existing editor.
+- Configure: empty sections show an "Add …" link instead of a disabled toggle.
+- Completion uses the one label everywhere ("Profile completion n%"); the journey steps are listed as "Steps: x of 7 done".
+- Share (hero button and share row) appears only once at least one section is shown.

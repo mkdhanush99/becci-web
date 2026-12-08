@@ -8,11 +8,16 @@ import { Icon, Logo, cx } from "./ui";
 const PHASES = ["Register", "OTP", "Passport", "Profession", "Details", "Presence", "Verify"];
 export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+// Once registration is done (phase 4+), the rail shows only what is left: Roles → Role details → Presence → Verify.
+const ONBOARDING = ["Roles", "Role details", "Presence", "Verify (optional)"];
+
 export function PhaseRail({ current }: { current: Phase }) {
+  const list = current >= 4 ? ONBOARDING : PHASES;
+  const at = current >= 4 ? current - 3 : current;
   return (
-    <ol className="hidden items-center gap-2 lg:flex" aria-label="Registration progress">
-      {PHASES.map((p, i) => {
-        const n = i + 1, done = n < current, active = n === current;
+    <ol className="hidden items-center gap-2 lg:flex" aria-label={current >= 4 ? "Steps left" : "Registration progress"}>
+      {list.map((p, i) => {
+        const n = i + 1, done = n < at, active = n === at;
         return (
           <li key={p} className="flex items-center gap-2">
             {i > 0 && <span className="h-px w-3 bg-border-strong xl:w-5" aria-hidden />}
@@ -45,7 +50,7 @@ export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, sav
           {onBack ? <button type="button" onClick={onBack} aria-label="Back" className="-ml-2 flex size-11 items-center justify-center"><Icon name="arrow-left" size={24} /></button>
             : backHref ? <Link href={backHref} aria-label="Back" className="-ml-2 flex size-11 items-center justify-center"><Icon name="arrow-left" size={24} /></Link> : <Logo className="h-5 w-[82px]" />}
           <span className="t-label-m flex-1 text-text-secondary">{mobileTitle}</span>
-          {showSave && (onSave ? <button type="button" onClick={onSave} className="t-label-m text-text-accent">Save</button> : <Link href={saveHref} className="t-label-m text-text-accent">Save</Link>)}
+          {showSave && (onSave ? <button type="button" onClick={onSave} className="t-label-m text-text-accent">Finish later</button> : <Link href={saveHref} className="t-label-m text-text-accent">Finish later</Link>)}
         </div>
         {progress !== undefined && <div className="h-[3px] bg-border-subtle"><div className="h-[3px] bg-action-primary ds-motion" style={{ width: `${progress}%` }} /></div>}
       </div>

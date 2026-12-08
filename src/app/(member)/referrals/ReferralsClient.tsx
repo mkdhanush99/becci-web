@@ -85,7 +85,8 @@ export function ReferralsClient({
   const totalGiven = given.length;
   const totalReceived = received.length;
   const wonCount = [...given, ...received].filter((r) => r.status === "WON" || r.confirmedValue > 0).length;
-  const verifiedVal = given.filter((r) => r.verified).reduce((a, r) => a + r.confirmedValue, 0);
+  // Same definition as the Dashboard: verified closed business on referrals you gave and received.
+  const verifiedVal = [...given, ...received].filter((r) => r.verified).reduce((a, r) => a + r.confirmedValue, 0);
   const claimedVal = [...given, ...received].reduce((a, r) => a + r.confirmedValue, 0);
   const convRate = totalGiven + totalReceived ? Math.round((wonCount / (totalGiven + totalReceived)) * 100) : 0;
 
