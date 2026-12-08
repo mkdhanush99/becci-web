@@ -35,7 +35,7 @@ async function save(id: string, me: { id: string }, d: BizData, extra: { name?: 
 }
 function after(id: string, section: SectionKey, setup: boolean) {
   const n = setup ? nextSection(section) : null;
-  redirect(n ? `/businesses/${id}/${n}?setup=1` : "/businesses");
+  redirect(n ? `/businesses/${id}/${n}?setup=1` : setup ? "/presence?from=onboarding" : "/businesses");
 }
 
 /** G1 — name + kind. First business becomes primary. */

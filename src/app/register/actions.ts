@@ -1,7 +1,6 @@
 "use server";
-// Figma 05 flow: A2 (3 steps) → A2-R review/consent → A3 OTP → A4 completed → B1 roles → B2 aspirations.
-// Business rules from the PRD/client brief: individual applicants must submit an Aadhaar document and a community
-// certificate; OTP only confirms the mobile (it is not identity verification). Registration ≠ membership ≠ verified.
+// Flow: name → mobile → email + terms → OTP (Passport created, membership application submitted) → profession →
+// details → digital presence → KYC/KYB (DigiLocker, Udyam/GSTIN/CIN; can be done later). OTP only confirms the mobile.
 import { claimInvitation } from "@/lib/invitations";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -10,7 +9,6 @@ import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
-import { DISTRICTS, INDIAN_STATES } from "@/lib/regform";
 import { ASPIRATION_GROUPS, isRole, registrationId } from "@/lib/bdp";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
@@ -24,66 +22,28 @@ export type FieldErrors = Record<string, string>;
 const CONSENT_VERSION = "bdp-terms-v1.0/privacy-v1.0";
 const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PIN = /^[1-9]\d{5}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Validation for each A2 step; shared by the client (per-step) and the server (all steps). */
+/** Registration asks the bare minimum, one question per screen: name → mobile → email (+ terms). */
 export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | "all"): Promise<FieldErrors> {
   const e: FieldErrors = {};
   const s = (n: number) => step === "all" || step === n;
   if (s(1)) {
-    if (!["INDIVIDUAL", "BUSINESS"].includes(v.regType)) e.regType = "Choose how you are registering.";
-    if (!clean(v.firstName)) e.firstName = "Enter your first name as it appears on official documents.";
-    if (!clean(v.lastName)) e.lastName = "Enter your last name as it appears on official documents.";
-    if (!clean(v.parentName)) e.parentName = `Enter your ${v.parentType === "Mother" ? "mother’s" : "father’s"} name.`;
-    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.dob || "");
-    const age = d ? (Date.now() - new Date(`${v.dob}T00:00:00`).getTime()) / (365.25 * 864e5) : NaN;
-    if (!d || isNaN(age)) e.dob = "Enter your date of birth.";
-    else if (age < 16 || age > 110) e.dob = "You must be at least 16 years old to register.";
-    if (!["Female", "Male", "Other", "Prefer not to say"].includes(v.gender)) e.gender = "Choose an option.";
-    if (v.regType === "BUSINESS") {
-      if (!clean(v.businessName)) e.businessName = "Enter the business name.";
-      if (!clean(v.designation)) e.designation = "Enter your role in the business.";
-    }
+    const n = clean(v.fullName, 150);
+    if (n.length < 2) e.fullName = "Enter your full name.";
+    else if (!/[a-z]/i.test(n)) e.fullName = "Use letters for your name.";
   }
-  if (s(2)) {
-    if (!MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
-    if (!EMAIL.test(v.email || "")) e.email = "Enter an email address like name@example.com.";
-  }
-  if (s(3)) {
-    if (!INDIAN_STATES.includes(v.state)) e.state = "Choose your state.";
-    if (DISTRICTS[v.state] ? !DISTRICTS[v.state].includes(v.district) : !clean(v.district)) e.district = "Choose your district.";
-    if (!clean(v.address1)) e.address1 = "Enter your house number and street.";
-    if (!clean(v.city)) e.city = "Enter your city, town or village.";
-    if (!PIN.test(v.pincode || "")) e.pincode = "PIN code must be 6 digits.";
-    if (!v.communityId) e.communityId = "Choose your community. If yours is not listed, choose Others.";
-    if (v.communityId === "other" && !clean(v.communityOther)) e.communityOther = "Type your community as declared.";
-    if (v.regType !== "BUSINESS" && !v.aadhaarDoc) e.aadhaarDoc = "Upload your Aadhaar document.";
-    if (v.regType === "BUSINESS" && !v.authorisationDoc) e.authorisationDoc = "Upload a business proof or authorisation letter.";
-    if (!v.communityDoc) e.communityDoc = "Upload your community certificate.";
-  }
+  if (s(2) && !MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
+  if (s(3) && !EMAIL.test(v.email || "")) e.email = "Enter an email address like name@example.com.";
   return e;
 }
 
-/** A2-R "Send code": validates everything, saves the registration and sends the OTP. */
+/** "Send code": validates, saves the registration (membership application) and sends the OTP. */
 export async function submitRegistration(v: RegValues): Promise<{ errors?: FieldErrors; error?: string } | void> {
-  if (JSON.stringify(v).length > 20_000) return { error: "Form data too large." };
+  if (JSON.stringify(v).length > 5_000) return { error: "Form data too large." };
   const errors = await validateRegistration(v, "all");
-  if (v.consentTerms !== "on") errors.consentTerms = "Agree to the Terms of use to continue.";
-  if (v.consentPrivacy !== "on") errors.consentPrivacy = "Consent to the Privacy notice to continue.";
+  if (v.consentTerms !== "on") errors.consentTerms = "Agree to the Terms and Privacy notice to continue.";
   if (Object.keys(errors).length) return { errors };
-
-  // Community must exist in the master list for the chosen state (TG/AP lists are loaded; others declare via "Others").
-  let communityId: number | null = null;
-  if (v.communityId !== "other") {
-    const c = await db.community.findFirst({ where: { id: Number(v.communityId), active: true } });
-    if (!c) return { errors: { communityId: "Selected community is not valid. Please search again." } };
-    communityId = c.id;
-  }
-  // Uploaded documents must be fresh, unlinked uploads from this application.
-  const docIds = [v.aadhaarDoc, v.authorisationDoc, v.communityDoc].filter(Boolean);
-  const found = await db.document.count({ where: { id: { in: docIds }, memberId: null } });
-  if (found !== docIds.length) return { error: "One of your documents could not be found. Please upload it again." };
 
   const mobile = v.mobile;
   const existing = await db.member.findUnique({ where: { mobile } });
@@ -91,17 +51,17 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
     await setPendingMobile(mobile);
     redirect("/register/already-registered");
   }
-  const name = [v.firstName, v.middleName, v.lastName].map((x) => clean(x, 50)).filter(Boolean).join(" ");
+  const name = clean(v.fullName, 150);
+  const parts = name.split(" ");
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   const reg = {
-    ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x, 300)])),
-    docs: { ...(v.aadhaarDoc ? { aadhaar: v.aadhaarDoc } : {}), ...(v.authorisationDoc ? { business_authorisation: v.authorisationDoc } : {}), community_certificate: v.communityDoc },
+    fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
     consentRecord: { version: CONSENT_VERSION, at: new Date().toISOString(), terms: true, privacy: true, comms: v.consentComms === "on", ip },
-    _bdp: true, _unified: true,
+    _bdp: true, _unified: true, _minimal: true,
   };
   const fields = {
-    memberType: v.regType, type: v.regType, status: "OTP_PENDING", name, dob: v.dob, email: v.email.toLowerCase(),
-    communityId, data: JSON.stringify({ reg, bdp: { roles: [], primaryRole: "", aspirations: [] } }),
+    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: "",
+    data: JSON.stringify({ reg, bdp: { roles: [], primaryRole: "", aspirations: [] } }),
   };
   await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
   const err = await issueOtp(mobile);
@@ -127,15 +87,21 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     const data = JSON.parse(m.data || "{}");
     const reg = data.reg ?? {};
     const docIds = Object.values((reg.docs ?? {}) as Record<string, string>).filter(Boolean);
-    await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
-    // Passport first: registration (Phase 1) creates the member's Digital Passport. The membership
-    // application is a separate, explicit step (/apply) — only then does it reach BECCI for review.
-    await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY", tempNo } });
-    const rid = registrationId(tempNo, reg.state ?? "", new Date());
-    await ensurePassport({ ...m, status: "TEMPORARY", tempNo });
-    await statusEmail({ ...m, tempNo }, "TEMPORARY");
-    await claimInvitation(m);
-    await notify(m.id, `Your Digital Passport is ready · ${rid}`, "Complete your details, share your Passport and apply for BECCI membership.", "/passport");
+    if (docIds.length) await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
+    // Registration is the membership application: confirming the mobile creates the Digital Passport and sends the
+    // application to BECCI for review. Profession, details, presence and KYC/KYB are added afterwards.
+    const now = new Date();
+    const appRef = `BECCI-APP-${now.getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
+    const moved = await db.member.updateMany({ where: { id: m.id, status: "OTP_PENDING" }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: now } });
+    if (moved.count) {
+      const rid = registrationId(tempNo, reg.state ?? "", now);
+      await ensurePassport({ ...m, status: "SUBMITTED", tempNo });
+      await audit(m.id, "membership.apply", appRef);
+      await statusEmail({ ...m, tempNo, appRef }, "SUBMITTED");
+      adminAlert("membership", "New membership application", `${rid} · submitted ${now.toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
+      await claimInvitation(m);
+      await notify(m.id, `Your Digital Passport is ready · ${rid}`, `Membership application ${appRef} is with BECCI. Add your profession and details next.`, "/passport");
+    }
     await startSession(m.id);
     redirect("/register/complete");
   }
@@ -231,7 +197,7 @@ export async function saveRoles(roles: string[], primary: string) {
   const data = JSON.parse(m.data || "{}");
   data.bdp = { ...(data.bdp ?? {}), roles: rs, primaryRole: p };
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data), profession: p } });
-  redirect("/onboarding/aspirations");
+  redirect(p === "business" ? "/businesses/new" : `/onboarding/${p}`);
 }
 
 /** B2 aspirations (optional; skippable). */

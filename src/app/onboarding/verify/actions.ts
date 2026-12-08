@@ -1,0 +1,48 @@
+"use server";
+// Verify step (last): KYC via DigiLocker, community declaration + certificate, and (business owners) KYB.
+import { redirect } from "next/navigation";
+import { audit, requireMember } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { startDigilocker } from "@/lib/digilocker";
+import { INDIAN_STATES } from "@/lib/regform";
+
+export async function startOnboardingKyc(fd: FormData) {
+  const m = await requireMember();
+  if (!fd.get("dlConsent")) redirect("/onboarding/verify?dl=consent");
+  const r = await startDigilocker("/onboarding/verify/digilocker", { flow: "onboard", key: m.id });
+  if (!("url" in r)) redirect(`/onboarding/verify?dl=${r.error}`);
+  await audit(m.id, "kyc:start", m.id);
+  redirect(r.url);
+}
+
+const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+export async function saveCommunity(_: string | null, fd: FormData): Promise<string | null> {
+  const m = await requireMember();
+  const state = clean(fd.get("state"));
+  const communityId = clean(fd.get("communityId"), 20);
+  const other = clean(fd.get("communityOther"));
+  const doc = clean(fd.get("communityDoc"), 40);
+  if (!INDIAN_STATES.includes(state)) return "Choose your state.";
+  if (!communityId) return "Choose your community. If yours is not listed, choose Others.";
+  if (communityId === "other" && !other) return "Type your community as declared.";
+  let cid: number | null = null;
+  if (communityId !== "other") {
+    const c = await db.community.findFirst({ where: { id: Number(communityId), active: true } });
+    if (!c) return "Selected community is not valid. Please search again.";
+    cid = c.id;
+  }
+  if (doc) {
+    const d = await db.document.findFirst({ where: { id: doc, memberId: m.id } });
+    if (!d) return "Your certificate could not be found. Please upload it again.";
+    if (d.kind !== "community_certificate") await db.document.update({ where: { id: d.id }, data: { kind: "community_certificate" } });
+  }
+  const data = JSON.parse(m.data || "{}");
+  const reg = (data.reg ??= {});
+  reg.state ||= state;
+  reg.communityId = communityId; reg.communityName = clean(fd.get("communityName")); reg.communityOther = other;
+  if (doc) reg.docs = { ...(reg.docs ?? {}), community_certificate: doc };
+  await db.member.update({ where: { id: m.id }, data: { communityId: cid, data: JSON.stringify(data) } });
+  await audit(m.id, "community.declare", m.id);
+  redirect("/onboarding/verify?community=1");
+}

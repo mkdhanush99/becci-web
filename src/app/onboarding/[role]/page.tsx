@@ -26,10 +26,10 @@ export default async function RoleOnboarding({ params, searchParams }: { params:
   const nextRole = queue[queue.indexOf(role) + 1];
   return (
     <div className="bdp min-h-screen">
-      <FlowTopBar phase={4} mobileTitle={schema.steps[stepIdx].nav} backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/aspirations"} progress={((stepIdx + 1) / schema.steps.length) * 100} />
+      <FlowTopBar phase={5} mobileTitle={schema.steps[stepIdx].nav} backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/profession"} progress={((stepIdx + 1) / schema.steps.length) * 100} />
       <ProfileWizard key={`${role}-${stepIdx}`} role={role} label={schema.label} stepIdx={stepIdx} total={schema.steps.length} step={schema.steps[stepIdx]}
         initial={profiles[role] ?? {}} nav={nav} nextRole={stepIdx === 0 && nextRole && role === r.bdp.primaryRole ? roleTitle(nextRole) : undefined}
-        backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/aspirations"} />
+        backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/profession"} />
     </div>
   );
 }

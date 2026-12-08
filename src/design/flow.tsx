@@ -4,9 +4,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Logo, cx } from "./ui";
 
-// The six-step Passport journey: basic details → OTP → profession → details → digital presence → verify & badge.
-const PHASES = ["Basic details", "OTP", "Profession", "Details", "Digital presence", "Verify & badge"];
-export type Phase = 1 | 2 | 3 | 4 | 5 | 6;
+// The member journey: register → OTP → Passport → profession → details → digital presence → verify (KYC/KYB).
+const PHASES = ["Register", "OTP", "Passport", "Profession", "Details", "Presence", "Verify"];
+export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export function PhaseRail({ current }: { current: Phase }) {
   return (
@@ -15,7 +15,7 @@ export function PhaseRail({ current }: { current: Phase }) {
         const n = i + 1, done = n < current, active = n === current;
         return (
           <li key={p} className="flex items-center gap-2">
-            {i > 0 && <span className="h-px w-4 bg-border-strong xl:w-6" aria-hidden />}
+            {i > 0 && <span className="h-px w-3 bg-border-strong xl:w-5" aria-hidden />}
             <span className={cx("t-label-s flex size-6 items-center justify-center rounded-full",
               done ? "bg-action-primary text-text-on-inverse" : active ? "border-2 border-action-primary bg-bg-surface text-text-accent" : "border border-border-strong bg-bg-surface text-text-tertiary")}>
               {done ? <Icon name="check" size={14} /> : n}

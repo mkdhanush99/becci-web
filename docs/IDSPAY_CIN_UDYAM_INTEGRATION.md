@@ -147,7 +147,7 @@ The mock serves the documented response shapes. The real "no record" response is
 2. Deploy as usual. The build's `prepare-db` creates the `VerificationHistory` table.
 3. Smoke test: sign in → `/verification/check` → one known CIN and one known Udyam number.
 
-## 9. DigiLocker auto-fill (registration)
+## 9. DigiLocker KYC (last step of the member journey)
 
 Source: IDSPay "Digi Locker Digital KYC" v1.0 (uploaded `ServiceDocumentation.pdf`) and the IDSPay API dashboard.
 Endpoint `POST {base}/srv2/validation/digilocker-digital-kyc`, one body per method:
@@ -159,15 +159,17 @@ Endpoint `POST {base}/srv2/validation/digilocker-digital-kyc`, one body per meth
 
 This replaces the earlier `/srv2/validation/unified-digital-kyc` (`generateUrl` / `transactionId`) calls in `/join` and `/app/kyc`.
 
-Flow (`/register/details`, step 1, "Continue with DigiLocker", consent required):
-1. `startRegistrationDigilocker` → `generateToken` with `redirectUrl = <NEXT_PUBLIC_SITE_URL>/register/digilocker/return` and
+Registration asks only name, mobile and email. DigiLocker is the last step, after profession, details and digital presence:
+`/onboarding/verify` → "Aadhaar (KYC)", consent required, can be done later.
+1. `startOnboardingKyc` → `generateToken` with `redirectUrl = <NEXT_PUBLIC_SITE_URL>/onboarding/verify/digilocker` and
    `logoUrl = <NEXT_PUBLIC_SITE_URL>/brand/becci-logo-navy.png`. `client_id` is kept in an httpOnly cookie for `expiry_seconds`. The browser goes to `data.url`.
-2. The person signs in to DigiLocker and is sent back to `/register/digilocker/return`.
-3. `fetchDetails(client_id)` is called once on the server. Aadhaar gives no house number or street, so the person types those. The district is matched to the form's list (for example "K.v. Rangareddy" → "Rangareddy"). Only these are mapped: name, parent's name (care of), date of birth, gender, house/street,
-   landmark, city, PIN, district, state. The Aadhaar number, photo and XML are never mapped, sent to the browser or stored.
-4. The form opens with those fields filled ("Filled from DigiLocker"). The person checks them, edits if needed and continues. Manual entry always works.
+2. The person signs in to DigiLocker and is sent back to `/onboarding/verify/digilocker`.
+3. `fetchDetails(client_id)` is called once on the server. Saved on the member (private): parent's name (care of), date of birth,
+   gender, house/street, landmark, city, PIN, district (matched to the list, e.g. "K.v. Rangareddy" → "Rangareddy"), state, and
+   `reg.kyc = {verified, at, via: "digilocker"}`. The name is not changed. The Aadhaar number, photo and XML are never mapped, sent to the browser or stored.
+4. The page shows "Aadhaar verified". The same page holds the community declaration + certificate and, for business owners, KYB (Udyam, GSTIN, CIN).
 
-Limits: 5 starts per connection per hour, 10 per day. Each call is logged to `ApiUsage` (endpoint `digilocker-token` / `digilocker-fetch`) without personal data.
+Limits: 5 starts per member per hour, 10 per day. Each call is logged to `ApiUsage` (endpoint `digilocker-token` / `digilocker-fetch`) without personal data.
 
 Real production `generateToken` response (2026-12-08): `data.url` = `https://javabackend.idspay.in/api/v1/prod/srv2/v1/digilocker/start/<client_id>`.
 It already identifies the session, so it is used exactly as returned and `token` is not used.

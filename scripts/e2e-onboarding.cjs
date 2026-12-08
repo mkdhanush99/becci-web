@@ -1,4 +1,4 @@
-// M04 profession onboarding: sign in (test OTP) → B1 roles (artisan primary + homemaker + salaried) → B2 → E1–E3 → D1–D3 → F1–F2.
+// M04 profession onboarding: sign in (test OTP) → B1 roles (artisan primary + homemaker + salaried) → E1–E3 → D1–D3 → F1–F2 → presence → verify (later).
 // Needs a member registered by e2e-registration.cjs (mobile 9876500011). Usage: node scripts/e2e-onboarding.cjs <outdir>
 const { chromium } = require('playwright');
 (async () => {
@@ -15,13 +15,11 @@ const { chromium } = require('playwright');
     await p.getByRole('button', { name: 'Verify and continue' }).click();
     await p.waitForURL(u => !u.pathname.includes('verify-otp'));
     await p.goto('http://localhost:3000/onboarding/profession');
-    for (const r of [/Business owner/, /Self-employed/]) if (await p.getByRole('checkbox', { name: r }).getAttribute('aria-checked') === 'true') {
+    for (const r of [/Business owner/, /Self-employed/, /Student/]) if (await p.getByRole('checkbox', { name: r }).getAttribute('aria-checked') === 'true') {
       await p.getByRole('checkbox', { name: r }).click();
       if (await p.getByRole('button', { name: 'Remove role' }).isVisible().catch(() => false)) { await p.screenshot({ path: `${out}/${name}-B1-remove-dialog.png` }); await p.getByRole('button', { name: 'Remove role' }).click(); }
     }
     for (const r of [/Artisan/, /Homemaker/, /Salaried/]) await p.getByRole('checkbox', { name: r }).click();
-    await p.getByRole('button', { name: 'Continue' }).click();
-    await p.waitForURL('**/onboarding/aspirations');
     await p.getByRole('button', { name: 'Continue' }).click();
     await p.waitForURL('**/onboarding/artisan');
     await p.getByRole('button', { name: 'Save and continue' }).click();
@@ -45,7 +43,13 @@ const { chromium } = require('playwright');
     await p.selectOption('#employmentType', 'Full-time permanent'); await p.selectOption('#experience', '5–10 years'); await p.fill('#qualification', 'M.Pharm');
     await p.screenshot({ path: `${out}/${name}-F1.png`, fullPage: true });
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=2');
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/presence**');
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/presence?from=onboarding');
+    await p.locator('[data-onboarding-next]').getByRole('link', { name: 'Continue' }).click();
+    await p.waitForURL('**/onboarding/verify');
+    await p.getByRole('heading', { name: 'Verify your identity' }).waitFor();
+    if (await p.getByRole('heading', { name: 'Business (KYB)' }).count()) throw new Error('KYB shown without a business role');
+    await p.screenshot({ path: `${out}/${name}-verify.png`, fullPage: true });
+    await p.getByRole('link', { name: 'Verify later' }).click(); await p.waitForURL('**/passport');
     console.log(name, 'OK', errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');
   }
   await b.close();

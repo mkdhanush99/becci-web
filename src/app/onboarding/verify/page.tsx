@@ -1,0 +1,103 @@
+// Verify (last step): KYC for everyone (Aadhaar via DigiLocker; community declaration), KYB for business owners
+// (Udyam, GSTIN, CIN). Every item can be done later; the membership review continues either way.
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Alert, Button, ButtonLink, Icon, StatusPill } from "@/design/ui";
+import { Checkbox } from "@/design/interactive";
+import { FlowColumn, FlowTopBar } from "@/design/flow";
+import { db } from "@/lib/db";
+import { parseBiz } from "@/lib/business";
+import { VERIFIABLE, label } from "@/lib/verification";
+import { currentRegistration } from "../../register/actions";
+import { startOnboardingKyc } from "./actions";
+import { CommunityForm } from "./CommunityForm";
+
+export const metadata: Metadata = { title: "Verify" };
+export const dynamic = "force-dynamic";
+
+const DL_ERROR: Record<string, string> = {
+  consent: "Tick the consent box to continue to DigiLocker.",
+  limit: "DigiLocker has been tried too many times. Try again later.",
+  start: "DigiLocker could not be opened right now. Try again later.",
+  config: "DigiLocker is not available yet. You can verify later.",
+  fetch: "We could not get your details from DigiLocker (it may have been cancelled). Try again.",
+  missing: "Your DigiLocker session expired. Try again.",
+};
+
+function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:p-6" data-verify-item={title}>
+      <div className="flex items-center gap-3">
+        <span className={done ? "flex size-7 shrink-0 items-center justify-center rounded-full bg-status-success text-text-on-inverse" : "t-label-s flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-text-secondary"}>{done ? <Icon name="check" size={16} /> : n}</span>
+        <h2 className="t-h4 flex-1 text-text-primary">{title}</h2>
+        {done && <StatusPill tone="success">Done</StatusPill>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export default async function VerifyStep({ searchParams }: { searchParams: Promise<{ dl?: string; kyc?: string; community?: string }> }) {
+  const r = await currentRegistration();
+  if (!r) redirect("/sign-in");
+  const sp = await searchParams;
+  const reg = r.reg as Record<string, unknown> & { kyc?: { verified?: boolean; at?: string }; communityId?: string; communityName?: string; communityOther?: string; state?: string; docs?: Record<string, string> };
+  const roles: string[] = r.bdp.roles ?? [];
+  const biz = roles.includes("business");
+  const kyc = !!(reg.kyc?.verified || JSON.parse(r.member.data || "{}").kyc?.verified);
+  const community = !!reg.communityId;
+  const certificate = !!reg.docs?.community_certificate;
+  const businesses = biz ? await db.business.findMany({ where: { memberId: r.member.id, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }) : [];
+  const kybRows = businesses.flatMap((b) => { const d = parseBiz(b.data); return VERIFIABLE.filter((k) => d.regs?.[k]).map((k) => ({ id: `${b.id}:${k}`, biz: b.name, name: label(k), verified: !!d.regs?.[k]?.verified })); });
+  const kyb = kybRows.some((x) => x.verified);
+  const dlError = sp.dl && DL_ERROR[sp.dl] ? DL_ERROR[sp.dl] : null;
+  let n = 0;
+
+  return (
+    <div className="bdp min-h-screen">
+      <FlowTopBar phase={7} mobileTitle="Verify" backHref="/presence?from=onboarding" showSave={false} progress={100} />
+      <FlowColumn overline="Last step" title="Verify your identity" lead={biz ? "KYC for you and KYB for your business. Do it now or later — your membership review continues either way." : "Do it now or later — your membership review continues either way."}>
+        {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}
+        {sp.community && community && <Alert tone="success" title="Community saved">Recorded as declared. Never shown on your Passport.</Alert>}
+
+        <Step n={++n} title="Aadhaar (KYC)" done={kyc}>
+          {kyc ? <p className="t-body-s text-text-secondary">Verified with DigiLocker{reg.kyc?.at ? ` on ${new Date(reg.kyc.at).toLocaleDateString("en-IN")}` : ""}.</p> : (
+            <form action={startOnboardingKyc} className="flex flex-col gap-3" data-digilocker>
+              {dlError && <Alert tone="warning" title="DigiLocker">{dlError}</Alert>}
+              <p className="t-body-s text-text-secondary">Sign in to DigiLocker. We fill your date of birth, gender, parent’s name and address. BECCI never stores your Aadhaar number or documents.</p>
+              <Checkbox name="dlConsent" required label="I agree to share these details from DigiLocker with BECCI." />
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" icon="arrow-right">Verify with DigiLocker</Button>
+              </div>
+            </form>
+          )}
+        </Step>
+
+        <Step n={++n} title="Community" done={community && certificate}>
+          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} hasCertificate={certificate} />
+        </Step>
+
+        {biz && (
+          <Step n={++n} title="Business (KYB)" done={kyb}>
+            {businesses.length === 0 ? (
+              <div className="flex flex-col gap-3"><p className="t-body-s text-text-secondary">Add your business first, then verify its Udyam, GSTIN or CIN.</p><ButtonLink href="/businesses/new" variant="secondary" className="self-start">Add business</ButtonLink></div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {kybRows.length > 0
+                  ? <ul className="flex flex-col">{kybRows.map((x) => <li key={x.id} className="t-body-s flex items-center gap-3 border-b border-border-subtle py-2 last:border-0"><span className="flex-1 text-text-primary">{x.name} <span className="text-text-secondary">· {x.biz}</span></span><StatusPill tone={x.verified ? "success" : "neutral"}>{x.verified ? "Verified" : "Not verified"}</StatusPill></li>)}</ul>
+                  : <p className="t-body-s text-text-secondary">Add your Udyam, GSTIN or CIN number to your business, then request verification.</p>}
+                <ButtonLink href="/verification" variant="secondary" className="self-start">{kyb ? "Manage verification" : "Verify Udyam, GSTIN or CIN"}</ButtonLink>
+              </div>
+            )}
+          </Step>
+        )}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <ButtonLink href="/passport" icon="arrow-right" variant={kyc && community && (!biz || kyb) ? "primary" : "secondary"}>{kyc && community && (!biz || kyb) ? "Finish" : "Continue to my Passport"}</ButtonLink>
+          {!(kyc && community && (!biz || kyb)) && <Link href="/passport" className="t-label-m min-h-11 content-center text-text-accent hover:underline sm:px-2">Verify later</Link>}
+        </div>
+      </FlowColumn>
+    </div>
+  );
+}

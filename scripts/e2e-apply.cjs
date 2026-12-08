@@ -1,15 +1,14 @@
-// Passport first, then membership: a TEMPORARY member (registered by e2e-registration.cjs, 9876500012) sees the
-// six-step journey and "Apply for membership" on the Passport hub, invoices point to /apply, and applying moves
-// the member to SUBMITTED with a BECCI-APP reference. Usage: node scripts/e2e-apply.cjs <outdir>
+// Registration is the membership application: a member registered by e2e-registration.cjs (9876500012) is SUBMITTED
+// with a BECCI-APP reference, sees "Under review" and the seven-step journey on the Passport hub, no separate
+// "Apply for membership" step, and /apply shows the application status. Usage: node scripts/e2e-apply.cjs <outdir>
 const { chromium } = require('playwright');
 const { PrismaClient } = require('@prisma/client');
 const db = new PrismaClient();
-const row = (mobile) => db.member.findFirst({ where: { mobile }, select: { status: true, appRef: true } });
 (async () => {
   const out = process.argv[2] || '.';
   const mobile = process.env.APPLY_MOBILE || '9876500012';
-  const before = (await row(mobile))?.status;
-  if (before !== 'TEMPORARY') throw new Error(`expected TEMPORARY after registration, got ${before}`);
+  const m = await db.member.findFirst({ where: { mobile }, select: { status: true, appRef: true } });
+  if (m?.status !== 'SUBMITTED' || !/^BECCI-APP-\d{4}-\d{6}$/.test(m.appRef ?? '')) throw new Error(`expected SUBMITTED after registration, got ${m?.status} ${m?.appRef}`);
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1440, height: 960 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -21,37 +20,25 @@ const row = (mobile) => db.member.findFirst({ where: { mobile }, select: { statu
   await p.getByRole('button', { name: 'Verify and continue' }).click();
   await p.waitForURL(u => !u.pathname.includes('verify-otp'));
   await p.goto('http://localhost:3000/dashboard');
-  await p.getByText('Apply for BECCI membership').first().waitFor();
+  if (await p.getByText('Apply for BECCI membership').count()) throw new Error('separate apply step still offered');
   await p.goto('http://localhost:3000/passport');
-  await p.locator('[data-membership-banner="not_applied"]').waitFor();
+  await p.locator('[data-membership-banner="pending"]').waitFor();
+  await p.getByText(m.appRef).first().waitFor();
   const steps = await p.locator('[data-journey] [data-step]').count();
-  if (steps !== 6) throw new Error(`expected 6 journey steps, got ${steps}`);
+  if (steps !== 7) throw new Error(`expected 7 journey steps, got ${steps}`);
+  await p.locator('[data-journey] [data-step="verify"]').waitFor();
   const pct = await p.locator('[data-journey] [data-completion]').innerText();
   if (!/^\d+%$/.test(pct)) throw new Error('completion missing');
   await p.locator('[data-share-nudge]').getByRole('link', { name: 'WhatsApp' }).waitFor();
-  const wa = await p.locator('[data-share-nudge]').getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
-  if (!wa.startsWith('https://wa.me/?text=')) throw new Error('WhatsApp link wrong');
   await p.screenshot({ path: `${out}/apply-passport-hub.png`, fullPage: true });
-  await p.goto('http://localhost:3000/invoices');
-  await p.getByRole('link', { name: 'Apply for membership' }).first().waitFor();
   await p.goto('http://localhost:3000/apply');
-  await p.screenshot({ path: `${out}/apply-form.png`, fullPage: true });
-  await p.getByRole('checkbox').first().check({ force: true });
-  await p.getByRole('button', { name: 'Submit membership application' }).click();
-  await p.waitForURL('**/passport?applied=1');
-  await p.getByText('Your membership application has been submitted').waitFor();
-  await p.screenshot({ path: `${out}/apply-submitted.png`, fullPage: true });
-  const { status, appRef: ref } = await row(mobile);
-  if (status !== 'SUBMITTED' || !/^BECCI-APP-\d{4}-\d{6}$/.test(ref)) throw new Error(`after apply: ${status} ${ref}`);
-  await p.goto('http://localhost:3000/apply');
-  await p.getByText(ref).first().waitFor();
-  if (await p.getByRole('button', { name: 'Submit membership application' }).count()) throw new Error('form still shown after applying');
+  await p.getByText(m.appRef).first().waitFor();
+  if (await p.getByRole('button', { name: 'Submit membership application' }).count()) throw new Error('apply form shown');
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto('http://localhost:3000/passport');
   await p.locator('[data-membership-banner="pending"]').waitFor();
   await p.screenshot({ path: `${out}/apply-passport-hub-390.png`, fullPage: true });
-  const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-  if (overflow) throw new Error('horizontal overflow at 390');
-  console.log('apply OK', ref, errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');
+  if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('horizontal overflow at 390');
+  console.log('membership OK', m.appRef, errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');
   await b.close(); await db.$disconnect();
 })().catch(e => { console.error('FAIL', e.message); process.exit(1); });

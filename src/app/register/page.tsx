@@ -16,10 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const STEPS: [IconName, string, string][] = [
-  ["user", "Your basic details", "Name, date of birth, contact, where you live."],
-  ["smartphone", "Confirm your mobile", "We send a 6-digit code. This confirms the number is yours — nothing more."],
+  ["user", "Name, mobile and email", "That’s all to start. One question at a time."],
+  ["smartphone", "Confirm your mobile", "We send a 6-digit code. Your Passport is created and your membership application goes to BECCI."],
   ["briefcase", "Tell us what you do", "Student, homemaker, professional, salaried, business owner, artisan — or several."],
-  ["id-card", "Your Passport", "A shareable profile, QR code and PDF — showing only what you choose."],
+  ["shield", "Verify", "Aadhaar with DigiLocker, and Udyam, GSTIN or CIN for businesses. Now or later."],
 ];
 
 export default async function RegisterLanding({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
@@ -36,7 +36,7 @@ export default async function RegisterLanding({ searchParams }: { searchParams: 
         <h1 className="t-display-m lg:t-display-l max-w-[440px] text-text-on-inverse">One identity for your work, your enterprise and your network.</h1>
         <span className="h-0.5 w-12 bg-signature-gold" aria-hidden />
         <p className="t-body-m lg:t-body-l hidden max-w-[440px] text-text-on-inverse-muted md:block">Build your profile at your own pace. You decide what is public, what only BECCI members can see, and what stays private.</p>
-        <p className="t-body-m text-text-on-inverse-muted md:hidden">About 4 minutes. Save and finish later at any step. You decide what others can see.</p>
+        <p className="t-body-m text-text-on-inverse-muted md:hidden">Under a minute to start. You decide what others can see.</p>
         <div className="flex flex-col gap-6 md:hidden">
           <ButtonLink href="/register/details" variant="secondary" icon="arrow-right" className="w-full border-transparent">Start registration</ButtonLink>
           <Link href="/sign-in" className="t-label-m text-text-on-inverse">Already registered? Sign in</Link>
@@ -51,7 +51,7 @@ export default async function RegisterLanding({ searchParams }: { searchParams: 
       <main className="hidden flex-1 flex-col gap-8 px-12 pb-16 pt-24 md:flex lg:px-[120px]">
         <div className="flex max-w-[600px] flex-col gap-8">
           <h2 className="t-h1 text-text-primary">Create your Digital Passport</h2>
-          <p className="t-body-l text-text-secondary">Takes about 4 minutes. You can save and finish later.</p>
+          <p className="t-body-l text-text-secondary">Under a minute to start: your name, mobile and email.</p>
           <ol className="flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-8">
             {STEPS.map(([icon, t, d]) => (
               <li key={t} className="flex items-start gap-4">
@@ -60,12 +60,6 @@ export default async function RegisterLanding({ searchParams }: { searchParams: 
               </li>
             ))}
           </ol>
-          <div className="t-body-s flex flex-col gap-3 rounded-ds-md border border-border-subtle bg-bg-subtle p-5">
-            <p className="font-medium text-text-primary">Three separate things</p>
-            <p className="text-text-secondary">Registered — when your mobile is confirmed.</p>
-            <p className="text-text-secondary">BECCI member — when BECCI approves your membership — a separate step.</p>
-            <p className="text-text-secondary">Verified — only for specific items you choose to verify later (not available yet).</p>
-          </div>
           <div className="flex items-center gap-4">
             <ButtonLink href="/register/details" icon="arrow-right">Start registration</ButtonLink>
             <ButtonLink href="/sign-in" variant="ghost">I already have an account</ButtonLink>

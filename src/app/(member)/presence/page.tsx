@@ -8,7 +8,8 @@ import { PresenceView, type Row } from "./PresenceView";
 
 export const metadata = { title: "Digital presence · BECCI Digital Passport" };
 
-export default async function Presence() {
+export default async function Presence({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const onboarding = (await searchParams).from === "onboarding";
   const me = await requireMember();
   const biz = (await listBusinesses(me.id)).filter((b) => !b.archivedAt);
   const links = (readBdp(me.data).presence as StoredLink[] | undefined) ?? [];
@@ -17,5 +18,5 @@ export default async function Presence() {
     ...biz.filter((b) => b.d.website).map((b) => ({ id: `biz:${b.id}`, platform: "website" as const, display: b.d.website!.replace(/^https?:\/\//, ""), label: "", belongsTo: b.id, owner: b.name, vis: (b.d.websiteVis ?? "public") as Vis, fromBusiness: true, value: "" })),
     ...links.map((l) => ({ id: l.id, platform: l.platform, display: l.display, label: l.label, belongsTo: l.belongsTo, owner: owner(l.belongsTo), vis: l.vis, fromBusiness: false, value: l.platform === "whatsapp" ? "" : l.url })),
   ];
-  return <PresenceView rows={rows} owners={[{ value: "me", label: "Me (personal)" }, ...biz.map((b) => ({ value: b.id, label: b.name }))]} />;
+  return <PresenceView onboarding={onboarding} rows={rows} owners={[{ value: "me", label: "Me (personal)" }, ...biz.map((b) => ({ value: b.id, label: b.name }))]} />;
 }

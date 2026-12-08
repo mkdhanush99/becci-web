@@ -10,7 +10,7 @@ import { removeLink, saveLink, setBusinessWebsiteVisibility, setLinkVisibility }
 export type Row = { id: string; platform: PlatformKey; display: string; label: string; belongsTo: string; owner: string; vis: Vis; fromBusiness: boolean; value: string };
 type Draft = { id: string | null; platform: string; value: string; belongsTo: string; label: string; vis: Vis };
 
-export function PresenceView({ rows, owners }: { rows: Row[]; owners: { value: string; label: string }[] }) {
+export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]; owners: { value: string; label: string }[]; onboarding?: boolean }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -90,6 +90,12 @@ export function PresenceView({ rows, owners }: { rows: Row[]; owners: { value: s
           </div>
         )}
       </Dialog>
+      {onboarding && (
+        <div className="flex max-w-[980px] flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-4 sm:flex-row sm:items-center md:p-6" data-onboarding-next>
+          <p className="t-body-m flex-1 text-text-secondary">Next: verify your identity{rows.length ? "" : " — you can add links later"}.</p>
+          <Link href="/onboarding/verify" className="t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md bg-action-primary px-6 text-text-on-inverse hover:opacity-90">Continue<Icon name="arrow-right" size={18} /></Link>
+        </div>
+      )}
     </main>
   );
 }

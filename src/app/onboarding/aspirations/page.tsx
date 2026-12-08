@@ -17,7 +17,7 @@ export default async function Aspirations() {
   const names = roles.map(roleTitle);
   return (
     <div className="bdp min-h-screen">
-      <FlowTopBar phase={3} mobileTitle="Aspirations" backHref="/onboarding/profession" progress={50} />
+      <FlowTopBar phase={4} mobileTitle="Aspirations" backHref="/onboarding/profession" progress={50} />
       <FlowColumn overline="Your roles · Aspirations" title="What would help you most from BECCI?"
         lead={`Pick any. Options shown are for ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}. Skip if unsure.`}>
         <AspirationsForm action={saveAspirations} groups={groups.map((g) => ({ title: g.title, options: g.options }))} initial={r.bdp.aspirations ?? []} other={r.bdp.aspirationsOther ?? ""} />

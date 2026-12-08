@@ -17,21 +17,21 @@ export default async function Complete() {
   if (!r) redirect("/sign-in");
   const rid = registrationId(r.member.tempNo, r.reg.state ?? "", r.member.submittedAt ?? r.member.createdAt);
   const [hub, j] = await Promise.all([getPassportHub(), loadJourney(r.member)]);
-  const next = j.steps.find((s) => s.n >= 3 && !s.done && s.href);
+  const next = j.steps.find((s) => s.n >= 4 && !s.done && s.href);
   return (
     <div className="bdp min-h-screen">
       <FlowTopBar phase={3} mobileTitle="Your Passport" showSave={false} />
       <main className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-10 md:py-14">
-        <Preparing steps={[`Registration ID ${rid} issued`, "Mobile number confirmed", "Passport link and QR code created", "Privacy set to show only what you choose"]}>
+        <Preparing steps={[`Registration ID ${rid} issued`, "Mobile number confirmed", "Passport link and QR code created", "Membership application sent to BECCI"]}>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
             <div className="flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-6">
-              <div className="flex flex-wrap gap-2"><StatusPill tone="success">Passport created</StatusPill><StatusPill tone="neutral">Membership not applied yet</StatusPill></div>
+              <div className="flex flex-wrap gap-2"><StatusPill tone="success">Passport created</StatusPill><StatusPill tone="warning">Membership under review</StatusPill></div>
               <div className="flex flex-col gap-2">
                 <p className="t-overline text-text-tertiary">Passport completion</p>
                 <p className="t-display-m text-text-primary" data-completion>{j.completion}%</p>
                 <Progress bare label="Passport completion" value={j.completion} />
               </div>
-              <p className="t-body-m text-text-secondary">Add your profession and details so your Passport shows your work. Then apply for BECCI membership.</p>
+              <p className="t-body-m text-text-secondary">Your membership application{r.member.appRef ? ` ${r.member.appRef}` : ""} is with BECCI. Add your profession and details next — a complete Passport helps the review.</p>
               <ol className="flex flex-col gap-1.5" aria-label="Your Passport steps">
                 {j.steps.map((s) => (
                   <li key={s.key} className="t-body-s flex items-center gap-2 text-text-primary">
