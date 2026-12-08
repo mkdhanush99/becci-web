@@ -38,7 +38,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
       {/* Q2 list */}
       <section aria-labelledby="enq-title" className={cx("flex flex-col border-border-default lg:border-r", sel && "max-lg:hidden")}>
         <div className="flex flex-col gap-4 px-4 pb-4 pt-6 lg:px-6">
-          <h1 id="enq-title" className="t-h1 text-text-primary">Enquiries</h1>
+          <h1 id="enq-title" className="page-title">Enquiries</h1>
           <nav aria-label="Filter enquiries" className="flex flex-wrap gap-2">
             {FILTERS.map(([k]) => (
               <Link key={k || "all"} href={`/enquiries${k ? `?status=${k}` : ""}`} aria-current={status === k ? "page" : undefined}

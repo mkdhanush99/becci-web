@@ -34,7 +34,7 @@ const BTN: Record<BtnStyle, string> = {
   danger: "bg-status-error text-text-on-inverse hover:brightness-95",
 };
 export const btnClass = (v: BtnStyle = "primary", extra?: string) =>
-  cx("ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md px-6 py-3 whitespace-nowrap disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40", BTN[v], extra);
+  cx("btn-ds ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md px-6 py-3 whitespace-nowrap disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40", BTN[v], extra);
 
 export function Button({ variant = "primary", icon, iconLeft, className, children, ...p }: ComponentProps<"button"> & { variant?: BtnStyle; icon?: IconName; iconLeft?: IconName }) {
   return (
@@ -196,33 +196,40 @@ export function Avatar({ name, src, size = "s", className }: { name: string; src
 
 /* Card surface — 1px border/default hairline, radius 12, no shadow */
 export function Card({ className, children, as: As = "div", ...p }: { className?: string; children: ReactNode; as?: "div" | "section" | "article" } & Record<string, unknown>) {
-  return <As className={cx("rounded-ds-lg border border-border-default bg-bg-surface", className)} {...p}>{children}</As>;
+  return <As className={cx("card-ds rounded-ds-lg border border-border-default bg-bg-surface", className)} {...p}>{children}</As>;
 }
 
 /* Page header — overline + H1 + lead, actions right */
 export function PageHeader({ overline, title, lead, actions }: { overline?: ReactNode; title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
-      <div className="flex min-w-0 max-w-[680px] flex-col gap-1.5">
-        {overline && <p className="t-label-s text-text-tertiary">{overline}</p>}
-        <h1 className="t-h1 text-text-primary">{title}</h1>
-        {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6" data-page-header>
+      <div className="flex min-w-0 max-w-[720px] flex-col gap-3">
+        {overline && <PageChip>{overline}</PageChip>}
+        <h1 className="page-title">{title}</h1>
+        <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
+        {lead && <p className="t-body-m max-w-[600px] text-text-secondary">{lead}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3 md:max-w-[60%] md:shrink-0 md:justify-end">{actions}</div>}
     </header>
   );
 }
 
+/** Section tag above a page title (entry-page style): navy pill label. */
+export function PageChip({ children }: { children: ReactNode }) {
+  return <span className="inline-flex w-fit items-center rounded-full border border-action-primary/25 bg-bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary">{children}</span>;
+}
+
 /* Member page frame: breadcrumb overline + H1 + lead (Figma T2–T4/R0), mobile back link for sub-pages */
 export function MemberPage({ crumb, title, lead, back, aside, children }: { crumb: string; title: ReactNode; lead?: ReactNode; back?: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
-      <header className="flex max-w-[720px] flex-col gap-1.5">
+      <header className="flex max-w-[760px] flex-col gap-3" data-page-header>
         {back
-          ? <Link href={back} className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />{crumb}</Link>
-          : <p className="t-label-s hidden text-text-tertiary lg:block">{crumb}</p>}
-        <h1 className="t-h1 text-text-primary">{title}</h1>
-        {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
+          ? <Link href={back} className="flex w-fit items-center gap-1 rounded-full border border-action-primary/25 bg-bg-surface py-1 pl-2 pr-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary hover:bg-bg-muted"><Icon name="chevron-left" size={14} />{crumb}</Link>
+          : <span className="hidden lg:block"><PageChip>{crumb}</PageChip></span>}
+        <h1 className="page-title">{title}</h1>
+        <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
+        {lead && <p className="t-body-m max-w-[600px] text-text-secondary">{lead}</p>}
       </header>
       {aside ? <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className="max-w-[580px]">{children}</div>}
     </main>

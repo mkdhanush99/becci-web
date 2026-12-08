@@ -49,7 +49,7 @@ export function CatalogueView({ bizId, bizName, tab, rows, groups }: { bizId: st
         <div className="flex flex-col gap-1.5">
           <Link href={`/businesses/${bizId}/identity`} className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />{bizName}</Link>
           <p className="t-label-s hidden text-text-tertiary lg:block">Businesses / {bizName} / Catalogue</p>
-          <h1 className="t-h1 text-text-primary">Catalogue</h1>
+          <h1 className="page-title">Catalogue</h1>
           <p className="t-body-m max-w-[640px] text-text-secondary">Products and services shown on your Passport. Each item can carry an enquiry button.</p>
         </div>
         <span className="hidden flex-1 lg:block" />

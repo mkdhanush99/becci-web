@@ -32,7 +32,7 @@ export function PdfClient({ active, pdf, name, included }: { active: boolean; pd
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
       <header className="flex flex-col gap-1.5">
         <Link href="/passport" className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />Passport</Link>
-        <h1 className="t-h1 text-text-primary">PDF Passport</h1>
+        <h1 className="page-title">PDF Passport</h1>
         <p className="t-body-m text-text-secondary">An A4 document of {name}’s Passport, filtered for the view you choose.</p>
       </header>
       <div className="flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">

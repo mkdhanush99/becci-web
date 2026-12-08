@@ -34,7 +34,7 @@ export function PrivacyForm({ passport, person, initial, businesses }: { passpor
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
           <p className="t-label-s hidden text-text-tertiary lg:block">Privacy</p>
-          <h1 className="t-h1 text-text-primary">Privacy</h1>
+          <h1 className="page-title">Privacy</h1>
           <p className="t-body-m text-text-secondary">You decide who sees each part of your profile. Defaults follow BECCI’s privacy rules; sensitive items cannot be made public.</p>
         </div>
         <span className="hidden flex-1 lg:block" />

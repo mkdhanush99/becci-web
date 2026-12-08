@@ -23,7 +23,7 @@ export function BizFrame({ crumb, title, lead, mobileTitle, cancelHref = "/busin
           <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="flex flex-col gap-1.5">
               <p className="t-label-s hidden text-text-tertiary lg:block">{crumb}</p>
-              <h1 className="t-h1 text-text-primary">{title}</h1>
+              <h1 className="page-title">{title}</h1>
               {lead && <p className="t-body-m max-w-[640px] text-text-secondary">{lead}</p>}
             </div>
             <span className="hidden flex-1 lg:block" />

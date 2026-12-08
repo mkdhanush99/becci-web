@@ -37,7 +37,7 @@ export function ConfigureClient({ initial, views, roles }: { initial: PassportCo
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex max-w-[680px] flex-col gap-1.5">
           <Link href="/passport" className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />Passport</Link>
-          <h1 className="t-h1 text-text-primary">Configure your Passport</h1>
+          <h1 className="page-title">Configure your Passport</h1>
           <p className="t-body-m text-text-secondary">Choose sections and their order. Visibility of each field is set in <Link href="/settings/privacy" className="text-text-accent hover:underline">Privacy</Link>.</p>
         </div>
         <div className="fixed inset-x-0 bottom-16 z-30 flex gap-3 border-t border-border-default bg-bg-surface p-4 md:static md:border-0 md:bg-transparent md:p-0">

@@ -4,6 +4,7 @@ import { MemberShell } from "@/design/shell";
 import { membershipLabel } from "@/lib/member-view";
 import { formatMemberNo } from "@/lib/membership";
 import { signOut } from "./actions";
+import { avatarUrl } from "@/lib/avatar";
 
 export default async function MemberLayout({ children }: { children: React.ReactNode }) {
   const m = await requireMember();
@@ -11,5 +12,5 @@ export default async function MemberLayout({ children }: { children: React.React
   // Sidebar identity line: the real membership state, with the membership number once BECCI has issued one.
   const no = formatMemberNo(m.memberNo);
   const subtitle = [membershipLabel(m.status).label, no].filter(Boolean).join(" · ");
-  return <MemberShell name={m.name} subtitle={subtitle} signOut={signOut}>{children}</MemberShell>;
+  return <MemberShell name={m.name} subtitle={subtitle} avatar={avatarUrl(m.id, m.data)} signOut={signOut}>{children}</MemberShell>;
 }

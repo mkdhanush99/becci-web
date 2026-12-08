@@ -15,7 +15,7 @@ export function InvoicesFrame({ title, lead, active, actions, children }: { titl
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex max-w-[680px] flex-col gap-1">
             <p className="t-label-s text-text-tertiary">GST invoicing</p>
-            <h1 className="t-h1 text-text-primary">{title}</h1>
+            <h1 className="page-title">{title}</h1>
             {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

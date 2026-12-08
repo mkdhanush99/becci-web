@@ -167,7 +167,14 @@ function CreateMenu() {
   );
 }
 
-export function MemberShell({ name, subtitle, children, signOut }: { name: string; subtitle: string; children: ReactNode; signOut: () => void }) {
+export function MemberShell({ name, subtitle, avatar: initialAvatar = null, children, signOut }: { name: string; subtitle: string; avatar?: string | null; children: ReactNode; signOut: () => void }) {
+  // The profile photo; updated live when the member changes it on the profile page.
+  const [avatar, setAvatar] = useState<string | null>(initialAvatar);
+  useEffect(() => {
+    const fn = (e: Event) => setAvatar((e as CustomEvent<string | null>).detail);
+    window.addEventListener("bdp:avatar", fn);
+    return () => window.removeEventListener("bdp:avatar", fn);
+  }, []);
   const path = usePathname() ?? "";
   const params = useSearchParams();
   const sp = new URLSearchParams(params?.toString() ?? "");
@@ -211,7 +218,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
   const here = ALL.find((i) => isActive(path, i.href, sp));
 
   return (
-    <div className="bdp flex min-h-screen">
+    <div className="bdp bdp-member flex min-h-screen">
       <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border-default bg-bg-surface lg:flex", rail ? "w-[72px] px-2" : "w-[248px] px-3")} data-rail={rail || undefined}>
         <Link href="/dashboard" className={cx("flex h-16 shrink-0 items-center gap-2.5", rail ? "justify-center" : "pl-3")} aria-label="BECCI Digital Passport, dashboard">
           {rail ? <span className="flex size-9 items-center justify-center rounded-ds-md bg-bg-inverse font-serif4 text-[15px] font-semibold text-signature-gold" aria-hidden>B</span>
@@ -219,7 +226,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
         </Link>
         <Link href="/profile" title={rail ? `${name} · ${subtitle}` : undefined} aria-label={rail ? `${name}, ${subtitle}` : undefined}
           className={cx("ds-motion mb-3 flex shrink-0 items-center gap-2.5 rounded-ds-md border border-border-default bg-bg-subtle hover:border-border-strong", rail ? "justify-center p-1.5" : "p-2.5")}>
-          <Avatar name={name} className="!size-8 !rounded-[6px] !bg-action-primary !text-text-on-inverse" />
+          <Avatar name={name} src={avatar} className={avatar ? "!size-8" : "!size-8 !rounded-[6px] !bg-action-primary !text-text-on-inverse"} />
           {!rail && <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m truncate text-text-primary">{name}</span><span className="t-caption truncate text-text-secondary" data-member-subtitle>{subtitle}</span></span>}
         </Link>
         {!rail && <NavFilter value={filter} onChange={setFilter} />}
@@ -312,7 +319,7 @@ export function MemberShell({ name, subtitle, children, signOut }: { name: strin
         <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
           <div role="dialog" aria-modal="true" aria-label="More" className="elev-overlay absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-ds-lg bg-bg-surface p-4 pb-8 animate-[ds-rise_180ms_ease-out]">
             <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
-            <Link href="/profile" className="mb-2 flex items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} /><span className="flex min-w-0 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span></Link>
+            <Link href="/profile" className="mb-2 flex items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} src={avatar} /><span className="flex min-w-0 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span></Link>
             <NavFilter value={filter} onChange={setFilter} />
             <div className="flex flex-col">
               <NavGroups path={path} sp={sp} badge={badge} rail={false} closed={closed} toggle={toggleGroup} filter={filter} />

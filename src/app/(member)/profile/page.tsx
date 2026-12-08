@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { memberView } from "@/lib/member-view";
 import { PURPOSES, membershipState } from "@/lib/membership";
 import Link from "next/link";
+import { ProfilePhoto } from "@/design/PhotoCropper";
+import { avatarUrl } from "@/lib/avatar";
 
 /** Term dates are stored as the UTC midnight of the IST day; "local" is a real timestamp shown in IST. */
 const termDay = (d: Date, kind: "term" | "local" = "term") => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: kind === "term" ? "UTC" : "Asia/Kolkata" });
@@ -64,6 +66,7 @@ export default async function ProfilePage() {
             <h2 className="t-h4 text-text-primary">Member Identity</h2>
             <StatusPill tone={view.membership.tone}>{view.membership.label}</StatusPill>
           </div>
+          <ProfilePhoto name={m.name} initialUrl={avatarUrl(m.id, m.data)} />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-text-secondary">Full name</dt>
             <dd className="font-medium text-text-primary">{m.name}</dd>

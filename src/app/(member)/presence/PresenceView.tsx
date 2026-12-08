@@ -31,7 +31,7 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
           <p className="t-label-s hidden text-text-tertiary lg:block">Digital presence</p>
-          <h1 className="t-h1 text-text-primary">Digital presence</h1>
+          <h1 className="page-title">Digital presence</h1>
           <p className="t-body-m text-text-secondary">Links appear on your Passport only when you choose. We check the link format; we do not connect to your accounts.</p>
         </div>
         <span className="hidden flex-1 lg:block" />
