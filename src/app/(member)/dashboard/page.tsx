@@ -16,14 +16,13 @@ import { ShareButton } from "@/design/ShareButton";
 import { ReadinessRing } from "@/design/ReadinessRing";
 import { KpiNumber } from "@/design/KpiNumber";
 import type { IconName } from "@/design/icon-data";
+import { MiniPassport } from "@/design/passport/PassportDocument";
+import { getPassportHub } from "@/lib/passport";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 type Step = { icon: IconName; title: string; sub: string; href: string; cta: string; tone?: "warning" };
-type Hue = "sapphire" | "emerald" | "gold" | "coral" | "violet" | "teal" | "rose" | "slate";
-// Accent hue by meaning, the same everywhere on the screen (category colour, never decoration).
-const HUE_OF: Partial<Record<IconName, Hue>> = { "id-card": "gold", "alert-circle": "coral", clock: "coral", share: "emerald", calendar: "violet", users: "sapphire", "file-text": "slate", mail: "teal", briefcase: "rose", user: "sapphire", building: "sapphire", lock: "gold", search: "sapphire", star: "coral" };
 const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSITIVE"];
 const inr = (rupees: number) => `₹${Math.round(rupees).toLocaleString("en-IN")}`;
 const when = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -93,31 +92,31 @@ export default async function Dashboard() {
   else if (v.business && !v.business.core) steps.push({ icon: "building", title: `Complete ${v.business.name}`, sub: `${v.business.pct}% complete · category, set-up and description`, href: `/businesses/${v.business.id}/identity`, cta: "Continue" });
   if (!passport) steps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Open" });
 
-  const kpis: { label: string; value: number; money?: boolean; sub: string; href: string; hue: Hue }[] = [
-    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", href: "/community?tab=connections", hue: "sapphire" },
-    { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", href: "/referrals", hue: "emerald" },
-    { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, href: "/referrals?tab=given", hue: "teal" },
-    { label: "Opportunities", value: oppCount, sub: "Published schemes and openings", href: "/opportunities", hue: "coral" },
-    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, href: "/meetings", hue: "violet" },
-    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", href: "/growth-tracker", hue: "gold" },
-    { label: "Open requirements", value: myReqCount, sub: `Responding to ${respondingReqCount}`, href: "/requirements?tab=mine", hue: "rose" },
+  // Lead metrics first (business won, referrals received); the rest stay quiet. Requirements live in the exchange, never twice.
+  const kpis: { label: string; value: number; money?: boolean; sub: string; zero: string; href: string; lead?: boolean }[] = [
+    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", zero: "Close a referral to see it here", href: "/growth-tracker", lead: true },
+    { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", zero: "Share your Passport to get referred", href: "/referrals", lead: true },
+    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", zero: "Find members to connect", href: "/community?tab=connections" },
+    { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, zero: "Give your first referral", href: "/referrals?tab=given" },
+    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, zero: "Book a 1:1 meeting", href: "/meetings" },
+    { label: "Opportunities", value: oppCount, sub: "Published schemes and openings", zero: "None published yet", href: "/opportunities" },
   ];
-  if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", href: "/invoices?status=unpaid", hue: "slate" });
+  if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", zero: "Nothing outstanding", href: "/invoices?status=unpaid" });
+  const leadKpis = kpis.filter((k) => k.lead), restKpis = kpis.filter((k) => !k.lead);
 
-  const actions: { kind: string; label: string; href: string; icon: IconName; hue: Hue }[] = [
-    { kind: "Invoices", label: invoicing ? "Create invoice" : "View invoices", href: invoicing ? "/invoices/new" : "/invoices", icon: "file-text", hue: "slate" },
-    { kind: "Referrals", label: "Send a referral", href: "/referrals?new=1", icon: "share", hue: "emerald" },
-    { kind: "Directory", label: "Find businesses", href: "/community", icon: "search", hue: "sapphire" },
-    { kind: "Requirements", label: "Post a requirement", href: "/requirements?new=1", icon: "briefcase", hue: "rose" },
-    { kind: "Opportunities", label: "Explore schemes", href: "/opportunities", icon: "star", hue: "coral" },
-    { kind: "Meetings", label: "Book a 1:1", href: "/meetings", icon: "calendar", hue: "violet" },
+  const actions: { label: string; href: string; icon: IconName }[] = [
+    { label: invoicing ? "Create invoice" : "View invoices", href: invoicing ? "/invoices/new" : "/invoices", icon: "file-text" },
+    { label: "Send a referral", href: "/referrals?new=1", icon: "share" },
+    { label: "Find businesses", href: "/community", icon: "search" },
+    { label: "Post a requirement", href: "/requirements?new=1", icon: "briefcase" },
+    { label: "Explore schemes", href: "/opportunities", icon: "star" },
+    { label: "Book a 1:1", href: "/meetings", icon: "calendar" },
   ];
 
-
-  const exchange: [string, number, string, Hue][] = [
-    ["My requirements", myReqCount, "/requirements?tab=mine", "rose"], ["Responding to", respondingReqCount, "/requirements?tab=responding", "rose"],
-    ["My collaboration posts", myPartnerCount, "/partnerships?tab=mine", "teal"], ["Partnership requests in", partnerReceivedCount, "/partnerships?tab=received", "teal"],
-    ["Partnership requests out", partnerSentCount, "/partnerships?tab=sent", "teal"],
+  const exchange: [string, number, string][] = [
+    ["My requirements", myReqCount, "/requirements?tab=mine"], ["Responding to", respondingReqCount, "/requirements?tab=responding"],
+    ["My collaboration posts", myPartnerCount, "/partnerships?tab=mine"], ["Partnership requests in", partnerReceivedCount, "/partnerships?tab=received"],
+    ["Partnership requests out", partnerSentCount, "/partnerships?tab=sent"],
   ];
   const facts: [string, ReactNode][] = [
     ["Membership no.", <span key="n" data-member-no>{memberNo ?? "Issued on approval"}</span>],
@@ -126,37 +125,54 @@ export default async function Dashboard() {
     ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="text-[#174A78] hover:underline">Not added yet</Link>],
   ];
   const unread = activity.filter((a) => a.unread).length;
+  // The real Passport document (public view) — only when the member already has one; never created from here.
+  const mini = passport ? (await getPassportHub()).view : null;
+
+  const stat = (k: (typeof kpis)[number], big?: boolean) => (
+    <Link href={k.href} className="v3-stat" data-hue={k.money ? "gold" : undefined} data-kpi={k.label}>
+      <span className="v3-k">{k.label}</span>
+      <span className={cx("v3-num", big ? "text-[32px] leading-10 lg:text-[40px] lg:leading-[48px]" : "text-[22px] leading-8")}>{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
+      {k.value === 0
+        ? <span className="t-caption inline-flex items-center gap-1 truncate text-[#174A78]">{k.zero}<Icon name="arrow-right" size={12} /></span>
+        : <span className="t-caption truncate text-[#667085]">{k.sub}</span>}
+    </Link>
+  );
+  const restGrid = (cls: string) => (
+    <ul className={cx("v3-grid grid-cols-2 lg:grid-cols-3 max-lg:[&>li:last-child:nth-child(odd)]:col-span-2 lg:[&>li:last-child:nth-child(3n+1)]:col-span-3 lg:[&>li:last-child:nth-child(3n+2)]:col-span-2", cls)} role="list">
+      {restKpis.map((k) => <li key={k.label}>{stat(k)}</li>)}
+    </ul>
+  );
 
   return (
-    <main data-ds3 data-dashboard className="flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-12 pt-5 sm:px-6 lg:gap-7 lg:px-8 lg:pt-8 xl:px-10">
-      {/* A. Identity and the one next step */}
-      <section aria-labelledby="hello" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="flex min-w-0 flex-col justify-center gap-4">
-          <p className="v3-over">{greeting()} · Member dashboard</p>
-          <h1 id="hello" className="v3-display">{m.name}.<br /><span className="v3-soft">{steps.length ? `${steps.length} thing${steps.length === 1 ? "" : "s"} need${steps.length === 1 ? "s" : ""} you today.` : "You're all caught up."}</span></h1>
+    <main data-ds3 data-dashboard className="flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+      {/* A. What needs you (the lead), then who you are */}
+      <section aria-labelledby="hello" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <p className="t-body-m text-[#344054]">{greeting()}, <span className="font-medium text-[#081A30]">{m.name}</span></p>
+          <h1 id="hello" className="v3-display">{steps.length ? <>{steps.length} thing{steps.length === 1 ? "" : "s"} need{steps.length === 1 ? "s" : ""} you today.</> : "You're all caught up."}</h1>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone={ms.tone}>{ms.label}</StatusPill>
-            {category && <span className="v3-chip" data-hue="sapphire"><i />{category.name}</span>}
-            {pState && <span className="v3-chip" data-hue="gold"><i />Passport: {pState}</span>}
+            {category && <span className="v3-chip">{category.name}</span>}
+            {pState && <span className="v3-chip" data-hue={pState === "Live" ? "emerald" : "navy"}>{pState === "Live" && <i />}Passport: {pState}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {steps[0] && <Link href={steps[0].href} className="v3-btn v3-btn-solid" data-hero-next>{steps[0].title}<Icon name="arrow-right" size={16} /></Link>}
-            <Link href="/passport" className="v3-btn v3-btn-line"><Icon name="id-card" size={16} />Digital Passport</Link>
+            <Link href="/passport" className={cx("v3-btn", steps[0] ? "v3-btn-line" : "v3-btn-solid")}><Icon name="id-card" size={16} />Digital Passport</Link>
           </div>
         </div>
-        <div className="v3-panel flex flex-col overflow-hidden">
-          <Link href="/profile/completion" className="flex items-center gap-4 border-b border-[#EEF1F5] px-5 py-4 hover:bg-[#F8FAFC]" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
-            <ReadinessRing light value={v.completion} label="Profile" size={72} className="[&_.t-caption]:hidden" />
+        <div className="flex min-w-0 flex-col border-t border-[#E3E8EF] pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <Link href="/profile/completion" className="group flex items-center gap-4 pb-4" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
+            <ReadinessRing light value={v.completion} label="Profile" size={64} className="[&_.t-caption]:hidden" />
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="v3-over">Profile completion</span>
+              <span className="v3-k">Profile completion</span>
               <span className="t-label-m text-[#081A30]">{v.completion >= 100 ? "Complete" : `${100 - v.completion}% to go`}</span>
-              <span className="v3-link">See what is missing<Icon name="arrow-right" size={14} /></span>
+              <span className="v3-link group-hover:underline">See what is missing<Icon name="arrow-right" size={14} /></span>
             </span>
           </Link>
-          <dl className="grid flex-1 grid-cols-2">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[#EEF1F5] pt-4">
             {facts.map(([k, val], i) => (
-              <div key={k} className={cx("flex min-w-0 flex-col gap-0.5 px-5 py-3", i % 2 === 0 && "border-r border-[#EEF1F5]", i < facts.length - 2 && "border-b border-[#EEF1F5]")}>
-                <dt className="v3-over !text-[10px]">{k}</dt>
+              <div key={k} className={cx("flex min-w-0 flex-col gap-0.5", i === facts.length - 1 && facts.length % 2 === 1 && "col-span-2")}>
+                <dt className="v3-k">{k}</dt>
                 <dd className="t-label-m truncate text-[#081A30]">{val}</dd>
               </div>
             ))}
@@ -164,75 +180,79 @@ export default async function Dashboard() {
         </div>
       </section>
 
-      {/* B. Activity overview: one frame, cells split by hairlines; the accent rule names the category */}
-      <section aria-labelledby="overview" className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-3"><h2 id="overview" className="v3-over">Activity overview</h2><Link href="/growth-tracker" className="v3-link">Growth Tracker<Icon name="arrow-right" size={14} /></Link></div>
-        <ul className="v3-grid grid-cols-2 sm:grid-cols-4 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(4n+3)]:col-span-2 sm:[&>li:last-child:nth-child(4n+2)]:col-span-3" role="list">
-          {kpis.map((k) => (
-            <li key={k.label} data-kpi={k.label}>
-              <Link href={k.href} className="v3-stat" data-hue={k.hue}>
-                <span className="t-caption text-[#667085]">{k.label}</span>
-                <span className="v3-num text-[26px] leading-8 lg:text-[30px] lg:leading-9">{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
-                <span className="t-caption truncate text-[#667085]">{k.sub}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* F. Needs your attention */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-8">
+          {/* B. Needs your attention — the one container on the screen */}
           <section aria-labelledby="next-steps" className="v3-panel overflow-hidden">
             <div className="v3-head">
               <h2 id="next-steps" className="v3-h2 flex-1 !text-[17px]">Needs your attention</h2>
-              {steps.length > 0 && <span className="v3-count" data-hot data-hue={steps.some((s) => s.tone) ? "gold" : "sapphire"}>{steps.length}</span>}
+              {steps.length > 0 && <span className="v3-count" data-hot data-hue="gold">{steps.length}</span>}
             </div>
             {steps.length ? (
               <ul className="divide-y divide-[#EEF1F5]" role="list">
                 {steps.map((s) => (
                   <li key={s.title}>
-                    <Link href={s.href} className="v3-row" data-hue={HUE_OF[s.icon] ?? "sapphire"}>
+                    <Link href={s.href} className="v3-row" data-hue={s.tone ? "gold" : undefined}>
                       <span className="v3-ico"><Icon name={s.icon} size={17} /></span>
                       <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m text-[#081A30]">{s.title}</span><span className="t-body-s truncate text-[#667085]">{s.sub}</span></span>
-                      <span className="v3-btn v3-btn-line !hidden !min-h-8 !px-3 !text-[13px] sm:!inline-flex">{s.cta}</span>
+                      <span className="v3-link !hidden sm:!inline-flex">{s.cta}<Icon name="arrow-right" size={14} /></span>
                       <Icon name="chevron-right" size={18} className="text-[#98A2B3] sm:hidden" />
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="flex items-center gap-3 px-5 py-4 t-body-s text-[#667085]"><Icon name="check-circle" size={18} className="text-status-success" />Nothing needs your attention right now.</p>
+              <div className="flex flex-wrap items-center gap-3 px-5 py-5">
+                <Icon name="check-circle" size={20} className="text-status-success" />
+                <p className="t-body-m flex-1 text-[#081A30]">Nothing is waiting on you. A good moment to pass on a referral.</p>
+                <Link href="/referrals?new=1" className="v3-link">Send a referral<Icon name="arrow-right" size={14} /></Link>
+              </div>
             )}
           </section>
 
-          {/* C. Quick actions as steps you can start */}
+          {/* C. Activity: two lead numbers, the rest quieter (collapsed on phones) */}
+          <section aria-labelledby="overview" className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3"><h2 id="overview" className="v3-over">Your activity</h2><Link href="/growth-tracker" className="v3-link">Growth Tracker<Icon name="arrow-right" size={14} /></Link></div>
+            <ul className="v3-grid grid-cols-2" role="list">
+              {leadKpis.map((k) => <li key={k.label}>{stat(k, true)}</li>)}
+            </ul>
+            <div className="max-sm:hidden">{restGrid("")}</div>
+            <details className="group sm:hidden">
+              <summary className="v3-link min-h-11 cursor-pointer list-none">
+                <span className="group-open:hidden">Show all activity ({restKpis.length})</span><span className="hidden group-open:inline">Show less</span>
+                <Icon name="chevron-down" size={14} className="transition-transform group-open:rotate-180" />
+              </summary>
+              {restGrid("mt-1")}
+            </details>
+          </section>
+
+          {/* D. Start something */}
           <section aria-labelledby="quick" className="flex flex-col gap-3">
             <h2 id="quick" className="v3-over">Start something</h2>
             <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3" role="list">
               {actions.map((a) => (
                 <li key={a.label}>
-                  <Link href={a.href} className="v3-node h-full" data-hue={a.hue}>
+                  <Link href={a.href} className="v3-node h-full !min-h-14">
                     <span className="v3-ico sm"><Icon name={a.icon} size={16} /></span>
-                    <span className="flex min-w-0 flex-1 flex-col"><span className="v3-node-k">{a.kind}</span><span className="v3-node-t">{a.label}</span></span>
+                    <span className="v3-node-t min-w-0 flex-1">{a.label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           </section>
 
-          {/* Biz Connect Exchange — requirements and partnerships */}
+          {/* E. Biz Connect exchange */}
           <section aria-labelledby="exchange" className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="exchange" className="v3-over">Biz Connect exchange</h2>
               <span className="flex gap-4"><Link href="/requirements" className="v3-link">Requirements</Link><Link href="/partnerships" className="v3-link">Partnerships</Link></span>
             </div>
             <ul className="v3-grid grid-cols-2 sm:grid-cols-5" role="list">
-              {exchange.map(([label, n, href, hue]) => (
+              {exchange.map(([label, n, href]) => (
                 <li key={label} className="max-sm:last:col-span-2">
-                  <Link href={href} className="v3-stat justify-between" data-hue={hue}>
-                    <span className="t-caption text-[#667085]">{label}</span>
-                    <span className="v3-num text-[24px] leading-8"><KpiNumber value={n} /></span>
+                  <Link href={href} className="flex h-full flex-col justify-between gap-1 px-4 py-3.5 hover:bg-[#F8FAFC]">
+                    <span className="v3-k">{label}</span>
+                    <span className="v3-num text-[22px] leading-8"><KpiNumber value={n} /></span>
                   </Link>
                 </li>
               ))}
@@ -240,51 +260,65 @@ export default async function Dashboard() {
           </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* E. Upcoming */}
-          <section aria-labelledby="schedule" className="v3-panel overflow-hidden">
+        <div className="flex min-w-0 flex-col gap-8">
+          {/* F. The Passport itself, not a description of it */}
+          <section aria-labelledby="passport" className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="passport" className="v3-over">Digital Business Passport</h2>
+              <Link href="/passport" className="v3-link">{passport ? "Open" : "Set up"}<Icon name="arrow-right" size={14} /></Link>
+            </div>
+            {mini ? (
+              <>
+                <Link href="/passport" aria-label="Open your Digital Business Passport" className="block transition-transform duration-200 hover:-translate-y-0.5 [&_dl>div:nth-child(n+4)]:hidden">
+                  <MiniPassport view={mini} />
+                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="t-caption flex-1 text-[#667085]">{pState} · link, QR and PDF</span>
+                  {passport?.status === "live" && pActive && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-3 rounded-[16px] border border-dashed border-[#D0D7E2] p-5">
+                <p className="t-body-m text-[#081A30]">Your Passport replaces the visiting card: one link, a QR code and a PDF.</p>
+                <p className="t-body-s text-[#667085]">You decide which details are public before anything is shared.</p>
+                <Link href="/passport" className="v3-link">Review privacy and set it up<Icon name="arrow-right" size={14} /></Link>
+              </div>
+            )}
+          </section>
+
+          {/* G. Upcoming */}
+          <section aria-labelledby="schedule" className="v3-sec">
             <div className="v3-head"><h2 id="schedule" className="v3-h2 flex-1 !text-[17px]">Upcoming</h2><Link href="/meetings?tab=calendar" className="v3-link">Calendar<Icon name="arrow-right" size={14} /></Link></div>
             {schedule.length ? (
               <ul className="divide-y divide-[#EEF1F5]" role="list">
                 {schedule.map((s) => (
                   <li key={s.key}>
-                    <Link href={s.href} className="v3-row !items-start" data-hue={s.kind === "Event" ? "teal" : "violet"}>
-                      <span className="flex w-11 shrink-0 flex-col items-center rounded-[10px] border border-[var(--h-bd)] bg-[var(--h-bg)] py-1 leading-none text-[var(--h-ink)]">
-                        <span className="text-[10px] font-medium uppercase tracking-wide">{s.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span>
+                    <Link href={s.href} className="v3-row !items-start">
+                      <span className="flex w-11 shrink-0 flex-col items-center rounded-[10px] border border-[#E3E8EF] py-1 leading-none text-[#10365C]">
+                        <span className="text-[10px] font-medium uppercase tracking-wide text-[#667085]">{s.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span>
                         <span className="text-[17px] font-semibold leading-6">{s.at.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" })}</span>
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="t-label-m truncate text-[#081A30]">{s.title}</span>
-                        <span className="t-caption truncate text-[#667085]">{when(s.at)} · {s.sub}</span>
+                        <span className="t-caption truncate text-[#667085]">{when(s.at)} · {s.kind} · {s.sub}</span>
                       </span>
-                      <span className="v3-tag">{s.kind}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : <p className="px-5 py-4 t-body-s text-[#667085]">No meetings or chapter events scheduled. <Link href="/meetings" className="v3-link">Request a 1:1</Link></p>}
+            ) : (
+              <div className="flex flex-col gap-1 py-2">
+                <p className="t-body-s text-[#081A30]">Your calendar is clear.</p>
+                <Link href="/meetings" className="v3-link self-start">Request a 1:1 meeting<Icon name="arrow-right" size={14} /></Link>
+              </div>
+            )}
           </section>
 
-          {/* Digital Passport — the one brand-dark surface on the screen */}
-          <section aria-labelledby="passport" className="mc-finish flex flex-col gap-4 rounded-[16px] p-5 text-text-on-inverse">
-            <div className="flex items-center gap-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-signature-gold/60 text-signature-gold"><Icon name="qr-code" size={20} /></span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span id="passport" className="text-[17px] font-medium leading-6">Digital Business Passport</span>
-                <span className="t-caption text-text-on-inverse-muted">{pState ?? "Not set up yet"} · link, QR and PDF</span>
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/passport" className="v3-btn v3-btn-gold !min-h-10">{passport ? "Open Passport" : "Set up Passport"}<Icon name="arrow-right" size={16} /></Link>
-              {passport?.status === "live" && pActive && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
-            </div>
-          </section>
-
-          {/* D. Recent activity */}
-          <section aria-labelledby="activity" className="v3-panel overflow-hidden">
+          {/* H. Recent activity */}
+          <section aria-labelledby="activity" className="v3-sec">
             <div className="v3-head"><h2 id="activity" className="v3-h2 flex-1 !text-[17px]">Recent activity</h2>{unread ? <span className="v3-tag" data-hue="gold"><i />{unread} new</span> : null}<Link href="/notifications" className="v3-link">All</Link></div>
             {activity.length ? (
-              <ol className="flex flex-col px-5 py-3" role="list">
+              <ol className="flex flex-col py-1" role="list">
                 {activity.map((a, i) => (
                   <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
                     {i < activity.length - 1 && <span className="absolute bottom-0 left-[3.5px] top-3 w-px bg-[#E3E8EF]" aria-hidden />}
@@ -293,7 +327,12 @@ export default async function Dashboard() {
                   </li>
                 ))}
               </ol>
-            ) : <p className="px-5 py-4 t-body-s text-[#667085]">Nothing yet. Updates about your registration and membership appear here.</p>}
+            ) : (
+              <div className="flex flex-col gap-1 py-2">
+                <p className="t-body-s text-[#081A30]">Updates about your registration and membership will appear here.</p>
+                <Link href="/profile/completion" className="v3-link self-start">Complete your profile<Icon name="arrow-right" size={14} /></Link>
+              </div>
+            )}
           </section>
         </div>
       </div>

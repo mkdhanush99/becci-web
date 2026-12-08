@@ -76,3 +76,29 @@ The reference `mobbin.com/sites/tines-…` is a **website** entry. The Mobbin MC
    - **Strips** for sibling-tool hubs: Networking, Meetings and Events, Settings.
    - **Split tinted hero**: only where a page has one primary object (Membership card, Verification, Digital presence).
 4. Registration and onboarding take the white ground, type and buttons. Their selection cards stay.
+
+## 7. uxpeak+ critique applied (revision 2)
+
+Sources: uxpeak+ "Make Any UI Look Premium", "Make the hierarchy visible", "What should people notice first?" and "Empty States as First Impressions".
+
+- **Colour:** the interface is neutral navy. Gold marks only the one highlight or something waiting on the member; emerald marks done/live. The rainbow per-KPI, per-node and per-tool hues are removed.
+- **Hierarchy:**
+  - The Dashboard leads with what needs the member; the name is in a small greeting line.
+  - Two lead metrics (business won, referrals received) sit above quieter secondary stats; on phones the secondary stats are behind "Show all activity".
+  - One filled button per screen. The Passport page picks the membership CTA, then "Continue", then Share.
+- **Structure:**
+  - One container per screen ("Needs your attention" / "Waiting on you"); the other groups use spacing and hairlines.
+  - Surfaces are flat, with no hover shadows.
+  - No count appears twice: the requirements KPI moved to the exchange only, and the queue keeps only what waits on the member.
+- **Empty states:** no "0" badges; "None waiting" plus one action. Zero KPIs show a next step. Upcoming and Activity have calm empty lines with one action.
+- **Mobile:**
+  - Attention comes before the stats.
+  - Biz Connect tools are compact rows.
+  - The Passport hero has two buttons; QR moved to settings.
+- **Consistency:**
+  - The journey card is restyled as a divided grid, without dashed tiles.
+  - The odd last fact or cell spans the row.
+  - Passport settings are chevron rows; only Copy and Change stay buttons.
+- **Visual:** the Dashboard shows the real mini Passport (only when the member already has one) instead of describing it.
+
+Verified at 1920, 1440, 1280, 1024, 390, 375 and 360 with no overflow and no page errors. The dashboard, hub, passport, passport-ui, apply and meetings-visitors e2e tests pass.

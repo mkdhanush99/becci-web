@@ -11,10 +11,14 @@ export const metadata = { title: "Passport · BECCI Digital Passport" };
 export default async function PassportHubPage({ searchParams }: { searchParams: Promise<{ applied?: string }> }) {
   const [hub, me, sp] = await Promise.all([getPassportHub(), requireMember(), searchParams]);
   const j = await loadJourney(me);
+  // One filled button per screen: the membership call-to-action first, then the next completion step, else Share.
+  const bannerPrimary = j.membership === "not_applied" || j.membership === "action";
+  const journeyPrimary = !bannerPrimary && !!j.next?.href;
+  const sharePrimary = !bannerPrimary && !journeyPrimary;
   return (
-    <HubClient hub={hub} completion={j.completion} journey={<>
+    <HubClient hub={hub} completion={j.completion} sharePrimary={sharePrimary} journey={<>
       <MembershipBanner state={j.membership} appRef={me.appRef} applied={sp.applied === "1"} statusNote={me.statusNote} />
-      <JourneyCard completion={j.completion} steps={j.steps} next={j.next} remaining={j.remaining} primary={j.membership !== "not_applied"} />
+      <JourneyCard completion={j.completion} steps={j.steps} next={j.next} remaining={j.remaining} primary={journeyPrimary} />
     </>} />
   );
 }
