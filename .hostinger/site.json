@@ -5,5 +5,5 @@
   "aliases": ["admin.becci.in"],
   "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive app.zip (git archive HEAD), uploaded to public_html" },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
-  "last_deploy": { "commit": "7a5db95", "build": "01a24e40-6841-7340-8630-71f232d9c12c", "at": "2026-12-07" }
+  "last_deploy": { "commit": "4c6179b", "build": "01a253db-b0c6-7005-b465-5b1ebbf4729c", "at": "2026-12-08" }
 }
