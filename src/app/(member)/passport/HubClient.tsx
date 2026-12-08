@@ -12,7 +12,7 @@ import type { IconName } from "@/design/icon-data";
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : null);
 const short = (u: string) => u.replace(/^https?:\/\//, "");
 
-export function HubClient({ hub, journey, completion, sharePrimary = true }: { hub: PassportHub; journey?: ReactNode; completion?: number; sharePrimary?: boolean }) {
+export function HubClient({ hub, completion, next, sharePrimary = true }: { hub: PassportHub; completion?: number; next?: { href: string; title: string } | null; sharePrimary?: boolean }) {
   const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
@@ -52,7 +52,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
   const lead = !active
     ? v.status === "suspended" ? "Your account is on hold, so your Passport link shows a “not available” page. Contact BECCI support for help." : "Your Passport becomes shareable once your registration is complete and active."
     : s.status === "hidden" ? "Anyone opening your link sees a “not available” page until you show it again."
-      : empty ? "Your link works, but visitors see only your name. Add what they should see — each section below links to the place you add it."
+      : empty ? "Your link works, but visitors see only your name card. Add what they should see — each section below links to the place you add it."
       : `${s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} sees ${shownCount} of ${hub.visible.length} sections${hub.privateCount ? ` · ${hub.privateCount} detail${hub.privateCount === 1 ? "" : "s"} kept private` : ""}. Last changed ${fmt(hub.lastChanged)}.`;
 
   // Settings: navigation rows end in a chevron; only "Copy" (an action, not a page) and "Change" stay as buttons.
@@ -84,8 +84,13 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
           <div className="flex flex-wrap items-center gap-2">
             <span className="v3-chip" data-hue={state.live ? "emerald" : "navy"}>{state.live && <i />}{state.label}</span>
             {active && s.status !== "hidden" && <span className="v3-chip" data-shown-chip>{shownCount} of {hub.visible.length} sections shown</span>}
-            {completion !== undefined && <span className="v3-chip" data-completion-chip>Profile completion {completion}%</span>}
           </div>
+          {completion !== undefined && (
+            <div className="flex max-w-[420px] flex-col gap-2" data-completion-block>
+              <div className="flex items-baseline justify-between gap-3"><span className="t-label-m text-[#081A30]">Profile {completion}% complete</span>{next && completion < 100 && <Link href={next.href} className="v3-link">Next: {next.title}<Icon name="arrow-right" size={14} /></Link>}</div>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-[#E3E8EF]" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}><span className="block h-full rounded-full bg-action-primary" style={{ width: `${completion}%` }} /></span>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 pt-1">
             {empty && firstAdd && <a href="#visitors-h" className="v3-btn v3-btn-solid" data-hero-primary>Add what visitors see<Icon name="chevron-down" size={16} /></a>}
             {active && s.status === "hidden" && <button type="button" className={cx("v3-btn", sharePrimary ? "v3-btn-solid" : "v3-btn-line")} onClick={() => setDialog("who")} data-hero-primary={sharePrimary || undefined}><Icon name="eye" size={16} />Show it again</button>}
@@ -124,8 +129,6 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
           </ul>
         </section>
       )}
-
-      {journey}
 
       {active && s.status === "live" && shownCount > 0 && (
         <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-4">

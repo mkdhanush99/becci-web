@@ -79,7 +79,7 @@ export default async function Dashboard() {
   // Needs your attention: one list of genuine pending items (existing counts only), most urgent first,
   // each with one verb, and at most one profile step.
   const steps: Step[] = [];
-  if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Apply for BECCI membership", sub: "Your Passport is ready · membership is a separate application", href: "/apply", cta: "Apply", tone: "warning" });
+  if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Apply for BECCI membership", sub: "Membership is a separate application reviewed by BECCI", href: "/apply", cta: "Apply", tone: "warning" });
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.push({ icon: "alert-circle", title: "BECCI needs more information", action: "Update your application", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Update", tone: "warning" });
   if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: "Renewals are recorded by the Secretariat", href: "/profile", cta: "How to renew", tone: "warning" });
   if (unreadMsgs) steps.push({ icon: "message", title: `${unreadMsgs} message${unreadMsgs === 1 ? "" : "s"} to reply to`, sub: "Members are waiting for your answer", href: "/messages", cta: "Reply", tone: "warning" });
@@ -189,7 +189,7 @@ export default async function Dashboard() {
                   {steps.length ? "BECCI is reviewing your application." : "Nothing is needed from you while BECCI reviews it."}
                   {(m.submittedAt || m.appRef) && <span className="t-body-s block text-text-secondary">{m.submittedAt ? `Submitted ${m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : ""}{m.submittedAt && m.appRef ? " · " : ""}{m.appRef ? `Ref ${m.appRef}` : ""}</span>}
                 </p>
-                <Link href="/apply" className="v3-link max-sm:basis-full max-sm:pl-8">View application<Icon name="arrow-right" size={14} /></Link>
+                <Link href="/apply" className="v3-link max-sm:basis-full max-sm:pl-8">Membership status<Icon name="arrow-right" size={14} /></Link>
               </div>
             </section>
           )}

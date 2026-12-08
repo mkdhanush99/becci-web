@@ -202,6 +202,44 @@ export function Dialog({ open, onClose, title, children, actions, tone = "defaul
   return createPortal(panel, document.querySelector(".bdp-admin, .bdp") ?? document.body);
 }
 
+/* Drawer — a focused side task. Desktop/tablet: a 640px panel docked right at full viewport height.
+   Phone: full screen. Header (title + context) and footer (actions) stay put; only the body scrolls.
+   Portalled to the shell root so no page wrapper (transforms, stacking contexts) can crop it. */
+export function Drawer({ open = true, onClose, title, description, children, footer, labelId = "drawer-title" }: { open?: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children: ReactNode; footer: ReactNode; labelId?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>("input:not([type=hidden]):not([type=file]):not(.sr-only), select, textarea")?.focus({ preventScroll: true });
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=alertdialog],[data-drawer-confirm]")) closeRef.current(); };
+    document.addEventListener("keydown", k);
+    const o = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = o; prev?.focus(); };
+  }, [open]);
+  if (!open) return null;
+  const panel = (
+    <div className="fixed inset-0 z-50 flex justify-end bg-bg-inverse/50" onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-drawer-backdrop>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelId}
+        className="elev-overlay flex h-dvh w-full flex-col bg-bg-surface md:w-[min(640px,calc(100vw-48px))] md:rounded-l-ds-lg animate-[ds-rise_180ms_ease-out]" data-drawer>
+        <header className="flex shrink-0 items-start gap-3 border-b border-border-default px-5 py-4 md:px-8 md:py-5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 id={labelId} className="t-h3 text-text-primary">{title}</h2>
+            {description && <p className="t-body-s text-text-secondary">{description}</p>}
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-ds-md text-text-secondary hover:bg-bg-subtle"><Icon name="x" size={22} /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-drawer-body>{children}</div>
+        <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-border-default bg-bg-surface px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] md:px-8 md:py-4">{footer}</footer>
+      </div>
+    </div>
+  );
+  if (typeof document === "undefined") return panel;
+  return createPortal(panel, document.querySelector(".bdp-admin, .bdp") ?? document.body);
+}
+
 /* Toast — 44px dark pill, auto-dismiss. Rendered by Sonner (stacking, swipe to dismiss, pause on hover, aria-live).
    API unchanged: set `message`, and the toast fires once; `onDone` clears it so the same message can fire again. */
 export function Toast({ message, onDone, tone = "success" }: { message: string | null; onDone: () => void; tone?: "success" | "error" }) {

@@ -5,7 +5,7 @@ import { registrationId } from "@/lib/bdp";
 import { loadJourney } from "@/lib/journey";
 import { membershipLabel } from "@/lib/member-view";
 import { formatMemberNo } from "@/lib/membership";
-import { ButtonLink, Card, Icon, MemberPage, Progress, StatusPill, TrustNote } from "@/design/ui";
+import { ButtonLink, Card, Icon, MemberPage, StatusPill, TrustNote, cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 import { ApplyForm } from "./ApplyForm";
 
@@ -26,41 +26,70 @@ export default async function ApplyPage() {
   const rid = registrationId(m.tempNo, reg.state ?? "", m.submittedAt ?? m.createdAt);
   const label = membershipLabel(m.status);
   const aside = (
-    <>
-      <Card className="flex flex-col gap-3 p-5">
-        <p className="t-overline text-text-tertiary">Your Digital Passport</p>
-        <p className="t-display-m text-text-primary">{j.completion}%</p>
-        <Progress bare label="Profile completion" value={j.completion} />
-        <p className="t-body-s text-text-secondary">You can keep adding details while BECCI reviews your application.</p>
-        <ButtonLink href="/passport" variant="secondary">Open my Passport</ButtonLink>
-      </Card>
-      <Card className="flex flex-col gap-2 p-5">
-        <h2 className="t-h4 text-text-primary">Membership includes</h2>
-        <ul className="flex flex-col gap-2">{GETS.map((g) => <li key={g} className="t-body-s flex gap-2 text-text-secondary"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-status-success" />{g}</li>)}</ul>
-      </Card>
-    </>
+    <Card className="flex flex-col gap-2 p-5">
+      <h2 className="t-h4 text-text-primary">Membership includes</h2>
+      <ul className="flex flex-col gap-2">{GETS.map((g) => <li key={g} className="t-body-s flex gap-2 text-text-secondary"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-status-success" />{g}</li>)}</ul>
+    </Card>
   );
 
+  // Membership status: one purpose — where the application stands, its references, and the submitted copy.
   if (j.membership !== "not_applied") {
     const no = formatMemberNo(m.memberNo);
+    const at = j.membership === "pending" || j.membership === "action" ? 1 : j.membership === "approved" ? 2 : j.membership === "active" ? 3 : -1;
+    const note = j.membership === "action" ? "BECCI needs more information from you. Update your application and resubmit." : j.membership === "pending" ? "The BECCI Secretariat is reviewing your application. You will hear by SMS, email and a notification when it moves." : j.membership === "approved" ? "Approved. Choose your membership category to become an active member." : j.membership === "active" ? "You are an active BECCI member." : "This membership is closed. Contact BECCI support for help.";
+    const facts: [string, string][] = [
+      ["Application reference", m.appRef ?? "—"],
+      ["Submitted on", m.submittedAt ? m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "—"],
+      ["Registration ID", rid],
+      ...(no ? [["Membership no.", no] as [string, string]] : []),
+    ];
+    const primary = j.membership === "action" ? { href: "/app", label: "Update application" } : j.membership === "approved" ? { href: "/app", label: "Choose a category" } : null;
     return (
-      <MemberPage crumb="My Passport" back="/passport" title="Your membership" lead="Your membership application has been sent to BECCI." aside={aside}>
-        <Card className="flex flex-col gap-4 p-6" data-apply-status>
-          <div className="flex flex-wrap items-center gap-2"><StatusPill tone={label.tone}>{label.label}</StatusPill>{m.appRef && <span className="t-caption text-text-secondary">Application {m.appRef}</span>}</div>
-          {no && <p className="t-body-m text-text-primary">Membership no. <strong>{no}</strong></p>}
-          <p className="t-body-m text-text-secondary">{j.membership === "action" ? "BECCI needs more information from you. Update your application and resubmit." : j.membership === "pending" ? "BECCI is reviewing your application. You will be told by SMS, email and a notification when it moves." : j.membership === "approved" ? "Approved — choose your membership category to become active." : j.membership === "active" ? "You are an active BECCI member." : "This membership is closed. Contact BECCI support for help."}</p>
-          <div className="flex flex-wrap gap-3">
-            {j.membership === "action" && <ButtonLink href="/app" icon="arrow-right">Update application</ButtonLink>}
-            {j.membership === "approved" && <ButtonLink href="/app" icon="arrow-right">Choose a category</ButtonLink>}
-            <ButtonLink href="/profile" variant="secondary">Membership details</ButtonLink>
-          </div>
-        </Card>
+      <MemberPage crumb="Dashboard" back="/dashboard" title="Membership status" lead="Your BECCI membership application and where it is in review." wide>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-10">
+          <Card className="flex flex-col gap-5 p-5 sm:p-6" as="section" aria-labelledby="status-h" data-apply-status>
+            <div className="flex flex-col gap-2">
+              <StatusPill tone={label.tone} className="w-fit">{label.label}</StatusPill>
+              <h2 id="status-h" className="t-h3 text-text-primary">{j.membership === "pending" ? "Application under review" : j.membership === "action" ? "Action needed" : j.membership === "approved" ? "Application approved" : j.membership === "active" ? "Membership active" : "Membership closed"}</h2>
+              <p className="t-body-m text-text-secondary">{note}</p>
+            </div>
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-border-default pt-5 sm:grid-cols-2">
+              {facts.map(([k, v]) => <div key={k} className="flex min-w-0 flex-col gap-0.5"><dt className="t-caption text-text-tertiary">{k}</dt><dd className="t-label-m break-all text-text-primary">{v}</dd></div>)}
+            </dl>
+            <div className="flex flex-col gap-3 border-t border-border-default pt-5 sm:flex-row sm:items-center">
+              {primary ? <>
+                <ButtonLink href={primary.href} icon="arrow-right">{primary.label}</ButtonLink>
+                <ButtonLink href="/app/acknowledgement" variant="ghost">View submitted application</ButtonLink>
+              </> : <ButtonLink href="/app/acknowledgement" variant="secondary" icon="arrow-right">View submitted application</ButtonLink>}
+            </div>
+          </Card>
+          {at >= 0 && (
+            <section aria-labelledby="stages-h" className="flex flex-col gap-4 lg:pt-6">
+              <h2 id="stages-h" className="t-overline text-text-tertiary">Review stages</h2>
+              <ol className="flex flex-col" aria-label="Review stages">
+                {STAGES.map(([, t, sub], i) => {
+                  const done = i < at || (i === at && j.membership === "active");
+                  const now = i === at && !done;
+                  return (
+                    <li key={t} className="flex gap-3" aria-current={now ? "step" : undefined} data-stage={done ? "done" : now ? "current" : "todo"}>
+                      <span className="flex flex-col items-center">
+                        <span className={cx("flex size-7 shrink-0 items-center justify-center rounded-full border", done ? "border-status-success bg-status-success text-text-on-inverse" : now ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-strong text-text-tertiary")}>{done ? <Icon name="check" size={14} /> : <span className="t-caption">{i + 1}</span>}</span>
+                        {i < STAGES.length - 1 && <span className={cx("w-px flex-1", done ? "bg-status-success" : "bg-border-default")} />}
+                      </span>
+                      <span className="flex flex-col pb-5 pt-0.5"><span className={cx("t-label-m", done || now ? "text-text-primary" : "text-text-secondary")}>{t}{now && <span className="t-caption ml-2 font-normal text-text-accent">Current</span>}</span><span className="t-body-s text-text-secondary">{sub}</span></span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+        </div>
       </MemberPage>
     );
   }
 
   return (
-    <MemberPage crumb="My Passport" back="/passport" title="Apply for BECCI membership" lead="Your Digital Passport is ready. Apply to become a BECCI member — it takes one step." aside={aside}>
+    <MemberPage crumb="My Passport" back="/passport" title="Apply for BECCI membership" lead="Membership is a separate application reviewed by the BECCI Secretariat. It takes one step." aside={aside}>
       <Card className="flex flex-col gap-5 p-6" as="section" aria-labelledby="apply-h">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="apply-h" className="t-h3 text-text-primary">Your application</h2>
