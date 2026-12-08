@@ -7,6 +7,10 @@ import { db } from "./db";
 import { digilockerFetch, digilockerSession, digilockerStart, mapAadhaar, type AadhaarPrefill } from "./idspay";
 
 const COOKIE = "becci_dl";
+export const DIGILOCKER_COOKIE = COOKIE;
+// IDSPay accepts only the return address registered on the account; every flow comes back through it and is routed on.
+const RETURN_PATH = "/register/digilocker/return";
+export const DIGILOCKER_RETURNS: Record<string, string> = { onboard: "/onboarding/verify/digilocker", kyc: "/app/kyc/done", join: "/join/aadhaar" };
 // The provider's own status message, made safe to log: credentials are masked and long digit runs (IDs) are cut.
 function why(msg: string) {
   let m = String(msg || "").replace(/\s+/g, " ").slice(0, 200);
@@ -30,7 +34,8 @@ export async function startDigilocker(returnPath: string, opts: { key?: string; 
   ]);
   if (hour >= 5 || day >= 10) return { error: "limit" };
   try {
-    const r = await digilockerStart(`${site()}${returnPath}`, DIGILOCKER_LOGO());
+    if (DIGILOCKER_RETURNS[opts.flow] !== returnPath) throw new Error(`unknown DigiLocker flow ${opts.flow}`);
+    const r = await digilockerStart(`${site()}${RETURN_PATH}`, DIGILOCKER_LOGO());
     const s = r.ok ? digilockerSession(r.data) : null;
     await db.apiUsage.create({ data: { provider: "idspay", endpoint: "digilocker-token", key: opts.flow, ip: key, status: s ? 200 : r.httpStatus, costPaise: 0 } });
     if (!s) { console.error(`[digilocker] generateToken failed: ${r.httpStatus} (http ${r.transportStatus}) ${why(r.message)}`); return { error: "start" }; }

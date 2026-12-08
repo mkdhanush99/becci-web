@@ -43,7 +43,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   assert(!all.includes('6198') && !all.includes('BASE64PHOTO'), 'Aadhaar number/photo must not be stored');
   const calls = await (await fetch(`${MOCK}/__calls`)).json();
   const gen = calls.filter((c) => c.service === 'digilocker' && c.n === 'generateToken').pop();
-  assert(gen && gen.redirectUrl.endsWith('/onboarding/verify/digilocker') && /^http.*\/brand\/becci-logo-navy\.png$/.test(gen.logoUrl), 'generateToken sent redirectUrl and logoUrl');
+  assert(gen && gen.redirectUrl.endsWith('/register/digilocker/return') && /^http.*\/brand\/becci-logo-navy\.png$/.test(gen.logoUrl), 'generateToken sent redirectUrl and logoUrl');
   const cookies = JSON.stringify(await ctx.cookies());
   assert(!cookies.includes('6198'), 'cookie leak');
   const usage = await db.apiUsage.findMany({ where: { endpoint: { startsWith: 'digilocker' } } });
