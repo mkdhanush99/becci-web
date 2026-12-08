@@ -12,6 +12,9 @@ import { humanAction } from "@/lib/audit-view";
 import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
 import { EmptyState, Icon, StatusPill, cx } from "@/design/ui";
 import { resolveDuplicate } from "./actions";
+import { SchemeTimeline } from "./SchemeTimeline";
+import { memberSchemeActivity } from "@/lib/scheme-analytics";
+import { STAGE_LABEL, isStage } from "@/lib/scheme-stages";
 import { RecordActions, RevealRows } from "./RecordClient";
 import { MembershipPanel } from "./MembershipPanel";
 import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/lib/membership";
@@ -21,7 +24,7 @@ const termDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", mon
 import { day, when } from "@/lib/format";
 
 export const metadata = { title: "Member record" };
-const TABS = ["overview", "membership", "profile", "businesses", "enquiries", "notes", "audit"] as const;
+const TABS = ["overview", "membership", "profile", "businesses", "schemes", "enquiries", "notes", "audit"] as const;
 
 export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string }> }) {
   const a = await requireAdmin("members.view", "see");
@@ -46,11 +49,12 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const regId = registrationId(m.tempNo, reg.state || reg.addrState || "", m.submittedAt ?? m.createdAt) || m.appRef || "No registration ID";
   const account = accountOf(m.status), membership = membershipOf(m.status);
   const ops = canSee(a.adminRole, "operations");
-  const showTab = (t: string) => t !== "membership" || ops;
+  const showTab = (t: string) => (t !== "membership" && t !== "schemes") || ops;
+  const sa = tab === "schemes" && ops ? await memberSchemeActivity(id) : null;
   const payments = tab === "membership" && ops ? await db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] }) : [];
   const categories = tab === "membership" && ops && m.status === "APPROVED" ? await db.category.findMany({ select: { id: true, name: true, fee: true }, orderBy: { id: "asc" } }) : [];
   const ms = membershipState(m);
-  const label: Record<string, string> = { membership: "Membership", overview: "Overview", profile: "Profile", businesses: `Businesses (${live.length})`, enquiries: "Enquiries (metadata)", notes: `Notes${notes.length ? ` (${notes.length})` : ""}`, audit: "Audit" };
+  const label: Record<string, string> = { membership: "Membership", overview: "Overview", profile: "Profile", businesses: `Businesses (${live.length})`, schemes: "Scheme activity", enquiries: "Enquiries (metadata)", notes: `Notes${notes.length ? ` (${notes.length})` : ""}`, audit: "Audit" };
   const openDupes = notes.filter((n) => n.kind === "duplicate" && n.open);
   return (
     <LargeScreenOnly>
@@ -113,6 +117,39 @@ export default async function MemberRecord({ params, searchParams }: { params: P
             <StatusPill tone={c.pct >= 80 ? "success" : "neutral"}>{c.pct}% complete</StatusPill>
           </li>); })}</ul>
       ) : <EmptyState icon="building" title="No businesses">This member has not added a business.</EmptyState>)}
+
+      {tab === "schemes" && sa && (
+        <div className="flex flex-col gap-6" data-scheme-activity>
+          <dl className="grid gap-px overflow-hidden rounded-ds-md border border-border-default bg-border-default sm:grid-cols-4 xl:grid-cols-8">
+            {([["Schemes viewed", sa.counts.viewed], ["Views", sa.counts.views], ["Saved", sa.counts.saved], ["Eligibility checks", sa.counts.eligibility],
+              ["Apply clicks", sa.counts.applyClicks], ["Redirects", sa.counts.redirects], ["Member-confirmed submissions", sa.counts.memberConfirmed], ["Confirmed outcomes", sa.counts.confirmedOutcomes]] as [string, number][]).map(([k, v]) => (
+              <div key={k} className="flex flex-col gap-1 bg-bg-surface px-4 py-3"><dt className="t-caption text-text-secondary">{k}</dt><dd className="t-h3 tabular-nums text-text-primary" data-sa={k}>{v}</dd></div>))}
+          </dl>
+          <section>
+            <h2 className="t-h4 mb-2 text-text-primary">Applications</h2>
+            {sa.applications.length ? (
+              <div className="overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface"><table className="t-body-s w-full min-w-[720px]">
+                <thead className="t-label-s bg-bg-subtle text-left text-text-secondary"><tr><th className="px-4 py-3 font-medium">Scheme</th><th className="px-4 py-3 font-medium">Stage</th><th className="px-4 py-3 font-medium">Confirmed by</th><th className="px-4 py-3 font-medium">Reference</th><th className="px-4 py-3 font-medium">Updated</th><th className="px-4 py-3 font-medium">History</th></tr></thead>
+                <tbody>{sa.applications.map((ap) => (
+                  <tr key={ap.id} className="border-t border-border-subtle align-top" data-app-stage={ap.stage}>
+                    <td className="px-4 py-3">{ap.scheme}</td>
+                    <td className="px-4 py-3"><StatusPill tone={ap.stage === "approved" ? "success" : ap.stage === "rejected" ? "error" : ["submitted", "under_review"].includes(ap.stage) ? "info" : "neutral"}>{isStage(ap.stage) ? STAGE_LABEL[ap.stage] : ap.stage}</StatusPill></td>
+                    <td className="px-4 py-3">{ap.stage === "approved" || ap.stage === "rejected" ? (ap.outcomeSource || "—") : ap.submittedSource || "Not confirmed"}</td>
+                    <td className="px-4 py-3">{ap.reference || "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{when(new Date(ap.updatedAt))}</td>
+                    <td className="px-4 py-3"><details><summary className="t-caption cursor-pointer text-text-accent">{ap.logs.length} changes</summary>
+                      <ul className="t-caption mt-1 flex flex-col gap-1 text-text-secondary">{ap.logs.map((l, i) => <li key={i}>{when(new Date(l.at))}: {l.from ? `${isStage(l.from) ? STAGE_LABEL[l.from] : l.from} → ` : ""}{isStage(l.to) ? STAGE_LABEL[l.to] : l.to} · {l.by}{l.reason ? ` · ${l.reason}` : ""}</li>)}</ul></details></td>
+                  </tr>))}</tbody>
+              </table></div>
+            ) : <p className="t-body-s text-text-secondary">No scheme applications yet.</p>}
+          </section>
+          <section>
+            <h2 className="t-h4 mb-3 text-text-primary">Timeline</h2>
+            {sa.timeline.length ? <SchemeTimeline rows={sa.timeline} /> : <EmptyState icon="history" title="No scheme activity">This member has not viewed, saved or applied to any scheme yet.</EmptyState>}
+            <p className="t-caption mt-3 text-text-tertiary">Latest 300 events. No IP address or browser details are recorded, only a device category.</p>
+          </section>
+        </div>
+      )}
 
       {tab === "enquiries" && (
         <div className="grid gap-4 md:grid-cols-3">

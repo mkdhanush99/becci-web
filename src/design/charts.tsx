@@ -126,3 +126,86 @@ export function BarList({ items, total, unit = "count", showShare = true }: { it
     </ul>
   );
 }
+
+/** Multi-series line chart (≤ 4 series, same unit). Legend always shown, series end labels, crosshair tooltip, data table.
+ * Series colours: validated pair sapphire #2F6DB5 / gold #B8893A (light surface). */
+const LINE_COLORS = ["#2F6DB5", "#B8893A", "#5E7A3A", "#8A4F7D"];
+export function LineChart({ title, note, labels, series }: { title: string; note?: string; labels: string[]; series: { name: string; values: number[] }[] }) {
+  const id = useId();
+  const [hover, setHover] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(600);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = 220, L = 40, R = 12, T = 12, B = 26;
+  const n = labels.length, max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const pw = W - L - R, ph = H - T - B;
+  const x = (i: number) => L + (n <= 1 ? pw / 2 : (i / (n - 1)) * pw);
+  const y = (v: number) => T + ph - (v / max) * ph;
+  const ticks = [0, max / 2, max];
+  const xl = n > 2 ? [0, Math.floor((n - 1) / 2), n - 1] : labels.map((_, i) => i);
+  const pick = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || !n) return;
+    const px = ((clientX - r.left) / r.width) * W;
+    setHover(Math.max(0, Math.min(n - 1, Math.round(n <= 1 ? 0 : ((px - L) / pw) * (n - 1)))));
+  };
+  const tipLeft = hover === null ? 0 : (x(hover) / W) * 100;
+  return (
+    <figure className="flex min-w-0 flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-5" data-chart={title}>
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="t-label-m text-text-secondary">{title}</span>
+        <span className="flex flex-wrap gap-4" aria-label="Legend">
+          {series.map((s, i) => <span key={s.name} className="t-caption inline-flex items-center gap-1.5 text-text-secondary"><span aria-hidden className="inline-block h-0.5 w-4 rounded-full" style={{ background: LINE_COLORS[i] }} />{s.name}</span>)}
+        </span>
+      </figcaption>
+      <div ref={box} className="relative" onMouseLeave={() => setHover(null)} onMouseMove={(e) => pick(e.clientX)} onTouchStart={(e) => pick(e.touches[0].clientX)}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-border-focus" role="img" tabIndex={0}
+          aria-label={`${title}. Use left and right arrow keys to read each day.`}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") { e.preventDefault(); setHover((h) => (h === null ? 0 : Math.min(n - 1, h + 1))); }
+            if (e.key === "ArrowLeft") { e.preventDefault(); setHover((h) => (h === null ? n - 1 : Math.max(0, h - 1))); }
+            if (e.key === "Escape") setHover(null);
+          }} onBlur={() => setHover(null)}>
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--color-border-subtle)" strokeWidth={1} />
+              <text x={L - 6} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill="var(--color-text-tertiary)">{fmtValue(t, "count")}</text>
+            </g>
+          ))}
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={T + ph} stroke="var(--color-border-strong)" strokeWidth={1} strokeDasharray="2 3" />}
+          {series.map((s, si) => (
+            <g key={s.name}>
+              <path d={s.values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ")} fill="none" stroke={LINE_COLORS[si]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              {n === 1 && <circle cx={x(0)} cy={y(s.values[0])} r={4} fill={LINE_COLORS[si]} />}
+              {hover !== null && <circle cx={x(hover)} cy={y(s.values[hover])} r={4.5} fill={LINE_COLORS[si]} stroke="var(--color-bg-surface)" strokeWidth={2} />}
+            </g>
+          ))}
+          <line x1={L} x2={W - R} y1={T + ph} y2={T + ph} stroke="var(--color-border-default)" strokeWidth={1} />
+          {xl.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor={n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"} fontSize="11" fill="var(--color-text-tertiary)">{labels[i]}</text>)}
+        </svg>
+        {hover !== null && (
+          <div role="status" className="t-caption pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-ds-md bg-bg-inverse px-2.5 py-1.5 text-text-on-inverse shadow-md"
+            style={{ left: `clamp(70px, ${tipLeft}%, calc(100% - 70px))` }}>
+            <span className="text-text-on-inverse-muted">{labels[hover]}</span>
+            {series.map((s, i) => <span key={s.name} className="ml-2 inline-flex items-center gap-1"><span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: LINE_COLORS[i] }} />{s.name} <strong className="font-semibold">{fmtValue(s.values[hover], "count")}</strong></span>)}
+          </div>
+        )}
+      </div>
+      {note && <p className="t-caption text-text-tertiary">{note}</p>}
+      <details className="t-caption text-text-secondary">
+        <summary className="cursor-pointer select-none text-text-accent">Show data</summary>
+        <table className="mt-2 w-full" aria-describedby={id}>
+          <caption id={id} className="sr-only">{title}</caption>
+          <thead><tr><th className="py-1 text-left font-medium">Day</th>{series.map((s) => <th key={s.name} className="py-1 text-right font-medium">{s.name}</th>)}</tr></thead>
+          <tbody>{labels.map((l, i) => <tr key={i} className="border-t border-border-subtle"><td className="py-1">{l}</td>{series.map((s) => <td key={s.name} className="py-1 text-right tabular-nums">{fmtValue(s.values[i], "count")}</td>)}</tr>)}</tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}

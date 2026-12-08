@@ -29,7 +29,7 @@ export type OpportunityItem = {
   isSample?: boolean;
 };
 
-export type OppActivity = { id: string; title: string; action: "saved" | "applied"; at: string };
+export type OppActivity = { id: string; title: string; action: "saved" | "applied" | "opened"; at: string }; // "applied" = legacy record of opening the official portal
 
 export type PostOppBody = {
   category: OppCategory;

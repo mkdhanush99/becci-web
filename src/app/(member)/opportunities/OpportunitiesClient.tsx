@@ -6,7 +6,8 @@ import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, T
 import { Tabs, Toast } from "@/design/interactive";
 import { when } from "@/lib/format";
 import { OPP_CATEGORIES, type OppActivity, type OpportunityItem } from "@/lib/opportunities";
-import { markOpportunityApplied, toggleSavedOpportunity } from "./actions";
+import { markOpportunityOpened, toggleSavedOpportunity } from "./actions";
+import { applyHref, newEventId, trackScheme, useImpression } from "@/lib/scheme-track-client";
 
 const MATCH_TONE = {
   strong: { label: "Strong potential match", tone: "success" as const },
@@ -62,11 +63,10 @@ export function OpportunitiesClient({
     router.refresh();
   });
 
-  const trackApply = (it: OpportunityItem) => start(async () => {
-    await markOpportunityApplied(it.id, it.title);
-    setToast("Recorded in your opportunity activity");
-    router.refresh();
-  });
+  const trackApply = (it: OpportunityItem, eventId: string) => {
+    trackScheme({ schemeId: it.id, type: "apply_click", source: tab === "saved" ? "saved" : "list", eventId });
+    start(async () => { await markOpportunityOpened(it.id, it.title); router.refresh(); });
+  };
 
   return (
     <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
@@ -111,33 +111,9 @@ export function OpportunitiesClient({
             <>
               <p className="t-body-s -mt-2 text-text-secondary" aria-live="polite">{shown.length} {shown.length === 1 ? "opportunity" : "opportunities"}</p>
               <ul className="divide-y divide-border-subtle overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
-                {shown.map((it) => {
-                  const isSaved = saved.includes(it.id);
-                  const m = it.matchLabel ? MATCH_TONE[it.matchLabel] : null;
-                  return (
-                    <li key={it.id} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_220px] md:gap-6">
-                      <div className="min-w-0">
-                        <h2 className="t-body-m-strong text-text-primary">
-                          <Link href={`/opportunities/${encodeURIComponent(it.id)}`} className="hover:text-text-accent hover:underline">{it.title}</Link>
-                        </h2>
-                        <p className="t-caption text-text-secondary">{CAT_LABEL[it.category] ?? it.category} · {it.provider} · {it.level}{it.state ? ` (${it.state})` : ""}</p>
-                        <p className="t-body-s mt-1 line-clamp-2 text-text-secondary">{it.summary}</p>
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                          <Link href={`/opportunities/${encodeURIComponent(it.id)}`} className="t-label-m text-text-accent hover:underline">Details and eligibility</Link>
-                          <a href={it.link} target="_blank" rel="noreferrer" onClick={() => trackApply(it)} className="t-label-m text-text-primary hover:text-text-accent hover:underline">Official website<span className="sr-only"> (opens in a new tab)</span></a>
-                        </div>
-                      </div>
-                      <div className="flex flex-row flex-wrap items-start gap-2 md:flex-col md:items-end">
-                        {m && <StatusPill tone={m.tone}>{m.label}</StatusPill>}
-                        {it.isSample && <StatusPill tone="warning">Sample data</StatusPill>}
-                        <p className="t-caption tabular-nums text-text-secondary">{it.deadline ? `Deadline ${it.deadline}` : "No deadline"}</p>
-                        <Button type="button" variant="secondary" aria-pressed={isSaved} className="!min-h-10 !px-3 md:ml-auto" disabled={pending} onClick={() => toggleSave(it)}>
-                          {isSaved ? "Saved" : "Save"}
-                        </Button>
-                      </div>
-                    </li>
-                  );
-                })}
+                {shown.map((it) => (
+                  <OppRow key={it.id} it={it} isSaved={saved.includes(it.id)} pending={pending} source={tab === "saved" ? "saved" : "list"} onSave={() => toggleSave(it)} onApply={(e) => trackApply(it, e)} />
+                ))}
               </ul>
             </>
           )}
@@ -148,7 +124,7 @@ export function OpportunitiesClient({
         <Card className="p-5">
           <h2 className="t-h3 mb-3 text-text-primary">Recent opportunity activity</h2>
           {activity.length === 0 ? (
-            <p className="t-body-s text-text-secondary">Opportunities you save or open to apply will appear here.</p>
+            <p className="t-body-s text-text-secondary">Opportunities you save or open on the official portal appear here. Opening a portal is not an application.</p>
           ) : (
             <ul className="divide-y divide-border-subtle">
               {activity.map((a, i) => (
@@ -159,7 +135,7 @@ export function OpportunitiesClient({
                     </Link>
                     <p className="t-caption text-text-tertiary">{when(a.at)}</p>
                   </div>
-                  <StatusPill tone={a.action === "applied" ? "success" : "info"}>{a.action === "applied" ? "Opened application" : "Saved"}</StatusPill>
+                  <StatusPill tone={a.action === "saved" ? "info" : "neutral"}>{a.action === "saved" ? "Saved" : "Opened official portal"}</StatusPill>
                 </li>
               ))}
             </ul>
@@ -173,5 +149,34 @@ export function OpportunitiesClient({
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </main>
+  );
+}
+
+function OppRow({ it, isSaved, pending, source, onSave, onApply }: { it: OpportunityItem; isSaved: boolean; pending: boolean; source: string; onSave: () => void; onApply: (eventId: string) => void }) {
+  const ref = useImpression<HTMLLIElement>(it.id, source);
+  const [eventId, setEventId] = useState(newEventId);
+  const m = it.matchLabel ? MATCH_TONE[it.matchLabel] : null;
+  return (
+    <li ref={ref} data-opp={it.id} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_220px] md:gap-6">
+      <div className="min-w-0">
+        <h2 className="t-body-m-strong text-text-primary">
+          <Link href={`/opportunities/${encodeURIComponent(it.id)}?src=${source}`} className="hover:text-text-accent hover:underline">{it.title}</Link>
+        </h2>
+        <p className="t-caption text-text-secondary">{CAT_LABEL[it.category] ?? it.category} · {it.provider} · {it.level}{it.state ? ` (${it.state})` : ""}</p>
+        <p className="t-body-s mt-1 line-clamp-2 text-text-secondary">{it.summary}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link href={`/opportunities/${encodeURIComponent(it.id)}?src=${source}`} className="t-label-m text-text-accent hover:underline">Details and eligibility</Link>
+          <a href={applyHref(it.id, it.link, source, eventId)} target="_blank" rel="noreferrer" onClick={() => { onApply(eventId); setTimeout(() => setEventId(newEventId()), 0); }} data-apply className="t-label-m text-text-primary hover:text-text-accent hover:underline">Official website<span className="sr-only"> (opens in a new tab)</span></a>
+        </div>
+      </div>
+      <div className="flex flex-row flex-wrap items-start gap-2 md:flex-col md:items-end">
+        {m && <StatusPill tone={m.tone}>{m.label}</StatusPill>}
+        {it.isSample && <StatusPill tone="warning">Sample data</StatusPill>}
+        <p className="t-caption tabular-nums text-text-secondary">{it.deadline ? `Deadline ${it.deadline}` : "No deadline"}</p>
+        <Button type="button" variant="secondary" aria-pressed={isSaved} className="!min-h-10 !px-3 md:ml-auto" disabled={pending} onClick={onSave}>
+          {isSaved ? "Saved" : "Save"}
+        </Button>
+      </div>
+    </li>
   );
 }

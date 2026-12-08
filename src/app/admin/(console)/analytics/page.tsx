@@ -27,6 +27,7 @@ export default async function AdminAnalytics({ searchParams }: { searchParams: P
     <>
       <AdminHeader title="Analytics" lead={`How BECCI is growing and being used · ${day(a.from)} to ${day(a.to)} (Indian time). Counts only — no message text, contact details or community data.`}
         actions={<a href={`/admin/analytics/export?p=${p}`} className={btnClass("secondary")} download>Download CSV</a>} />
+      <div className="mb-3"><QueueTabs items={[{ label: "Platform", href: "/admin/analytics", active: true }, { label: "Schemes", href: "/admin/analytics/schemes", active: false }]} /></div>
       <div className="mb-6"><QueueTabs items={(Object.keys(PERIODS) as Period[]).map((k) => ({ label: PERIODS[k].label, href: `/admin/analytics?p=${k}`, active: k === p }))} /></div>
 
       <section aria-labelledby="growth" className="mb-10">

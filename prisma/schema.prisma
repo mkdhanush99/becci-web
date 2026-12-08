@@ -8,16 +8,16 @@ datasource db {
 }
 
 model Community {
-  id          Int      @id @default(autoincrement())
-  name        String
-  aliases     String   @default("")
-  state       String // TG | AP
-  centralObc  Boolean  @default(false)
-  stateBc     Boolean  @default(false)
-  reference   String   @default("")
-  active      Boolean  @default(true)
-  verifiedAt  DateTime @default(now())
-  members     Member[]
+  id         Int      @id @default(autoincrement())
+  name       String
+  aliases    String   @default("")
+  state      String // TG | AP
+  centralObc Boolean  @default(false)
+  stateBc    Boolean  @default(false)
+  reference  String   @default("")
+  active     Boolean  @default(true)
+  verifiedAt DateTime @default(now())
+  members    Member[]
 
   @@unique([name, state])
 }
@@ -50,7 +50,7 @@ model Member {
   adminRole        String     @default("") // super_admin | membership_officer | moderator | data_steward | support | auditor
   adminActive      Boolean    @default(true)
   mfaSecret        String     @default("") // TOTP secret, AES-GCM encrypted; set at enrolment
-  mfaAt            DateTime?  // enrolment confirmed
+  mfaAt            DateTime? // enrolment confirmed
   mfaLastStep      Int        @default(0) // last accepted TOTP time-step (replay protection)
   mfaFails         Int        @default(0)
   mfaLockedUntil   DateTime?
@@ -96,19 +96,19 @@ model Otp {
 
 // Communication delivery log (docs/BECCI_EMAIL_SYSTEM_ARCHITECTURE.md). Never stores OTPs, tokens, message bodies or full document links.
 model EmailLog {
-  id          Int       @id @default(autoincrement())
-  idemKey     String    @unique // duplicate-send protection: one row per logical message
-  memberId    String    @default("")
-  recipient   String    @default("") // masked address only, e.g. p•••••@example.in
-  template    String
-  category    String
-  entity      String    @default("") // related record, e.g. ticket:12
-  providerId  String    @default("")
-  status      String    @default("queued") // queued | sent | delivered | delayed | bounced | complained | failed | skipped | suppressed
-  detail      String    @default("") // reason for skipped/failed (no personal data)
-  attempts    Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id         Int      @id @default(autoincrement())
+  idemKey    String   @unique // duplicate-send protection: one row per logical message
+  memberId   String   @default("")
+  recipient  String   @default("") // masked address only, e.g. p•••••@example.in
+  template   String
+  category   String
+  entity     String   @default("") // related record, e.g. ticket:12
+  providerId String   @default("")
+  status     String   @default("queued") // queued | sent | delivered | delayed | bounced | complained | failed | skipped | suppressed
+  detail     String   @default("") // reason for skipped/failed (no personal data)
+  attempts   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([providerId])
   @@index([status, createdAt])
@@ -118,7 +118,7 @@ model EmailLog {
 // Addresses that hard-bounced or complained — never emailed again until cleared by an admin.
 model EmailSuppression {
   email     String   @id // lowercased
-  reason    String   // bounce | complaint
+  reason    String // bounce | complaint
   createdAt DateTime @default(now())
 }
 
@@ -134,24 +134,24 @@ model Session {
 }
 
 model Scheme {
-  id           Int      @id @default(autoincrement())
-  name         String
-  level        String // Central | State
-  state        String   @default("")
-  ministry     String
-  fundingType  String
+  id            Int      @id @default(autoincrement())
+  name          String
+  level         String // Central | State
+  state         String   @default("")
+  ministry      String
+  fundingType   String
   beneficiaries String
-  benefit      String
-  description  String
-  stages       String   @default("") // Aspiring,New,Micro,Growing,Established
-  socialBasis  String   @default("any") // any | central | state  (OBC list the scheme relies on)
-  applicant    String   @default("any") // any | individual | business
-  requiresUdyam Boolean @default(false)
-  newUnitOnly  Boolean  @default(false)
-  link         String
-  status       String   @default("draft") // draft | published — only published shows to public/members
-  verifiedAt   DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  benefit       String
+  description   String
+  stages        String   @default("") // Aspiring,New,Micro,Growing,Established
+  socialBasis   String   @default("any") // any | central | state  (OBC list the scheme relies on)
+  applicant     String   @default("any") // any | individual | business
+  requiresUdyam Boolean  @default(false)
+  newUnitOnly   Boolean  @default(false)
+  link          String
+  status        String   @default("draft") // draft | published — only published shows to public/members
+  verifiedAt    DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
 }
 
 /// One-to-one business meeting between two connected members. The member who must answer next is `awaitingId`
@@ -161,11 +161,11 @@ model Meeting {
   ref         String    @unique // MTG-YYYY-NNNNNN
   requesterId String
   inviteeId   String
-  awaitingId  String?   // who must accept, decline or propose; null once decided
+  awaitingId  String? // who must accept, decline or propose; null once decided
   topic       String
   agenda      String    @default("")
-  mode        String    // in_person | online
-  place       String    // venue / area, or an https meeting link
+  mode        String // in_person | online
+  place       String // venue / area, or an https meeting link
   startsAt    DateTime
   minutes     Int       @default(45)
   status      String    @default("requested") // requested | accepted | declined | cancelled | completed
@@ -184,17 +184,17 @@ model Meeting {
 
 // Direct messages between connected members. aId < bId (one row per pair).
 model Conversation {
-  id            String    @id @default(cuid())
-  aId           String
-  bId           String
-  lastAt        DateTime  @default(now())
-  aViewAt       DateTime? // last time A had this chat open (no push while open)
-  bViewAt       DateTime?
-  aTypingUntil  DateTime?
-  bTypingUntil  DateTime?
-  blockedBy     String    @default("")
-  createdAt     DateTime  @default(now())
-  messages      Message[]
+  id           String    @id @default(cuid())
+  aId          String
+  bId          String
+  lastAt       DateTime  @default(now())
+  aViewAt      DateTime? // last time A had this chat open (no push while open)
+  bViewAt      DateTime?
+  aTypingUntil DateTime?
+  bTypingUntil DateTime?
+  blockedBy    String    @default("")
+  createdAt    DateTime  @default(now())
+  messages     Message[]
 
   @@unique([aId, bId])
   @@index([aId, lastAt])
@@ -231,17 +231,17 @@ model PushSubscription {
 }
 
 model Event {
-  id          Int      @id @default(autoincrement())
-  title       String
-  date        DateTime
-  location    String
-  description String
-  link        String   @default("")
-  membersOnly Boolean  @default(false)
+  id           Int       @id @default(autoincrement())
+  title        String
+  date         DateTime
+  location     String
+  description  String
+  link         String    @default("")
+  membersOnly  Boolean   @default(false)
   /// Set when the Secretariat cancels the event; registered members are told by email and notification.
   cancelledAt  DateTime?
   cancelReason String    @default("")
-  chapterId    Int?      // chapter meeting when set (null = BECCI-wide event)
+  chapterId    Int? // chapter meeting when set (null = BECCI-wide event)
 
   @@index([chapterId])
 }
@@ -251,8 +251,8 @@ model Chapter {
   id          Int             @id @default(autoincrement())
   slug        String          @unique
   name        String
-  level       String          // state | district | city
-  state       String          // Telangana | Andhra Pradesh | …
+  level       String // state | district | city
+  state       String // Telangana | Andhra Pradesh | …
   district    String          @default("")
   city        String          @default("")
   parentId    Int?
@@ -260,7 +260,7 @@ model Chapter {
   rhythm      String          @default("") // e.g. "Second Saturday, 10:00 am"
   venue       String          @default("")
   joinMode    String          @default("approval") // open | approval
-  status      String          @default("active")   // forming | active | closed
+  status      String          @default("active") // forming | active | closed
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   members     ChapterMember[]
@@ -276,9 +276,9 @@ model ChapterMember {
   memberId    String
   role        String    @default("member") // member | president | vice_president | secretary | treasurer | coordinator
   status      String    @default("pending") // pending | active | declined | left | removed
-  home        Boolean   @default(false)     // the member's home chapter (one at most)
-  message     String    @default("")        // note sent with the join request
-  note        String    @default("")        // reason given when declined/removed
+  home        Boolean   @default(false) // the member's home chapter (one at most)
+  message     String    @default("") // note sent with the join request
+  note        String    @default("") // reason given when declined/removed
   decidedBy   String    @default("")
   requestedAt DateTime  @default(now())
   joinedAt    DateTime?
@@ -347,9 +347,9 @@ model AdminNote {
 // Figma U5 — moderation cases. Moderation is not endorsement or verification.
 model ModerationCase {
   id         Int       @id @default(autoincrement())
-  source     String    // reported | new | link | escalated
-  itemKind   String    // listing | gallery | catalogue | link | requirement | partnership | other
-  itemRef    String    // id of the item in its own table
+  source     String // reported | new | link | escalated
+  itemKind   String // listing | gallery | catalogue | link | requirement | partnership | other
+  itemRef    String // id of the item in its own table
   memberId   String    @default("") // owner of the item
   title      String
   reason     String    @default("")
@@ -360,8 +360,8 @@ model ModerationCase {
   decidedAt  DateTime?
   createdAt  DateTime  @default(now())
 
-  @@index([status, source])
   @@unique([itemKind, itemRef, source])
+  @@index([status, source])
 }
 
 // Paid API calls (IDSpay bills per 200/422 response) — for cost tracking, caching and rate limits.
@@ -369,7 +369,7 @@ model ApiUsage {
   id        Int      @id @default(autoincrement())
   provider  String
   endpoint  String
-  key       String   // e.g. Udyam number (cache key)
+  key       String // e.g. Udyam number (cache key)
   ip        String   @default("")
   status    Int
   costPaise Int      @default(0)
@@ -396,12 +396,12 @@ model Notification {
 }
 
 model ContactRequest {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   fromId    String
   toId      String
-  status    String   @default("pending") // pending | approved | rejected | revoked
-  message   String   @default("")
-  createdAt DateTime @default(now())
+  status    String    @default("pending") // pending | approved | rejected | revoked
+  message   String    @default("")
+  createdAt DateTime  @default(now())
   expiresAt DateTime
   decidedAt DateTime?
 
@@ -435,17 +435,17 @@ model ContactOptOut {
 }
 
 model Ticket {
-  id         Int      @id @default(autoincrement())
-  memberId   String
-  subject    String
-  category   String
-  priority   String   @default("normal") // low | normal | high
-  status     String   @default("pending") // pending | in_progress | resolved | closed
-  assigneeId String   @default("")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  id           Int             @id @default(autoincrement())
+  memberId     String
+  subject      String
+  category     String
+  priority     String          @default("normal") // low | normal | high
+  status       String          @default("pending") // pending | in_progress | resolved | closed
+  assigneeId   String          @default("")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @default(now()) @updatedAt
   firstReplyAt DateTime?
-  messages   TicketMessage[]
+  messages     TicketMessage[]
 }
 
 model TicketMessage {
@@ -459,18 +459,18 @@ model TicketMessage {
 }
 
 model Listing {
-  id          Int      @id @default(autoincrement())
+  id          Int            @id @default(autoincrement())
   memberId    String
   kind        String // BUY | SELL | RFQ | PARTNERSHIP
   title       String
   description String
   category    String
-  location    String   @default("")
-  quantity    String   @default("")
-  budget      String   @default("")
-  status      String   @default("pending") // pending | approved | rejected | closed
-  modNote     String   @default("")
-  createdAt   DateTime @default(now())
+  location    String         @default("")
+  quantity    String         @default("")
+  budget      String         @default("")
+  status      String         @default("pending") // pending | approved | rejected | closed
+  modNote     String         @default("")
+  createdAt   DateTime       @default(now())
   replies     ListingReply[]
 }
 
@@ -485,23 +485,23 @@ model ListingReply {
 
 // BNI-style referrals to customers OUTSIDE the membership. Kept separate from marketplace records.
 model Referral {
-  id             Int       @id @default(autoincrement())
-  fromId         String
-  toId           String
-  prospect       String
-  prospectContact String   @default("")
-  details        String
-  status         String    @default("SUBMITTED")
-  estValue       Int       @default(0) // ₹, claimed by receiver
-  confirmedValue Int       @default(0) // ₹, receiver-confirmed on WON
-  orders         Int       @default(0) // business volume, separate from value
-  rating         Int       @default(0) // 1-5, given by receiver to giver, once
-  feedback       String    @default("")
-  verified       Boolean   @default(false) // admin-verified completed business
-  createdAt      DateTime  @default(now())
-  ackAt          DateTime?
-  closedAt       DateTime?
-  updatedAt      DateTime  @default(now()) @updatedAt
+  id              Int       @id @default(autoincrement())
+  fromId          String
+  toId            String
+  prospect        String
+  prospectContact String    @default("")
+  details         String
+  status          String    @default("SUBMITTED")
+  estValue        Int       @default(0) // ₹, claimed by receiver
+  confirmedValue  Int       @default(0) // ₹, receiver-confirmed on WON
+  orders          Int       @default(0) // business volume, separate from value
+  rating          Int       @default(0) // 1-5, given by receiver to giver, once
+  feedback        String    @default("")
+  verified        Boolean   @default(false) // admin-verified completed business
+  createdAt       DateTime  @default(now())
+  ackAt           DateTime?
+  closedAt        DateTime?
+  updatedAt       DateTime  @default(now()) @updatedAt
 }
 
 // Sequential human-readable numbers (temporary IDs, application refs).
@@ -527,17 +527,17 @@ model Document {
 
 // Figma A5 — account recovery request, reviewed by a BECCI officer (never resolved automatically).
 model RecoveryRequest {
-  id         Int      @id @default(autoincrement())
-  regId      String   @default("")
+  id         Int       @id @default(autoincrement())
+  regId      String    @default("")
   name       String
   oldMobile  String
   newMobile  String
-  email      String   @default("")
-  status     String   @default("OPEN") // OPEN | RESOLVED | REJECTED
-  note       String   @default("")
-  ip         String   @default("")
-  createdAt  DateTime @default(now())
-  resolvedBy String   @default("")
+  email      String    @default("")
+  status     String    @default("OPEN") // OPEN | RESOLVED | REJECTED
+  note       String    @default("")
+  ip         String    @default("")
+  createdAt  DateTime  @default(now())
+  resolvedBy String    @default("")
   resolvedAt DateTime?
 
   @@index([status, createdAt])
@@ -547,7 +547,7 @@ model RecoveryRequest {
 model DataRequest {
   id         Int       @id @default(autoincrement())
   memberId   String
-  kind       String    // DEACTIVATE | DELETE
+  kind       String // DEACTIVATE | DELETE
   reason     String    @default("")
   status     String    @default("OPEN") // OPEN | DONE | WITHDRAWN | REJECTED
   createdAt  DateTime  @default(now())
@@ -610,22 +610,22 @@ model CatalogueItem {
 // Membership management: payments received offline and recorded by the Secretariat (no gateway).
 // Never deleted: a wrong entry is voided with a reason, so receipts stay traceable.
 model Payment {
-  id          String    @id @default(cuid())
-  memberId    String
-  receiptNo   String    @unique // BECCI-RCPT-2026-000001
-  amount      Int // rupees
-  method      String // cash | upi | bank | cheque | other
-  reference   String    @default("") // UTR, cheque number…
-  paidOn      DateTime
-  purpose     String // joining | renewal | other
-  periodFrom  DateTime?
-  periodTo    DateTime?
-  note        String    @default("")
-  recordedBy  String
-  voidedAt    DateTime?
-  voidedBy    String?
-  voidReason  String    @default("")
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(cuid())
+  memberId   String
+  receiptNo  String    @unique // BECCI-RCPT-2026-000001
+  amount     Int // rupees
+  method     String // cash | upi | bank | cheque | other
+  reference  String    @default("") // UTR, cheque number…
+  paidOn     DateTime
+  purpose    String // joining | renewal | other
+  periodFrom DateTime?
+  periodTo   DateTime?
+  note       String    @default("")
+  recordedBy String
+  voidedAt   DateTime?
+  voidedBy   String?
+  voidReason String    @default("")
+  createdAt  DateTime  @default(now())
 
   @@index([memberId, paidOn])
 }
@@ -715,7 +715,7 @@ model VerificationHistory {
 model ErrorEvent {
   id          Int       @id @default(autoincrement())
   fingerprint String    @unique
-  source      String    // server | client
+  source      String // server | client
   route       String    @default("")
   message     String
   sample      String    @default("") // first stack lines (scrubbed)
@@ -747,15 +747,15 @@ model MonitorCheck {
   id      Int      @id @default(autoincrement())
   at      DateTime @default(now())
   ok      Boolean
-  results String   // JSON [{ key, status, detail }]
+  results String // JSON [{ key, status, detail }]
 
   @@index([at])
 }
 
 model Incident {
   id         Int       @id @default(autoincrement())
-  key        String    // check key, e.g. "disk", "job:events"
-  severity   String    // warning | critical
+  key        String // check key, e.g. "disk", "job:events"
+  severity   String // warning | critical
   title      String
   detail     String    @default("")
   openedAt   DateTime  @default(now())
@@ -790,18 +790,18 @@ model InvoiceProfile {
 }
 
 model InvoiceCustomer {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   memberId  String
   name      String
-  gstin     String   @default("")
-  address   String   @default("")
-  city      String   @default("")
-  stateCode String   @default("")
-  pincode   String   @default("")
-  email     String   @default("")
-  phone     String   @default("")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  gstin     String    @default("")
+  address   String    @default("")
+  city      String    @default("")
+  stateCode String    @default("")
+  pincode   String    @default("")
+  email     String    @default("")
+  phone     String    @default("")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   invoices  Invoice[]
 
   @@index([memberId, name])
@@ -820,12 +820,12 @@ model Invoice {
   memberId      String
   kind          String           @default("invoice") // invoice | credit (credit note against originalId)
   status        String           @default("draft") // draft | issued
-  number        String?          // assigned on issue: PREFIX/26-27/0001 (credit notes: CN/26-27/0001)
-  originalId    String?          // credit note → the invoice it adjusts
+  number        String? // assigned on issue: PREFIX/26-27/0001 (credit notes: CN/26-27/0001)
+  originalId    String? // credit note → the invoice it adjusts
   reason        String           @default("") // credit note reason
   cancelledAt   DateTime?
   cancelReason  String           @default("")
-  payToken      String?          // private link for the customer to pay (issued invoices only)
+  payToken      String? // private link for the customer to pay (issued invoices only)
   fy            String           @default("")
   seq           Int              @default(0)
   customerId    String?
@@ -863,28 +863,28 @@ model Invoice {
 }
 
 model InvoiceItem {
-  id           String  @id @default(cuid())
-  invoiceId    String
-  invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  position     Int
-  description  String
-  hsn          String  @default("")
-  kind         String  @default("goods") // goods (HSN) | service (SAC)
-  qtyMilli     Int     // quantity × 1000
-  unit         String  @default("NOS")
-  rate         Int     // paise per unit
-  discountType String  @default("pct") // pct | amt
-  discountVal  Int     @default(0) // pct: hundredths of a percent; amt: paise
-  gstRate      Int     @default(1800) // hundredths of a percent (1800 = 18%)
-  gross        Int     @default(0)
-  discount     Int     @default(0)
-  taxable      Int     @default(0)
-  cgst         Int     @default(0)
-  sgst         Int     @default(0)
-  igst         Int     @default(0)
-  amount       Int     @default(0)
-  originLine     Int?  // credit note line → position of the original invoice line
-  creditQtyMilli Int   @default(0) // quantity returned (0 = value-only credit)
+  id             String  @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  position       Int
+  description    String
+  hsn            String  @default("")
+  kind           String  @default("goods") // goods (HSN) | service (SAC)
+  qtyMilli       Int // quantity × 1000
+  unit           String  @default("NOS")
+  rate           Int // paise per unit
+  discountType   String  @default("pct") // pct | amt
+  discountVal    Int     @default(0) // pct: hundredths of a percent; amt: paise
+  gstRate        Int     @default(1800) // hundredths of a percent (1800 = 18%)
+  gross          Int     @default(0)
+  discount       Int     @default(0)
+  taxable        Int     @default(0)
+  cgst           Int     @default(0)
+  sgst           Int     @default(0)
+  igst           Int     @default(0)
+  amount         Int     @default(0)
+  originLine     Int? // credit note line → position of the original invoice line
+  creditQtyMilli Int     @default(0) // quantity returned (0 = value-only credit)
 
   @@index([invoiceId, position])
 }
@@ -892,20 +892,76 @@ model InvoiceItem {
 // Money received against an invoice. Paid straight to the member (UPI / bank / cash) — BECCI never holds it.
 // Customer reports arrive as "pending" until the member confirms them against their bank or UPI statement.
 model InvoicePayment {
-  id          String    @id @default(cuid())
-  invoiceId   String
-  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  amount      Int       // paise
-  paidOn      DateTime
-  method      String    @default("upi") // upi | bank | cash | cheque | other
-  reference   String    @default("")   // UTR / cheque no.
-  payerName   String    @default("")
-  source      String    @default("member") // member | customer
-  status      String    @default("confirmed") // pending | confirmed | rejected
-  note        String    @default("")
-  ipHash      String    @default("")
-  decidedAt   DateTime?
-  createdAt   DateTime  @default(now())
+  id        String    @id @default(cuid())
+  invoiceId String
+  invoice   Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Int // paise
+  paidOn    DateTime
+  method    String    @default("upi") // upi | bank | cash | cheque | other
+  reference String    @default("") // UTR / cheque no.
+  payerName String    @default("")
+  source    String    @default("member") // member | customer
+  status    String    @default("confirmed") // pending | confirmed | rejected
+  note      String    @default("")
+  ipHash    String    @default("")
+  decidedAt DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([invoiceId, status])
+}
+
+/// Scheme engagement event (member activity on a government scheme). Recorded on the server only.
+/// No IP address or user agent is stored: just the device category. `dedupeKey` is unique, so a double
+/// render or double click is stored once. Kept for SCHEME_EVENT_RETENTION_DAYS (default 400) then purged.
+model SchemeEvent {
+  id        Int      @id @default(autoincrement())
+  schemeId  Int
+  memberId  String
+  type      String // view | detail | eligibility | bookmark | unbookmark | share | apply_click | redirect | revisit | submitted | outcome
+  eventId   String // client event id (per action) or server-derived id
+  dedupeKey String   @unique
+  source    String   @default("") // list | detail | saved | activity | share | direct | member | admin
+  device    String   @default("") // mobile | tablet | desktop | other
+  meta      String   @default("") // outcome: approved | rejected
+  at        DateTime @default(now())
+
+  @@index([schemeId, at])
+  @@index([memberId, at])
+  @@index([type, at])
+}
+
+/// One member's application journey for one scheme. Behaviour stages (interested → redirected) advance from
+/// events; submitted and later stages only from an explicit member or admin confirmation (source stored).
+model SchemeApplication {
+  id              Int                    @id @default(autoincrement())
+  memberId        String
+  schemeId        Int
+  stage           String // interested | eligibility_checked | apply_clicked | redirected | submitted | under_review | approved | rejected
+  submittedAt     DateTime?
+  submittedSource String                 @default("") // member | admin
+  decidedAt       DateTime?
+  outcomeSource   String                 @default("") // member | admin
+  reference       String                 @default("") // member-entered application reference (optional)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @default(now()) @updatedAt
+  logs            SchemeApplicationLog[]
+
+  @@unique([memberId, schemeId])
+  @@index([schemeId, stage])
+  @@index([stage, updatedAt])
+}
+
+/// Audit trail of every stage change on a SchemeApplication.
+model SchemeApplicationLog {
+  id            Int               @id @default(autoincrement())
+  applicationId Int
+  application   SchemeApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  from          String
+  to            String
+  by            String // system | member | admin
+  actorId       String            @default("")
+  reason        String            @default("")
+  at            DateTime          @default(now())
+
+  @@index([applicationId, at])
 }

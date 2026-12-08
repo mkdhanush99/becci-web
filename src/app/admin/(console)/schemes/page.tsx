@@ -18,7 +18,7 @@ export default async function AdminSchemes({ searchParams }: { searchParams: Pro
   return (
     <>
       <AdminHeader title="Government schemes" lead={`${list.length} scheme${list.length === 1 ? "" : "s"}${staleCount ? ` · ${staleCount} not verified in the last 180 days` : ""}.`}
-        actions={<ButtonLink href="/admin/schemes/new" iconLeft="plus">Add scheme</ButtonLink>} />
+        actions={<div className="flex flex-wrap gap-2"><ButtonLink href="/admin/schemes/applications" variant="secondary">Applications board</ButtonLink><ButtonLink href="/admin/analytics/schemes" variant="secondary">Scheme analytics</ButtonLink><ButtonLink href="/admin/schemes/new" iconLeft="plus">Add scheme</ButtonLink></div>} />
       <FilterBar action="/admin/schemes">
         <FilterSearch value={q} placeholder="Search scheme name" />
         <FilterSelect name="status" value={status} label="Status" options={[["draft", "draft"], ["published", "published"]]} />
