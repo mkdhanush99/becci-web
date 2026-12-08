@@ -10,7 +10,7 @@ export const newEventId = () =>
 
 export const isSchemeOpp = (id: string) => /^scheme:\d+$/.test(id);
 
-let queue: Required<Ev>[] = [];
+const queue: Required<Ev>[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 function flush() {
   timer = null;

@@ -48,17 +48,22 @@ async function published(schemeId: number) {
 }
 
 /** Move a member's application forward to `to` (never backwards, never past "redirected"). */
-async function advance(memberId: string, schemeId: number, to: Stage) {
+async function advance(memberId: string, schemeId: number, to: Stage, retry = true): Promise<void> {
   if (rank(to) > AUTO_MAX) return;
   const cur = await db.schemeApplication.findUnique({ where: { memberId_schemeId: { memberId, schemeId } } });
   if (!cur) {
     try {
       await db.schemeApplication.create({ data: { memberId, schemeId, stage: to, logs: { create: { from: "", to, by: "system" } } } });
-    } catch { /* created by a concurrent request */ }
+    } catch {
+      if (retry) return advance(memberId, schemeId, to, false); // created by a concurrent request: advance that row
+    }
     return;
   }
   if (rank(cur.stage) >= rank(to)) return;
-  await db.schemeApplication.update({ where: { id: cur.id }, data: { stage: to, logs: { create: { from: cur.stage, to, by: "system" } } } });
+  // Conditional update: a concurrent request that already moved further ahead is never overwritten.
+  const lower = STAGES.slice(0, rank(to)) as unknown as string[];
+  const r = await db.schemeApplication.updateMany({ where: { id: cur.id, stage: { in: lower } }, data: { stage: to } });
+  if (r.count) await db.schemeApplicationLog.create({ data: { applicationId: cur.id, from: cur.stage, to, by: "system" } });
 }
 
 const STAGE_FOR: Partial<Record<SchemeEventType, Stage>> = { bookmark: "interested", eligibility: "eligibility_checked", apply_click: "apply_clicked", redirect: "redirected" };

@@ -64,7 +64,7 @@ export default async function SchemeApplicationsBoard({ searchParams }: { search
       <div className="mb-4"><QueueTabs items={[{ label: "Schemes", href: "/admin/schemes", active: false }, { label: "Applications", href: "/admin/schemes/applications", active: true, count: total }]} /></div>
 
       <div className="-mx-4 overflow-x-auto px-4 pb-4 lg:-mx-0 lg:px-0" data-kanban>
-        <div className="grid auto-cols-[260px] grid-flow-col gap-3">
+        <div className="grid auto-cols-[236px] grid-flow-col gap-3">
           {STAGES.map((st, i) => (
             <section key={st} aria-labelledby={`col-${st}`} className={cx("flex min-h-[200px] flex-col gap-2 rounded-ds-lg border p-3", i >= 4 ? "border-signature-gold/40 bg-[#FBF8F1]" : "border-border-default bg-bg-subtle")} data-column={st}>
               <header className="flex items-baseline justify-between gap-2 px-1">
