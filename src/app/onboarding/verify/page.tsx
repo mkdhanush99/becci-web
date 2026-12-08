@@ -1,5 +1,5 @@
-// Verify (last step): KYC for everyone (Aadhaar via DigiLocker; community declaration), KYB for business owners
-// (Udyam, GSTIN, CIN). Every item can be done later; the membership review continues either way.
+// Verify (last step), in order: KYB for business owners (Udyam, GSTIN or CIN via IDSPay), community declaration,
+// then Aadhaar via DigiLocker last and optional. Every item can be done later; the membership review continues either way.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -57,11 +57,30 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
   return (
     <div className="bdp min-h-screen">
       <FlowTopBar phase={7} mobileTitle="Verify" backHref="/presence?from=onboarding" showSave={false} progress={100} />
-      <FlowColumn overline="Last step" title="Verify your identity" lead={biz ? "KYC for you and KYB for your business. Do it now or later — your membership review continues either way." : "Do it now or later — your membership review continues either way."}>
+      <FlowColumn overline="Last step" title="Verify" lead={biz ? "Your business from its register, your community, and optionally Aadhaar. Do it now or later — your membership review continues either way." : "Your community, and optionally Aadhaar. Do it now or later — your membership review continues either way."}>
         {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}
         {sp.community && community && <Alert tone="success" title="Community saved">Recorded as declared. Never shown on your Passport.</Alert>}
 
-        <Step n={++n} title="Aadhaar (KYC)" done={kyc}>
+        {biz && (
+          <Step n={++n} title="Business (KYB)" done={kyb}>
+            {businesses.length === 0 ? (
+              <div className="flex flex-col gap-3"><p className="t-body-s text-text-secondary">Enter your Udyam, GSTIN or CIN and we fill your business details from the register.</p><ButtonLink href="/businesses/new" variant="secondary" className="self-start">Add business from Udyam, GSTIN or CIN</ButtonLink></div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {kybRows.length > 0
+                  ? <ul className="flex flex-col">{kybRows.map((x) => <li key={x.id} className="t-body-s flex items-center gap-3 border-b border-border-subtle py-2 last:border-0"><span className="flex-1 text-text-primary">{x.name} <span className="text-text-secondary">· {x.biz}</span></span><StatusPill tone={x.verified ? "success" : "neutral"}>{x.verified ? "Verified" : "Not verified"}</StatusPill></li>)}</ul>
+                  : <p className="t-body-s text-text-secondary">Add your Udyam, GSTIN or CIN number to your business, then request verification.</p>}
+                <ButtonLink href="/verification" variant="secondary" className="self-start">{kyb ? "Manage verification" : "Verify Udyam, GSTIN or CIN"}</ButtonLink>
+              </div>
+            )}
+          </Step>
+        )}
+
+        <Step n={++n} title={community ? "Community certificate" : "Community"} done={community && certificate}>
+          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} hasCertificate={certificate} />
+        </Step>
+
+        <Step n={++n} title="Aadhaar via DigiLocker (optional)" done={kyc}>
           {kyc ? <p className="t-body-s text-text-secondary">Verified with DigiLocker{reg.kyc?.at ? ` on ${new Date(reg.kyc.at).toLocaleDateString("en-IN")}` : ""}.</p> : (
             <form action={startOnboardingKyc} className="flex flex-col gap-3" data-digilocker>
               {dlError && <Alert tone="warning" title="DigiLocker">{dlError}</Alert>}
@@ -74,27 +93,8 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
           )}
         </Step>
 
-        <Step n={++n} title={community ? "Community certificate" : "Community"} done={community && certificate}>
-          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} hasCertificate={certificate} />
-        </Step>
-
-        {biz && (
-          <Step n={++n} title="Business (KYB)" done={kyb}>
-            {businesses.length === 0 ? (
-              <div className="flex flex-col gap-3"><p className="t-body-s text-text-secondary">Add your business first, then verify its Udyam, GSTIN or CIN.</p><ButtonLink href="/businesses/new" variant="secondary" className="self-start">Add business</ButtonLink></div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {kybRows.length > 0
-                  ? <ul className="flex flex-col">{kybRows.map((x) => <li key={x.id} className="t-body-s flex items-center gap-3 border-b border-border-subtle py-2 last:border-0"><span className="flex-1 text-text-primary">{x.name} <span className="text-text-secondary">· {x.biz}</span></span><StatusPill tone={x.verified ? "success" : "neutral"}>{x.verified ? "Verified" : "Not verified"}</StatusPill></li>)}</ul>
-                  : <p className="t-body-s text-text-secondary">Add your Udyam, GSTIN or CIN number to your business, then request verification.</p>}
-                <ButtonLink href="/verification" variant="secondary" className="self-start">{kyb ? "Manage verification" : "Verify Udyam, GSTIN or CIN"}</ButtonLink>
-              </div>
-            )}
-          </Step>
-        )}
-
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <ButtonLink href="/passport" icon="arrow-right" variant={kyc && community && (!biz || kyb) ? "primary" : "secondary"}>{kyc && community && (!biz || kyb) ? "Finish" : "Continue to my Passport"}</ButtonLink>
+          <ButtonLink href="/passport" icon="arrow-right" variant={community && (!biz || kyb) ? "primary" : "secondary"}>{community && (!biz || kyb) ? "Finish" : "Continue to my Passport"}</ButtonLink>
           {!(kyc && community && (!biz || kyb)) && <Link href="/passport" className="t-label-m min-h-11 content-center text-text-accent hover:underline sm:px-2">Verify later</Link>}
         </div>
       </FlowColumn>

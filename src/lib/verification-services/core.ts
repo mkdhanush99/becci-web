@@ -5,7 +5,7 @@ import "server-only";
 import { db } from "../db";
 import type { IdspayResult } from "../idspay";
 
-export type CheckType = "cin" | "udyam";
+export type CheckType = "cin" | "udyam" | "gst";
 /** verified: provider returned the record. not_verified: provider answered but found no record / rejected the number.
  *  inconclusive: provider said success but the record could not be read. The rest are errors — no result either way. */
 export type CheckStatus = "verified" | "not_verified" | "inconclusive" | "invalid_input" | "auth_error" | "provider_error" | "timeout" | "not_configured" | "rate_limited";

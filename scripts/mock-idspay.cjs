@@ -15,6 +15,11 @@ const CIN = {
   U12345TS2026PTC123456: ok({ client_id: 'corporate_cin_mock_0002', company_name: 'SECOND TEST PRIVATE LIMITED', details: { company_info: { cin: 'U12345TS2026PTC123456', company_status: 'Active', class_of_company: 'Private', roc_code: 'RoC-Hyderabad' } } }),
   U00000TS2026NPL000204: ok({}),
 };
+const GST = {
+  '36ABCDE1234F1Z5': { http_response_code: 200, result_code: 101, request_id: 'gst_mock_0001', result: { taxpayerDetails: { gstin: '36ABCDE1234F1Z5', lgnm: 'LAKSHMI MURTHY', tradeNam: 'LAKSHMI HANDLOOMS',
+    sts: 'Active', ctb: 'Proprietorship', rgdt: '12/03/2019', dty: 'Regular', nba: ['Retail Business', 'Wholesale Business'], mbr: ['LAKSHMI MURTHY'] },
+    business_places: { pradr: { adr: 'Shop 4, Main Road, Pochampally, Yadadri Bhuvanagiri, Telangana, 508284' } } } },
+};
 const UDYAM = {
   'UDYAM-AP-08-0000093': ok({ udyam_reg_no: 'UDYAM-AP-08-0000093', date_of_reg: '07/07/2020', gender: 'Male', dob: '', district_industries_center: 'KRISHNA', msme_dfo: 'HYDERABAD',
     profile: { enterprise_name: 'GOWRI TEST WORKS', enterprise_type: 'Micro', major_activity: 'Services', organization_type: 'Private Limited Company', social_category: 'OBC', date_of_incorporation: '20/08/2022', date_of_commencement: '' },
@@ -58,13 +63,14 @@ http.createServer((req, res) => {
       }
       return send(400, err(400, 'Unknown methodName'));
     }
-    const service = req.url.endsWith('/verify/company-cin') ? 'cin' : req.url.endsWith('/srv2/validation/kyb/udyam/basic') ? 'udyam' : null;
+    const service = req.url.endsWith('/verify/company-cin') ? 'cin' : req.url.endsWith('/srv2/validation/kyb/udyam/basic') ? 'udyam' : req.url.endsWith('/srv2/validation/kyb/gst-advance') ? 'gst' : null;
     if (!req.url.startsWith('/api/v1/uat/') || !service) return send(404, err(404, 'Not found'));
-    const n = service === 'cin' ? b.cin : b.udyam_registration_no;
+    const n = service === 'cin' ? b.cin : service === 'gst' ? b.gstin : b.udyam_registration_no;
     calls.push({ service, n, at: Date.now(), https: false });
     if (mode.auth === 'bad' || b.api_id !== CREDS.api_id || b.api_key !== CREDS.api_key || b.token_id !== CREDS.token_id) return send(401, err(401, 'Invalid API credentials'));
     if (/500$/.test(n)) return send(500, err(500, 'An unexpected error occurred'));
     if (/504$/.test(n)) return setTimeout(() => send(200, ok({})), 10_000);
+    if (service === 'gst') return GST[n] ? setTimeout(() => send(200, GST[n]), 300) : send(200, { http_response_code: 404, result_code: 102, request_id: 'gst_mock_nf', result: null });
     const table = service === 'cin' ? CIN : UDYAM;
     if (table[n]) return setTimeout(() => send(200, table[n]), 300);
     return send(200, err(404, 'No record found for the given number'));

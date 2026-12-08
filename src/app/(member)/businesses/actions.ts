@@ -13,6 +13,10 @@ import {
   type BizData, type RegVis, type SectionKey,
 } from "@/lib/business";
 import type { Vis } from "@/design/ui";
+import { udyamVerificationService } from "@/lib/verification-services/udyamVerificationService";
+import { gstVerificationService } from "@/lib/verification-services/gstVerificationService";
+import { cinVerificationService } from "@/lib/verification-services/cinVerificationService";
+import type { Field } from "@/lib/verification-services/core";
 
 export type FormState = { errors?: Record<string, string>; values?: Record<string, string>; ok?: boolean } | null;
 /** Echo text inputs back on a validation error so React's post-action form reset keeps what the member typed. */
@@ -38,7 +42,40 @@ function after(id: string, section: SectionKey, setup: boolean) {
   redirect(n ? `/businesses/${id}/${n}?setup=1` : setup ? "/presence?from=onboarding" : "/businesses");
 }
 
-/** G1 — name + kind. First business becomes primary. */
+export type LookupSource = "udyam" | "gst" | "cin";
+const LOOKUP = { udyam: udyamVerificationService, gst: gstVerificationService, cin: cinVerificationService } as const;
+const REG_KEY: Record<LookupSource, string> = { udyam: "udyam", gst: "gstin", cin: "cin" };
+export type LookupView = { status: string; verified: boolean; number: string; name: string; fields: Field[]; message: string; id: string | null };
+
+/** G1 — fill from a registration: Udyam, GSTIN or CIN looked up with the issuing register through IDSPay (server only). */
+export async function lookupBusiness(source: LookupSource, number: string): Promise<LookupView> {
+  const me = await requireMember();
+  const svc = LOOKUP[source];
+  if (!svc) return { status: "invalid_input", verified: false, number: "", name: "", fields: [], message: "Choose Udyam, GSTIN or CIN.", id: null };
+  const r = await svc.verify(String(number ?? "").slice(0, 40), { id: me.id, role: me.role });
+  return { status: r.status, verified: r.verified, number: r.number, name: r.name, fields: r.fields, message: r.message, id: r.verified ? r.historyId : null };
+}
+
+/** Constitution from the register's wording (Udyam organisation type, GST constitution, CIN class/category). */
+function constitutionFrom(fields: Field[]): string | undefined {
+  const get = (k: string) => fields.find(([l]) => l === k)?.[1] ?? "";
+  const t = `${get("Organisation type")} ${get("Constitution of business")}`.toLowerCase();
+  const cin = `${get("Company category")} ${get("Company class")}`.toLowerCase();
+  if (/propriet/.test(t)) return "Proprietorship";
+  if (/limited liability|\bllp\b/.test(t)) return "LLP";
+  if (/partner/.test(t)) return "Partnership";
+  if (/one person/.test(t)) return "One Person Company (OPC)";
+  if (/producer/.test(t)) return "Producer company";
+  if (/co-?operative/.test(t)) return "Cooperative";
+  if (/self help|\bshg\b/.test(t)) return "Self-help group (SHG)";
+  if (/trust|society/.test(t)) return "Society / Trust";
+  if (/private limited|pvt/.test(t) || (/limited by shares/.test(cin) && /private/.test(cin))) return "Private limited company";
+  if (/public limited/.test(t) || (/limited by shares/.test(cin) && /public/.test(cin))) return "Public limited company";
+  return undefined;
+}
+
+/** G1 — name + kind. First business becomes primary. A verified lookup (by its history id, re-read on the server)
+ *  also saves the registration number (encrypted, private) and the constitution and year the register returned. */
 export async function createBusiness(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireMember();
   const name = clean(fd.get("name"), 120);
@@ -49,8 +86,21 @@ export async function createBusiness(_: FormState, fd: FormData): Promise<FormSt
   if (Object.keys(errors).length) return { errors, values: echo(fd) };
   const count = await db.business.count({ where: { memberId: me.id, archivedAt: null } });
   if (count >= MAX_BUSINESSES) return { errors: { name: `You can add up to ${MAX_BUSINESSES} businesses. Archive one first.` }, values: echo(fd) };
-  const b = await db.business.create({ data: { memberId: me.id, name, primary: count === 0, data: JSON.stringify({ kind }) } });
-  await audit(me.id, "business.create", `business ${b.id}`);
+  const d: BizData = { kind: kind as BizData["kind"] };
+  const lookupId = String(fd.get("lookupId") ?? "");
+  if (lookupId) {
+    const h = await db.verificationHistory.findFirst({ where: { id: lookupId, memberId: me.id, status: "verified", type: { in: ["udyam", "gst", "cin"] }, createdAt: { gt: new Date(Date.now() - 86400_000) } } });
+    if (h) {
+      const source = h.type as LookupSource, key = REG_KEY[source], def = regDef(key);
+      const fields = JSON.parse(h.fields || "[]") as Field[];
+      if (def && def.re.test(h.number)) d.regs = { [key]: { ct: encryptField(h.number), masked: def.mask(h.number), vis: def.fixedVis ?? "private", at: new Date().toISOString(), fetched: { source, at: h.createdAt.toISOString(), ref: h.providerRef } } };
+      const c = constitutionFrom(fields); if (c) d.constitution = c;
+      const year = fields.find(([l]) => l === "Registration date")?.[1].match(/(19|20)\d{2}/)?.[0];
+      if (year && YEARS.includes(year)) d.established = year;
+    }
+  }
+  const b = await db.business.create({ data: { memberId: me.id, name, primary: count === 0, data: JSON.stringify(d) } });
+  await audit(me.id, lookupId ? "business.create_from_register" : "business.create", `business ${b.id}`);
   revalidatePath("/businesses", "layout");
   redirect(`/businesses/${b.id}/identity?setup=1`);
 }

@@ -46,7 +46,7 @@ const { chromium } = require('playwright');
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/presence?from=onboarding');
     await p.locator('[data-onboarding-next]').getByRole('link', { name: 'Continue' }).click();
     await p.waitForURL('**/onboarding/verify');
-    await p.getByRole('heading', { name: 'Verify your identity' }).waitFor();
+    await p.getByRole('heading', { name: 'Verify', exact: true }).waitFor();
     if (await p.getByRole('heading', { name: 'Business (KYB)' }).count()) throw new Error('KYB shown without a business role');
     await p.screenshot({ path: `${out}/${name}-verify.png`, fullPage: true });
     await p.getByRole('link', { name: 'Verify later' }).click(); await p.waitForURL('**/passport');

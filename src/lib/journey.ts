@@ -39,7 +39,7 @@ export async function loadJourney(m: { id: string; name: string; status: string;
     { n: 4, key: "profession", title: "Your profession", sub: v.roles.length ? v.roleProgress.map((p) => p.title).join(", ") : "Business, student, homemaker, professional…", done: v.roles.length > 0, href: "/onboarding/profession", cta: v.roles.length ? "Change" : "Choose" },
     { n: 5, key: "details", title: "Your details", sub: nextRole?.nextStep ? `Next: ${nextRole.nextStep}` : "Details for each of your roles", done: profileDone, href: v.roles.length ? nextRole?.nextHref ?? null : "/onboarding/profession", cta: "Continue" },
     { n: 6, key: "presence", title: "Digital presence", sub: "Website and social links", done: presence, href: "/presence?from=onboarding", cta: presence ? "Edit" : "Add links" },
-    { n: 7, key: "verify", title: biz ? "Verify (KYC & KYB)" : "Verify (KYC)", sub: verifyDone ? "Verified" : biz ? "Aadhaar via DigiLocker · Udyam, GSTIN or CIN" : "Aadhaar via DigiLocker", done: verifyDone, href: "/onboarding/verify", cta: verifyDone ? "View" : "Verify" },
+    { n: 7, key: "verify", title: biz ? "Verify (KYB & KYC)" : "Verify (KYC)", sub: verifyDone ? "Verified" : biz ? "Udyam, GSTIN or CIN · Aadhaar optional" : "Aadhaar via DigiLocker · optional", done: verifyDone, href: "/onboarding/verify", cta: verifyDone ? "View" : "Verify" },
   ];
   const next = steps.find((s) => !s.done && s.href) ?? null;
   const remaining = v.sections.filter((s) => s.weight > 0 && !s.done && s.href).slice(0, 4);

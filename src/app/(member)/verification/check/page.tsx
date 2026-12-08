@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Check a registration · Verification
 
 export default async function RegistrationCheck({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [m, sp] = await Promise.all([requireMember(), searchParams]);
-  const rows = await db.verificationHistory.findMany({ where: { memberId: m.id }, orderBy: { createdAt: "desc" }, take: 10 });
+  const rows = await db.verificationHistory.findMany({ where: { memberId: m.id, type: { in: ["cin", "udyam"] } }, orderBy: { createdAt: "desc" }, take: 10 });
   const history: HistoryRow[] = rows.map((r) => ({ id: r.id, type: r.type as "cin" | "udyam", number: r.number, status: r.status, name: r.name, ref: r.providerRef, cached: r.cached, at: r.createdAt.toISOString() }));
   return (
     <MemberPage crumb="Verification" back="/verification" title="Check a registration"
