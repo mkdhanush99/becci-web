@@ -8,7 +8,7 @@ import { digilockerFetch, digilockerSession, digilockerStart, mapAadhaar, type A
 
 const COOKIE = "becci_dl";
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
-export const DIGILOCKER_LOGO = () => `${site()}/apple-touch-icon.png`;
+export const DIGILOCKER_LOGO = () => `${site()}/brand/becci-logo-navy.png`;
 
 async function actorKey() {
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();

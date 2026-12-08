@@ -161,7 +161,7 @@ This replaces the earlier `/srv2/validation/unified-digital-kyc` (`generateUrl` 
 
 Flow (`/register/details`, step 1, "Continue with DigiLocker", consent required):
 1. `startRegistrationDigilocker` → `generateToken` with `redirectUrl = <NEXT_PUBLIC_SITE_URL>/register/digilocker/return` and
-   `logoUrl = <NEXT_PUBLIC_SITE_URL>/apple-touch-icon.png`. `client_id` is kept in an httpOnly cookie for `expiry_seconds`. The browser goes to `data.url`.
+   `logoUrl = <NEXT_PUBLIC_SITE_URL>/brand/becci-logo-navy.png`. `client_id` is kept in an httpOnly cookie for `expiry_seconds`. The browser goes to `data.url`.
 2. The person signs in to DigiLocker and is sent back to `/register/digilocker/return`.
 3. `fetchDetails(client_id)` is called once on the server. Only these are mapped: name, parent's name (care of), date of birth, gender, house/street,
    landmark, city, PIN, district, state. The Aadhaar number, photo and XML are never mapped, sent to the browser or stored.
