@@ -34,7 +34,7 @@ export function ChaptersClient({ chapters, area, max }: { chapters: ChapterCard[
       {/* Hero */}
       <section className="hero-finish relative overflow-hidden rounded-ds-lg bg-[#081A30] p-6 text-white md:p-8">
         <p className="t-overline text-[#C6A15B]">Your local network</p>
-        <h1 className="t-display-m font-serif4 mt-1">Chapters</h1>
+        <h1 className="page-title mt-1">Chapters</h1>
         <p className="t-body-m mt-2 max-w-[560px] text-white/80">Meet BECCI members in your state, district and city. Chapters hold regular meetings, share announcements and pass business to each other.</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {home
@@ -69,7 +69,7 @@ export function ChaptersClient({ chapters, area, max }: { chapters: ChapterCard[
           <h2 className="t-h3 text-text-primary">{state}</h2>
           <div className="ds-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {cs.map((c) => (
-              <article key={c.id} data-chapter={c.name} className="lift group relative flex flex-col gap-3 overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface p-5">
+              <article key={c.id} data-chapter={c.name} className="lift card-ds group relative flex flex-col gap-3 overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface p-5">
                 {c.mine?.home && <span className="absolute inset-x-0 top-0 h-1 bg-[#C6A15B]" aria-hidden />}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

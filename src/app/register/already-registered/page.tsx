@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Mobile already registered" };
 
 export default function AlreadyRegistered() {
   return (
-    <div className="bdp min-h-screen">
+    <div className="bdp bdp-flow min-h-screen">
       <FlowTopBar phase={2} mobileTitle="Confirm mobile" backHref="/register/details" />
       <FlowColumn overline="Confirm mobile" title="This mobile number is already registered" lead="If it is yours, sign in with a code. We do not show whose account it is.">
         <form action={signInPending} className="flex flex-col gap-6 md:gap-8">

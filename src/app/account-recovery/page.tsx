@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Account recovery" };
 
 export default function Recovery() {
   return (
-    <div className="bdp min-h-screen">
+    <div className="bdp bdp-flow min-h-screen">
       <FlowTopBar phase={2} mobileTitle="Account recovery" backHref="/sign-in" showSave={false} />
       <div className="bg-bg-inverse px-4 py-8 md:hidden">
         <p className="t-overline text-text-on-inverse-muted">Account recovery</p>

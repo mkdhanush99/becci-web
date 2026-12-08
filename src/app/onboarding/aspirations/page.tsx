@@ -16,7 +16,7 @@ export default async function Aspirations() {
   const groups = ASPIRATION_GROUPS.filter((g) => g.roles === "all" || g.roles.some((x) => roles.includes(x)));
   const names = roles.map(roleTitle);
   return (
-    <div className="bdp min-h-screen">
+    <div className="bdp bdp-flow min-h-screen">
       <FlowTopBar phase={4} mobileTitle="Aspirations" backHref="/onboarding/profession" progress={50} />
       <FlowColumn overline="Your roles · Aspirations" title="What would help you most from BECCI?"
         lead={`Pick any. Options shown are for ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}. Skip if unsure.`}>

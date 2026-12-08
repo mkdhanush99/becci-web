@@ -13,7 +13,7 @@ export function JoinShell({ tag, title, accent, lead, aside, headerLink, childre
   headerLink: { href: string; label: string }; children: ReactNode;
 }) {
   return (
-    <div className="bdp flex min-h-screen flex-col bg-bg-page font-onest text-text-primary">
+    <div className="bdp bdp-flow flex min-h-screen flex-col bg-bg-page font-onest text-text-primary">
       <header className="border-b border-border-subtle">
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-4 md:px-8">
           <Link href="/register" aria-label="BECCI membership"><Logo className="h-7 w-[114px]" /></Link>

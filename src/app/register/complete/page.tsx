@@ -19,7 +19,7 @@ export default async function Complete() {
   const [hub, j] = await Promise.all([getPassportHub(), loadJourney(r.member)]);
   const next = j.steps.find((s) => s.n >= 4 && !s.done && s.href);
   return (
-    <div className="bdp min-h-screen">
+    <div className="bdp bdp-flow min-h-screen">
       <FlowTopBar phase={3} mobileTitle="Your Passport" showSave={false} />
       <main className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-10 md:py-14">
         <Preparing steps={[`Registration ID ${rid} issued`, "Mobile number confirmed", "Passport link and QR code created", "Membership application sent to BECCI"]}>

@@ -36,7 +36,7 @@ export default function ProfileWizard({ role, label, stepIdx, total, step, initi
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] gap-12 px-4 pb-28 pt-6 md:px-8 md:pb-24 md:pt-16">
+    <div className="bdp-flow mx-auto flex w-full max-w-[1100px] gap-12 px-4 pb-28 pt-6 md:px-8 md:pb-24 md:pt-16">
       <aside className="hidden w-[168px] shrink-0 lg:block" aria-label="Profile steps">
         <p className="t-overline text-text-tertiary">Your profile</p>
         {nav.map((g) => (
@@ -52,9 +52,10 @@ export default function ProfileWizard({ role, label, stepIdx, total, step, initi
         ))}
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6 md:max-w-[600px] md:gap-8">
-        <div className="flex flex-col gap-2 md:gap-3">
-          <p className="t-overline hidden text-text-accent md:block">{label} · Step {stepIdx + 1} of {total}</p>
-          <h1 className="t-h1 md:t-display-m text-text-primary">{step.title}</h1>
+        <div className="flex flex-col gap-3">
+          <span className="hidden w-fit items-center rounded-full border border-action-primary/25 bg-bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary md:inline-flex">{label} · Step {stepIdx + 1} of {total}</span>
+          <h1 className="flow-title">{step.title}</h1>
+          <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
           {step.lead && <p className="t-body-m md:t-body-l text-text-secondary">{step.lead}</p>}
         </div>
         {Object.keys(errors).length > 0 && <Alert tone="error" title={`${Object.keys(errors).length === 1 ? "1 thing needs" : `${Object.keys(errors).length} things need`} your attention`}>{Object.values(errors).join(" ")}</Alert>}
@@ -97,8 +98,8 @@ function FieldView({ f, v, set, errors }: { f: PField; v: Vals; set: (k: string,
       return (
         <fieldset className={cx("flex flex-col gap-1", full)}>
           <legend className="t-label-m mb-2 text-text-primary">{f.label}</legend>
-          <div className={f.options.length <= 2 ? "flex gap-6" : "flex flex-col"}>
-            {f.options.map((o) => <Radio key={o} name={f.k} value={o} label={o} checked={val === o} onChange={(x) => set(f.k, x)} />)}
+          <div role="radiogroup" aria-label={f.label} className={cx("grid gap-2", f.options.length <= 4 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3")}>
+            {f.options.map((o) => <Radio card key={o} name={f.k} value={o} label={o} checked={val === o} onChange={(x) => set(f.k, x)} />)}
           </div>
           {errors[f.k] && <p className="t-caption flex items-center gap-1 text-status-error"><Icon name="alert-circle" size={16} />{errors[f.k]}</p>}
           {open && (

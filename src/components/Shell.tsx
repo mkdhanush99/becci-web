@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import { Logo } from "@/design/ui";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bell, Briefcase, Building2, Calendar, FileText, Fingerprint, Handshake, Inbox, Infinity as InfinityIcon, Landmark, LayoutDashboard, LifeBuoy,
+  Bell, Briefcase, Building2, Calendar, FileText, Fingerprint, Handshake, Inbox, Landmark, LayoutDashboard, LifeBuoy,
   LogOut, Menu, Network, Newspaper, ScrollText, ShieldCheck, Smartphone, Store, Tags, UserPlus, UserRound, Users, Headset, Landmark as Bank, X,
 } from "lucide-react";
 
@@ -37,16 +38,13 @@ export default function Shell({ links, title, subtitle, logout, helpHref, childr
     );
   };
   const Brand = (
-    <Link href="/" className="flex items-center gap-2">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-navy text-white shadow-sm"><InfinityIcon size={24} aria-hidden /></span>
-      <span className="flex flex-col">
-        <span className="flex items-baseline gap-1"><span className="font-display text-xl font-bold leading-tight tracking-tight text-navy">BECCI</span><span className="text-xs font-semibold text-horizon">AP &amp; TG</span></span>
-        <span className="text-xs font-medium text-slate">Building Businesses • Bharat</span>
-      </span>
+    <Link href="/dashboard" className="flex items-center gap-3" aria-label="BECCI Digital Passport">
+      <Logo className="h-6 w-[98px]" />
+      <span className="t-label-m text-slate">Digital Passport</span>
     </Link>
   );
   return (
-    <div className="min-h-screen bg-canvas print:bg-white">
+    <div className="bdp-legacy min-h-screen bg-canvas print:bg-white">
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col justify-between bg-white p-6 shadow-[0_1px_8px_rgba(0,0,0,0.04)] lg:flex print:hidden">
         <div className="flex min-h-0 flex-col gap-6">
           {Brand}

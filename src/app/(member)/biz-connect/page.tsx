@@ -73,8 +73,8 @@ export default async function BizConnectHubPage() {
         <ul className="grid grid-cols-2 gap-2 lg:grid-cols-1" role="list">
           {TOOLS.map((t) => (
             <li key={t.href}>
-              <Link href={t.href} className="lift flex h-full items-center gap-3 rounded-ds-md border border-border-default bg-bg-surface px-3 py-2.5 hover:bg-bg-subtle">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-ds-sm bg-bg-accent-soft text-text-accent"><Icon name={t.icon} size={17} /></span>
+              <Link href={t.href} className="act-tile h-full">
+                <span className="act-icon"><Icon name={t.icon} size={18} /></span>
                 <span className="flex min-w-0 flex-col"><span className="t-label-m text-text-primary">{t.label}</span><span className="t-caption hidden truncate text-text-secondary sm:block">{t.sub}</span></span>
               </Link>
             </li>

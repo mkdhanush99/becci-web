@@ -27,9 +27,9 @@ const DL_ERROR: Record<string, string> = {
 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:p-6" data-verify-item={title}>
+    <section className={done ? "card-ds flex flex-col gap-4 rounded-[16px] border border-signature-gold bg-[#FFFDF8] p-4 shadow-[inset_0_0_0_1px_var(--color-signature-gold)] md:p-6" : "card-ds flex flex-col gap-4 rounded-[16px] border border-border-default bg-bg-surface p-4 md:p-6"} data-verify-item={title} data-selected={done}>
       <div className="flex items-center gap-3">
-        <span className={done ? "flex size-7 shrink-0 items-center justify-center rounded-full bg-status-success text-text-on-inverse" : "t-label-s flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-text-secondary"}>{done ? <Icon name="check" size={16} /> : n}</span>
+        <span className={done ? "flex size-7 shrink-0 items-center justify-center rounded-full bg-signature-gold text-bg-inverse" : "t-label-s flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-text-secondary"}>{done ? <Icon name="check" size={16} /> : n}</span>
         <h2 className="t-h4 flex-1 text-text-primary">{title}</h2>
         {done && <StatusPill tone="success">Done</StatusPill>}
       </div>
@@ -55,7 +55,7 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
   let n = 0;
 
   return (
-    <div className="bdp min-h-screen">
+    <div className="bdp bdp-flow min-h-screen">
       <FlowTopBar phase={7} mobileTitle="Verify" backHref="/presence?from=onboarding" showSave={false} progress={100} />
       <FlowColumn overline="Last step" title="Verify" lead={biz ? "Your business from its register, your community, and optionally Aadhaar. Do it now or later — your membership review continues either way." : "Your community, and optionally Aadhaar. Do it now or later — your membership review continues either way."}>
         {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}

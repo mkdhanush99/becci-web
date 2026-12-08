@@ -313,6 +313,42 @@
   .sec-title { font-size: 18px; line-height: 26px; font-weight: 500; letter-spacing: -0.01em; color: var(--color-text-primary); }
 }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
-/* Unlayered on purpose: must win over the t-display-* utilities. Display headings: one family, medium weight, tight tracking. */
-:is(.bdp-member, .bdp-flow) :is(.t-display-xl, .t-display-l, .t-display-m, .font-serif4):not([data-passport-doc] *) { font-family: var(--font-onest); font-weight: 500; letter-spacing: -0.02em; }
+.chip-check { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 9999px; background: #C6A15B; }
+.chip-check path { stroke-dasharray: 16; animation: sel-draw 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes sel-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .chip-check path { animation: none; } }
+/* Unlayered on purpose: must win over the t-display-* utilities. Display headings: one family, medium weight, tight tracking.
+   Documents keep their serif: the Passport, the invoice sheet and the membership card. */
+:is(.bdp-member, .bdp-flow) :is(.t-display-xl, .t-display-l, .t-display-m, .font-serif4):not(:is([data-passport-doc], .invoice-sheet, .mc-stage, #mc-print) *) { font-family: var(--font-onest); font-weight: 500; letter-spacing: -0.02em; }
 :is(.bdp-member, .bdp-flow) .num { font-family: var(--font-onest); font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Legacy portal screens (/app, /join) inside the unified language: the old colour names are remapped to the
+   BECCI palette by scope, the type becomes Onest, and the shared components take the member shapes. */
+.bdp-legacy {
+  --color-navy: #10365C; --color-navy-2: #081A30; --color-midnight: #081A30; --color-deep: #081A30;
+  --color-horizon: #174A78; --color-bluetext: #174A78; --color-teal: #174A78; --color-lift: #AAB8C8; --color-tint: #D9E2EC;
+  --color-ink: #121826; --color-slate: #4A5568; --color-stone: #AAB8C8; --color-mist: #D9E2EC; --color-line: #D9E2EC;
+  --color-canvas: #F7F5EF; --color-bone: #F7F5EF; --color-gold: #C6A15B; --color-gold-ink: #7A5C22;
+  --font-sans: var(--font-onest); --font-display: var(--font-onest); --font-quote: var(--font-onest);
+  font-family: var(--font-onest); background: #F7F5EF; color: #121826;
+}
+.bdp-legacy h1, .bdp-legacy h2, .bdp-legacy h3, .bdp-legacy h4, .bdp-legacy button, .bdp-legacy label { font-family: var(--font-onest); }
+.bdp-legacy h1 { font-weight: 400; letter-spacing: -0.02em; line-height: 1.12; }
+.bdp-legacy h1:not([class*="text-white"]) { color: #10365C; }
+.bdp-legacy h2, .bdp-legacy h3 { font-weight: 500; letter-spacing: -0.01em; }
+.bdp-legacy h2:not([class*="text-white"]), .bdp-legacy h3:not([class*="text-white"]) { color: #121826; }
+.bdp-legacy .card { border-radius: 16px; border-color: #D9E2EC; box-shadow: 0 1px 2px rgba(16,54,92,0.04), 0 12px 32px -16px rgba(16,54,92,0.14); }
+.bdp-legacy :is(.btn, .btn-ghost, .btn-teal, .btn-gold) { border-radius: 9999px; min-height: 48px; padding-inline: 24px; font-weight: 500; transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 120ms ease-out; }
+.bdp-legacy :is(.btn, .btn-ghost, .btn-teal, .btn-gold):active { transform: scale(0.98); }
+.bdp-legacy .btn-ghost { border-color: #7D8A9C; color: #121826; }
+.bdp-legacy .btn-gold { color: #081A30; }
+.bdp-legacy .btn-gold:hover { background: #A9874C; opacity: 1; }
+.bdp-legacy .field { border-radius: 8px; border-color: #7D8A9C; background: #fff; min-height: 48px; }
+.bdp-legacy .field:focus { border-color: #174A78; box-shadow: 0 0 0 1px #174A78; }
+.bdp-legacy .kicker { color: #174A78; letter-spacing: 0.12em; }
+.bdp-legacy :is(.pill, .pill-gold, .pill-teal, .pill-red) { border-radius: 9999px; padding-inline: 10px; }
+.bdp-legacy :focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #174A78; }
+@media (prefers-reduced-motion: reduce) { .bdp-legacy * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+/* Hand-built surfaces in member pages take the Card shape: 16px radius; soft lift only when not nested in another surface. */
+.bdp-member .rounded-ds-lg.border.bg-bg-surface { border-radius: 16px; }
+.bdp-member .rounded-ds-lg.border.bg-bg-surface:not(:is(.card-ds, .rounded-ds-lg, [role=dialog]) *) { box-shadow: 0 1px 2px rgba(16,54,92,0.04), 0 12px 32px -16px rgba(16,54,92,0.14); }

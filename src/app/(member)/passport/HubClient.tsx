@@ -46,7 +46,7 @@ export function HubClient({ hub, journey, completion }: { hub: PassportHub; jour
       <section className="flex flex-col gap-6 rounded-ds-lg bg-bg-inverse p-6 text-text-on-inverse md:flex-row md:items-center md:justify-between md:p-10">
         <div className="flex max-w-[560px] flex-col gap-3">
           <p className="t-overline text-text-on-inverse-muted">Your Digital Passport</p>
-          <h1 className="t-display-m md:t-display-l">{title}</h1>
+          <h1 className="page-title !text-text-on-inverse">{title}</h1>
           <p className="t-body-m text-text-on-inverse-muted">{lead}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <Link href={`/p/${v.slug}`} target="_blank" className={btnClass("secondary", "!border-transparent")}>Preview as visitor</Link>

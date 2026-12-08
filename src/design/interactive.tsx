@@ -21,7 +21,14 @@ export function Checkbox({ name, label, defaultChecked, checked, onChange, disab
 }
 
 /* Radio — State=Off|On */
-export function Radio({ name, value, label, sub, defaultChecked, checked, onChange, required }: { name: string; value: string; label: ReactNode; sub?: ReactNode; defaultChecked?: boolean; checked?: boolean; onChange?: (v: string) => void; required?: boolean }) {
+export function Radio({ name, value, label, sub, defaultChecked, checked, onChange, required, card }: { name: string; value: string; label: ReactNode; sub?: ReactNode; defaultChecked?: boolean; checked?: boolean; onChange?: (v: string) => void; required?: boolean; card?: boolean }) {
+  if (card) return (
+    <label className="sel-card !min-h-[56px] !flex-row items-center !gap-3 !px-4 !py-3" data-selected={!!checked}>
+      <input type="radio" name={name} value={value} className="sr-only" defaultChecked={defaultChecked} checked={checked} onChange={() => onChange?.(value)} required={required} />
+      <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">{label}</span>{sub && <span className="t-body-s text-text-secondary">{sub}</span>}</span>
+      <SelectionCheck />
+    </label>
+  );
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3">
       <input type="radio" name={name} value={value} className="peer sr-only" defaultChecked={defaultChecked} checked={checked} onChange={() => onChange?.(value)} required={required} />
@@ -49,10 +56,10 @@ export function Toggle({ name, label, defaultChecked, checked, onChange }: { nam
 /* Chip — Selected=Off|On (multi-select) */
 export function Chip({ label, selected, onToggle, name, value }: { label: string; selected: boolean; onToggle: () => void; name?: string; value?: string }) {
   return (
-    <button type="button" aria-pressed={selected} onClick={onToggle}
-      className={cx("ds-motion t-label-m inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2",
-        selected ? "border-[1.5px] border-action-primary bg-bg-accent-soft px-[15px] text-text-accent" : "border border-border-default bg-bg-surface text-text-primary hover:border-border-strong")}>
-      {selected && <Icon name="check" size={16} />}{label}
+    <button type="button" aria-pressed={selected} onClick={onToggle} data-selected={selected}
+      className={cx("chip-ds ds-motion t-label-m inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 active:scale-[0.98]",
+        selected ? "border-[1.5px] border-signature-gold bg-[#FFFDF8] px-[15px] text-text-primary" : "border border-border-default bg-bg-surface text-text-primary hover:border-[#AAB8C8]")}>
+      {selected && <span className="chip-check" aria-hidden><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.4 6.3l2.3 2.3 4.9-5.2" stroke="#081A30" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>}{label}
       {selected && name && <input type="hidden" name={name} value={value ?? label} />}
     </button>
   );

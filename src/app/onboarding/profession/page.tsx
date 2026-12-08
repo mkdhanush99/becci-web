@@ -11,7 +11,7 @@ export default async function Profession() {
   const r = await currentRegistration();
   if (!r) redirect("/sign-in");
   return (
-    <div className="bdp min-h-screen">
+    <div className="bdp bdp-flow min-h-screen">
       <FlowTopBar phase={4} mobileTitle="Your roles" backHref="/dashboard" progress={30} />
       <FlowColumn wide overline="Your roles" title="What do you do?" lead="Choose all that apply. Then mark one as your primary role — it leads your Passport. You can change this any time.">
         <RolePicker initial={r.bdp.roles ?? []} initialPrimary={r.bdp.primaryRole ?? ""} />

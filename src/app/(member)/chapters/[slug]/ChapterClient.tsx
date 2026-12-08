@@ -46,13 +46,13 @@ export function ChapterClient({ d, meId }: { d: D; meId: string }) {
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
             <p className="t-overline text-[#C6A15B]">{LEVEL[c.level] ?? "Chapter"}{d.parent && <> · part of <Link href={`/chapters/${d.parent.slug}`} className="underline">{d.parent.name}</Link></>}</p>
-            <h1 className="t-display-m font-serif4 mt-1">{c.name}</h1>
+            <h1 className="page-title mt-1">{c.name}</h1>
             <p className="t-body-s mt-1 flex items-center gap-1 text-white/75"><Icon name="map-pin" size={16} />{place}</p>
             {c.description && <p className="t-body-m mt-3 max-w-[620px] text-white/85">{c.description}</p>}
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-white/75">
               {c.rhythm && <span className="t-body-s flex items-center gap-1.5"><Icon name="calendar" size={16} />Meets {c.rhythm}</span>}
               {c.venue && member && <span className="t-body-s flex items-center gap-1.5"><Icon name="building" size={16} />{c.venue}</span>}
-              {c.status === "forming" && <span className="t-body-s flex items-center gap-1.5 text-[#E7C987]"><Icon name="clock" size={16} />Forming — first meetings being planned</span>}
+              {c.status === "forming" && <span className="t-body-s flex items-center gap-1.5 text-signature-gold"><Icon name="clock" size={16} />Forming — first meetings being planned</span>}
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
