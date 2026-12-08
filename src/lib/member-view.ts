@@ -92,15 +92,16 @@ export function completionSections(roles: string[], rp: RoleProgress[], register
 }
 
 export async function recentActivity(memberId: string) {
-  const [notes, sessions] = await Promise.all([
-    db.notification.findMany({ where: { memberId }, orderBy: { createdAt: "desc" }, take: 5 }),
-    db.session.findMany({ where: { memberId }, orderBy: { createdAt: "desc" }, take: 3 }),
-  ]);
-  const device = (ua: string) => /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "a browser";
-  return [
-    ...notes.map((n) => ({ at: n.createdAt, text: n.title, unread: !n.readAt })),
-    ...sessions.slice(1).map((s) => ({ at: s.createdAt, text: `Signed in on ${device(s.device)}`, unread: false })),
-  ].sort((a, b) => +b.at - +a.at).slice(0, 4);
+  // Notifications only: sign-ins live in Settings › Security, not in a business feed.
+  const notes = await db.notification.findMany({ where: { memberId }, orderBy: { createdAt: "desc" }, take: 12 });
+  const out: { at: Date; text: string; unread: boolean; href?: string; n: number }[] = [];
+  for (const n of notes) {
+    const prev = out[out.length - 1];
+    // Collapse back-to-back repeats of the same update.
+    if (prev && prev.text === n.title) { prev.n += 1; prev.unread ||= !n.readAt; continue; }
+    out.push({ at: n.createdAt, text: n.title, unread: !n.readAt, href: n.link && n.link.startsWith("/") && !n.link.startsWith("//") ? n.link : undefined, n: 1 });
+  }
+  return out.slice(0, 4);
 }
 
 export function ago(d: Date) {

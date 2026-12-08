@@ -95,7 +95,7 @@ function NavLink({ item, path, sp, badge = 0, rail = false }: { item: NavItem; p
     <Link href={item.href} aria-current={active ? "page" : undefined} aria-label={rail ? item.label : undefined} title={rail ? item.label : undefined}
       className={cx("t-label-m ds-motion relative flex h-9 items-center gap-3 rounded-ds-md",
         rail ? "justify-center px-0" : "px-3",
-        active ? "bg-bg-accent-soft text-text-accent before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-signature-gold" : "text-text-primary hover:bg-bg-subtle")}>
+        active ? "bg-bg-accent-soft text-text-accent font-medium" : "text-text-primary hover:bg-bg-subtle")}>
       <Icon name={item.icon} size={18} className={active ? "text-text-accent" : "text-text-secondary"} />
       {!rail && <span className="truncate">{item.label}</span>}
       {badge > 0 && (rail ? <span className="absolute right-1.5 top-1 size-2 rounded-full bg-signature-gold" aria-hidden /> : <Badge n={badge} className="ml-auto" />)}

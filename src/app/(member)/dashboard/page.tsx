@@ -13,7 +13,6 @@ import { canInvoice } from "@/lib/invoices";
 import { Icon, StatusPill, cx } from "@/design/ui";
 import { ShareButton } from "@/design/ShareButton";
 import { ReadinessRing } from "@/design/ReadinessRing";
-import { KpiNumber } from "@/design/KpiNumber";
 import type { IconName } from "@/design/icon-data";
 import { MiniPassport } from "@/design/passport/PassportDocument";
 import { getPassportHub } from "@/lib/passport";
@@ -33,23 +32,25 @@ export default async function Dashboard() {
   const pb = await primaryBusiness(m.id);
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
   const invoicing = canInvoice(m);
+  // Each count degrades to empty on its own failure instead of failing the whole page.
+  const safe = <T,>(p: Promise<T>, fallback: T): Promise<T> => p.catch((e) => { console.error("dashboard query failed", e instanceof Error ? e.message : e); return fallback; });
   const [activity, refs, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries, connections, unreadMsgs, unreadNotes] = await Promise.all([
-    recentActivity(m.id),
-    db.referral.findMany({ where: { OR: [{ fromId: m.id }, { toId: m.id }] }, select: { fromId: true, toId: true, status: true, confirmedValue: true, verified: true } }),
-    db.contactRequest.count({ where: { toId: m.id, status: "pending", expiresAt: { gt: now } } }),
-    db.meeting.findMany({ where: { status: "accepted", startsAt: { gte: now }, OR: [{ requesterId: m.id }, { inviteeId: m.id }] }, orderBy: { startsAt: "asc" }, take: 5, select: { id: true, topic: true, startsAt: true, mode: true, requesterId: true, inviteeId: true } }),
-    db.event.findMany({ where: { date: { gte: now }, cancelledAt: null }, orderBy: { date: "asc" }, take: 5, select: { id: true, title: true, date: true, location: true } }),
-    db.referral.count({ where: { toId: m.id, status: "SUBMITTED" } }),
-    db.meeting.count({ where: { status: "requested", awaitingId: m.id } }),
-    db.passport.findUnique({ where: { memberId: m.id }, select: { slug: true, status: true, audience: true } }),
-    m.categoryId ? db.category.findUnique({ where: { id: m.categoryId }, select: { name: true } }) : null,
-    invoicing ? db.invoicePayment.count({ where: { status: "pending", invoice: { memberId: m.id } } }) : 0,
-    invoicing ? db.invoice.count({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null } }) : 0,
-    db.passportEnquiry.count({ where: { toId: m.id, status: "new" } }),
-    db.contactRequest.count({ where: { status: "approved", expiresAt: { gt: now }, OR: [{ fromId: m.id }, { toId: m.id }] } }),
-    unreadTotal(m.id),
+    safe(recentActivity(m.id), []),
+    safe(db.referral.findMany({ where: { OR: [{ fromId: m.id }, { toId: m.id }] }, select: { fromId: true, toId: true, status: true, confirmedValue: true, verified: true } }), []),
+    safe(db.contactRequest.count({ where: { toId: m.id, status: "pending", expiresAt: { gt: now } } }), 0),
+    safe(db.meeting.findMany({ where: { status: "accepted", startsAt: { gte: now }, OR: [{ requesterId: m.id }, { inviteeId: m.id }] }, orderBy: { startsAt: "asc" }, take: 5, select: { id: true, topic: true, startsAt: true, mode: true, requesterId: true, inviteeId: true } }), []),
+    safe(db.event.findMany({ where: { date: { gte: now }, cancelledAt: null }, orderBy: { date: "asc" }, take: 5, select: { id: true, title: true, date: true, location: true } }), []),
+    safe(db.referral.count({ where: { toId: m.id, status: "SUBMITTED" } }), 0),
+    safe(db.meeting.count({ where: { status: "requested", awaitingId: m.id } }), 0),
+    safe(db.passport.findUnique({ where: { memberId: m.id }, select: { slug: true, status: true, audience: true } }), null),
+    m.categoryId ? safe(db.category.findUnique({ where: { id: m.categoryId }, select: { name: true } }), null) : null,
+    invoicing ? safe(db.invoicePayment.count({ where: { status: "pending", invoice: { memberId: m.id } } }), 0) : 0,
+    invoicing ? safe(db.invoice.count({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null } }), 0) : 0,
+    safe(db.passportEnquiry.count({ where: { toId: m.id, status: "new" } }), 0),
+    safe(db.contactRequest.count({ where: { status: "approved", expiresAt: { gt: now }, OR: [{ fromId: m.id }, { toId: m.id }] } }), 0),
+    safe(unreadTotal(m.id), 0),
     // Same count as the header bell, so the two never disagree.
-    db.notification.count({ where: { memberId: m.id, readAt: null } }),
+    safe(db.notification.count({ where: { memberId: m.id, readAt: null } }), 0),
   ]);
   const given = refs.filter((r) => r.fromId === m.id), received = refs.filter((r) => r.toId === m.id);
   const verifiedWon = refs.filter((r) => r.status === "WON" && r.verified).reduce((s, r) => s + r.confirmedValue, 0);
@@ -98,29 +99,29 @@ export default async function Dashboard() {
 
   // Lead metrics first (business won, referrals received); the rest stay quiet. Requirements live in the exchange, never twice.
   const kpis: { label: string; value: number; money?: boolean; sub: string; zero: string; href: string; lead?: boolean }[] = [
-    { label: "Verified business", value: verifiedWon, money: true, sub: "Referrals given and received, confirmed by BECCI", zero: "Close a referral to see it here", href: "/growth-tracker", lead: true },
+    { label: "Verified referral value", value: verifiedWon, money: true, sub: "Won referrals, given and received, confirmed by BECCI", zero: "Close a referral to see it here", href: "/growth-tracker", lead: true },
     { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", zero: "Share your Passport to get referred", href: "/referrals", lead: true },
-    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", zero: "Find members to connect", href: "/community?tab=connections" },
+    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", zero: "Find members to connect", href: "/community" },
     { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, zero: "Give your first referral", href: "/referrals?tab=given" },
-    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, zero: "Book a 1:1 meeting", href: "/meetings" },
+    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: [meetings.length ? `${meetings.length} 1:1` : "", events.length ? `${events.length} chapter event${events.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "), zero: "Book a 1:1 meeting", href: "/meetings" },
   ];
   if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", zero: "Nothing outstanding", href: "/invoices?status=unpaid" });
   const leadKpis = kpis.filter((k) => k.lead), restKpis = kpis.filter((k) => !k.lead);
 
   const facts: [string, ReactNode][] = [
-    ["Membership no.", <span key="n" data-member-no className="flex flex-col">{memberNo ?? (m.status === "ACTIVE" ? <>Not issued yet<span className="t-caption font-normal text-[#667085]">The Secretariat adds it · <Link href="/support" className="inline-flex min-h-11 items-center lg:min-h-0 text-[#174A78] underline-offset-2 hover:underline">Ask Support</Link></span></> : "Issued on approval")}</span>],
+    ["Membership no.", <span key="n" data-member-no className="flex flex-col">{memberNo ?? (m.status === "ACTIVE" ? <>Not issued yet<span className="t-caption font-normal text-text-secondary">The Secretariat adds it · <Link href="/support" className="inline-flex min-h-11 items-center lg:min-h-0 text-text-accent underline-offset-2 hover:underline">Ask Support</Link></span></> : "Issued on approval")}</span>],
     ["Registration", v.registrationId],
-    ...(m.status === "ACTIVE" ? [["Valid until", m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : <span key="vu" className="flex flex-col">Not recorded yet<span className="t-caption font-normal text-[#667085]">Renewals are recorded by the Secretariat</span></span>] as [string, ReactNode]] : []),
-    ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="inline-flex min-h-11 items-center lg:min-h-0 text-[#174A78] hover:underline">Not added yet</Link>],
+    ...(m.status === "ACTIVE" ? [["Valid until", m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : <span key="vu" className="flex flex-col">Not recorded yet<span className="t-caption font-normal text-text-secondary">Renewals are recorded by the Secretariat</span></span>] as [string, ReactNode]] : []),
+    ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="inline-flex min-h-11 items-center lg:min-h-0 text-text-accent hover:underline">Not added yet</Link>],
   ];
 
   const stat = (k: (typeof kpis)[number], big?: boolean) => (
     <Link href={k.href} className="v3-stat" data-hue={k.money ? "gold" : undefined} data-kpi={k.label}>
       <span className="v3-k">{k.label}</span>
-      <span className={cx("v3-num", big ? "text-[32px] leading-10 lg:text-[40px] lg:leading-[48px]" : "text-[22px] leading-8")}>{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
+      <span className={cx("v3-num", big ? "text-[32px] leading-10 lg:text-[40px] lg:leading-[48px]" : "text-[22px] leading-8")}>{k.money ? inr(k.value) : k.value.toLocaleString("en-IN")}</span>
       {k.value === 0
-        ? <span className="t-caption inline-flex items-center gap-1 truncate text-[#174A78]">{k.zero}<Icon name="arrow-right" size={12} /></span>
-        : <span className="t-caption truncate text-[#667085]">{k.sub}</span>}
+        ? <span className={cx("t-caption inline-flex items-center gap-1 text-text-accent", big ? "line-clamp-2" : "truncate")}>{k.zero}<Icon name="arrow-right" size={12} /></span>
+        : <span className={cx("t-caption text-text-secondary", big ? "line-clamp-2" : "truncate")}>{k.sub}</span>}
     </Link>
   );
   const restGrid = (cls: string) => (
@@ -130,11 +131,11 @@ export default async function Dashboard() {
   );
 
   return (
-    <main data-ds3 data-dashboard className="flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+    <div data-ds3 data-dashboard className="flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
       {/* A. What needs you (the lead), then who you are */}
       <section aria-labelledby="hello" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <p className="t-body-m text-[#344054]">{greeting()}, <span className="font-medium text-[#081A30]">{m.name}</span></p>
+          <p className="t-body-m text-[#344054]">{greeting()}, <span className="font-medium text-text-primary">{m.name}</span></p>
           <h1 id="hello" className="v3-display">{steps.length ? <>{steps.length} thing{steps.length === 1 ? "" : "s"} need{steps.length === 1 ? "s" : ""} you.</> : inReview ? "BECCI is reviewing your application." : "You're all caught up."}</h1>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone={ms.tone}>{ms.label}</StatusPill>
@@ -148,69 +149,74 @@ export default async function Dashboard() {
             <Link href="/passport" className={cx("v3-btn lg:hidden", steps[0] ? "v3-btn-line" : "v3-btn-solid")}><Icon name="id-card" size={16} />Digital Passport</Link>
           </div>
         </div>
-        <div className="flex min-w-0 flex-col border-t border-[#E3E8EF] pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+        <div className="flex min-w-0 flex-col border-t border-border-default pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          {v.completion >= 100 ? (
+            <p className="t-label-m flex items-center gap-2 pb-4 text-text-primary" data-profile-complete><Icon name="check-circle" size={18} className="text-status-success" />Profile complete</p>
+          ) : (
           <Link href="/profile/completion" className="group flex items-center gap-4 pb-4" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
             <ReadinessRing light value={v.completion} label="Profile" size={64} className="[&_.t-caption]:hidden" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="v3-k">Profile completion</span>
-              <span className="t-label-m text-[#081A30]">{v.completion >= 100 ? "Complete" : `${100 - v.completion}% to go`}</span>
-              {!steps[0]?.profile && v.completion < 100 && <span className="v3-link group-hover:underline">See what is missing<Icon name="arrow-right" size={14} /></span>}
+              <span className="t-label-m text-text-primary">{100 - v.completion}% to go</span>
+              {!steps[0]?.profile && <span className="v3-link group-hover:underline">See what is missing<Icon name="arrow-right" size={14} /></span>}
             </span>
           </Link>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[#EEF1F5] pt-4">
+          )}
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border-subtle pt-4">
             {facts.map(([k, val], i) => (
               <div key={k} className={cx("flex min-w-0 flex-col gap-0.5", i === facts.length - 1 && facts.length % 2 === 1 && "col-span-2")}>
                 <dt className="v3-k">{k}</dt>
-                <dd className="t-label-m min-w-0 break-words text-[#081A30]">{val}</dd>
+                <dd className="t-label-m min-w-0 break-words text-text-primary">{val}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex min-w-0 flex-col gap-8">
+      {/* Phone: the two columns dissolve so the Passport sits right after what needs doing. */}
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
           {/* B. Everything after the hero's one next step */}
           {rest.length > 0 ? (
-            <section aria-labelledby="next-steps" className="v3-panel overflow-hidden">
+            <section aria-labelledby="next-steps" className="v3-panel overflow-hidden max-lg:order-1">
               <div className="v3-head"><h2 id="next-steps" className="v3-h2 flex-1 !text-[17px]">Also waiting</h2></div>
-              <ul className="divide-y divide-[#EEF1F5]" role="list">
+              <ul className="divide-y divide-border-subtle" role="list">
                 {rest.map((s) => (
                   <li key={s.title}>
                     <Link href={s.href} className="v3-row" data-hue={s.tone ? "gold" : undefined}>
                       <span className="v3-ico"><Icon name={s.icon} size={17} /></span>
-                      <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m text-[#081A30]">{s.title}</span><span className="t-body-s truncate text-[#667085]">{s.sub}</span></span>
+                      <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m text-text-primary">{s.title}</span><span className="t-body-s truncate text-text-secondary">{s.sub}</span></span>
                       <span className="v3-link !hidden sm:!inline-flex">{s.cta}<Icon name="arrow-right" size={14} /></span>
-                      <Icon name="chevron-right" size={18} className="text-[#98A2B3] sm:hidden" />
+                      <Icon name="chevron-right" size={18} className="text-border-strong sm:hidden" />
                     </Link>
                   </li>
                 ))}
               </ul>
             </section>
           ) : !steps.length && (
-            <section aria-labelledby="next-steps" className="v3-panel overflow-hidden" data-review={inReview ? "" : undefined}>
+            <section aria-labelledby="next-steps" className="v3-panel overflow-hidden max-lg:order-1" data-review={inReview ? "" : undefined}>
               <div className="v3-head"><h2 id="next-steps" className="v3-h2 flex-1 !text-[17px]">{inReview ? "Your application" : "Needs your attention"}</h2></div>
               {inReview ? (
                 <div className="flex flex-wrap items-start gap-3 px-5 py-5 sm:items-center">
                   <Icon name="check-circle" size={20} className="mt-0.5 shrink-0 text-status-success sm:mt-0" />
-                  <p className="t-body-m min-w-0 flex-1 text-[#081A30]">
+                  <p className="t-body-m min-w-0 flex-1 text-text-primary">
                     Nothing is needed from you while BECCI reviews it.
-                    {(m.submittedAt || m.appRef) && <span className="t-body-s block text-[#667085]">{m.submittedAt ? `Submitted ${m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : ""}{m.submittedAt && m.appRef ? " · " : ""}{m.appRef ? `Ref ${m.appRef}` : ""}</span>}
+                    {(m.submittedAt || m.appRef) && <span className="t-body-s block text-text-secondary">{m.submittedAt ? `Submitted ${m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : ""}{m.submittedAt && m.appRef ? " · " : ""}{m.appRef ? `Ref ${m.appRef}` : ""}</span>}
                   </p>
                   <Link href="/apply" className="v3-link max-sm:basis-full max-sm:pl-8">View application<Icon name="arrow-right" size={14} /></Link>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-3 px-5 py-5">
                   <Icon name="check-circle" size={20} className="text-status-success" />
-                  <p className="t-body-m flex-1 text-[#081A30]">Nothing is waiting on you. A good moment to pass on a referral.</p>
-                  <Link href="/referrals?new=1" className="v3-link">Send a referral<Icon name="arrow-right" size={14} /></Link>
+                  <p className="t-body-m flex-1 text-text-primary">Nothing is waiting on you. A good moment to pass on a referral.</p>
+                  <Link href="/referrals?new=1" className="v3-link">Give a referral<Icon name="arrow-right" size={14} /></Link>
                 </div>
               )}
             </section>
           )}
 
           {/* C. Activity: two lead numbers, the rest quieter (collapsed on phones) */}
-          <section aria-labelledby="overview" className="flex flex-col gap-3">
+          <section aria-labelledby="overview" className="flex flex-col gap-3 max-lg:order-3">
             <div className="flex items-baseline justify-between gap-3"><h2 id="overview" className="v3-over">Your activity</h2><Link href="/growth-tracker" className="v3-link">Growth Tracker<Icon name="arrow-right" size={14} /></Link></div>
             <ul className="v3-grid grid-cols-2" role="list">
               {leadKpis.map((k) => <li key={k.label}>{stat(k, true)}</li>)}
@@ -226,9 +232,9 @@ export default async function Dashboard() {
           </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
           {/* F. The Passport itself, not a description of it */}
-          <section aria-labelledby="passport" className="flex flex-col gap-3">
+          <section aria-labelledby="passport" className="flex flex-col gap-3 max-lg:order-2">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="passport" className="v3-over">Digital Business Passport</h2>
               <Link href="/passport" className="v3-link">{passport ? "Open" : "Set up"}<Icon name="arrow-right" size={14} /></Link>
@@ -241,34 +247,34 @@ export default async function Dashboard() {
                 <div className="flex flex-wrap items-center gap-3">
                   {pLive && pEmpty
                     ? <Link href="/passport#visitors" className="v3-link flex-1">Live, but empty · add what visitors see<Icon name="arrow-right" size={14} /></Link>
-                    : <span className="t-caption flex-1 text-[#667085]">{pState} · link, QR and PDF</span>}
+                    : <span className="t-caption flex-1 text-text-secondary">{pState} · link, QR and PDF</span>}
                   {passport?.status === "live" && pActive && mini.sections.length > 0 && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
                 </div>
               </>
             ) : (
               <div className="flex flex-col gap-3 rounded-[16px] border border-dashed border-[#D0D7E2] p-5">
-                <p className="t-body-m text-[#081A30]">Your Passport replaces the visiting card: one link, a QR code and a PDF.</p>
-                <p className="t-body-s text-[#667085]">You decide which details are public before anything is shared.</p>
+                <p className="t-body-m text-text-primary">Your Passport replaces the visiting card: one link, a QR code and a PDF.</p>
+                <p className="t-body-s text-text-secondary">You decide which details are public before anything is shared.</p>
                 <Link href="/passport" className="v3-link">Review privacy and set it up<Icon name="arrow-right" size={14} /></Link>
               </div>
             )}
           </section>
 
           {/* G. Upcoming */}
-          <section aria-labelledby="schedule" className="v3-sec">
-            <div className="v3-head"><h2 id="schedule" className="v3-h2 flex-1 !text-[17px]">Upcoming</h2><Link href="/meetings?tab=calendar" className="v3-link">Calendar<Icon name="arrow-right" size={14} /></Link></div>
+          <section aria-labelledby="schedule" className="v3-sec flex flex-col gap-3 !border-t-0 max-lg:order-4">
+            <div className="flex items-baseline justify-between gap-3"><h2 id="schedule" className="v3-over flex-1">Upcoming</h2><Link href="/meetings?tab=calendar" className="v3-link">Calendar<Icon name="arrow-right" size={14} /></Link></div>
             {schedule.length ? (
-              <ul className="divide-y divide-[#EEF1F5]" role="list">
+              <ul className="divide-y divide-border-subtle" role="list">
                 {schedule.map((s) => (
                   <li key={s.key}>
                     <Link href={s.href} className="v3-row !items-start">
-                      <span className="flex w-11 shrink-0 flex-col items-center rounded-[10px] border border-[#E3E8EF] py-1 leading-none text-[#10365C]">
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#667085]">{s.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span>
+                      <span className="flex w-11 shrink-0 flex-col items-center rounded-[10px] border border-border-default py-1 leading-none text-action-primary">
+                        <span className="text-[11px] font-medium uppercase tracking-wide text-text-secondary">{s.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span>
                         <span className="text-[17px] font-semibold leading-6">{s.at.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" })}</span>
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="t-label-m truncate text-[#081A30]">{s.title}</span>
-                        <span className="t-caption truncate text-[#667085]">{when(s.at)} · {s.kind} · {s.sub}</span>
+                        <span className="t-label-m truncate text-text-primary">{s.title}</span>
+                        <span className="t-caption truncate text-text-secondary">{when(s.at)} · {s.kind} · {s.sub}</span>
                       </span>
                     </Link>
                   </li>
@@ -276,34 +282,34 @@ export default async function Dashboard() {
               </ul>
             ) : (
               <div className="flex flex-col gap-1 py-2">
-                <p className="t-body-s text-[#081A30]">Your calendar is clear.</p>
+                <p className="t-body-s text-text-primary">Your calendar is clear.</p>
                 <Link href="/meetings" className="v3-link self-start">Request a 1:1 meeting<Icon name="arrow-right" size={14} /></Link>
               </div>
             )}
           </section>
 
           {/* H. Recent activity */}
-          <section aria-labelledby="activity" className="v3-sec">
-            <div className="v3-head"><h2 id="activity" className="v3-h2 flex-1 !text-[17px]">Recent activity</h2>{unreadNotes ? <Link href="/notifications" className="v3-tag" data-hue="gold" data-unread={unreadNotes}><i />{unreadNotes} unread</Link> : null}<Link href="/notifications" className="v3-link">All</Link></div>
+          <section aria-labelledby="activity" className="v3-sec flex flex-col gap-3 !border-t-0 max-lg:order-5">
+            <div className="flex items-baseline justify-between gap-3"><h2 id="activity" className="v3-over flex-1">Recent activity</h2>{unreadNotes ? <Link href="/notifications" className="v3-tag" data-hue="gold" data-unread={unreadNotes}><i />{unreadNotes} unread</Link> : null}<Link href="/notifications" className="v3-link">All</Link></div>
             {activity.length ? (
               <ol className="flex flex-col py-1" role="list">
                 {activity.map((a, i) => (
                   <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
-                    {i < activity.length - 1 && <span className="absolute bottom-0 left-[3.5px] top-3 w-px bg-[#E3E8EF]" aria-hidden />}
+                    {i < activity.length - 1 && <span className="absolute bottom-0 left-[3.5px] top-3 w-px bg-border-default" aria-hidden />}
                     <span className={cx("relative mt-1.5 size-2 shrink-0 rounded-full", a.unread ? "bg-signature-gold" : "bg-[#D0D7E2]")} aria-hidden />
-                    <span className="flex min-w-0 flex-col"><span className={cx("t-body-s text-[#081A30]", a.unread && "font-medium")}>{a.text}</span><span className="t-caption text-[#667085]">{ago(a.at)}</span></span>
+                    <span className="flex min-w-0 flex-col"><span className={cx("t-body-s text-text-primary", a.unread && "font-medium")}>{a.unread && <span className="sr-only">New: </span>}{a.href ? <Link href={a.href} className="hover:underline">{a.text}</Link> : a.text}{a.n > 1 && <span className="text-text-secondary"> ×{a.n}</span>}</span><span className="t-caption text-text-secondary">{ago(a.at)}</span></span>
                   </li>
                 ))}
               </ol>
             ) : (
               <div className="flex flex-col gap-1 py-2">
-                <p className="t-body-s text-[#081A30]">Updates about your registration and membership will appear here.</p>
+                <p className="t-body-s text-text-primary">Updates about your registration and membership will appear here.</p>
                 <Link href="/profile/completion" className="v3-link self-start">Complete your profile<Icon name="arrow-right" size={14} /></Link>
               </div>
             )}
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

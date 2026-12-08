@@ -368,7 +368,7 @@
   background: #FFFFFF;
 }
 /* Shell chrome inside the v3 scope: white rail, mono group labels, tinted active item. */
-.bdp-member aside nav .t-overline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.1em; font-weight: 500; }
+.bdp-member aside nav .t-overline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.1em; font-weight: 500; }
 .bdp-member aside nav a[aria-current="page"] { background: #EAF1FA; color: #10365C; }
 .bdp-member [data-topbar] { background: rgba(255,255,255,0.92); }
 
@@ -436,9 +436,8 @@
 @media (hover: hover) and (pointer: fine) { [data-ds3] .v3-node:hover { transform: translateY(-2px); border-color: #98A2B3; } }
 [data-ds3] .v3-node:active { transform: scale(0.985); }
 
-/* Stat with a hued accent rule on its leading edge; numbers stay navy, the rule carries the category. */
+/* Stat cell: label, numeral, caption. Lead stats are marked by a larger numeral, not a side rule. */
 [data-ds3] .v3-stat { position: relative; display: flex; height: 100%; flex-direction: column; gap: 4px; padding: 16px 18px 16px 20px; transition: background-color 160ms ease-out; }
-[data-ds3] .v3-stat::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--h-dot); }
 [data-ds3] a.v3-stat:hover { background: #F8FAFC; }
 
 /* Row (list item inside a panel). */
