@@ -55,3 +55,7 @@ skills-lock.json
 .taste-skill/
 scripts/*.png
 member-becci-in.env
+
+# E2E runs write screenshots and PDFs to the repo root; keep new ones out of git (tracked ones stay tracked).
+/*.png
+/*.pdf
