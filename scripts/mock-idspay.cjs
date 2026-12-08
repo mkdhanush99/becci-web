@@ -26,8 +26,8 @@ http.createServer((req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (req.url === '/__calls') return send(200, calls);
   // Stand-in for the DigiLocker consent page: "signs in" and returns to the redirectUrl given to generateToken.
-  if (req.url.startsWith('/digilocker')) {
-    const u = new URL(req.url, `http://127.0.0.1:${port}`); const s = sessions[u.searchParams.get('token')];
+  if (req.url.startsWith('/api/v1/uat/srv2/v1/digilocker/start/')) {
+    const u = new URL(req.url, `http://127.0.0.1:${port}`); const s = byClient[u.pathname.split('/').pop()];
     if (!s) return send(400, err(400, 'Unknown token'));
     s.done = u.searchParams.get('cancel') !== '1';
     res.writeHead(302, { location: s.redirectUrl }); return res.end();
@@ -40,10 +40,10 @@ http.createServer((req, res) => {
       if (mode.auth === 'bad' || b.api_key !== CREDS.api_key) return send(401, err(401, 'Invalid API credentials'));
       if (b.methodName === 'generateToken') {
         if (!b.redirectUrl || !b.logoUrl) return send(400, err(400, 'redirectUrl and logoUrl are required'));
-        const id = `digilocker_mock${Object.keys(sessions).length + 1}`, token = `tok${Date.now()}`;
+        const id = `e6da94f1-0000-4000-8000-${String(Object.keys(sessions).length + 1).padStart(12, '0')}`, token = `tok${Date.now()}`;
         sessions[token] = { id, redirectUrl: b.redirectUrl, done: false }; byClient[id] = sessions[token];
         return send(200, { status: { code: 200, type: 'success', message: 'Digilocker Digital KYC Token generated successfully.' }, message: 'Digilocker Digital KYC Token generated successfully.',
-          data: { client_id: id, token, url: `http://127.0.0.1:${port}/digilocker`, expiry_seconds: 1800 } });
+          data: { client_id: id, token, url: `http://127.0.0.1:${port}/api/v1/uat/srv2/v1/digilocker/start/${id}`, expiry_seconds: 1800 } });
       }
       if (b.methodName === 'fetchDetails') {
         const s = byClient[b.client_id];

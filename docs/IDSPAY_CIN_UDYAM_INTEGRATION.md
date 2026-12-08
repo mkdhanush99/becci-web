@@ -169,8 +169,8 @@ Flow (`/register/details`, step 1, "Continue with DigiLocker", consent required)
 
 Limits: 5 starts per connection per hour, 10 per day. Each call is logged to `ApiUsage` (endpoint `digilocker-token` / `digilocker-fetch`) without personal data.
 
-**Confirm with one real call:** the document's sample `url` (`https://javabackend.idspay.in/digilocker`) is shown without the token. If the real `url`
-does not contain the token, BECCI adds it as `?token=…`. If DigiLocker does not open, send the exact `generateToken` response shape (with values masked).
+Real production `generateToken` response (2026-12-08): `data.url` = `https://javabackend.idspay.in/api/v1/prod/srv2/v1/digilocker/start/<client_id>`.
+It already identifies the session, so it is used exactly as returned and `token` is not used.
 `NEXT_PUBLIC_SITE_URL` must be `https://member.becci.in` in production so `redirectUrl` and `logoUrl` are public HTTPS URLs.
 
 Test: `node scripts/e2e-digilocker.cjs <outdir>` (mock provider, as in §7).

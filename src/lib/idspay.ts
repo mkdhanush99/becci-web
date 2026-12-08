@@ -130,15 +130,14 @@ export const digilockerStart = (redirectUrl: string, logoUrl: string) =>
   idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "generateToken", redirectUrl, logoUrl });
 export const digilockerFetch = (clientId: string) =>
   idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "fetchDetails", client_id: clientId });
-/** generateToken response → where to send the member. The documented `url` is used as returned; if it does not
- *  already carry the session token, the token is added as ?token= (the sample shows them as separate fields). */
+/** generateToken response → where to send the member. Real production response (2026-12-08):
+ *  data { client_id: "<uuid>", token: "<hex>", url: "https://javabackend.idspay.in/api/v1/prod/srv2/v1/digilocker/start/<client_id>", expiry_seconds: 1800 }
+ *  The url already identifies the session, so it is used exactly as returned; the token is not needed by BECCI. */
 export function digilockerSession(data: unknown): { clientId: string; url: string; expires: number } | null {
   const d = data as { client_id?: string; token?: string; url?: string; expiry_seconds?: number } | null;
   const local = !!process.env.IDSPAY_BASE_URL && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(d?.url ?? ""); // mock provider in tests
   if (!d?.client_id || !d.url || !(/^https:\/\//.test(d.url) || local)) return null;
-  let url = d.url;
-  if (d.token && !url.includes(d.token)) { const u = new URL(url); u.searchParams.set("token", d.token); url = u.toString(); }
-  return { clientId: String(d.client_id), url, expires: Math.min(Math.max(Number(d.expiry_seconds) || 1800, 300), 3600) };
+  return { clientId: String(d.client_id), url: d.url, expires: Math.min(Math.max(Number(d.expiry_seconds) || 1800, 300), 3600) };
 }
 
 // Aadhaar e-KYC (DigiLocker fetchDetails) → only demographic fields permitted for prefill.
