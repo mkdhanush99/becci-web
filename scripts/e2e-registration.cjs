@@ -30,12 +30,31 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.fill('#mobile', mobile);
     await p.screenshot({ path: `${out}/${name}-R2.png`, fullPage: true });
     await p.getByRole('button', { name: 'Continue', exact: true }).click();
-    // 3 · email + terms (ticked by default; marketing not ticked)
+    // 3 · email
     await p.locator('[data-reg-step=email]').waitFor();
-    assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
-    assert(!(await p.locator('input[name=consentComms]').isChecked()), 'updates not ticked by default');
     await p.fill('#email', 'lakshmi@example.in');
     await p.screenshot({ path: `${out}/${name}-R3.png`, fullPage: true });
+    await p.keyboard.press('Enter');
+    // 4 · community: drop-down (open, scroll, pick) and typing (filter) + terms (ticked by default; updates not ticked)
+    await p.locator('[data-reg-step=community]').waitFor();
+    assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
+    assert(!(await p.locator('input[name=consentComms]').isChecked()), 'updates not ticked by default');
+    await p.getByRole('button', { name: 'Send code' }).click();
+    await p.getByText('Choose your state.').waitFor();
+    await p.selectOption('#state', 'Telangana');
+    await p.getByRole('button', { name: 'Open list' }).click();
+    const list = p.locator('[data-community-list] [role=option]');
+    await list.nth(5).waitFor();
+    const full = await list.count();
+    assert(full > 50, `full list shown in drop-down (${full})`);
+    await p.screenshot({ path: `${out}/${name}-R4-list.png`, fullPage: true });
+    await p.locator('#community').fill('Mudi');
+    await p.locator('[data-community-list]').getByText('Mudiraj', { exact: false }).first().waitFor();
+    assert(await list.count() < full, 'typing filters the list');
+    await p.screenshot({ path: `${out}/${name}-R4-search.png`, fullPage: true });
+    assert(/Mudiraj/.test(await list.first().innerText()), 'starts-with match ranked first');
+    await list.first().locator('button').click();
+    assert(/Mudiraj/.test(await p.locator('#community').inputValue()), 'community picked');
     // Unticking terms blocks; ticking again continues
     await p.locator('input[name=consentTerms]').uncheck({ force: true });
     await p.getByRole('button', { name: 'Send code' }).click();
@@ -55,6 +74,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(m.status === 'SUBMITTED' && /^BECCI-APP-\d{4}-\d{6}$/.test(m.appRef) && m.name === 'Lakshmi Murthy' && m.email === 'lakshmi@example.in', `member ${m.status} ${m.appRef}`);
     const reg = JSON.parse(m.data).reg;
     assert(reg.consentRecord.terms === true && reg.consentRecord.comms === false, 'consent recorded');
+    assert(m.communityId && reg.state === 'Telangana' && /Mudiraj/.test(reg.communityName), 'community saved');
     assert(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v2')) === null, 'draft cleared');
     await p.screenshot({ path: `${out}/${name}-A4.png`, fullPage: true });
     await p.getByRole('link', { name: 'Continue: Your profession' }).click();

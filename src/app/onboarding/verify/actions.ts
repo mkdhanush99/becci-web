@@ -28,7 +28,8 @@ export async function saveCommunity(_: string | null, fd: FormData): Promise<str
   if (communityId === "other" && !other) return "Type your community as declared.";
   let cid: number | null = null;
   if (communityId !== "other") {
-    const c = await db.community.findFirst({ where: { id: Number(communityId), active: true } });
+    const code = ({ Telangana: "TG", "Andhra Pradesh": "AP" } as Record<string, string>)[state];
+    const c = code ? await db.community.findFirst({ where: { id: Number(communityId), state: code, active: true } }) : null;
     if (!c) return "Selected community is not valid. Please search again.";
     cid = c.id;
   }
@@ -39,7 +40,7 @@ export async function saveCommunity(_: string | null, fd: FormData): Promise<str
   }
   const data = JSON.parse(m.data || "{}");
   const reg = (data.reg ??= {});
-  reg.state ||= state;
+  reg.state = state;
   reg.communityId = communityId; reg.communityName = clean(fd.get("communityName")); reg.communityOther = other;
   if (doc) reg.docs = { ...(reg.docs ?? {}), community_certificate: doc };
   await db.member.update({ where: { id: m.id }, data: { communityId: cid, data: JSON.stringify(data) } });

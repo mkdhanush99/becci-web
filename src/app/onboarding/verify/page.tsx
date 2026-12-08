@@ -74,7 +74,7 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
           )}
         </Step>
 
-        <Step n={++n} title="Community" done={community && certificate}>
+        <Step n={++n} title={community ? "Community certificate" : "Community"} done={community && certificate}>
           <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} hasCertificate={certificate} />
         </Step>
 

@@ -50,9 +50,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   assert(usage.length === 2 && !JSON.stringify(usage).includes('LAKSHMI'), 'usage logged without personal data');
   // Community declaration + certificate
   const cf = p.locator('[data-community-form]');
-  await cf.locator('#state').selectOption('Telangana');
-  await cf.locator('#community').fill('Mudi');
-  await cf.getByRole('button', { name: /Mudiraj/ }).click();
+  await cf.locator('#state').selectOption('Andhra Pradesh');
+  await cf.locator('#community').fill('Rajaka');
+  await cf.locator('[data-community-list] [role=option]').first().locator('button').click();
   await cf.locator('input[type=file]').first().setInputFiles(require('path').join(__dirname, 'e2e-fixture.pdf'));
   await cf.getByText('Uploaded').first().waitFor({ timeout: 15000 });
   await cf.getByRole('button', { name: 'Save' }).click();

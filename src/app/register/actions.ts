@@ -1,5 +1,5 @@
 "use server";
-// Flow: name → mobile → email + terms → OTP (Passport created, membership application submitted) → profession →
+// Flow: name → mobile → email → community + terms → OTP (Passport created, membership application submitted) → profession →
 // details → digital presence → KYC/KYB (DigiLocker, Udyam/GSTIN/CIN; can be done later). OTP only confirms the mobile.
 import { claimInvitation } from "@/lib/invitations";
 import { cookies, headers } from "next/headers";
@@ -10,6 +10,7 @@ import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
 import { ASPIRATION_GROUPS, isRole, registrationId } from "@/lib/bdp";
+import { INDIAN_STATES } from "@/lib/regform";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
@@ -24,8 +25,8 @@ const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Registration asks the bare minimum, one question per screen: name → mobile → email (+ terms). */
-export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | "all"): Promise<FieldErrors> {
+/** Registration asks the bare minimum, one question per screen: name → mobile → email → community (+ terms). */
+export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | "all"): Promise<FieldErrors> {
   const e: FieldErrors = {};
   const s = (n: number) => step === "all" || step === n;
   if (s(1)) {
@@ -35,6 +36,11 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | "all"
   }
   if (s(2) && !MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
   if (s(3) && !EMAIL.test(v.email || "")) e.email = "Enter an email address like name@example.com.";
+  if (s(4)) {
+    if (!INDIAN_STATES.includes(v.state)) e.state = "Choose your state.";
+    else if (!v.communityId) e.communityId = "Choose your community. If yours is not listed, choose Others.";
+    else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your community as declared.";
+  }
   return e;
 }
 
@@ -44,6 +50,15 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   const errors = await validateRegistration(v, "all");
   if (v.consentTerms !== "on") errors.consentTerms = "Agree to the Terms and Privacy notice to continue.";
   if (Object.keys(errors).length) return { errors };
+
+  // A listed community must exist in the master list for the chosen state; anything else is declared as typed.
+  let communityId: number | null = null;
+  if (v.communityId !== "other") {
+    const code = ({ Telangana: "TG", "Andhra Pradesh": "AP" } as Record<string, string>)[v.state];
+    const c = code ? await db.community.findFirst({ where: { id: Number(v.communityId), state: code, active: true } }) : null;
+    if (!c) return { errors: { communityId: "Selected community is not valid. Please choose again." } };
+    communityId = c.id;
+  }
 
   const mobile = v.mobile;
   const existing = await db.member.findUnique({ where: { mobile } });
@@ -56,11 +71,12 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
+    state: v.state, communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
     consentRecord: { version: CONSENT_VERSION, at: new Date().toISOString(), terms: true, privacy: true, comms: v.consentComms === "on", ip },
     _bdp: true, _unified: true, _minimal: true,
   };
   const fields = {
-    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: "",
+    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: "", communityId,
     data: JSON.stringify({ reg, bdp: { roles: [], primaryRole: "", aspirations: [] } }),
   };
   await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
