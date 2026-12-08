@@ -2,8 +2,20 @@
   "domain": "member.becci.in",
   "username": "u292126229",
   "type": "nodejs",
-  "aliases": ["admin.becci.in"],
-  "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive app.zip (git archive HEAD), uploaded to public_html" },
+  "aliases": [
+    "admin.becci.in"
+  ],
+  "build": {
+    "node_version": 22,
+    "app_type": "next",
+    "output_directory": ".next",
+    "build_script": "build",
+    "source": "archive app.zip (git archive HEAD), uploaded to public_html"
+  },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
-  "last_deploy": { "commit": "b9f59a3", "build": "01a253e4-ad66-72e6-95e1-4bedd1288c80", "at": "2026-12-08" }
+  "last_deploy": {
+    "commit": "8414cba",
+    "build": "01a25419-afc8-722d-ba32-10867a8fcaff",
+    "at": "2026-12-08"
+  }
 }
