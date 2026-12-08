@@ -59,3 +59,6 @@ member-becci-in.env
 # E2E runs write screenshots and PDFs to the repo root; keep new ones out of git (tracked ones stay tracked).
 /*.png
 /*.pdf
+
+# Impeccable live-server runtime state
+.impeccable/live/
