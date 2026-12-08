@@ -27,10 +27,9 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
   const icon = (k: PlatformKey) => <span className="flex size-10 shrink-0 items-center justify-center rounded-ds-md bg-bg-muted text-text-secondary"><Icon name={platform(k)?.icon ?? "link"} size={20} /></span>;
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
-          <p className="t-label-s hidden text-text-tertiary lg:block">Digital presence</p>
           <h1 className="page-title">Digital presence</h1>
           <p className="t-body-m text-text-secondary">Links appear on your Passport only when you choose. We check the link format; we do not connect to your accounts.</p>
         </div>

@@ -90,7 +90,7 @@ export function NetworkingClient({
   const groupDiscussions = discussions.filter((d) => d.groupId === activeGroup);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Connect with BECCI members"
         lead="Discover fellow entrepreneurs, join sector communities, and collaborate on partnerships and referrals."

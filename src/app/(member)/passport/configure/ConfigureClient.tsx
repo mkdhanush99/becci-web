@@ -33,7 +33,7 @@ export function ConfigureClient({ initial, views, roles }: { initial: PassportCo
   const lead = roles.find((r) => r.value === cfg.leadWith);
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-28 pt-6 lg:px-12 lg:pb-10 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex max-w-[680px] flex-col gap-1.5">
           <Link href="/passport" className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />Passport</Link>

@@ -112,8 +112,7 @@ export function MessagesClient({ meName, initialChats, initialOpen, peers, setti
     <div className="mx-auto flex w-full max-w-[1200px] flex-col px-0 lg:px-8 lg:py-6">
       <div className={cx("flex flex-wrap items-end justify-between gap-3 px-4 pb-4 pt-5 lg:px-0 lg:pt-0", open && "hidden lg:flex")}>
         <div className="min-w-0">
-          <p className="t-overline text-text-accent">Biz Connect</p>
-          <h1 className="page-title">Messages</h1>
+                    <h1 className="page-title">Messages</h1>
           <p className="t-body-s text-text-secondary">{totalUnread ? `${totalUnread} unread` : "Chat one-to-one with your connections."}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

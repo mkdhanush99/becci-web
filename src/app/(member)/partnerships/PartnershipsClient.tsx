@@ -151,7 +151,7 @@ export function PartnershipsClient({
   }, [rows, tab, meId, typeFilter, catFilter, locFilter, query]);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Business Partnerships & Collaboration"
         lead="Discover joint ventures, dealer/distributor networks, supplier alliances, and manufacturing collaborations."

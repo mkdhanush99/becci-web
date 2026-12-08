@@ -29,7 +29,7 @@ export function PdfClient({ active, pdf, name, included }: { active: boolean; pd
   });
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-1.5">
         <Link href="/passport" className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />Passport</Link>
         <h1 className="page-title">PDF Passport</h1>

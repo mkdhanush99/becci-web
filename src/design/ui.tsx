@@ -199,17 +199,17 @@ export function Card({ className, children, as: As = "div", ...p }: { className?
   return <As className={cx("card-ds rounded-ds-lg border border-border-default bg-bg-surface", className)} {...p}>{children}</As>;
 }
 
-/* Page header — overline + H1 + lead, actions right */
+/* Page header (member portal placement system): title, short description, actions on the right.
+   The global header shows the breadcrumb on desktop; the overline is shown as a small crumb on phones only. */
 export function PageHeader({ overline, title, lead, actions }: { overline?: ReactNode; title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6" data-page-header>
-      <div className="flex min-w-0 max-w-[720px] flex-col gap-3">
-        {overline && <PageChip>{overline}</PageChip>}
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8" data-page-header>
+      <div className="flex min-w-0 max-w-[720px] flex-col gap-1.5">
+        {overline && <p className="t-label-s text-text-tertiary lg:hidden">{overline}</p>}
         <h1 className="page-title">{title}</h1>
-        <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
-        {lead && <p className="t-body-m max-w-[600px] text-text-secondary">{lead}</p>}
+        {lead && <p className="t-body-m max-w-[620px] text-text-secondary">{lead}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-3 md:max-w-[60%] md:shrink-0 md:justify-end">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:max-w-[60%] sm:justify-end">{actions}</div>}
     </header>
   );
 }
@@ -219,19 +219,16 @@ export function PageChip({ children }: { children: ReactNode }) {
   return <span className="inline-flex w-fit items-center rounded-full border border-action-primary/25 bg-bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary">{children}</span>;
 }
 
-/* Member page frame: breadcrumb overline + H1 + lead (Figma T2–T4/R0), mobile back link for sub-pages */
+/* Member page frame: (back link) + H1 + description, same placement as PageHeader. Sub-pages get a back link. */
 export function MemberPage({ crumb, title, lead, back, aside, children, wide }: { crumb: string; title: ReactNode; lead?: ReactNode; back?: string; aside?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
-      <header className="flex max-w-[860px] flex-col gap-3" data-page-header>
-        {back
-          ? <Link href={back} className="flex w-fit items-center gap-1 rounded-full border border-action-primary/25 bg-bg-surface py-1 pl-2 pr-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary hover:bg-bg-muted"><Icon name="chevron-left" size={14} />{crumb}</Link>
-          : <span className="hidden lg:block"><PageChip>{crumb}</PageChip></span>}
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-8 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      <header className="flex max-w-[860px] flex-col gap-1.5" data-page-header>
+        {back && <Link href={back} className="t-label-s mb-1 flex min-h-8 w-fit items-center gap-1 text-text-tertiary hover:text-text-primary"><Icon name="chevron-left" size={16} />{crumb}</Link>}
         <h1 className="page-title">{title}</h1>
-        <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
-        {lead && <p className="t-body-m max-w-[600px] text-text-secondary">{lead}</p>}
+        {lead && <p className="t-body-m max-w-[620px] text-text-secondary">{lead}</p>}
       </header>
-      {aside ? <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className={wide ? "max-w-[1120px]" : "max-w-[580px]"}>{children}</div>}
+      {aside ? <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,640px)_320px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className={wide ? "max-w-[1120px]" : "max-w-[640px]"}>{children}</div>}
     </main>
   );
 }

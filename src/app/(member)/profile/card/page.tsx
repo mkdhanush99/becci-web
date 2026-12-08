@@ -45,7 +45,7 @@ export default async function MembershipCardPage() {
     passport: pUrl ? { url: pUrl, qrSvg: await passportQrSvg(pUrl) } : null,
   };
   return (
-    <main className="flex w-full min-w-0 flex-col gap-4 px-4 pb-10 pt-4 lg:px-8 lg:pt-6">
+    <main className="flex w-full min-w-0 flex-col gap-4 px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pt-6">
       <Link href="/profile" className="t-label-s flex min-h-11 w-fit items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />My Profile &amp; Membership</Link>
       <MembershipCard d={d} />
     </main>

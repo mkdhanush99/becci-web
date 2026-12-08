@@ -293,7 +293,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
           return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", active ? "text-text-accent" : "text-text-secondary")}><Icon name={t.icon} size={22} />{t.label}</Link>;
         })}
         <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("relative t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}>
-          <span className="relative"><Icon name="menu" size={22} />{unread > 0 && <span className="absolute -right-1 -top-0.5 size-2 rounded-full bg-signature-gold ring-2 ring-bg-surface" aria-label={`${unread} unread messages`} />}</span>More
+          <span className="relative"><Icon name="menu" size={22} /><Badge n={unread} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" /></span>More
         </button>
       </nav>
 

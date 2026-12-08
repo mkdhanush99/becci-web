@@ -92,8 +92,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u1.p.getByText("ACCEPTED").first().waitFor();
 
   await u1.p.goto(`${B}/dashboard`);
-  await u1.p.getByText("Biz Connect Exchange").waitFor();
-  await u1.p.getByText("Partnership Requests Received").waitFor();
+  await u1.p.getByRole("heading", { name: "Biz Connect exchange" }).waitFor();
+  await u1.p.getByText("Partnership requests in").waitFor();
   console.log("partnership accept & dashboard OK");
 
   // 4. Admin reviews reported requirement on /admin/partnerships

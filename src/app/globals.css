@@ -480,3 +480,8 @@
 /* Horizontal tab rows scroll on small screens without a visible scrollbar. */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Member portal page titles: one size and weight on every page (placement system). Dark heroes keep their own colour. */
+.bdp-member .page-title { font-family: var(--font-onest); font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: var(--color-text-primary); }
+@media (min-width: 640px) { .bdp-member .page-title { font-size: 30px; } }
+.bdp-member .hero-finish .page-title { color: #FFFFFF; }

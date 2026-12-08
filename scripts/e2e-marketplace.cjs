@@ -50,6 +50,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 1. Buyer: discover, save, detail enquiry, RFQ, report
   const uBuyer = await signIn('9876500013', { width: 1440, height: 1024 });
   global.__p = uBuyer.p;
+  await uBuyer.p.getByRole('navigation', { name: 'Member' }).first().getByRole('button', { name: 'Explore' }).click(); // Explore starts collapsed
   await uBuyer.p.getByRole('link', { name: 'Marketplace', exact: true }).first().click();
   await uBuyer.p.waitForURL('**/marketplace');
   await uBuyer.p.getByText(/listings?, featured first/).waitFor();

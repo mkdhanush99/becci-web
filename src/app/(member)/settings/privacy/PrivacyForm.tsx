@@ -30,10 +30,9 @@ export function PrivacyForm({ passport, person, initial, businesses }: { passpor
   const save = () => start(async () => { await savePrivacy(v); setSaved(true); router.refresh(); });
   const list = "overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface";
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
-          <p className="t-label-s hidden text-text-tertiary lg:block">Privacy</p>
           <h1 className="page-title">Privacy</h1>
           <p className="t-body-m text-text-secondary">You decide who sees each part of your profile. Defaults follow BECCI’s privacy rules; sensitive items cannot be made public.</p>
         </div>

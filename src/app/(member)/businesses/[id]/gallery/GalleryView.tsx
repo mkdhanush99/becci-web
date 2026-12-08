@@ -41,11 +41,10 @@ export function GalleryView({ bizId, crumb, albums }: { bizId: string; crumb: st
   }
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-1.5">
           <Link href={`/businesses/${bizId}/identity`} className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />Business</Link>
-          <p className="t-label-s hidden text-text-tertiary lg:block">{crumb}</p>
           <h1 className="page-title">Gallery and portfolio</h1>
           <p className="t-body-m text-text-secondary">Photos of products, facilities, events and awards. Videos are added as links.</p>
         </div>
