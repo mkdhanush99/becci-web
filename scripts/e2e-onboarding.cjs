@@ -3,6 +3,13 @@
 const { chromium } = require('playwright');
 (async () => {
   const out = process.argv[2] || '.';
+  // Start each run from no roles, so the test is repeatable on a shared database (test members only).
+  { const { PrismaClient } = require('@prisma/client'); const db = new PrismaClient();
+    for (const m of await db.member.findMany({ where: { mobile: { in: ['9876500011', '9876500012'] } } })) {
+      const d = JSON.parse(m.data || '{}'); if (d.bdp) { for (const k of ['roles', 'primaryRole', 'profiles', 'aspirations', 'aspirationsOther']) delete d.bdp[k]; }
+      await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(d) } });
+    }
+    await db.$disconnect(); }
   const b = await chromium.launch();
   for (const [name, vp] of [['desktop', { width: 1440, height: 960 }], ['mobile', { width: 390, height: 844 }]]) {
     const p = await (await b.newContext({ viewport: vp })).newPage();
@@ -17,9 +24,9 @@ const { chromium } = require('playwright');
     await p.goto('http://localhost:3000/onboarding/profession');
     for (const r of [/Business owner/, /Self-employed/, /Student/]) if (await p.getByRole('checkbox', { name: r }).getAttribute('aria-checked') === 'true') {
       await p.getByRole('checkbox', { name: r }).click();
-      if (await p.getByRole('button', { name: 'Remove role' }).isVisible().catch(() => false)) { await p.screenshot({ path: `${out}/${name}-B1-remove-dialog.png` }); await p.getByRole('button', { name: 'Remove role' }).click(); }
+      if (await p.getByRole('button', { name: 'Remove role' }).waitFor({ timeout: 2000 }).then(() => true, () => false)) { await p.screenshot({ path: `${out}/${name}-B1-remove-dialog.png` }); await p.getByRole('button', { name: 'Remove role' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached' }).catch(() => {}); }
     }
-    for (const r of [/Artisan/, /Homemaker/, /Salaried/]) await p.getByRole('checkbox', { name: r }).click();
+    for (const r of [/Artisan/, /Homemaker/, /Salaried/]) if (await p.getByRole('checkbox', { name: r }).getAttribute('aria-checked') !== 'true') await p.getByRole('checkbox', { name: r }).click();
     await p.getByRole('button', { name: 'Continue' }).click();
     await p.waitForURL('**/onboarding/artisan');
     await p.getByRole('button', { name: 'Save and continue' }).click();

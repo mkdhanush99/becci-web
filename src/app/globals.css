@@ -261,3 +261,58 @@
 @layer base {
   .bdp-content > main { margin-inline: auto; width: 100%; }
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   BECCI unified member language (member portal + registration/onboarding flow).
+   Palette only: Midnight #081A30 · Deep Royal #10365C · Sapphire #174A78 · Champagne Gold #C6A15B ·
+   Muted Gold #A9874C · Warm Ivory #F7F5EF · Silver Blue #D9E2EC · Secondary #AAB8C8.
+   One family (Onest) for UI and headings; the serif stays only on the Passport document.
+   ─────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .bdp-flow .flow-title { font-size: 30px; line-height: 1.12; font-weight: 400; letter-spacing: -0.02em; color: var(--color-action-primary); }
+  @media (min-width: 768px) { .bdp-flow .flow-title { font-size: 44px; } }
+
+  /* Buttons: pill, hover darkens, press scales, disabled fades, loading shows a spinner. */
+  .bdp-flow .btn-ds { border-radius: 9999px !important; }
+  :is(.bdp-member, .bdp-flow) .btn-ds { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out, box-shadow 160ms ease-out; }
+  :is(.bdp-member, .bdp-flow) .btn-ds:active { transform: scale(0.98); }
+  .btn-spinner { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: btn-spin 700ms linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .btn-spinner { animation-duration: 1800ms; } }
+
+  /* Selection card: icon · title · description; hover lifts 2px; selected = champagne-gold border + drawn check. */
+  .sel-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 64px; padding: 18px; border-radius: 16px; border: 1px solid var(--color-border-default); background: var(--color-bg-surface); text-align: left; cursor: pointer;
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease-out, box-shadow 200ms ease-out, background-color 160ms ease-out; }
+  @media (hover: hover) and (pointer: fine) { .sel-card:hover { transform: translateY(-2px); border-color: #AAB8C8; box-shadow: 0 10px 24px -14px rgba(8, 26, 48, 0.28); } }
+  .sel-card:active { transform: scale(0.985); }
+  .sel-card[data-selected="true"] { border-color: var(--color-signature-gold); box-shadow: inset 0 0 0 1px var(--color-signature-gold), 0 10px 24px -16px rgba(169, 135, 76, 0.45); background: #FFFDF8; }
+  .sel-card:has(:focus-visible) { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-border-focus); }
+  .sel-card .sel-icon { display: flex; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 12px; background: var(--color-bg-accent-soft); color: var(--color-text-accent); transition: background-color 200ms ease-out, color 200ms ease-out; }
+  .sel-card[data-selected="true"] .sel-icon { background: var(--color-bg-inverse); color: var(--color-signature-gold); }
+  .sel-check { display: flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 9999px; border: 1.5px solid #AAB8C8; background: #fff; transition: background-color 180ms ease-out, border-color 180ms ease-out, transform 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .sel-check path { stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset 260ms cubic-bezier(0.23, 1, 0.32, 1) 60ms; }
+  [data-selected="true"] > * > .sel-check, [data-selected="true"] .sel-check { background: var(--color-signature-gold); border-color: var(--color-signature-gold); }
+  [data-selected="true"] .sel-check path { stroke-dashoffset: 0; }
+  .sel-card[data-selected="true"] .sel-check { transform: scale(1.06); }
+  .sel-reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease-out; }
+  .sel-reveal[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+  .sel-reveal > * { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .sel-card, .sel-check, .sel-check path, .sel-reveal { transition: none !important; }
+    .sel-card:hover, .sel-card:active, .sel-card[data-selected="true"] .sel-check { transform: none !important; }
+  }
+
+  /* Action tile (dashboard and feature pages): same icon tile, same height, lifts on hover. */
+  .act-tile { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary);
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease-out, box-shadow 200ms ease-out; }
+  @media (hover: hover) and (pointer: fine) { .act-tile:hover { transform: translateY(-2px); border-color: #AAB8C8; box-shadow: 0 10px 24px -14px rgba(8, 26, 48, 0.28); } }
+  .act-tile:active { transform: scale(0.985); }
+  .act-tile .act-icon { display: flex; width: 36px; height: 36px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 10px; background: var(--color-bg-accent-soft); color: var(--color-text-accent); }
+  @media (prefers-reduced-motion: reduce) { .act-tile { transition: none; } .act-tile:hover, .act-tile:active { transform: none; } }
+
+  /* Section heading inside a page: small, navy, with a count or link on the right. */
+  .sec-title { font-size: 18px; line-height: 26px; font-weight: 500; letter-spacing: -0.01em; color: var(--color-text-primary); }
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+/* Unlayered on purpose: must win over the t-display-* utilities. Display headings: one family, medium weight, tight tracking. */
+:is(.bdp-member, .bdp-flow) :is(.t-display-xl, .t-display-l, .t-display-m, .font-serif4):not([data-passport-doc] *) { font-family: var(--font-onest); font-weight: 500; letter-spacing: -0.02em; }
+:is(.bdp-member, .bdp-flow) .num { font-family: var(--font-onest); font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

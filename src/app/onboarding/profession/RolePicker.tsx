@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Alert, Button, ButtonLink } from "@/design/ui";
-import { Dialog, RoleCard } from "@/design/interactive";
+import { Dialog, RoleCard, SelectionGroup } from "@/design/interactive";
 import { FlowActions } from "@/design/flow";
 import { ROLES, roleTitle, type RoleKey } from "@/lib/bdp";
 import { saveRoles } from "../../register/actions";
@@ -27,18 +27,26 @@ export default function RolePicker({ initial, initialPrimary }: { initial: strin
   return (
     <div className="flex flex-col gap-6 md:gap-8">
       {err && <Alert tone="error" title="Choose a role">{err}</Alert>}
-      <div className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
+      <SelectionGroup label="Your roles" className="grid gap-3 sm:grid-cols-2 md:gap-4">
         {ROLES.map((r) => (
           <RoleCard key={r.key} icon={r.icon} title={r.title} description={r.description}
             state={!sel.includes(r.key) ? "off" : primary === r.key ? "primary" : "on"}
             onToggle={() => toggle(r.key)} onMakePrimary={() => setPrimary(r.key)} />
         ))}
+      </SelectionGroup>
+      <div className="sel-reveal" data-open={sel.length > 0} aria-live="polite">
+        <div>
+          {sel.length > 0 && <p className="t-body-s flex items-start gap-2 rounded-[14px] border border-border-default bg-bg-surface px-4 py-3 text-text-secondary" data-next-questions>
+            <span className="mt-1 size-1.5 shrink-0 rounded-full bg-signature-gold" aria-hidden />
+            <span>Next, a few short questions for {sel.map((k) => roleTitle(k)).join(", ").replace(/, ([^,]*)$/, " and $1")}. Only what applies to you is asked.</span>
+          </p>}
+        </div>
       </div>
       <Alert tone="info" title="Changing roles never deletes what you entered" className="md:max-w-[480px]">If you remove a role, its details are kept aside. We ask before anything is deleted.</Alert>
       <FlowActions
         back={<ButtonLink href="/dashboard" variant="secondary">Back</ButtonLink>}
         note={sel.length ? `${sel.length} ${sel.length === 1 ? "role" : "roles"} · Primary: ${roleTitle(primary).toLowerCase().replace(/^./, (c) => c.toUpperCase())}` : undefined}
-        primary={<Button icon="arrow-right" onClick={submit} disabled={pending || !sel.length}>{pending ? "Saving…" : "Continue"}</Button>}
+        primary={<Button icon="arrow-right" onClick={submit} loading={pending} disabled={!sel.length}>{pending ? "Saving…" : "Continue"}</Button>}
       />
       <Dialog open={!!confirm} onClose={() => setConfirm(null)} title={`Remove ${confirm ? roleTitle(confirm) : ""}?`}
         actions={<>

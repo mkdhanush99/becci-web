@@ -131,6 +131,14 @@ export default async function Dashboard() {
             {m.validUntil && m.status === "ACTIVE" && <div><dt className="t-overline text-text-on-inverse-muted">Valid until</dt><dd className="t-label-m text-text-on-inverse">{m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</dd></div>}
             <div className="col-span-2"><dt className="t-overline text-text-on-inverse-muted">Business</dt><dd className="t-label-m text-text-on-inverse">{v.business ? <Link href="/businesses" className="underline-offset-2 hover:underline">{v.business.name}</Link> : <Link href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="text-signature-gold underline-offset-2 hover:underline">Not added yet</Link>}</dd></div>
           </dl>
+          {steps[0] && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2" data-hero-next>
+              <Link href={steps[0].href} className="btn-ds ds-motion t-label-m inline-flex min-h-12 items-center gap-2 rounded-full bg-signature-gold px-6 py-3 text-bg-inverse hover:bg-signature-gold-deep">
+                {steps[0].title}<Icon name="arrow-right" size={18} />
+              </Link>
+              <span className="t-caption text-text-on-inverse-muted">Next step{steps.length > 1 ? ` · ${steps.length - 1} more below` : ""}</span>
+            </div>
+          )}
         </div>
         <Link href="/profile/completion" className="flex shrink-0 items-center gap-4 self-start rounded-ds-lg sm:flex-col sm:self-center sm:text-center" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
           <ReadinessRing value={v.completion} label="Profile complete" size={112} className="max-sm:!size-[72px]" />
@@ -147,7 +155,7 @@ export default async function Dashboard() {
               <li key={k.label} className="bg-bg-surface" data-kpi={k.label}>
                 <Link href={k.href} className="ds-motion flex h-full flex-col gap-1 p-4 hover:bg-bg-subtle">
                   <span className="t-caption text-text-secondary">{k.label}</span>
-                  <span className="font-serif4 text-[26px] font-semibold leading-8 text-text-primary tabular-nums">{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
+                  <span className="num text-[28px] leading-8 text-text-primary">{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
                   <span className="t-caption text-text-tertiary">{k.sub}</span>
                 </Link>
               </li>
@@ -159,12 +167,12 @@ export default async function Dashboard() {
           <div className="flex min-w-0 flex-col gap-5">
             {/* C. Quick actions */}
             <section aria-labelledby="quick">
-              <h2 id="quick" className="t-h4 mb-2.5 text-text-primary">Quick actions</h2>
+              <h2 id="quick" className="sec-title mb-3">Quick actions</h2>
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(4n+3)]:col-span-2" role="list">
                 {actions.map((a) => (
                   <li key={a.label}>
-                    <Link href={a.href} className="lift t-label-m flex h-full min-h-[60px] items-center gap-3 rounded-ds-md border border-border-default bg-bg-surface px-3 py-2.5 text-text-primary hover:bg-bg-subtle">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-ds-sm bg-bg-accent-soft text-text-accent"><Icon name={a.icon} size={17} /></span>{a.label}
+                    <Link href={a.href} className="act-tile t-label-m h-full">
+                      <span className="act-icon"><Icon name={a.icon} size={18} /></span>{a.label}
                     </Link>
                   </li>
                 ))}
@@ -209,7 +217,7 @@ export default async function Dashboard() {
                   <li key={label}>
                     <Link href={href} className="lift flex h-full flex-col justify-between gap-1 rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
                       <span className="t-caption text-text-secondary">{label}</span>
-                      <span className="font-serif4 text-[22px] font-semibold leading-7 text-text-primary"><KpiNumber value={n} /></span>
+                      <span className="num text-[24px] leading-7 text-text-primary"><KpiNumber value={n} /></span>
                     </Link>
                   </li>
                 ))}
@@ -247,7 +255,7 @@ export default async function Dashboard() {
               <div className="flex items-center gap-4">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-signature-gold/60 text-signature-gold"><Icon name="qr-code" size={20} /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span id="passport" className="font-serif4 text-[17px] font-semibold leading-6">Digital Passport</span>
+                  <span id="passport" className="text-[17px] font-medium leading-6">Digital Passport</span>
                   <span className="t-caption text-text-on-inverse-muted">{pState ?? "Not set up yet"} · link, QR and PDF</span>
                 </span>
                 <Link href="/passport" className="t-label-m shrink-0 text-signature-gold hover:underline">{passport ? "Open" : "Set up"}</Link>

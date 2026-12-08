@@ -1,7 +1,7 @@
 "use client";
 // Interactive pieces of the Figma design system (Checkbox, Radio, Toggle, Chip, Role card, Visibility menu,
 // Dialog, Sheet, Toast, Tab, OTP input, Upload tile). Native inputs underneath for accessibility.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Toaster as SonnerToaster, toast } from "sonner";
 import { Icon, VIS, VisibilityPill, cx, type Vis } from "./ui";
@@ -66,24 +66,62 @@ export function ChipGroup({ name, options, defaultValue = [], max, onChange }: {
   return <div className="flex flex-wrap gap-2">{options.map((o) => <Chip key={o} label={o} selected={sel.includes(o)} onToggle={() => toggle(o)} name={name} />)}</div>;
 }
 
-/* Role card — State=Off|On|Primary */
-export function RoleCard({ icon, title, description, state, onToggle, onMakePrimary }: { icon: IconName; title: string; description: string; state: "off" | "on" | "primary"; onToggle: () => void; onMakePrimary?: () => void }) {
-  const on = state !== "off";
+/* Selection check — drawn tick, champagne gold when selected (animation in globals.css; still under reduced motion). */
+export function SelectionCheck() {
   return (
-    <div className={cx("ds-motion relative flex flex-col gap-3 rounded-ds-lg p-4 text-left", on ? "border-2 border-action-primary bg-bg-accent-soft p-[15px]" : "border border-border-default bg-bg-surface hover:border-border-strong")}>
-      <button type="button" role="checkbox" aria-checked={on} onClick={onToggle} className="absolute inset-0 rounded-ds-lg" aria-label={`${title}: ${description}`} />
-      <div className="pointer-events-none flex items-center">
-        <Icon name={icon} size={24} className={on ? "text-text-accent" : "text-text-secondary"} />
-        <span className="flex-1" />
-        <span className={cx("flex size-5 items-center justify-center rounded-ds-sm", on ? "bg-action-primary text-text-on-inverse" : "border-[1.5px] border-border-strong bg-bg-surface")}>{on && <Icon name="check" size={16} />}</span>
+    <span className="sel-check shrink-0" aria-hidden>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.4 6.3l2.3 2.3 4.9-5.2" stroke="#081A30" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </span>
+  );
+}
+
+/* Selection card — replaces dropdowns where a visual choice helps. Multi (checkbox) or single (radio).
+   Whole card is the hit target (min 64px); keyboard: Tab to a card, Space/Enter toggles; arrows move inside a SelectionGroup. */
+export function SelectionCard({ icon, title, description, selected, onToggle, multi = true, name, value, children, className, disabled }: {
+  icon?: IconName; title: string; description?: string; selected: boolean; onToggle: () => void; multi?: boolean;
+  name?: string; value?: string; children?: ReactNode; className?: string; disabled?: boolean;
+}) {
+  return (
+    <div className={cx("sel-card", disabled && "pointer-events-none opacity-50", className)} data-selected={selected} data-sel-card>
+      <button type="button" role={multi ? "checkbox" : "radio"} aria-checked={selected} disabled={disabled} onClick={onToggle}
+        className="absolute inset-0 rounded-[16px]" aria-label={description ? `${title}: ${description}` : title} data-sel-button />
+      <div className="pointer-events-none flex items-start gap-3">
+        {icon && <span className="sel-icon shrink-0"><Icon name={icon} size={20} /></span>}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+          <span className="t-h4 text-text-primary">{title}</span>
+          {description && <span className="t-body-s text-text-secondary">{description}</span>}
+        </span>
+        <SelectionCheck />
       </div>
-      <p className="t-h4 pointer-events-none text-text-primary">{title}</p>
-      <p className="t-body-s pointer-events-none text-text-secondary">{description}</p>
-      {state === "primary" && <p className="t-label-s pointer-events-none flex items-center gap-1 text-text-accent"><Icon name="star" size={14} />Primary role</p>}
-      {state === "on" && onMakePrimary && (
-        <button type="button" onClick={onMakePrimary} className="t-label-s relative z-10 self-start text-text-accent underline-offset-2 hover:underline">Make primary</button>
-      )}
+      {children && <div className={cx("relative z-10 flex items-center gap-2", icon && "pl-[52px]")}>{children}</div>}
+      {name && selected && <input type="hidden" name={name} value={value ?? title} />}
     </div>
+  );
+}
+
+/* Group wrapper: labels the set and adds arrow-key movement between cards. */
+export function SelectionGroup({ label, multi = true, children, className }: { label: string; multi?: boolean; children: ReactNode; className?: string }) {
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(e.key)) return;
+    const btns = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-sel-button]:not(:disabled)"));
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = btns[(i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : btns.length - 1)) % btns.length];
+    next.focus();
+  };
+  return <div role={multi ? "group" : "radiogroup"} aria-label={label} onKeyDown={onKey} className={className}>{children}</div>;
+}
+
+/* Role card — State=Off|On|Primary (a SelectionCard with the primary-role control) */
+export function RoleCard({ icon, title, description, state, onToggle, onMakePrimary }: { icon: IconName; title: string; description: string; state: "off" | "on" | "primary"; onToggle: () => void; onMakePrimary?: () => void }) {
+  return (
+    <SelectionCard icon={icon} title={title} description={description} selected={state !== "off"} onToggle={onToggle}>
+      {state === "primary" && <p className="t-label-s pointer-events-none flex items-center gap-1 rounded-full bg-bg-inverse px-2.5 py-1 text-signature-gold"><Icon name="star" size={12} />Primary role</p>}
+      {state === "on" && onMakePrimary && (
+        <button type="button" onClick={onMakePrimary} className="t-label-s rounded-full border border-border-default px-2.5 py-1 text-text-accent hover:border-signature-gold">Make primary</button>
+      )}
+    </SelectionCard>
   );
 }
 

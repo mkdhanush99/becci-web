@@ -17,8 +17,8 @@ const VERDICT = {
 };
 const POST_SUBMIT = ["submitted", "under_review", "approved", "rejected"];
 
-export function OpportunityDetailActions({ id, title, link, initialSaved, source, match, reasons, missing, app }: {
-  id: string; title: string; link: string; initialSaved: boolean; source: string;
+export function OpportunityDetailActions({ id, title, link, initialSaved, source, match, reasons, missing, app, stacked }: {
+  id: string; title: string; link: string; initialSaved: boolean; source: string; stacked?: boolean;
   match: "strong" | "possible" | "not_eligible" | null; reasons: string[]; missing: string[]; app: App;
 }) {
   const router = useRouter();
@@ -50,9 +50,9 @@ export function OpportunityDetailActions({ id, title, link, initialSaved, source
   return (
     <div className="flex flex-col gap-5">
       {scheme && match && (
-        <div data-eligibility-checker className="flex flex-col gap-3">
+        <div data-eligibility-checker className={cx("flex flex-col gap-3", stacked && "order-2")}>
           {!checked ? (
-            <Button type="button" variant="secondary" icon="check-circle" onClick={check} className="self-start">Check my eligibility</Button>
+            <Button type="button" variant="secondary" icon="check-circle" onClick={check} className={stacked ? "w-full" : "self-start"}>Check my eligibility</Button>
           ) : (
             <div role="status" data-eligibility-result={match} className={cx("flex flex-col gap-2 rounded-ds-lg border p-4",
               match === "strong" ? "border-status-success/30 bg-status-success-bg" : match === "possible" ? "border-border-default bg-bg-subtle" : "border-status-warning/30 bg-status-warning-bg")}>
@@ -65,7 +65,7 @@ export function OpportunityDetailActions({ id, title, link, initialSaved, source
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={cx("flex gap-3", stacked ? "order-1 flex-col" : "flex-wrap items-center")}>
         <a href={applyHref(id, link, source, eventId)} target="_blank" rel="noreferrer" data-apply
           onClick={() => {
             trackScheme({ schemeId: id, type: "apply_click", source: "detail", eventId });
@@ -73,10 +73,10 @@ export function OpportunityDetailActions({ id, title, link, initialSaved, source
             setOpened(true);
             start(async () => { await markOpportunityOpened(id, title); });
           }}
-          className="ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-action-primary px-6 py-3 uppercase tracking-[0.08em] text-text-on-inverse hover:bg-action-primary-hover">
-          Apply on official portal ↗
+          className="btn-ds ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-action-primary px-6 py-3 text-text-on-inverse hover:bg-action-primary-hover">
+          Apply on official portal<Icon name="link" size={18} /><span className="sr-only">(opens in a new tab)</span>
         </a>
-        <Button type="button" variant="secondary" disabled={pending} onClick={() => start(async () => {
+        <Button type="button" variant="secondary" iconLeft={saved ? "check" : "star"} disabled={pending} onClick={() => start(async () => {
           const r = await toggleSavedOpportunity(id, title);
           if ("saved" in r) setSaved(!!r.saved);
           setToast(r && "saved" in r && r.saved ? "Saved to your opportunities" : "Removed from saved");
@@ -84,11 +84,11 @@ export function OpportunityDetailActions({ id, title, link, initialSaved, source
         })}>
           {saved ? "Saved" : "Save opportunity"}
         </Button>
-        {scheme && <Button type="button" variant="ghost" icon="share" onClick={share} data-share>Share</Button>}
+        {scheme && <Button type="button" variant="ghost" iconLeft="share" onClick={share} data-share>Share</Button>}
       </div>
 
       {scheme && (opened || app) && (
-        <section data-application-status className="flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-subtle p-4">
+        <section data-application-status className={cx(stacked && "order-3", "flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-subtle p-4")}>
           {!submitted ? (
             <>
               <div>

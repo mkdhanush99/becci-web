@@ -283,7 +283,7 @@ export function MiniPassport({ view }: { view: PassportView }) {
     if (k === "membersOnly" && view.membersOnly) rows.push(["For BECCI members", view.membersOnly.fields.map((f) => f.label).join(" · ")]);
   }
   return (
-    <div className="overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
+    <div data-passport-doc className="overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
       <div className="flex flex-col gap-3 bg-bg-inverse px-6 pb-6 pt-6 text-text-on-inverse">
         <Logo tone="white" className="h-4 w-[60px]" />
         <p className="t-overline tracking-[4px] text-text-on-inverse-muted">BECCI Digital Passport</p>

@@ -56,11 +56,12 @@ export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, sav
 /* Centred 600px content column used by A2–A5, B1–B2 (desktop pt-64/pb-96) */
 export function FlowColumn({ overline, title, lead, children, wide }: { overline?: ReactNode; title: ReactNode; lead?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
-    <main className={cx("mx-auto flex w-full flex-col gap-6 px-4 pb-28 pt-6 md:gap-8 md:px-0 md:pb-24 md:pt-16", wide ? "md:w-[720px] lg:w-[776px]" : "md:w-[600px]")}>
-      <div className="flex flex-col gap-2 md:gap-3">
-        {overline && <p className="t-overline hidden text-text-accent md:block">{overline}</p>}
-        <h1 className="t-h1 md:t-display-m text-text-primary">{title}</h1>
-        {lead && <p className="t-body-m md:t-body-l text-text-secondary">{lead}</p>}
+    <main className={cx("bdp-flow mx-auto flex w-full flex-col gap-6 px-4 pb-28 pt-6 md:gap-8 md:px-0 md:pb-24 md:pt-16", wide ? "md:w-[720px] lg:w-[776px]" : "md:w-[600px]")}>
+      <div className="flex flex-col gap-3">
+        {overline && <span className="hidden w-fit items-center rounded-full border border-action-primary/25 bg-bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary md:inline-flex">{overline}</span>}
+        <h1 className="flow-title">{title}</h1>
+        <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
+        {lead && <p className="t-body-m md:t-body-l max-w-[600px] text-text-secondary">{lead}</p>}
       </div>
       {children}
     </main>

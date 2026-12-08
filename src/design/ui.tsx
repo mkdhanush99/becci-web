@@ -36,12 +36,12 @@ const BTN: Record<BtnStyle, string> = {
 export const btnClass = (v: BtnStyle = "primary", extra?: string) =>
   cx("btn-ds ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md px-6 py-3 whitespace-nowrap disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40", BTN[v], extra);
 
-export function Button({ variant = "primary", icon, iconLeft, className, children, ...p }: ComponentProps<"button"> & { variant?: BtnStyle; icon?: IconName; iconLeft?: IconName }) {
+export function Button({ variant = "primary", icon, iconLeft, className, children, loading, ...p }: ComponentProps<"button"> & { variant?: BtnStyle; icon?: IconName; iconLeft?: IconName; loading?: boolean }) {
   return (
-    <button className={btnClass(variant, className)} {...p}>
-      {iconLeft && <Icon name={iconLeft} size={18} />}
+    <button className={btnClass(variant, className)} aria-busy={loading || undefined} {...p} disabled={p.disabled || loading}>
+      {iconLeft && !loading && <Icon name={iconLeft} size={18} />}
       {children}
-      {icon && <Icon name={icon} size={18} />}
+      {loading ? <span className="btn-spinner" aria-hidden /> : icon && <Icon name={icon} size={18} />}
     </button>
   );
 }
@@ -220,10 +220,10 @@ export function PageChip({ children }: { children: ReactNode }) {
 }
 
 /* Member page frame: breadcrumb overline + H1 + lead (Figma T2–T4/R0), mobile back link for sub-pages */
-export function MemberPage({ crumb, title, lead, back, aside, children }: { crumb: string; title: ReactNode; lead?: ReactNode; back?: string; aside?: ReactNode; children: ReactNode }) {
+export function MemberPage({ crumb, title, lead, back, aside, children, wide }: { crumb: string; title: ReactNode; lead?: ReactNode; back?: string; aside?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
     <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
-      <header className="flex max-w-[760px] flex-col gap-3" data-page-header>
+      <header className="flex max-w-[860px] flex-col gap-3" data-page-header>
         {back
           ? <Link href={back} className="flex w-fit items-center gap-1 rounded-full border border-action-primary/25 bg-bg-surface py-1 pl-2 pr-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-action-primary hover:bg-bg-muted"><Icon name="chevron-left" size={14} />{crumb}</Link>
           : <span className="hidden lg:block"><PageChip>{crumb}</PageChip></span>}
@@ -231,7 +231,7 @@ export function MemberPage({ crumb, title, lead, back, aside, children }: { crum
         <span aria-hidden className="h-0.5 w-12 bg-signature-gold" />
         {lead && <p className="t-body-m max-w-[600px] text-text-secondary">{lead}</p>}
       </header>
-      {aside ? <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className="max-w-[580px]">{children}</div>}
+      {aside ? <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,546px)_260px] xl:grid-cols-[minmax(0,546px)_260px]">{children}<div className="flex flex-col gap-4">{aside}</div></div> : <div className={wide ? "max-w-[1120px]" : "max-w-[580px]"}>{children}</div>}
     </main>
   );
 }
