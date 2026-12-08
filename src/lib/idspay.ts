@@ -203,5 +203,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!k || k.firstName !== "Ravi Kumar" || k.lastName !== "Test" || k.dob !== "1997-08-05" || k.gender !== "Male" || k.relationName !== "Abrahom Test"
     || k.city !== "Kazipet" || k.mandal !== "Hanamkonda" || k.postOffice !== "Cheyyar" || k.district !== "Warangal" || k.pincode !== "506003" || k.addrState !== "Telangana") fail("mapAadhaar " + JSON.stringify(k));
   if (JSON.stringify(k).includes("6198") || JSON.stringify(k).includes("BASE64")) fail("mapAadhaar leaked Aadhaar number/image");
+  // Real production fetchDetails shape (2026-12-08), dummy values.
+  const k2 = mapAadhaar({ client_id: "x", digilocker_metadata: { name: "Asha Rao", gender: "F", dob: "26-08-2004" },
+    aadhaar_xml_data: { full_name: "Asha Rao", care_of: "C/O: Ravi Rao", dob: "26-08-2004", zip: "509321", profile_image: "BASE64", gender: "F", masked_aadhaar: "xxxxxxxx6143",
+      full_address: "C/O: Ravi Rao, Khanapur, K.v. Rangareddy, Telangana, 509321", address: { country: "India", dist: "K.v. Rangareddy", state: "Telangana", po: "Khanapur", subdist: "Talakondapalle", vtc: "Khanapur" } }, xml_url: null });
+  if (!k2 || k2.firstName !== "Asha" || k2.lastName !== "Rao" || k2.dob !== "2004-08-26" || k2.gender !== "Female" || k2.relationName !== "Ravi Rao"
+    || k2.city !== "Khanapur" || k2.pincode !== "509321" || k2.addrState !== "Telangana" || k2.district !== "K.v. Rangareddy" || k2.mandal !== "Talakondapalle") fail("mapAadhaar real shape " + JSON.stringify(k2));
+  if (JSON.stringify(k2).includes("6143") || JSON.stringify(k2).includes("BASE64")) fail("mapAadhaar leaked (real shape)");
   console.log("idspay.ts: all checks passed");
 }

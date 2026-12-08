@@ -155,7 +155,7 @@ Endpoint `POST {base}/srv2/validation/digilocker-digital-kyc`, one body per meth
 | Method | Body (besides api_id, api_key, token_id) | Response `data` |
 |---|---|---|
 | `generateToken` | `methodName`, `redirectUrl` (required), `logoUrl` (required), `aadhaar_number` (optional — BECCI never sends it) | `client_id`, `token`, `url`, `expiry_seconds` |
-| `fetchDetails` | `methodName`, `client_id` | the person's DigiLocker KYC details (shape not in the document) |
+| `fetchDetails` | `methodName`, `client_id` | `data.digilocker_metadata {name, gender, dob}` and `data.aadhaar_xml_data {full_name, care_of, dob, zip, gender, masked_aadhaar, profile_image, full_address, address {country, dist, state, po, subdist, vtc}}` — confirmed with a real production call on 2026-12-08 |
 
 This replaces the earlier `/srv2/validation/unified-digital-kyc` (`generateUrl` / `transactionId`) calls in `/join` and `/app/kyc`.
 
@@ -163,7 +163,7 @@ Flow (`/register/details`, step 1, "Continue with DigiLocker", consent required)
 1. `startRegistrationDigilocker` → `generateToken` with `redirectUrl = <NEXT_PUBLIC_SITE_URL>/register/digilocker/return` and
    `logoUrl = <NEXT_PUBLIC_SITE_URL>/brand/becci-logo-navy.png`. `client_id` is kept in an httpOnly cookie for `expiry_seconds`. The browser goes to `data.url`.
 2. The person signs in to DigiLocker and is sent back to `/register/digilocker/return`.
-3. `fetchDetails(client_id)` is called once on the server. Only these are mapped: name, parent's name (care of), date of birth, gender, house/street,
+3. `fetchDetails(client_id)` is called once on the server. Aadhaar gives no house number or street, so the person types those. The district is matched to the form's list (for example "K.v. Rangareddy" → "Rangareddy"). Only these are mapped: name, parent's name (care of), date of birth, gender, house/street,
    landmark, city, PIN, district, state. The Aadhaar number, photo and XML are never mapped, sent to the browser or stored.
 4. The form opens with those fields filled ("Filled from DigiLocker"). The person checks them, edits if needed and continues. Manual entry always works.
 

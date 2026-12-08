@@ -48,8 +48,8 @@ export default function RegistrationWizard({ prefill = null, dlError = null }: {
       setFilled(Object.keys(prefill).length);
       setStep(0);
       window.history.replaceState(null, "", "/register/details");
-    } else if (draft?.v) { setV(draft.v); setStep(Math.min(draft.step ?? 0, 3)); }
-  }, [prefill]);
+    } else if (draft?.v) { setV(draft.v); setStep(dlError ? 0 : Math.min(draft.step ?? 0, 3)); } // a DigiLocker message shows on step 1
+  }, [prefill, dlError]);
   useEffect(() => {
     try { localStorage.setItem(DRAFT, JSON.stringify({ v, step })); setSaved(true); } catch {}
   }, [v, step]);

@@ -30,6 +30,12 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   assert(await val('dob') === '1990-08-05', 'dob');
   assert(await val('gender') === 'Female', 'gender');
   assert(!p.url().includes('from='), 'query removed after prefill');
+  // Step 3 (address): state, district (Aadhaar "K.v. Rangareddy" → "Rangareddy"), city and PIN
+  await p.getByRole('button', { name: 'Continue' }).click(); await p.fill('#mobile', '9876500077'); await p.fill('#email', 'dl.test@example.in');
+  await p.getByRole('button', { name: 'Continue' }).click();
+  await p.locator('#state').waitFor();
+  assert(await val('state') === 'Telangana' && await val('district') === 'Rangareddy' && await val('city') === 'Khanapur' && await val('pincode') === '501359',
+    `address ${await val('state')} / ${await val('district')} / ${await val('city')} / ${await val('pincode')}`);
   await p.screenshot({ path: `${out}/dl-prefilled.png`, fullPage: true });
   const calls = await (await fetch(`${MOCK}/__calls`)).json();
   const gen = calls.find((c) => c.service === 'digilocker' && c.n === 'generateToken');

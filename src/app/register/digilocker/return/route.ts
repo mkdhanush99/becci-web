@@ -8,6 +8,13 @@ import { DISTRICTS, INDIAN_STATES } from "@/lib/regform";
 export const dynamic = "force-dynamic";
 
 const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
+// Aadhaar district names often carry prefixes ("K.v. Rangareddy"); pick the longest form-list district contained in it.
+function matchDistrict(list: string[], raw: string) {
+  const r = squash(raw);
+  if (!r) return "";
+  return list.filter((d) => r === squash(d) || r.includes(squash(d))).sort((a, b) => b.length - a.length)[0] ?? "";
+}
 
 export async function GET(req: Request) {
   const base = new URL("/register/details", process.env.NEXT_PUBLIC_SITE_URL || req.url); // behind the host proxy req.url can be internal
@@ -15,7 +22,7 @@ export async function GET(req: Request) {
   if ("error" in r) { base.searchParams.set("dl", r.error); return NextResponse.redirect(base, 303); }
   const p = r.prefill;
   const state = INDIAN_STATES.find((s) => s.toLowerCase() === p.addrState.trim().toLowerCase()) ?? "";
-  const district = state && DISTRICTS[state] ? DISTRICTS[state].find((d) => d.toLowerCase() === p.district.trim().toLowerCase()) ?? "" : title(p.district);
+  const district = state && DISTRICTS[state] ? matchDistrict(DISTRICTS[state], p.district) : title(p.district);
   const values: Record<string, string> = {
     firstName: title(p.firstName), lastName: p.lastName === p.firstName ? "" : title(p.lastName), parentName: title(p.relationName),
     dob: p.dob, gender: p.gender === "Transgender" ? "Other" : p.gender,

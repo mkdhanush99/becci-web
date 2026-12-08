@@ -48,9 +48,13 @@ http.createServer((req, res) => {
       if (b.methodName === 'fetchDetails') {
         const s = byClient[b.client_id];
         if (!s || !s.done) return send(200, err(422, 'KYC not completed'));
-        return send(200, ok({ status: 'success', maskedAdharNumber: 'xxxxxxxx6198', name: 'LAKSHMI DEVI MURTHY', gender: 'F', dob: '05-08-1990', careOf: 'D/O: RAMA MURTHY',
-          address: { house: '12-3-45', street: 'Temple Street', landmark: 'Near Bus Stand', loc: 'Ameerpet', po: 'Ameerpet', dist: 'Hyderabad', subdist: 'Khairatabad', vtc: 'Hyderabad', pc: '500016', state: 'Telangana', country: 'India' },
-          image: 'BASE64PHOTO', xmlResponse: '<xml/>' }));
+        // Shape of the real production fetchDetails response (2026-12-08); every value here is dummy.
+        return send(200, { status: { code: 200, type: 'success', message: 'Digilocker URL generated successfully.' }, message: 'Success', status_code: 200, success: true, message_code: 'success',
+          data: { client_id: b.client_id, digilocker_metadata: { name: 'Lakshmi Devi Murthy', gender: 'F', dob: '05-08-1990' },
+            aadhaar_xml_data: { full_name: 'Lakshmi Devi Murthy', care_of: 'D/O: Rama Murthy', dob: '05-08-1990', zip: '501359', profile_image: 'BASE64PHOTO', gender: 'F', masked_aadhaar: 'xxxxxxxx6198',
+              full_address: 'D/O: Rama Murthy, Khanapur, K.v. Rangareddy, Telangana, 501359',
+              address: { country: 'India', dist: 'K.v. Rangareddy', state: 'Telangana', po: 'Khanapur', subdist: 'Talakondapalle', vtc: 'Khanapur' } },
+            xml_url: null } });
       }
       return send(400, err(400, 'Unknown methodName'));
     }
