@@ -5,7 +5,8 @@
 // Layout: public-site membership form — cream page, BECCI logo, large light headline, white form card, pill actions.
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { Alert, FieldShell, Icon, Logo, SelectField, inputClass, cx } from "@/design/ui";
+import { Alert, FieldShell, Icon, SelectField, inputClass, cx } from "@/design/ui";
+import { JoinShell, pillOutline, pillPrimary } from "@/components/JoinShell";
 import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { INDIAN_STATES } from "@/lib/regform";
@@ -19,10 +20,6 @@ const SCREENS = [
   { key: "community", label: "Community", title: "Your community", lead: "Recorded as declared for membership. It is never shown publicly." },
 ] as const;
 const LAST = SCREENS.length - 1;
-
-const pill = "ds-motion inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[13px] font-semibold uppercase tracking-[0.08em] whitespace-nowrap disabled:pointer-events-none disabled:opacity-40";
-const pillPrimary = cx(pill, "bg-action-primary text-text-on-inverse hover:bg-action-primary-hover");
-const pillOutline = cx(pill, "border border-action-primary text-action-primary hover:bg-bg-muted");
 
 export default function RegistrationWizard() {
   const [step, setStep] = useState(0);
@@ -66,26 +63,9 @@ export default function RegistrationWizard() {
   const s = SCREENS[step];
   const err = errors[s.key] ?? (step === LAST ? errors.communityId : undefined);
   return (
-    <div className="bdp flex min-h-screen flex-col bg-bg-page font-onest text-text-primary">
-      <header className="border-b border-border-subtle">
-        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-4 md:px-8">
-          <Link href="/register" aria-label="BECCI membership"><Logo className="h-7 w-[114px]" /></Link>
-          <Link href="/sign-in" className="t-label-m text-action-primary hover:underline">Sign in</Link>
-        </div>
-      </header>
-
-      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 gap-6 px-4 py-8 md:px-8 md:py-14 lg:grid-cols-[1fr_520px] lg:gap-16 lg:py-20">
-        {/* Intro */}
-        <section className="flex min-w-0 flex-col gap-4 md:gap-5 lg:pt-4">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-action-primary/30 bg-bg-surface py-1 pl-1 pr-3 text-[12px] font-medium text-action-primary">
-            <span className="rounded-full bg-action-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-text-on-inverse">Membership</span>
-            Application form
-          </span>
-          <h1 className="max-w-[600px] text-[32px] font-normal leading-[1.08] tracking-[-0.02em] text-action-primary md:text-[52px] lg:text-[56px]">
-            Become a<br /><span className="text-text-accent">BECCI member.</span>
-          </h1>
-          <span className="hidden h-0.5 w-12 bg-signature-gold md:block" aria-hidden />
-          <p className="hidden max-w-[480px] text-[17px] md:block leading-relaxed text-text-secondary">Four short questions, one at a time. We confirm your mobile with a 6-digit code and your application goes to BECCI.</p>
+    <JoinShell tag="Application form" title="Become a" accent="BECCI member." headerLink={{ href: "/sign-in", label: "Sign in" }}
+      lead="Four short questions, one at a time. We confirm your mobile with a 6-digit code and your application goes to BECCI."
+      aside={
           <ol className="mt-2 hidden max-w-[420px] flex-col lg:flex" aria-label="Registration steps">
             {SCREENS.map((x, i) => (
               <li key={x.key} className={cx("flex items-center gap-4 border-t border-border-default py-4 last:border-b", i === step ? "text-action-primary" : "text-text-secondary")}>
@@ -98,10 +78,7 @@ export default function RegistrationWizard() {
               </li>
             ))}
           </ol>
-        </section>
-
-        {/* Form card */}
-        <section className="h-fit min-w-0 rounded-[20px] border border-border-default bg-bg-surface p-5 shadow-[0_1px_2px_rgba(16,54,92,0.04),0_12px_32px_-12px_rgba(16,54,92,0.12)] md:p-10">
+      }>
           <div className="mb-6 flex items-center gap-3">
             <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-text-secondary">Step {step + 1} of {SCREENS.length}</span>
             <span className="flex flex-1 gap-1.5" aria-hidden>
@@ -153,8 +130,6 @@ export default function RegistrationWizard() {
             </div>
             {step === 0 && <p className="text-center text-[14px] text-text-secondary">Already registered? <Link href="/sign-in" className="font-medium text-action-primary hover:underline">Sign in</Link></p>}
           </form>
-        </section>
-      </main>
-    </div>
+    </JoinShell>
   );
 }

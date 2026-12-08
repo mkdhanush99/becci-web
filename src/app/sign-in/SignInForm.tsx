@@ -2,31 +2,31 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
-import { Button, ButtonLink, FieldShell, inputClass, cx } from "@/design/ui";
-import { FlowActions } from "@/design/flow";
+import { FieldShell, Icon, inputClass, cx } from "@/design/ui";
+import { pillPrimary } from "@/components/JoinShell";
 import { signIn } from "../register/actions";
 
 function Submit() {
   const { pending } = useFormStatus();
-  return <Button type="submit" icon={pending ? undefined : "arrow-right"} disabled={pending}>{pending ? "Sending…" : "Send code"}</Button>;
+  return <button type="submit" disabled={pending} className={cx(pillPrimary, "w-full")}>{pending ? "Sending…" : "Send code"}{!pending && <Icon name="arrow-right" size={16} />}</button>;
 }
 
 export default function SignInForm({ next }: { next?: string | null }) {
   const [err, action] = useActionState(signIn, null);
   return (
-    <form action={action} className="flex flex-col gap-6 md:gap-8">
+    <form action={action} className="mt-7 flex flex-col gap-6">
       {next && <input type="hidden" name="next" value={next} />}
-      <section className="flex flex-col gap-6 rounded-ds-lg border-border-default md:border md:bg-bg-surface md:p-8">
-        <FieldShell id="mobile" label="Mobile number" error={err}>
-          <div className={cx(inputClass(!!err), "flex items-center gap-2 focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
-            <span className="text-text-primary">+91</span>
-            <input id="mobile" name="mobile" inputMode="numeric" autoComplete="tel-national" maxLength={10} required aria-invalid={!!err || undefined} className="flex-1 bg-transparent outline-none" autoFocus />
-          </div>
-        </FieldShell>
-        <Link href="/account-recovery" className="t-label-m text-text-accent hover:underline">Can’t access this number? Recover account</Link>
-      </section>
-      <FlowActions back={<ButtonLink href="/register" variant="secondary">Back</ButtonLink>} primary={<Submit />} />
-      <p className="t-body-s text-center text-text-secondary md:text-left">New to BECCI? <Link href="/register" className="font-medium text-text-accent hover:underline">Create your Digital Passport</Link></p>
+      <FieldShell id="mobile" label="Mobile number" error={err}>
+        <div className={cx(inputClass(!!err), "flex h-14 items-center gap-2 text-lg focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
+          <span className="text-text-secondary">+91</span>
+          <input id="mobile" name="mobile" inputMode="numeric" autoComplete="tel-national" maxLength={10} required aria-invalid={!!err || undefined} className="min-w-0 flex-1 bg-transparent outline-none" autoFocus />
+        </div>
+      </FieldShell>
+      <Submit />
+      <div className="flex flex-col gap-2 text-center text-[14px] text-text-secondary">
+        <p>New to BECCI? <Link href="/register/details" className="font-medium text-action-primary hover:underline">Register</Link></p>
+        <Link href="/account-recovery" className="text-text-accent hover:underline">Can’t access this number? Recover account</Link>
+      </div>
     </form>
   );
 }
