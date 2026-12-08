@@ -191,13 +191,13 @@ export default async function Dashboard() {
             <section aria-labelledby="next-steps" className="v3-panel overflow-hidden" data-review={inReview ? "" : undefined}>
               <div className="v3-head"><h2 id="next-steps" className="v3-h2 flex-1 !text-[17px]">{inReview ? "Your application" : "Needs your attention"}</h2></div>
               {inReview ? (
-                <div className="flex flex-wrap items-center gap-3 px-5 py-5">
-                  <Icon name="check-circle" size={20} className="text-status-success" />
+                <div className="flex flex-wrap items-start gap-3 px-5 py-5 sm:items-center">
+                  <Icon name="check-circle" size={20} className="mt-0.5 shrink-0 text-status-success sm:mt-0" />
                   <p className="t-body-m min-w-0 flex-1 text-[#081A30]">
                     Nothing is needed from you while BECCI reviews it.
                     {(m.submittedAt || m.appRef) && <span className="t-body-s block text-[#667085]">{m.submittedAt ? `Submitted ${m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : ""}{m.submittedAt && m.appRef ? " · " : ""}{m.appRef ? `Ref ${m.appRef}` : ""}</span>}
                   </p>
-                  <Link href="/apply" className="v3-link">View application<Icon name="arrow-right" size={14} /></Link>
+                  <Link href="/apply" className="v3-link max-sm:basis-full max-sm:pl-8">View application<Icon name="arrow-right" size={14} /></Link>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-3 px-5 py-5">
