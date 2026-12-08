@@ -1,4 +1,4 @@
-// M04 profession onboarding: sign in (test OTP) → B1 roles (artisan primary + homemaker + salaried) → E1–E3 → D1–D3 → F1–F2 → presence → verify (later).
+// M04 profession onboarding: sign in (test OTP) → B1 roles (artisan primary + homemaker + salaried) → E1–E3 (primary only) → presence → verify (later); homemaker D1–D3 and salaried F1–F2 added later from Profile.
 // Needs a member registered by e2e-registration.cjs (mobile 9876500011). Usage: node scripts/e2e-onboarding.cjs <outdir>
 const { chromium } = require('playwright');
 (async () => {
@@ -39,17 +39,6 @@ const { chromium } = require('playwright');
     await p.getByLabel('Add item').fill('Ikat sarees'); await p.getByRole('button', { name: 'Add', exact: true }).click();
     await p.screenshot({ path: `${out}/${name}-E2.png`, fullPage: true });
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=3');
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/onboarding/homemaker');
-    await p.getByText('I already run a home-based activity').click();
-    await p.fill('#offer', 'Pickles and podi'); await p.getByText('Interested in growing').click();
-    await p.screenshot({ path: `${out}/${name}-D1.png`, fullPage: true });
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=2');
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=3');
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/onboarding/salaried');
-    await p.fill('#employer', 'Sample Pharma Pvt Ltd'); await p.fill('#industry', 'Pharmaceuticals'); await p.fill('#designation', 'QA Officer');
-    await p.selectOption('#employmentType', 'Full-time permanent'); await p.selectOption('#experience', '5–10 years'); await p.fill('#qualification', 'M.Pharm');
-    await p.screenshot({ path: `${out}/${name}-F1.png`, fullPage: true });
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=2');
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/presence?from=onboarding');
     await p.locator('[data-onboarding-next]').getByRole('link', { name: 'Continue' }).click();
     await p.waitForURL('**/onboarding/verify');
@@ -57,6 +46,22 @@ const { chromium } = require('playwright');
     if (await p.getByRole('heading', { name: 'Business (KYB)' }).count()) throw new Error('KYB shown without a business role');
     await p.screenshot({ path: `${out}/${name}-verify.png`, fullPage: true });
     await p.getByRole('link', { name: 'Verify later' }).click(); await p.waitForURL('**/passport');
+    // Other roles are added later from My profile; finishing one returns to Profile.
+    await p.goto('http://localhost:3000/profile?tab=profile');
+    if (!(await p.getByRole('link', { name: 'Add later' }).count())) throw new Error('secondary roles not offered as "Add later"');
+    await p.goto('http://localhost:3000/onboarding/homemaker');
+    await p.getByText('I already run a home-based activity').click();
+    await p.fill('#offer', 'Pickles and podi'); await p.getByText('Interested in growing').click();
+    await p.screenshot({ path: `${out}/${name}-D1.png`, fullPage: true });
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=2');
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=3');
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/profile?tab=profile');
+    await p.goto('http://localhost:3000/onboarding/salaried');
+    await p.fill('#employer', 'Sample Pharma Pvt Ltd'); await p.fill('#industry', 'Pharmaceuticals'); await p.fill('#designation', 'QA Officer');
+    await p.selectOption('#employmentType', 'Full-time permanent'); await p.selectOption('#experience', '5–10 years'); await p.fill('#qualification', 'M.Pharm');
+    await p.screenshot({ path: `${out}/${name}-F1.png`, fullPage: true });
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=2');
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/profile?tab=profile');
     console.log(name, 'OK', errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');
   }
   await b.close();
