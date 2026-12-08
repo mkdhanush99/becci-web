@@ -1,22 +1,13 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
-import { db } from "@/lib/db";
-import { digilockerFetch, mapAadhaar } from "@/lib/idspay";
+import { finishDigilocker } from "@/lib/digilocker";
 import ApplyClient from "../ApplyClient";
 
 // Return page from DigiLocker. Fetch server-side by our stored transaction id; pass only permitted
 // demographic fields to the form. Nothing Aadhaar-specific is stored except the transaction ref + status.
 export default async function AadhaarReturn() {
-  const c = (await cookies()).get("becci_kyc")?.value;
-  const { txn } = c ? JSON.parse(c) : { txn: "" };
-  let prefill = null;
-  if (txn) {
-    try {
-      const r = await digilockerFetch(txn);
-      await db.apiUsage.create({ data: { provider: "idspay", endpoint: "digilocker-fetch", key: "join", status: r.httpStatus, costPaise: r.ok ? 230 : 0 } });
-      if (r.ok) prefill = mapAadhaar(r.data);
-    } catch { prefill = null; }
-  }
+  const r = await finishDigilocker("join");
+  const prefill = "prefill" in r ? r.prefill : null;
+  const txn = "clientId" in r ? r.clientId : "";
   if (!prefill) return (
     <div className="wrap max-w-xl py-16 text-center">
       <h1 className="text-2xl">Aadhaar verification didn’t complete</h1>

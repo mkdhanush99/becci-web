@@ -56,6 +56,10 @@ export default async function Verification() {
             </Card>
           );
         })}
+        <Card as="section" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex flex-col gap-1"><h2 className="t-h3">Check a CIN or Udyam number</h2><p className="t-body-s text-text-secondary">Look up a company or enterprise with the issuing register and see what it holds.</p></div>
+          <Link href="/verification/check" className="t-label-m flex min-h-11 shrink-0 items-center rounded-ds-md border border-border-strong px-4 text-text-primary hover:bg-bg-muted">Check a registration</Link>
+        </Card>
         <Card as="section" className="flex flex-col gap-3 p-4 sm:p-5">
           <h2 className="t-h3">How it works</h2>
           <ul className="t-body-s flex list-disc flex-col gap-1 pl-5 text-text-secondary">

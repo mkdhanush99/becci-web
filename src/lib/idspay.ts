@@ -2,9 +2,19 @@
 // Base: https://javabackend.idspay.in/api/v1/{uat|prod}; credentials travel in the JSON body.
 // Server-only use: keys never reach the browser. Every call is logged to ApiUsage with its cost.
 
-const BASE = "https://javabackend.idspay.in/api/v1";
+const DEFAULT_BASE = "https://javabackend.idspay.in/api/v1";
+// IDSPAY_BASE_URL exists only so tests can point at a local mock provider. Anything other than HTTPS, or plain
+// HTTP to the local machine, is refused so credentials never travel unencrypted.
+function baseUrl() {
+  const b = process.env.IDSPAY_BASE_URL?.replace(/\/+$/, "");
+  if (!b) return DEFAULT_BASE;
+  if (/^https:\/\//.test(b) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(b + "/")) return b;
+  throw new Error("IDSPAY_BASE_URL must use https");
+}
 
-export type IdspayResult = { httpStatus: number; ok: boolean; message: string; data: unknown };
+/** httpStatus: provider code (status.code / http_response_code, else HTTP status). transportStatus: real HTTP status.
+ *  ref: the provider's transaction reference when the response carries one (request_id, client_ref_num or data.client_id). */
+export type IdspayResult = { httpStatus: number; transportStatus: number; ok: boolean; message: string; data: unknown; ref: string };
 
 // Credentials: IDSPAY_API_ID + IDSPAY_API_KEY (shared); optional per-service overrides.
 export type IdspayService = "CIN" | "GST" | "UDYAM" | "DIGILOCKER";
@@ -18,20 +28,23 @@ export async function idspayCall(service: IdspayService, endpoint: string, body:
   const token_id = env_[`IDSPAY_${service}_TOKEN_ID`] || env_.IDSPAY_TOKEN_ID || "undefined";
   if (!api_id || !api_key) throw new Error("IDSpay is not configured in .env (IDSPAY_API_ID, IDSPAY_API_KEY)");
   const env = process.env.IDSPAY_ENV === "prod" ? "prod" : "uat";
-  const res = await fetch(`${BASE}/${env}${endpoint}`, {
+  const res = await fetch(`${baseUrl()}/${env}${endpoint}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ api_id, api_key, token_id, ...body }),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(Number(process.env.IDSPAY_TIMEOUT_MS) || 20_000),
     cache: "no-store",
   });
   // Two documented shapes: {status:{code,type}, data} (CIN, Udyam, DigiLocker) and
   // {http_response_code, result_code: 101, result} (GST Advance).
   const json = (await res.json().catch(() => ({}))) as { status?: { code?: number; type?: string; message?: string }; message?: string; data?: unknown;
-    http_response_code?: number; result_code?: number; result?: unknown };
+    http_response_code?: number; result_code?: number; result?: unknown; request_id?: string; client_ref_num?: string };
   const code = json.status?.code ?? json.http_response_code ?? res.status;
   const ok = json.status ? code === 200 && json.status.type === "success" : json.result_code === 101;
-  return { httpStatus: code, ok, message: json.status?.message || json.message || (json.result_code ? `result_code ${json.result_code}` : `HTTP ${res.status}`), data: json.data ?? json.result ?? null };
+  const data = json.data ?? json.result ?? null;
+  const d = (data && typeof data === "object" ? data : {}) as { client_id?: unknown; request_id?: unknown };
+  const ref = String(json.request_id || json.client_ref_num || d.request_id || d.client_id || "").slice(0, 120);
+  return { httpStatus: code, transportStatus: res.status, ok, message: json.status?.message || json.message || (json.result_code ? `result_code ${json.result_code}` : `HTTP ${res.status}`), data, ref };
 }
 
 // ---------- Company CIN ----------
@@ -107,13 +120,26 @@ export function mapGst(data: unknown): GstInfo | null {
 }
 export const verifyGst = (gstin: string) => idspayCall("GST", "/srv2/validation/kyb/gst-advance", { gstin });
 
-// ---------- DigiLocker Unified Digital KYC (/srv2/validation/unified-digital-kyc) ----------
-// generateUrl → member completes DigiLocker on IDSpay's page → fetchDetails(transactionId).
-// ponytail: fetchDetails response isn't in the doc; we keep only a verified flag + name, never Aadhaar data.
-export const digilockerStart = (redirectUrl: string) =>
-  idspayCall("DIGILOCKER", "/srv2/validation/unified-digital-kyc", { methodName: "generateUrl", redirectUrl, expiryHours: "36" });
-export const digilockerFetch = (transactionId: string) =>
-  idspayCall("DIGILOCKER", "/srv2/validation/unified-digital-kyc", { methodName: "fetchDetails", transactionId });
+// ---------- DigiLocker Digital KYC (/srv2/validation/digilocker-digital-kyc) ----------
+// Per IDSPay "Digi Locker Digital KYC" v1.0 and the API dashboard: one endpoint, two methods.
+//   generateToken { redirectUrl*, logoUrl*, aadhaar_number (optional, never sent by BECCI) }
+//     → data { client_id, token, url, expiry_seconds }  — the member completes DigiLocker at `url`, then returns to redirectUrl.
+//   fetchDetails  { client_id } → the member's DigiLocker KYC details (shape not in the document; mapped by mapAadhaar).
+const DIGILOCKER = "/srv2/validation/digilocker-digital-kyc";
+export const digilockerStart = (redirectUrl: string, logoUrl: string) =>
+  idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "generateToken", redirectUrl, logoUrl });
+export const digilockerFetch = (clientId: string) =>
+  idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "fetchDetails", client_id: clientId });
+/** generateToken response → where to send the member. The documented `url` is used as returned; if it does not
+ *  already carry the session token, the token is added as ?token= (the sample shows them as separate fields). */
+export function digilockerSession(data: unknown): { clientId: string; url: string; expires: number } | null {
+  const d = data as { client_id?: string; token?: string; url?: string; expiry_seconds?: number } | null;
+  const local = !!process.env.IDSPAY_BASE_URL && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(d?.url ?? ""); // mock provider in tests
+  if (!d?.client_id || !d.url || !(/^https:\/\//.test(d.url) || local)) return null;
+  let url = d.url;
+  if (d.token && !url.includes(d.token)) { const u = new URL(url); u.searchParams.set("token", d.token); url = u.toString(); }
+  return { clientId: String(d.client_id), url, expires: Math.min(Math.max(Number(d.expiry_seconds) || 1800, 300), 3600) };
+}
 
 // Aadhaar e-KYC (DigiLocker fetchDetails) → only demographic fields permitted for prefill.
 // Fields per IDSpay DigiLocker doc (fetchDetails): name, gender M/F/T, dob DD-MM-YYYY, careOf "S/O: X", address{house,street,landmark,loc,po,dist,subdist,vtc,pc,state}.

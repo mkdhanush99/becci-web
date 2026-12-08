@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { issueOtp, setPendingMobile } from "@/lib/auth";
-import { digilockerStart } from "@/lib/idspay";
+import { startDigilocker } from "@/lib/digilocker";
 import { CONSENT_VERSION, docsFor, validateAll, flatten, type V } from "@/lib/regform";
 
 const TYPES = ["INDIVIDUAL", "BUSINESS", "INSTITUTION"];
@@ -46,18 +46,7 @@ export async function submitApplication(values: V): Promise<string | null> {
 
 // Optional Aadhaar-based prefill through DigiLocker (via IDSpay). Manual registration always remains available.
 export async function startAadhaar(fd: FormData) {
-  const type = "INDIVIDUAL";
   if (!fd.get("consent")) redirect("/join?err=consent");
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  let url = "";
-  try {
-    const r = await digilockerStart(`${site}/join/aadhaar`);
-    const d = r.data as { url?: string; shortUrl?: string; kycUrl?: string; transactionId?: string; unifiedTransactionId?: string } | null;
-    const txn = d?.unifiedTransactionId || d?.transactionId;
-    url = d?.kycUrl || d?.url || d?.shortUrl || "";
-    await db.apiUsage.create({ data: { provider: "idspay", endpoint: "digilocker-url", key: "join", status: r.httpStatus, costPaise: 0 } });
-    if (!r.ok || !txn || !/^https:\/\/([a-z0-9-]+\.)*(idspay\.in|klr\.bz|digitap\.work)\//.test(url)) url = "";
-    else (await cookies()).set("becci_kyc", JSON.stringify({ txn, type }), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 1800 });
-  } catch { url = ""; }
-  redirect(url || "/join?err=aadhaar");
+  const r = await startDigilocker("/join/aadhaar", { flow: "join" });
+  redirect("url" in r ? r.url : "/join?err=aadhaar");
 }

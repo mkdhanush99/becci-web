@@ -689,6 +689,26 @@ model VerificationRequest {
   @@index([status])
 }
 
+// Self-service CIN / Udyam lookups (POST /api/verification/cin|udyam). One row per check. Only the registration
+// number, outcome, the register's name for the entity and the displayed public fields are kept — never credentials,
+// raw provider responses, contact details or social category. A lookup alone never grants a Passport badge.
+model VerificationHistory {
+  id          String   @id @default(cuid())
+  type        String // cin | udyam
+  number      String // registration number as checked (normalised)
+  status      String // verified | not_verified | inconclusive | invalid_input | auth_error | provider_error | timeout | not_configured
+  name        String   @default("") // company / enterprise name returned by the register (verified only)
+  providerRef String   @default("") // provider transaction reference, when the response carries one
+  fields      String   @default("") // JSON [label, value][] shown on the result card (verified only)
+  httpStatus  Int?
+  memberId    String // who ran the check
+  cached      Boolean  @default(false) // reused an earlier verified result; no provider call
+  createdAt   DateTime @default(now())
+
+  @@index([type, number, createdAt])
+  @@index([memberId, createdAt])
+}
+
 // ---- Monitoring (no always-running worker: checks run from a cron call and on admin page views) ----
 
 // Errors grouped by fingerprint. Messages are scrubbed of phone numbers, emails, codes and tokens before storing.

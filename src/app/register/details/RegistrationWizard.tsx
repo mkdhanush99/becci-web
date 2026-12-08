@@ -9,6 +9,7 @@ import { FlowActions, FlowColumn, FlowTopBar } from "@/design/flow";
 import { DISTRICTS, INDIAN_STATES } from "@/lib/regform";
 import { fmtMobile } from "@/lib/bdp";
 import { submitRegistration, validateRegistration, type FieldErrors, type RegValues } from "../actions";
+import { startRegistrationDigilocker } from "../digilocker/actions";
 
 const DRAFT = "bdp-registration-draft-v1";
 const STEP_META = [
@@ -19,7 +20,16 @@ const STEP_META = [
 ];
 const STATE_CODE: Record<string, string> = { Telangana: "TG", "Andhra Pradesh": "AP" };
 
-export default function RegistrationWizard() {
+const DL_ERROR: Record<string, string> = {
+  consent: "Tick the consent box to continue to DigiLocker.",
+  limit: "DigiLocker has been tried too many times from this connection. Fill the form below, or try again later.",
+  start: "DigiLocker could not be opened right now. Fill the form below, or try again later.",
+  config: "DigiLocker is not available yet. Please fill the form below.",
+  fetch: "We could not get your details from DigiLocker (it may have been cancelled). Fill the form below, or try again.",
+  missing: "Your DigiLocker session expired. Try again, or fill the form below.",
+};
+
+export default function RegistrationWizard({ prefill = null, dlError = null }: { prefill?: Record<string, string> | null; dlError?: string | null }) {
   const [step, setStep] = useState(0);
   const [v, setV] = useState<RegValues>({ regType: "INDIVIDUAL", parentType: "Father" });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -28,9 +38,18 @@ export default function RegistrationWizard() {
   const [pending, start] = useTransition();
   const summaryRef = useRef<HTMLDivElement>(null);
 
+  const [filled, setFilled] = useState(0);
   useEffect(() => {
-    try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); if (d?.v) { setV(d.v); setStep(Math.min(d.step ?? 0, 3)); } } catch {}
-  }, []);
+    let draft: { v?: RegValues; step?: number } | null = null;
+    try { draft = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch {}
+    if (prefill && Object.keys(prefill).length) {
+      // DigiLocker values replace the matching fields; everything else typed so far is kept. Start again at step 1 to review.
+      setV((p) => ({ ...p, ...(draft?.v ?? {}), ...prefill }));
+      setFilled(Object.keys(prefill).length);
+      setStep(0);
+      window.history.replaceState(null, "", "/register/details");
+    } else if (draft?.v) { setV(draft.v); setStep(Math.min(draft.step ?? 0, 3)); }
+  }, [prefill]);
   useEffect(() => {
     try { localStorage.setItem(DRAFT, JSON.stringify({ v, step })); setSaved(true); } catch {}
   }, [v, step]);
@@ -75,6 +94,20 @@ export default function RegistrationWizard() {
         )}
         {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
 
+        {step === 0 && filled > 0 && (
+          <Alert tone="success" title="Filled from DigiLocker">{filled} fields were filled from your DigiLocker record. Check them on each step and correct anything that is wrong.</Alert>
+        )}
+        {step === 0 && dlError && !filled && <Alert tone="warning" title="DigiLocker">{DL_ERROR[dlError]}</Alert>}
+        {step === 0 && !filled && (
+          <form action={startRegistrationDigilocker} data-digilocker className="flex flex-col gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:flex-row md:items-center md:gap-6 md:p-6">
+            <div className="flex flex-1 flex-col gap-2">
+              <p className="t-body-m-strong text-text-primary">Fill this form with DigiLocker</p>
+              <p className="t-body-s text-text-secondary">Sign in to DigiLocker and we fill in your name, parent’s name, date of birth, gender and address. Optional — you can type everything instead.</p>
+              <Checkbox name="dlConsent" required label="I agree to share my name, date of birth, gender, parent’s name and address from DigiLocker with BECCI for this registration. BECCI does not receive or store my Aadhaar number or documents." />
+            </div>
+            <Button type="submit" variant="secondary" className="shrink-0">Continue with DigiLocker</Button>
+          </form>
+        )}
         {step === 0 && (
           <section className="flex flex-col gap-6 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:p-8">
             <fieldset className="flex flex-col gap-3">
