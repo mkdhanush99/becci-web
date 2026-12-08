@@ -15,6 +15,8 @@ const short = (u: string) => u.replace(/^https?:\/\//, "");
 export function HubClient({ hub, journey, completion, sharePrimary = true }: { hub: PassportHub; journey?: ReactNode; completion?: number; sharePrimary?: boolean }) {
   const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
+  const say = (msg: string, tone: "success" | "error" = "success") => { setToastTone(tone); setToast(msg); };
   const [dialog, setDialog] = useState<null | "share" | "qr" | "who" | "regen">(null);
   const close = useCallback(() => setDialog(null), []);
   const clearToast = useCallback(() => setToast(null), []);
@@ -31,12 +33,19 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
     setDialog("share");
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(v.url); setToast("Link copied"); } catch { setToast("Copy failed — select the link and copy it"); }
+    try { await navigator.clipboard.writeText(v.url); say("Link copied"); } catch { say("Copy failed — select the link and copy it", "error"); }
   };
-  const run = (fn: () => Promise<unknown>, msg: string, after?: () => void) => start(async () => { await fn(); after?.(); router.refresh(); setToast(msg); });
+  // A failed save says so and keeps the dialog state; nothing is reported as saved unless the server confirmed it.
+  const run = (fn: () => Promise<unknown>, msg: string, after?: () => void) => start(async () => {
+    try { await fn(); } catch { say("Couldn’t save that change. Check your connection and try again.", "error"); return; }
+    after?.(); router.refresh(); say(msg);
+  });
 
   // Hub states: not active · hidden · live but empty · live. Each has exactly one primary action.
   const shownCount = hub.visible.filter((x) => x.state === "shown").length;
+  const limitedCount = hub.visible.filter((x) => x.state === "restricted").length;
+  const hiddenCount = hub.visible.filter((x) => x.state === "hidden").length;
+  const sectionsLine = `${shownCount} of ${hub.visible.length} sections shown${limitedCount ? ` · ${limitedCount} members-only or private` : ""}${hiddenCount ? ` · ${hiddenCount} hidden by you` : ""}`;
   const empty = active && s.status === "live" && shownCount === 0;
   const firstAdd = hub.visible.find((x) => x.state === "empty" || x.state === "restricted");
   const title = !active ? "Your Passport is not active" : s.status === "hidden" ? "Your Passport is hidden" : empty ? "Live, but empty" : s.audience === "members" ? "Shared with BECCI members" : "Your Passport is live";
@@ -44,7 +53,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
     ? v.status === "suspended" ? "Your account is on hold, so your Passport link shows a “not available” page. Contact BECCI support for help." : "Your Passport becomes shareable once your registration is complete and active."
     : s.status === "hidden" ? "Anyone opening your link sees a “not available” page until you show it again."
       : empty ? "Your link works, but visitors see only your name. Add what they should see — each section below links to the place you add it."
-      : `Showing the ${s.audience === "members" ? "BECCI-members" : "Public"} view. ${hub.sharedCount} item${hub.sharedCount === 1 ? "" : "s"} shared${hub.privateCount ? ` · ${hub.privateCount} kept private` : ""}. Last changed ${fmt(hub.lastChanged)}.`;
+      : `${s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} sees ${shownCount} of ${hub.visible.length} sections${hub.privateCount ? ` · ${hub.privateCount} detail${hub.privateCount === 1 ? "" : "s"} kept private` : ""}. Last changed ${fmt(hub.lastChanged)}.`;
 
   // Settings: navigation rows end in a chevron; only "Copy" (an action, not a page) and "Change" stay as buttons.
   const controls: { icon: IconName; title: string; sub: string; href?: string; onClick?: () => void; action?: ReactNode }[] = [
@@ -52,7 +61,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
     { icon: "eye", title: "Who can see it", sub: s.status === "hidden" ? "Hidden — nobody can open your link" : s.audience === "members" ? "Signed-in BECCI members only" : hub.audienceSummary, action: <RowBtn onClick={() => setDialog("who")}>Change</RowBtn> },
     { icon: "qr-code", title: "QR code", sub: "Opens your Passport · contains only the link", onClick: () => setDialog("qr") },
     { icon: "file-text", title: "PDF Passport", sub: hub.pdf.lastGenerated ? `Last generated ${fmt(hub.pdf.lastGenerated)} · ${hub.pdf.pages} page${hub.pdf.pages === 1 ? "" : "s"} · v${hub.pdf.version}` : "Not generated yet", href: "/passport/pdf" },
-    { icon: "sliders", title: "Sections and order", sub: `${hub.sectionsOn} of ${hub.sectionsTotal} sections on`, href: "/passport/configure" },
+    { icon: "sliders", title: "Sections and order", sub: sectionsLine, href: "/passport/configure" },
     { icon: "lock", title: "Field visibility", sub: "Choose Public, BECCI members or Private for each detail", href: "/settings/privacy" },
     { icon: "shield", title: "Verification & badge", sub: "Verified business registrations show a BECCI Verified badge; everything else is self-declared", href: "/verification" },
   ];
@@ -74,8 +83,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
           <p className="t-body-m max-w-[560px] text-[#344054]">{lead}</p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="v3-chip" data-hue={state.live ? "emerald" : "navy"}>{state.live && <i />}{state.label}</span>
-            {active && s.status !== "hidden" && <span className="v3-chip">{hub.sharedCount} shared</span>}
-            {active && hub.privateCount > 0 && <span className="v3-chip">{hub.privateCount} private</span>}
+            {active && s.status !== "hidden" && <span className="v3-chip" data-shown-chip>{shownCount} of {hub.visible.length} sections shown</span>}
             {completion !== undefined && <span className="v3-chip" data-completion-chip>Profile completion {completion}%</span>}
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
@@ -86,7 +94,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-3 border-t border-[#E3E8EF] bg-white p-5 sm:p-8 lg:border-l lg:border-t-0">
-          <p className="v3-over">Preview · Public view</p>
+          <p className="v3-over">Preview · {s.audience === "members" ? "BECCI members view" : "Public view"}</p>
           <MiniPassport view={v} />
         </div>
       </section>
@@ -96,7 +104,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <h2 id="visitors-h" className="v3-over scroll-mt-24">What visitors see</h2>
-              <p className="t-body-s text-[#667085]">{s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} · {shownCount} of {hub.visible.length} sections shown</p>
+              <p className="t-body-s text-[#667085]">{s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} · {sectionsLine}</p>
             </div>
             <Link href={`/p/${v.slug}`} target="_blank" className="v3-link">Preview as visitor<Icon name="arrow-right" size={14} /></Link>
           </div>
@@ -191,7 +199,7 @@ export function HubClient({ hub, journey, completion, sharePrimary = true }: { h
         </div>
       </Dialog>
 
-      <Toast message={toast} onDone={clearToast} />
+      <Toast message={toast} onDone={clearToast} tone={toastTone} />
     </main>
   );
 }

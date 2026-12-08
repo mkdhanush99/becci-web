@@ -11,13 +11,13 @@ export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 // Once registration is done (phase 4+), the rail shows only what is left: Roles → Role details → Presence → Verify.
 const ONBOARDING = ["Roles", "Role details", "Presence", "Verify (optional)"];
 
-export function PhaseRail({ current }: { current: Phase }) {
+export function PhaseRail({ current, done: doneList }: { current: Phase; done?: boolean[] }) {
   const list = current >= 4 ? ONBOARDING : PHASES;
   const at = current >= 4 ? current - 3 : current;
   return (
     <ol className="hidden items-center gap-2 lg:flex" aria-label={current >= 4 ? "Steps left" : "Registration progress"}>
       {list.map((p, i) => {
-        const n = i + 1, done = n < at, active = n === at;
+        const n = i + 1, active = n === at, done = !active && (doneList && current >= 4 ? !!doneList[i] : n < at);
         return (
           <li key={p} className="flex items-center gap-2">
             {i > 0 && <span className="h-px w-3 bg-border-strong xl:w-5" aria-hidden />}
@@ -33,13 +33,13 @@ export function PhaseRail({ current }: { current: Phase }) {
   );
 }
 
-export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, saveHref = "/dashboard", showSave = true, onSave }: { phase: Phase; mobileTitle: string; backHref?: string; onBack?: () => void; progress?: number; saveHref?: string; showSave?: boolean; onSave?: () => void }) {
+export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, saveHref = "/dashboard", showSave = true, onSave, done }: { phase: Phase; mobileTitle: string; backHref?: string; onBack?: () => void; progress?: number; saveHref?: string; showSave?: boolean; onSave?: () => void; done?: boolean[] }) {
   return (
     <>
       {/* Desktop / tablet */}
       <div className="hidden items-center border-b border-border-default bg-bg-surface px-6 py-5 md:flex lg:px-12">
         <Link href="/register" aria-label="BECCI Digital Passport"><Logo className="h-[22px] w-[90px]" /></Link>
-        <div className="flex flex-1 justify-center"><PhaseRail current={phase} /></div>
+        <div className="flex flex-1 justify-center"><PhaseRail current={phase} done={done} /></div>
         {showSave && (onSave
           ? <button type="button" onClick={onSave} className="t-label-m flex items-center gap-2 text-text-accent hover:underline"><Icon name="clock" size={18} />Save and finish later</button>
           : <Link href={saveHref} className="t-label-m flex items-center gap-2 text-text-accent hover:underline"><Icon name="clock" size={18} />Save and finish later</Link>)}

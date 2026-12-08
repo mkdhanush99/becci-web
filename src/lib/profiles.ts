@@ -44,7 +44,7 @@ const proSteps = (craft: boolean): PStep[] => [
 export const PROFILE_SCHEMAS: Partial<Record<RoleKey, PSchema>> = {
   student: { role: "student", label: "Student", steps: [
     { key: "education", nav: "Education", title: "Your education", lead: "Tell us what you are studying now. Add past qualifications later from your profile.", fields: [
-      { k: "institution", type: "search", label: "Institution", required: true, hint: "Search by name or city. Not listed? Add it." },
+      { k: "institution", type: "search", label: "Institution", required: true, hint: "Name of your college or school, and its city." },
       { k: "level", type: "select", label: "Qualification level", options: QUAL, required: true, half: true },
       { k: "course", type: "text", label: "Course", required: true, half: true },
       { k: "specialisation", type: "text", label: "Specialisation", half: true },

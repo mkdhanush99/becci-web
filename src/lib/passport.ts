@@ -115,13 +115,15 @@ const countItems = (v: PassportView) =>
 export async function getPassportHub(): Promise<PassportHub> {
   const me = await requireMember();
   const p = await ensurePassport(me);
-  const { view, built } = await assemble(me, p, "public");
+  const { view: publicView, built } = await assemble(me, p, "public");
   const src = await sourceOf(me);
   const members = buildView(src, cfgOf(p), "member").view as PassportView;
   const config = configFor(src, cfgOf(p));
-  const extra = countItems(members) - countItems(view);
+  const extra = countItems(members) - countItems(publicView);
   // What the current audience actually sees, section by section (same rules as the live page).
-  const seen = (p.audience === "members" ? members : view) as PassportView;
+  // The hub previews this same view, so the preview never shows a view nobody gets.
+  const seen = (p.audience === "members" ? (await assemble(me, p, "member")).view : publicView) as PassportView;
+  const view = seen;
   const off = new Set(cfgOf(p).off ?? []);
   const visible = config.sections.map((sec) => {
     const count = sec.count ?? 0;

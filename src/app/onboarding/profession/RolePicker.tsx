@@ -1,12 +1,14 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Alert, Button, ButtonLink } from "@/design/ui";
 import { Dialog, RoleCard, SelectionGroup } from "@/design/interactive";
-import { FlowActions } from "@/design/flow";
+import { FlowActions, FlowTopBar } from "@/design/flow";
 import { ROLES, roleTitle, type RoleKey } from "@/lib/bdp";
 import { saveRoles } from "../../register/actions";
 
 export default function RolePicker({ initial, initialPrimary }: { initial: string[]; initialPrimary: string }) {
+  const router = useRouter();
   const [sel, setSel] = useState<string[]>(initial);
   const [primary, setPrimary] = useState(initialPrimary || initial[0] || "");
   const [confirm, setConfirm] = useState<RoleKey | null>(null);
@@ -23,6 +25,15 @@ export default function RolePicker({ initial, initialPrimary }: { initial: strin
     if (initial.includes(k)) setConfirm(k); else remove(k); // saved role → confirm (data kept)
   };
   const submit = () => start(async () => { setErr(""); const r = await saveRoles(sel, primary); if (r?.error) setErr(r.error); });
+  // Finish later saves the roles chosen so far (if any) before leaving, so nothing is lost.
+  const finishLater = () => start(async () => { if (!sel.length) { router.push("/dashboard"); return; } const r = await saveRoles(sel, primary, true); if (r?.error) setErr(r.error); });
+  const finishRef = useRef(finishLater);
+  useEffect(() => { finishRef.current = finishLater; });
+  useEffect(() => {
+    const on = () => finishRef.current();
+    window.addEventListener("becci:roles-finish-later", on);
+    return () => window.removeEventListener("becci:roles-finish-later", on);
+  }, []);
 
   return (
     <div className="flex flex-col gap-6 md:gap-8">

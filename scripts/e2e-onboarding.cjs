@@ -39,13 +39,13 @@ const { chromium } = require('playwright');
     await p.getByLabel('Add item').fill('Ikat sarees'); await p.getByRole('button', { name: 'Add', exact: true }).click();
     await p.screenshot({ path: `${out}/${name}-E2.png`, fullPage: true });
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=3');
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/presence?from=onboarding');
-    await p.locator('[data-onboarding-next]').getByRole('link', { name: 'Continue' }).click();
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/onboarding/presence');
+    await p.locator('[data-onboarding-next]').click();
     await p.waitForURL('**/onboarding/verify');
     await p.getByRole('heading', { name: 'Verify', exact: true }).waitFor();
     if (await p.getByRole('heading', { name: 'Business (KYB)' }).count()) throw new Error('KYB shown without a business role');
     await p.screenshot({ path: `${out}/${name}-verify.png`, fullPage: true });
-    await p.getByRole('link', { name: 'Verify later' }).click(); await p.waitForURL('**/passport');
+    await p.locator('[data-verify-exit]').click(); await p.waitForURL('**/passport');
     // Other roles are added later from My profile; finishing one returns to Profile.
     await p.goto('http://localhost:3000/profile?tab=profile');
     if (!(await p.getByRole('link', { name: 'Add later' }).count())) throw new Error('secondary roles not offered as "Add later"');

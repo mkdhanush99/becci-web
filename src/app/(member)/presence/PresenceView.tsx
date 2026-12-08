@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Icon, SelectField, TextField, cx, type Vis } from "@/design/ui";
+import { Button, Icon, SelectField, TextField, btnClass, cx, type Vis } from "@/design/ui";
+import { FlowActions } from "@/design/flow";
 import { Dialog, VisibilityMenu } from "@/design/interactive";
 import { PLATFORMS, SUGGESTED, platform, type PlatformKey } from "@/lib/presence";
 import { removeLink, saveLink, setBusinessWebsiteVisibility, setLinkVisibility } from "./actions";
@@ -10,7 +11,7 @@ import { removeLink, saveLink, setBusinessWebsiteVisibility, setLinkVisibility }
 export type Row = { id: string; platform: PlatformKey; display: string; label: string; belongsTo: string; owner: string; vis: Vis; fromBusiness: boolean; value: string };
 type Draft = { id: string | null; platform: string; value: string; belongsTo: string; label: string; vis: Vis };
 
-export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]; owners: { value: string; label: string }[]; onboarding?: boolean }) {
+export function PresenceView({ rows, owners, onboarding = false, backHref }: { rows: Row[]; owners: { value: string; label: string }[]; onboarding?: boolean; backHref?: string }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -26,8 +27,12 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
   const changeVis = (r: Row, v: Vis) => start(async () => { await (r.fromBusiness ? setBusinessWebsiteVisibility(r.belongsTo, v) : setLinkVisibility(r.id, v)); router.refresh(); });
   const icon = (k: PlatformKey) => <span className="flex size-10 shrink-0 items-center justify-center rounded-ds-md bg-bg-muted text-text-secondary"><Icon name={platform(k)?.icon ?? "link"} size={20} /></span>;
 
+  const Wrap = onboarding ? "div" : "main";
   return (
-    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+    <Wrap className={onboarding ? "flex flex-col gap-6" : "flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8"}>
+      {onboarding ? (
+        <Button type="button" variant="secondary" onClick={() => open()} iconLeft="plus" className="self-start">Add link</Button>
+      ) : (
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
           <h1 className="page-title">Digital presence</h1>
@@ -36,6 +41,7 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
         <span className="hidden flex-1 lg:block" />
         <Button type="button" onClick={() => open()} iconLeft="plus" className="self-start lg:self-auto">Add link</Button>
       </header>
+      )}
 
       <ul className="flex max-w-[980px] flex-col overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
         {rows.map((r) => (
@@ -49,7 +55,7 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
             <div className="flex w-full items-center gap-2 pl-14 md:w-auto md:pl-0">
               <VisibilityMenu key={`${r.id}-${r.vis}`} value={r.vis} onChange={(v) => changeVis(r, v)} />
               <span className="flex-1 md:hidden" />
-              <button type="button" onClick={() => setMenu(r)} aria-label={`More actions for ${r.label || platform(r.platform)?.label}`} aria-haspopup="dialog" className="flex size-10 items-center justify-center rounded-ds-md text-text-secondary hover:bg-bg-subtle"><Icon name="more" size={20} /></button>
+              <button type="button" onClick={() => setMenu(r)} aria-label={`More actions for ${r.label || platform(r.platform)?.label}`} aria-haspopup="dialog" className="flex size-11 items-center justify-center rounded-ds-md text-text-secondary hover:bg-bg-subtle"><Icon name="more" size={20} /></button>
             </div>
           </li>
         ))}
@@ -57,7 +63,7 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
           <li key={k} className="flex items-center gap-4 border-b border-border-subtle px-4 py-4 last:border-0 md:px-6">
             {icon(k)}
             <div className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">{platform(k)?.label}</span><span className="t-body-s text-text-tertiary">Not added</span></div>
-            <button type="button" onClick={() => open(k)} className="t-label-m text-text-accent hover:underline">Add<span className="sr-only"> {platform(k)?.label}</span></button>
+            <button type="button" onClick={() => open(k)} className="t-label-m inline-flex min-h-11 items-center px-2 text-text-accent hover:underline">Add<span className="sr-only"> {platform(k)?.label}</span></button>
           </li>
         ))}
       </ul>
@@ -90,11 +96,11 @@ export function PresenceView({ rows, owners, onboarding = false }: { rows: Row[]
         )}
       </Dialog>
       {onboarding && (
-        <div className="flex max-w-[980px] flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-4 sm:flex-row sm:items-center md:p-6" data-onboarding-next>
-          <p className="t-body-m flex-1 text-text-secondary">Next: verify your identity{rows.length ? "" : " — you can add links later"}.</p>
-          <Link href="/onboarding/verify" className="t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md bg-action-primary px-6 text-text-on-inverse hover:opacity-90">Continue<Icon name="arrow-right" size={18} /></Link>
-        </div>
+        <FlowActions
+          back={<Link href={backHref ?? "/onboarding/profession"} className={btnClass("secondary")}>Back</Link>}
+          note={rows.length ? undefined : "You can add links later from your profile."}
+          primary={<Link href="/onboarding/verify" className={btnClass("primary")} data-onboarding-next>Continue<Icon name="arrow-right" size={18} /></Link>} />
       )}
-    </main>
+    </Wrap>
   );
 }

@@ -1,11 +1,11 @@
 "use client";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PassportConfig, PassportView } from "@/lib/passport-types";
 import { savePassportConfig } from "@/lib/passport-actions";
 import { Button, Icon, TrustNote, cx } from "@/design/ui";
-import { Tabs, Toast } from "@/design/interactive";
+import { Dialog, Tabs, Toast } from "@/design/interactive";
 import { MiniPassport } from "@/design/passport/PassportDocument";
 
 type Opt = { value: string; label: string };
@@ -26,7 +26,30 @@ export function ConfigureClient({ initial, views, roles, add }: { initial: Passp
     return { ...c, sections: s };
   });
   const toggle = (i: number) => setCfg((c) => ({ ...c, sections: c.sections.map((s, k) => (k === i ? { ...s, on: !s.on } : s)) }));
-  const save = () => start(async () => { await savePassportConfig(cfg); router.refresh(); setToast("Passport updated"); });
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
+  const save = () => start(async () => {
+    try { await savePassportConfig(cfg); } catch { setToastTone("error"); setToast("Couldn’t save. Your changes are still here — try again."); return; }
+    router.refresh(); setToastTone("success"); setToast("Passport updated");
+  });
+
+  // Unsaved changes are never dropped silently: closing the tab asks the browser, an in-app link asks here.
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dirty) return;
+    const before = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+      e.preventDefault(); e.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+    };
+    window.addEventListener("beforeunload", before);
+    document.addEventListener("click", click, true);
+    return () => { window.removeEventListener("beforeunload", before); document.removeEventListener("click", click, true); };
+  }, [dirty]);
 
   const base = views[tab];
   const preview: PassportView = { ...base, sections: cfg.sections.filter((s) => s.on && base[s.key as keyof PassportView] !== undefined).map((s) => s.key) };
@@ -92,7 +115,14 @@ export function ConfigureClient({ initial, views, roles, add }: { initial: Passp
           <TrustNote>Changes update your live Passport immediately after saving and apply to PDFs generated afterwards. PDFs already shared cannot be recalled.</TrustNote>
         </div>
       </div>
-      <Toast message={toast} onDone={clearToast} />
+      <Toast message={toast} onDone={clearToast} tone={toastTone} />
+      <Dialog open={!!leaveTo} onClose={() => setLeaveTo(null)} title="Leave without saving?"
+        actions={<>
+          <Button type="button" variant="secondary" onClick={() => setLeaveTo(null)}>Keep editing</Button>
+          <Button type="button" onClick={() => { const to = leaveTo!; setLeaveTo(null); setCfg(initial); router.push(to); }}>Discard changes</Button>
+        </>}>
+        <p className="t-body-m text-text-secondary">Your section changes are not saved yet. Save them first, or discard them and leave.</p>
+      </Dialog>
     </main>
   );
 }

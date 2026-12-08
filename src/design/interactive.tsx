@@ -204,12 +204,12 @@ export function Dialog({ open, onClose, title, children, actions, tone = "defaul
 
 /* Toast — 44px dark pill, auto-dismiss. Rendered by Sonner (stacking, swipe to dismiss, pause on hover, aria-live).
    API unchanged: set `message`, and the toast fires once; `onDone` clears it so the same message can fire again. */
-export function Toast({ message, onDone }: { message: string | null; onDone: () => void }) {
+export function Toast({ message, onDone, tone = "success" }: { message: string | null; onDone: () => void; tone?: "success" | "error" }) {
   useEffect(() => {
     if (!message) return;
-    toast(message, { icon: <Icon name="check-circle" size={18} />, duration: 3200 });
+    toast(message, { icon: <Icon name={tone === "error" ? "alert-circle" : "check-circle"} size={18} />, duration: tone === "error" ? 6000 : 3200 });
     onDone();
-  }, [message, onDone]);
+  }, [message, onDone, tone]);
   return null;
 }
 

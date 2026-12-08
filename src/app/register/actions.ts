@@ -205,7 +205,7 @@ export async function requestRecovery(_: { errors?: FieldErrors; ok?: boolean } 
 }
 
 /** B1 roles (multi-select + primary). Changing roles never deletes entered role data. */
-export async function saveRoles(roles: string[], primary: string) {
+export async function saveRoles(roles: string[], primary: string, finishLater = false) {
   const m = await requireMember();
   const rs = [...new Set(roles.filter(isRole))];
   if (!rs.length) return { error: "Choose at least one role." };
@@ -213,7 +213,8 @@ export async function saveRoles(roles: string[], primary: string) {
   const data = JSON.parse(m.data || "{}");
   data.bdp = { ...(data.bdp ?? {}), roles: rs, primaryRole: p };
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data), profession: p } });
-  redirect(p === "business" ? "/businesses/new" : `/onboarding/${p}`);
+  // "Save and finish later" keeps the choice and returns to the dashboard.
+  redirect(finishLater ? "/dashboard" : p === "business" ? "/businesses/new" : `/onboarding/${p}`);
 }
 
 /** B2 aspirations (optional; skippable). */

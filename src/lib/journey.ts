@@ -38,10 +38,17 @@ export async function loadJourney(m: { id: string; name: string; status: string;
     { n: 3, key: "passport", title: "Digital Passport", sub: "Passport link and QR created", done: v.registered, href: null, cta: "" },
     { n: 4, key: "profession", title: "Your profession", sub: v.roles.length ? v.roleProgress.map((p) => p.title).join(", ") : "Business, student, homemaker, professional…", done: v.roles.length > 0, href: "/onboarding/profession", cta: v.roles.length ? "Change" : "Choose" },
     { n: 5, key: "details", title: "Your details", sub: nextRole?.nextStep ? `Next: ${nextRole.nextStep}` : "Details for each of your roles", done: profileDone, href: v.roles.length ? nextRole?.nextHref ?? null : "/onboarding/profession", cta: "Continue" },
-    { n: 6, key: "presence", title: "Digital presence", sub: "Website and social links", done: presence, href: "/presence?from=onboarding", cta: presence ? "Edit" : "Add links" },
+    { n: 6, key: "presence", title: "Digital presence", sub: "Website and social links", done: presence, href: "/onboarding/presence", cta: presence ? "Edit" : "Add links" },
     { n: 7, key: "verify", title: biz ? "Verify (KYB & KYC)" : "Verify (KYC)", sub: verifyDone ? "Verified" : biz ? "Udyam, GSTIN or CIN · Aadhaar optional" : "Aadhaar via DigiLocker · optional", done: verifyDone, href: "/onboarding/verify", cta: verifyDone ? "View" : "Verify" },
   ];
   const next = steps.find((s) => !s.done && s.href) ?? null;
   const remaining = v.sections.filter((s) => s.weight > 0 && !s.done && s.href).slice(0, 4);
   return { view: v, steps, next, remaining, completion: v.completion, membership: membershipState(m.status), stepsDone: steps.filter((s) => s.done).length };
+}
+
+/** Onboarding rail ticks (Roles, Role details, Presence, Verify), read from saved records, never from which page is open. */
+export async function onboardingDone(m: Parameters<typeof loadJourney>[0]): Promise<boolean[]> {
+  const j = await loadJourney(m);
+  const primaryDone = (j.view.roleProgress[0]?.pct ?? 0) >= 100;
+  return [j.steps[3].done, primaryDone, j.steps[5].done, j.steps[6].done];
 }

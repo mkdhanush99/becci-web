@@ -27,5 +27,5 @@ export async function saveProfileStep(role: string, stepIdx: number, values: Rec
   // Only the primary role is asked during onboarding; other roles are added later from My profile.
   const primary = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "")[0];
   if (role !== primary) return { next: "/profile?tab=profile" };
-  return { next: "/presence?from=onboarding" };
+  return { next: "/onboarding/presence" };
 }

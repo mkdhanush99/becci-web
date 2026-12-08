@@ -76,16 +76,8 @@ function FieldView({ f, v, set, errors }: { f: PField; v: Vals; set: (k: string,
   switch (f.type) {
     case "text":
     case "search":
-      return f.type === "text"
-        ? <TextField id={f.k} label={f.label} required={!!f.required} hint={f.hint} error={errors[f.k]} value={String(val ?? "")} onChange={(e) => set(f.k, e.target.value)} className={f.half ? "" : full} placeholder={f.placeholder} />
-        : (
-          <FieldShell id={f.k} label={f.label} required={!!f.required} hint={f.hint} error={errors[f.k]} className={f.half ? "" : full}>
-            <div className={cx(inputClass(!!errors[f.k]), "flex items-center gap-2 focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
-              <Icon name="search" size={20} className="text-text-tertiary" />
-              <input id={f.k} value={String(val ?? "")} placeholder={f.placeholder} onChange={(e) => set(f.k, e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-text-tertiary" />
-            </div>
-          </FieldShell>
-        );
+      // No directory lookup exists yet, so these are plain text fields (no search icon promising one).
+      return <TextField id={f.k} label={f.label} required={!!f.required} hint={f.hint} error={errors[f.k]} value={String(val ?? "")} onChange={(e) => set(f.k, e.target.value)} className={f.half ? "" : full} placeholder={f.placeholder} />;
     case "select":
       return (
         <div className={cx("flex items-end gap-3", f.half ? "" : full)}>
