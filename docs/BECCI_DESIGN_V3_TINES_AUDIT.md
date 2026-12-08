@@ -1,0 +1,78 @@
+# BECCI design language v3 — Tines reference audit and approval samples
+
+Status: **approval stage.** The new language is live only on three screens: Dashboard, Biz Connect and the Digital Business Passport hub. Every other screen is unchanged until these three are approved.
+
+## 1. What Mobbin actually holds for Tines
+
+The reference `mobbin.com/sites/tines-…` is a **website** entry. The Mobbin MCP returned **website sections only**, about 40 distinct Tines sections across four searches.
+
+- **Not available:** no Tines product-app screens (storyboard editor, cases, tables, settings). An app-screen search for "Tines" returned other products only: Productboard, Plane, incident.io, Gumloop and others. Tines' in-product tables, drawers, modals, empty states and loading states are therefore **not inspectable on Mobbin**.
+- **What was inspected:** Tines' own product UI as it appears inside the marketing sections. That covers the storyboard canvas, action palette, cases card, the "AI Activity Overview" dashboard, the team switcher and the workbench chat.
+
+**Sections studied**
+
+| Group | Sections |
+|---|---|
+| Heroes | "workflow builder", "intelligent workflow platform", "You told everyone to use AI", "Explore Tines 3B", Enterprise |
+| Feature and story | "The power of simplicity" (split panel and storyboard), "Better workflows through AI" (three tinted cards), "Keep important workflows moving" (coloured team tabs and dashboard), "The Tines platform" (divided grid and link column), "Powerful workflows, proven success" (four violet tiles) |
+| Content and evidence | Testimonials in tinted cards, latest articles, newsroom |
+| Calls to action and footers | "Built by you" CTA panels, light and violet footers |
+
+## 2. Design language extracted (structure, not assets)
+
+| Tines pattern | What it does | BECCI v3 translation |
+|---|---|---|
+| Mono overline labels ("SEVEN ACTIONS AND A STORYBOARD", "WHY TINES?") | Quiet section naming above large type | `.v3-over`: mono, 11px, 0.12em tracking, secondary text |
+| Two-tone display headline (bold line, lighter continuation) | One strong statement plus context | `.v3-display` plus `.v3-soft` (Midnight, then Sapphire at regular weight) |
+| Category colour as meaning: each team, phase or action type has a hue; tint surface, darker hairline, matching ink | Colour encodes *what kind of thing*; page ground stays neutral | 8 hues (sapphire, emerald, gold, coral, violet, teal, rose, slate), each as `bg`, `bd`, `ink` and `dot`; ink is AA on its tint |
+| Storyboard action node: hued icon square, tiny type label, title | Actions read as steps you can start | `.v3-node` (quick actions, shortcuts, share channels) |
+| "Platform" grid: one frame, cells split by 1px rules, not separate cards | Dense, calm grouping without card soup | `.v3-grid` (activity overview, exchange, Passport settings) |
+| Dashboard stat with a coloured leading rule (AI Activity Overview) | Number stays neutral; the rule names the category | `.v3-stat` |
+| Coloured team tabs strip (IT / Security / Finance / People / Operations) | Wayfinding across sibling tools | `.v3-strip` (Biz Connect tools, each with its live count) |
+| Small tag on a block's edge ("Build-time AI", "High") | Phase or status at a glance | `.v3-tag` and `.v3-chip` |
+| Tinted split panel with dotted ground (storyboard section) | One hero surface per screen | `.v3-tint.v3-dots` (Passport hero), else white |
+| Buttons: solid dark, outline; hover darkens, press scales | Clear primary/secondary | `.v3-btn-solid` (Deep Royal), `.v3-btn-line`, `.v3-btn-gold` (one per screen) |
+| Cards lift 2–3px with a soft shadow on hover | Tactile feedback without heavy shadows | Node and strip hover lift; reduced-motion respected |
+
+**Deliberately not copied:** Tines' violet brand, logo, illustrations (flowers, satellites, robots), serif display face and any artwork.
+
+## 3. Existing BECCI implementation reviewed
+
+- **Tokens** (`src/app/globals.css`, Figma "04 — BECCI Design System"): the cream foundation (`bg-page #F7F5EF`, `bg-muted #EFEBE1`, `bg-subtle #FBFAF6`) is the source of the pale-yellow look.
+  - v3 remaps these to white, `#F8FAFC` and `#F1F4F8` **only inside its scope**.
+  - It also sets secondary text to `#667085` and borders to `#E3E8EF`.
+- **Shell** (`src/design/shell.tsx`): grouped sidebar, top bar, mobile tab bar and More sheet are kept. The v3 scope only restyles group labels (mono) and the active item.
+- **Components reused:** `Icon` (Figma Lucide set), `StatusPill`, `KpiNumber`, `ReadinessRing` (gained a `light` mode), `MiniPassport` and `ShareButton`. The journey panels and every dialog (share, QR, who can see, regenerate) are unchanged.
+- **Public website:** there is no separate public-site folder in this workspace. The public pages are routes in this repo (`/about`, `/membership`, …), which redirect to becci.in on member hosts. **Not touched.**
+- **Admin portal:** not touched.
+- **Figma and Mobbin assets:** `docs/figma/*` frame inventory and `src/design/figma-assets/icons` were reviewed. The Figma icon set is still the only icon source.
+
+## 4. The three samples (real data, existing functionality)
+
+| Screen | Structure |
+|---|---|
+| **Dashboard** `/dashboard` | Two-tone greeting with the real count of pending items. Status chips, next step (solid) and Passport (outline). Identity panel: light completion ring plus a divided fact grid. Activity overview as one divided grid with hued rules (8 real counts). "Needs your attention" rows with hued icons. "Start something" nodes. Biz Connect exchange grid. Upcoming with hued date blocks. Passport as the one brand-dark surface. Activity as a timeline. |
+| **Biz Connect** `/biz-connect` | Two-tone header with the reply count. Primary actions. **Tool strip**: six hued blocks, each with its own live count: referrals, requirements, partnerships, meetings, visitors and verified wins. Queue panel with hot counts. Shortcuts as nodes. Gold note linking Growth Tracker and Connections. |
+| **Digital Business Passport** `/passport` | Tinted sapphire hero with dotted ground: state title, real counts as chips, Share / Preview / QR, and the live document preview beside it. Membership banner and completion journey. Share channels as nodes. **Passport settings** as a two-column divided grid with hued icons and outline actions. |
+
+**Counts added:** Biz Connect's requirements, partnerships and verified-wins counts are new read-only queries using the same filters as the dashboard.
+
+**Preserved:** routes, APIs, schema, auth and permissions. Every link, dialog and server action is unchanged.
+
+## 5. Verification
+
+- **Widths:** full-page screenshots at 1920, 1440, 1280, 1024, 390, 375 and 360 in `docs/screenshots/v3-samples/`. No horizontal overflow and no page errors on any of them.
+- **Regression:** `e2e-dashboard`, `e2e-hub`, `e2e-passport`, `e2e-passport-ui`, `e2e-apply` and `e2e-meetings-visitors` all pass.
+- **Type and lint:** `tsc` clean; eslint clean on the changed files; production build passes.
+
+## 6. Rollout plan after approval
+
+1. Lift the `.bdp-member:has([data-ds3])` token remap to `.bdp-member` (whole portal) and retire the cream tokens.
+2. Move `v3-*` classes out of the `[data-ds3]` scope.
+3. Apply the patterns page by page:
+   - **Divided grids** for lists of settings or stats.
+   - **Nodes** for create actions.
+   - **Hued tags** for categories and statuses.
+   - **Strips** for sibling-tool hubs: Networking, Meetings and Events, Settings.
+   - **Split tinted hero**: only where a page has one primary object (Membership card, Verification, Digital presence).
+4. Registration and onboarding take the white ground, type and buttons. Their selection cards stay.

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { KpiNumber } from "./KpiNumber";
 
-export function ReadinessRing({ value, label, live = false, size = 168, className = "" }: { value: number; label: string; live?: boolean; size?: number; className?: string }) {
+export function ReadinessRing({ value, label, live = false, size = 168, className = "", light = false }: { value: number; label: string; live?: boolean; size?: number; className?: string; light?: boolean }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   const r = 44, c = 2 * Math.PI * r;
   const [shown, setShown] = useState(v);
@@ -29,7 +29,7 @@ export function ReadinessRing({ value, label, live = false, size = 168, classNam
           const a = (i / 48) * 2 * Math.PI;
           return <line key={i} x1={50 + 49 * Math.cos(a)} y1={50 + 49 * Math.sin(a)} x2={50 + 46.5 * Math.cos(a)} y2={50 + 46.5 * Math.sin(a)} stroke="rgba(198,161,91,0.35)" strokeWidth="0.6" />;
         })}
-        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="5" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke={light ? "#EEF1F5" : "rgba(255,255,255,0.10)"} strokeWidth="5" />
         <circle cx="50" cy="50" r={r} fill="none" stroke="url(#ring-gold)" strokeWidth="5" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - shown / 100)} className="ring-arc" />
         <defs>
@@ -39,8 +39,8 @@ export function ReadinessRing({ value, label, live = false, size = 168, classNam
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {live
           ? <span className="font-serif4 text-[22px] font-semibold leading-none text-signature-gold max-sm:text-[15px]">Live</span>
-          : <span className="font-serif4 text-[36px] font-semibold leading-none text-text-on-inverse max-sm:text-[22px]"><KpiNumber value={v} format="percent" /></span>}
-        <span className="t-caption mt-1 max-w-[6.5rem] text-text-on-inverse-muted max-sm:hidden">{label}</span>
+          : <span className={`font-serif4 text-[36px] font-semibold leading-none ${light ? "!font-onest !text-[19px] !font-semibold text-[#081A30]" : "text-text-on-inverse"} max-sm:text-[22px]`}><KpiNumber value={v} format="percent" /></span>}
+        <span className={`t-caption mt-1 max-w-[6.5rem] ${light ? "text-[#667085]" : "text-text-on-inverse-muted"} max-sm:hidden`}>{label}</span>
       </div>
     </div>
   );

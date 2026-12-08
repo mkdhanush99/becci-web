@@ -352,3 +352,117 @@
 /* Hand-built surfaces in member pages take the Card shape: 16px radius; soft lift only when not nested in another surface. */
 .bdp-member .rounded-ds-lg.border.bg-bg-surface { border-radius: 16px; }
 .bdp-member .rounded-ds-lg.border.bg-bg-surface:not(:is(.card-ds, .rounded-ds-lg, [role=dialog]) *) { box-shadow: 0 1px 2px rgba(16,54,92,0.04), 0 12px 32px -16px rgba(16,54,92,0.14); }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   BECCI design language v3 (Tines-informed structure, BECCI brand). APPROVAL STAGE:
+   active only where a page renders [data-ds3] (Dashboard, Biz Connect, Digital Business Passport).
+   Foundation: white #FFFFFF · Midnight #081A30 · Deep Royal #10365C · Sapphire #174A78 ·
+   Champagne Gold #C6A15B · Muted Gold #A9874C · Silver Blue #D9E2EC · Secondary text #667085.
+   Accent hues are for meaning only (category, status, data); each = tint surface + hairline + ink (AA on tint).
+   ─────────────────────────────────────────────────────────────────────────── */
+.bdp-member:has([data-ds3]) {
+  --color-bg-page: #FFFFFF; --color-bg-subtle: #F8FAFC; --color-bg-muted: #F1F4F8; --color-bg-accent-soft: #EAF1FA;
+  --color-text-primary: #081A30; --color-text-secondary: #667085; --color-text-tertiary: #667085;
+  --color-border-subtle: #EEF1F5; --color-border-default: #E3E8EF; --color-border-strong: #98A2B3;
+  --color-status-warning-bg: #FDF3E1; --color-status-success-bg: #E6F4EE; --color-status-info-bg: #EAF1FA; --color-status-error-bg: #FCEBE7;
+  background: #FFFFFF;
+}
+/* Shell chrome inside the v3 scope: white rail, mono group labels, tinted active item. */
+.bdp-member:has([data-ds3]) aside nav .t-overline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.1em; font-weight: 500; }
+.bdp-member:has([data-ds3]) aside nav a[aria-current="page"] { background: #EAF1FA; color: #10365C; }
+.bdp-member:has([data-ds3]) [data-topbar] { background: rgba(255,255,255,0.92); }
+
+[data-ds3] {
+  --hue-sapphire-bg: #EAF1FA; --hue-sapphire-bd: #C5D6EA; --hue-sapphire-ink: #174A78; --hue-sapphire-dot: #2F6BA8;
+  --hue-emerald-bg: #E6F4EE;  --hue-emerald-bd: #B9DCCB;  --hue-emerald-ink: #1F6B4A;  --hue-emerald-dot: #2E9466;
+  --hue-gold-bg: #FBF3E3;     --hue-gold-bd: #EBD5A8;     --hue-gold-ink: #7A5C22;     --hue-gold-dot: #C6A15B;
+  --hue-coral-bg: #FCEDE8;    --hue-coral-bd: #F1C9BB;    --hue-coral-ink: #A23B2A;    --hue-coral-dot: #D9694A;
+  --hue-violet-bg: #EFEDFB;   --hue-violet-bd: #D3CDF1;   --hue-violet-ink: #4C3F9E;   --hue-violet-dot: #6F61C9;
+  --hue-teal-bg: #E4F4F5;     --hue-teal-bd: #B4DDE0;     --hue-teal-ink: #0F6670;     --hue-teal-dot: #1E8F99;
+  --hue-rose-bg: #FBEAF1;     --hue-rose-bd: #EFC4D6;     --hue-rose-ink: #9A2F5C;     --hue-rose-dot: #C9527F;
+  --hue-slate-bg: #F1F4F8;    --hue-slate-bd: #DCE2EA;    --hue-slate-ink: #344054;    --hue-slate-dot: #667085;
+  --h-bg: var(--hue-sapphire-bg); --h-bd: var(--hue-sapphire-bd); --h-ink: var(--hue-sapphire-ink); --h-dot: var(--hue-sapphire-dot);
+  background: #FFFFFF;
+}
+[data-ds3] [data-hue="sapphire"], [data-ds3][data-hue="sapphire"] { --h-bg: var(--hue-sapphire-bg); --h-bd: var(--hue-sapphire-bd); --h-ink: var(--hue-sapphire-ink); --h-dot: var(--hue-sapphire-dot); }
+[data-ds3] [data-hue="emerald"] { --h-bg: var(--hue-emerald-bg); --h-bd: var(--hue-emerald-bd); --h-ink: var(--hue-emerald-ink); --h-dot: var(--hue-emerald-dot); }
+[data-ds3] [data-hue="gold"] { --h-bg: var(--hue-gold-bg); --h-bd: var(--hue-gold-bd); --h-ink: var(--hue-gold-ink); --h-dot: var(--hue-gold-dot); }
+[data-ds3] [data-hue="coral"] { --h-bg: var(--hue-coral-bg); --h-bd: var(--hue-coral-bd); --h-ink: var(--hue-coral-ink); --h-dot: var(--hue-coral-dot); }
+[data-ds3] [data-hue="violet"] { --h-bg: var(--hue-violet-bg); --h-bd: var(--hue-violet-bd); --h-ink: var(--hue-violet-ink); --h-dot: var(--hue-violet-dot); }
+[data-ds3] [data-hue="teal"] { --h-bg: var(--hue-teal-bg); --h-bd: var(--hue-teal-bd); --h-ink: var(--hue-teal-ink); --h-dot: var(--hue-teal-dot); }
+[data-ds3] [data-hue="rose"] { --h-bg: var(--hue-rose-bg); --h-bd: var(--hue-rose-bd); --h-ink: var(--hue-rose-ink); --h-dot: var(--hue-rose-dot); }
+[data-ds3] [data-hue="slate"] { --h-bg: var(--hue-slate-bg); --h-bd: var(--hue-slate-bd); --h-ink: var(--hue-slate-ink); --h-dot: var(--hue-slate-dot); }
+
+/* Type: mono overline (section labels), two-tone display headline (strong line + quieter continuation). */
+[data-ds3] .v3-over { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 16px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; color: #667085; }
+[data-ds3] .v3-display { font-size: 30px; line-height: 1.12; letter-spacing: -0.025em; font-weight: 600; color: #081A30; }
+[data-ds3] .v3-display .v3-soft { font-weight: 400; color: #174A78; }
+@media (min-width: 768px) { [data-ds3] .v3-display { font-size: 40px; } }
+@media (min-width: 1440px) { [data-ds3] .v3-display { font-size: 44px; } }
+[data-ds3] .v3-h2 { font-size: 20px; line-height: 28px; letter-spacing: -0.015em; font-weight: 600; color: #081A30; }
+[data-ds3] .v3-num { font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #081A30; }
+
+/* Surfaces: one hairline panel; a tinted panel keyed to a hue; a divided grid (one frame, cells split by 1px rules). */
+[data-ds3] .v3-panel { border: 1px solid #E3E8EF; border-radius: 16px; background: #FFFFFF; }
+[data-ds3] .v3-tint { border: 1px solid var(--h-bd); border-radius: 16px; background: var(--h-bg); color: var(--h-ink); }
+[data-ds3] .v3-grid { display: grid; gap: 1px; overflow: hidden; border: 1px solid #E3E8EF; border-radius: 16px; background: #E3E8EF; }
+[data-ds3] .v3-grid > * { background: #FFFFFF; min-width: 0; }
+[data-ds3] .v3-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #EEF1F5; }
+
+/* Tag: the small label that sits on a block's top edge (category, phase, count). */
+[data-ds3] .v3-tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--h-bd); background: var(--h-bg); color: var(--h-ink); font-size: 12px; font-weight: 500; white-space: nowrap; }
+[data-ds3] .v3-tag i { width: 6px; height: 6px; border-radius: 9999px; background: var(--h-dot); }
+[data-ds3] .v3-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 9999px; border: 1px solid #E3E8EF; background: #FFFFFF; color: #344054; font-size: 13px; font-weight: 500; white-space: nowrap; }
+[data-ds3] .v3-chip i { width: 6px; height: 6px; border-radius: 9999px; background: var(--h-dot); }
+
+/* Icon square keyed to a hue (the storyboard "node" mark). */
+[data-ds3] .v3-ico { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--h-bg); color: var(--h-ink); border: 1px solid var(--h-bd); }
+[data-ds3] .v3-ico.sm { width: 30px; height: 30px; border-radius: 8px; }
+
+/* Node: an action as a storyboard step — hued icon, tiny label, title; lifts and outlines in its hue on hover. */
+[data-ds3] .v3-node { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; border-radius: 12px; border: 1px solid #E3E8EF; background: #FFFFFF; color: #081A30;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease-out, box-shadow 200ms ease-out, background-color 160ms ease-out; }
+[data-ds3] .v3-node .v3-node-k { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--h-ink); }
+[data-ds3] .v3-node .v3-node-t { font-size: 14px; line-height: 20px; font-weight: 500; color: #081A30; }
+@media (hover: hover) and (pointer: fine) { [data-ds3] .v3-node:hover { transform: translateY(-2px); border-color: var(--h-bd); box-shadow: 0 8px 20px -14px rgba(8, 26, 48, 0.35); } }
+[data-ds3] .v3-node:active { transform: scale(0.985); }
+
+/* Stat with a hued accent rule on its leading edge; numbers stay navy, the rule carries the category. */
+[data-ds3] .v3-stat { position: relative; display: flex; height: 100%; flex-direction: column; gap: 4px; padding: 16px 18px 16px 20px; transition: background-color 160ms ease-out; }
+[data-ds3] .v3-stat::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--h-dot); }
+[data-ds3] a.v3-stat:hover { background: #F8FAFC; }
+
+/* Row (list item inside a panel). */
+[data-ds3] .v3-row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; transition: background-color 160ms ease-out; }
+[data-ds3] a.v3-row:hover, [data-ds3] .v3-row:has(a:hover) { background: #F8FAFC; }
+[data-ds3] .v3-count { display: inline-flex; min-width: 28px; height: 24px; align-items: center; justify-content: center; padding: 0 8px; border-radius: 9999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; background: #F1F4F8; color: #344054; }
+[data-ds3] .v3-count[data-hot] { background: var(--h-bg); color: var(--h-ink); box-shadow: inset 0 0 0 1px var(--h-bd); }
+
+/* Buttons: solid navy, outline, gold (one gold per screen). */
+[data-ds3] .v3-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out; }
+[data-ds3] .v3-btn:active { transform: scale(0.98); }
+[data-ds3] .v3-btn[disabled] { opacity: .5; pointer-events: none; }
+[data-ds3] .v3-btn-solid { background: #10365C; color: #FFFFFF; }
+[data-ds3] .v3-btn-solid:hover { background: #081A30; }
+[data-ds3] .v3-btn-line { border: 1px solid #D0D7E2; background: #FFFFFF; color: #081A30; }
+[data-ds3] .v3-btn-line:hover { border-color: #98A2B3; background: #F8FAFC; }
+[data-ds3] .v3-btn-gold { background: #C6A15B; color: #081A30; }
+[data-ds3] .v3-btn-gold:hover { background: #A9874C; }
+[data-ds3] .v3-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: #174A78; }
+[data-ds3] .v3-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tab strip: coloured blocks that sit on one baseline (the "teams" strip). Each block is a link to a tool. */
+[data-ds3] .v3-strip { display: grid; gap: 8px; }
+[data-ds3] .v3-strip a { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 128px; padding: 16px; border-radius: 14px; border: 1px solid var(--h-bd); background: var(--h-bg); color: var(--h-ink);
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease-out; }
+@media (hover: hover) and (pointer: fine) { [data-ds3] .v3-strip a:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -18px rgba(8, 26, 48, 0.4); } }
+[data-ds3] .v3-strip a:active { transform: scale(0.985); }
+
+/* Dot grid ground for the one hero panel per screen (subtle, brand navy at 7%). */
+[data-ds3] .v3-dots { background-image: radial-gradient(rgba(16, 54, 92, 0.09) 1px, transparent 1px); background-size: 18px 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ds3] .v3-node, [data-ds3] .v3-strip a, [data-ds3] .v3-btn { transition: none; }
+  [data-ds3] .v3-node:hover, [data-ds3] .v3-strip a:hover, [data-ds3] .v3-node:active, [data-ds3] .v3-strip a:active { transform: none; }
+}

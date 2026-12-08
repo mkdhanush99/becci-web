@@ -41,56 +41,72 @@ export function HubClient({ hub, journey, completion }: { hub: PassportHub; jour
     : s.status === "hidden" ? "Anyone opening your link sees a “not available” page until you show it again."
       : `Showing the ${s.audience === "members" ? "BECCI-members" : "Public"} view. ${hub.sharedCount} item${hub.sharedCount === 1 ? "" : "s"} shared${hub.privateCount ? ` · ${hub.privateCount} kept private` : ""}. Last changed ${fmt(hub.lastChanged)}.`;
 
+  const controls: { icon: IconName; hue: string; title: string; sub: string; action: ReactNode }[] = [
+    { icon: "link", hue: "sapphire", title: "Profile link", sub: short(v.url), action: <RowBtn onClick={copy}>Copy</RowBtn> },
+    { icon: "qr-code", hue: "gold", title: "QR code", sub: "Opens your Passport · contains only the link", action: <RowBtn onClick={() => setDialog("qr")}>Open</RowBtn> },
+    { icon: "file-text", hue: "coral", title: "PDF Passport", sub: hub.pdf.lastGenerated ? `Last generated ${fmt(hub.pdf.lastGenerated)} · ${hub.pdf.pages} page${hub.pdf.pages === 1 ? "" : "s"} · v${hub.pdf.version}` : "Not generated yet", action: <RowLink href="/passport/pdf">{hub.pdf.lastGenerated ? "Open" : "Generate"}</RowLink> },
+    { icon: "eye", hue: "violet", title: "Who can see it", sub: s.status === "hidden" ? "Hidden — nobody can open your link" : s.audience === "members" ? "Signed-in BECCI members only" : hub.audienceSummary, action: <RowBtn onClick={() => setDialog("who")}>Change</RowBtn> },
+    { icon: "sliders", hue: "teal", title: "Sections and order", sub: `${hub.sectionsOn} of ${hub.sectionsTotal} sections on`, action: <RowLink href="/passport/configure">Configure</RowLink> },
+    { icon: "lock", hue: "slate", title: "Field visibility", sub: "Choose Public, BECCI members or Private for each detail", action: <RowLink href="/settings/privacy">Privacy</RowLink> },
+    { icon: "shield", hue: "emerald", title: "Verification & badge", sub: "Verified business registrations show a BECCI Verified badge; everything else is self-declared", action: <RowLink href="/verification">Verify</RowLink> },
+  ];
+  const state = !active ? { hue: "slate", label: v.status === "suspended" ? "On hold" : "Not active" } : s.status === "hidden" ? { hue: "slate", label: "Hidden" } : s.audience === "members" ? { hue: "violet", label: "Members only" } : { hue: "emerald", label: "Live" };
+
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
-      <section className="flex flex-col gap-6 rounded-ds-lg bg-bg-inverse p-6 text-text-on-inverse md:flex-row md:items-center md:justify-between md:p-10">
-        <div className="flex max-w-[560px] flex-col gap-3">
-          <p className="t-overline text-text-on-inverse-muted">Your Digital Passport</p>
-          <h1 className="page-title !text-text-on-inverse">{title}</h1>
-          <p className="t-body-m text-text-on-inverse-muted">{lead}</p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Link href={`/p/${v.slug}`} target="_blank" className={btnClass("secondary", "!border-transparent")}>Preview as visitor</Link>
-            <Button type="button" variant="secondary" className="!border-transparent" onClick={() => setDialog("share")} disabled={!active}>Share</Button>
+    <main data-ds3 className="flex w-full max-w-[1440px] flex-col gap-7 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+      {/* Hero: state, the actions that matter, and the document itself */}
+      <section className="v3-tint v3-dots grid overflow-hidden !text-[#081A30] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]" data-hue="sapphire" aria-labelledby="pp-title">
+        <div className="flex min-w-0 flex-col justify-center gap-4 p-5 sm:p-8 xl:p-10">
+          <p className="v3-over">Your BECCI identity · Digital Business Passport</p>
+          <h1 id="pp-title" className="v3-display">{title}.</h1>
+          <p className="t-body-m max-w-[560px] text-[#344054]">{lead}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="v3-chip" data-hue={state.hue}><i />{state.label}</span>
+            {active && s.status !== "hidden" && <span className="v3-chip" data-hue="sapphire"><i />{hub.sharedCount} shared</span>}
+            {active && hub.privateCount > 0 && <span className="v3-chip" data-hue="slate"><i />{hub.privateCount} private</span>}
+            {completion !== undefined && <span className="v3-chip" data-hue="gold"><i />{completion}% complete</span>}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="button" className="v3-btn v3-btn-solid" onClick={() => setDialog("share")} disabled={!active}><Icon name="share" size={16} />Share</button>
+            <Link href={`/p/${v.slug}`} target="_blank" className="v3-btn v3-btn-line"><Icon name="eye" size={16} />Preview as visitor</Link>
+            <button type="button" className="v3-btn v3-btn-line" onClick={() => setDialog("qr")} aria-label="Open QR code"><Icon name="qr-code" size={16} />QR code</button>
           </div>
         </div>
-        <button type="button" onClick={() => setDialog("qr")} className="hidden flex-col items-center gap-2 rounded-ds-lg bg-bg-surface p-4 text-text-secondary md:flex" aria-label="Open QR code">
-          <span className="size-[120px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: v.qrSvg }} />
-          <span className="t-caption">Your QR code</span>
-        </button>
+        <div className="flex min-w-0 flex-col gap-3 border-t border-[var(--h-bd)] bg-white/60 p-5 sm:p-8 lg:border-l lg:border-t-0">
+          <p className="v3-over">Preview · Public view</p>
+          <MiniPassport view={v} />
+        </div>
       </section>
 
       {journey}
 
       {active && s.status === "live" && (
-        <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-5 md:flex-row md:items-center md:justify-between md:p-6">
-          <div className="flex max-w-[520px] flex-col gap-1">
-            <h2 id="share-h" className="t-h3 text-text-primary">Share your Passport</h2>
-            <p className="t-body-m text-text-secondary">{completion !== undefined && completion < 60 ? "Share it now and keep adding details — your link always shows the latest version." : "Send your Passport to customers and contacts instead of a visiting card."}</p>
+        <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="share-h" className="v3-over">Share your Passport</h2>
+            <p className="t-body-s text-[#667085]">{completion !== undefined && completion < 60 ? "Share it now and keep adding details — your link always shows the latest version." : "Send your Passport to customers and contacts instead of a visiting card."}</p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <a href={wa} target="_blank" rel="noopener noreferrer" className={btnClass("primary")}><Icon name="message" size={18} />WhatsApp</a>
-            <a href={li} target="_blank" rel="noopener noreferrer" className={btnClass("secondary")}>LinkedIn</a>
-            <Button type="button" variant="secondary" onClick={copy}><Icon name="copy" size={18} />Copy link</Button>
-            <Button type="button" variant="secondary" onClick={native}>More…</Button>
-          </div>
+          <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="list">
+            <li><a href={wa} target="_blank" rel="noopener noreferrer" className="v3-node h-full" data-hue="emerald"><span className="v3-ico sm"><Icon name="message" size={16} /></span><span className="flex min-w-0 flex-1 flex-col"><span className="v3-node-k">Message</span><span className="v3-node-t">WhatsApp</span></span></a></li>
+            <li><a href={li} target="_blank" rel="noopener noreferrer" className="v3-node h-full" data-hue="sapphire"><span className="v3-ico sm"><Icon name="link" size={16} /></span><span className="flex min-w-0 flex-1 flex-col"><span className="v3-node-k">Post</span><span className="v3-node-t">LinkedIn</span></span></a></li>
+            <li><button type="button" onClick={copy} className="v3-node h-full w-full text-left" data-hue="slate"><span className="v3-ico sm"><Icon name="copy" size={16} /></span><span className="flex min-w-0 flex-1 flex-col"><span className="v3-node-k">Link</span><span className="v3-node-t">Copy link</span></span></button></li>
+            <li><button type="button" onClick={native} className="v3-node h-full w-full text-left" data-hue="violet"><span className="v3-ico sm"><Icon name="share" size={16} /></span><span className="flex min-w-0 flex-1 flex-col"><span className="v3-node-k">Device</span><span className="v3-node-t">More…</span></span></button></li>
+          </ul>
         </section>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <ul className="flex flex-col self-start divide-y divide-border-default overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
-          <Row icon="link" title="Profile link" sub={short(v.url)} action={<RowBtn onClick={copy}>Copy</RowBtn>} />
-          <Row icon="qr-code" title="QR code" sub="Opens your Passport · contains only the link" action={<RowBtn onClick={() => setDialog("qr")}>Open</RowBtn>} />
-          <Row icon="file-text" title="PDF Passport" sub={hub.pdf.lastGenerated ? `Last generated ${fmt(hub.pdf.lastGenerated)} · ${hub.pdf.pages} page${hub.pdf.pages === 1 ? "" : "s"} · v${hub.pdf.version}` : "Not generated yet"} action={<RowLink href="/passport/pdf">{hub.pdf.lastGenerated ? "Open" : "Generate"}</RowLink>} />
-          <Row icon="eye" title="Who can see it" sub={s.status === "hidden" ? "Hidden — nobody can open your link" : s.audience === "members" ? "Signed-in BECCI members only" : hub.audienceSummary} action={<RowBtn onClick={() => setDialog("who")}>Change</RowBtn>} />
-          <Row icon="sliders" title="Sections and order" sub={`${hub.sectionsOn} of ${hub.sectionsTotal} sections on`} action={<RowLink href="/passport/configure">Configure</RowLink>} />
-          <Row icon="lock" title="Field visibility" sub="Choose Public, BECCI members or Private for each detail" action={<RowLink href="/settings/privacy">Privacy</RowLink>} />
-          <Row icon="shield" title="Verification & badge" sub="Verified business registrations show a BECCI Verified badge; everything else is self-declared" action={<RowLink href="/verification">Verify</RowLink>} />
+      <section aria-labelledby="pp-controls" className="flex flex-col gap-3">
+        <h2 id="pp-controls" className="v3-over">Passport settings</h2>
+        <ul className="v3-grid grid-cols-1 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2" role="list">
+          {controls.map((c) => (
+            <li key={c.title} className="flex items-center gap-4 px-5 py-4" data-hue={c.hue}>
+              <span className="v3-ico"><Icon name={c.icon} size={17} /></span>
+              <div className="flex min-w-0 flex-1 flex-col"><p className="t-label-m text-[#081A30]">{c.title}</p><p className="t-body-s truncate text-[#667085]">{c.sub}</p></div>
+              {c.action}
+            </li>
+          ))}
         </ul>
-        <div className="flex flex-col gap-3">
-          <p className="t-label-m text-text-secondary">Preview · Public view</p>
-          <MiniPassport view={v} />
-        </div>
-      </div>
+      </section>
 
       {/* S4 Share controls */}
       <Dialog open={dialog === "share"} onClose={close} title="Share your Passport">
@@ -165,16 +181,7 @@ function QrDialog({ hub, onClose }: { hub: PassportHub; onClose: () => void }) {
   );
 }
 
-function Row({ icon, title, sub, action }: { icon: IconName; title: string; sub: string; action: React.ReactNode }) {
-  return (
-    <li className="flex items-center gap-4 px-5 py-4 md:px-6">
-      <Icon name={icon} size={22} className="text-text-secondary" />
-      <div className="flex min-w-0 flex-1 flex-col"><p className="t-body-m-strong text-text-primary">{title}</p><p className="t-body-s truncate text-text-secondary">{sub}</p></div>
-      {action}
-    </li>
-  );
-}
-const rowAction = "t-label-m flex min-h-11 items-center rounded-ds-md px-3 text-text-accent hover:bg-bg-muted";
+const rowAction = "t-label-m flex min-h-10 shrink-0 items-center rounded-[10px] border border-[#D0D7E2] bg-white px-3.5 text-[#081A30] hover:border-[#98A2B3] hover:bg-[#F8FAFC]";
 const RowBtn = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => <button type="button" onClick={onClick} className={rowAction}>{children}</button>;
 const RowLink = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={rowAction}>{children}</Link>;
 function Tile({ icon, label, onClick, href }: { icon: IconName; label: string; onClick?: () => void; href?: string }) {

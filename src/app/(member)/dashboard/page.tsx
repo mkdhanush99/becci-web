@@ -1,6 +1,7 @@
 // Member dashboard: the business command centre. Real data only — every number links to the page that owns it,
 // and nothing is shown that the application does not record (no invented metrics, enquiries or Passport state).
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { ago, greeting, memberView, membershipLabel, recentActivity } from "@/lib/member-view";
@@ -10,7 +11,7 @@ import { bizCompletion } from "@/lib/business";
 import { parsePartnerReq } from "@/lib/exchange";
 import { formatMemberNo, daysLeft } from "@/lib/membership";
 import { canInvoice } from "@/lib/invoices";
-import { ButtonLink, Card, Icon, StatusPill, cx } from "@/design/ui";
+import { Icon, StatusPill, cx } from "@/design/ui";
 import { ShareButton } from "@/design/ShareButton";
 import { ReadinessRing } from "@/design/ReadinessRing";
 import { KpiNumber } from "@/design/KpiNumber";
@@ -20,6 +21,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 type Step = { icon: IconName; title: string; sub: string; href: string; cta: string; tone?: "warning" };
+type Hue = "sapphire" | "emerald" | "gold" | "coral" | "violet" | "teal" | "rose" | "slate";
+// Accent hue by meaning, the same everywhere on the screen (category colour, never decoration).
+const HUE_OF: Partial<Record<IconName, Hue>> = { "id-card": "gold", "alert-circle": "coral", clock: "coral", share: "emerald", calendar: "violet", users: "sapphire", "file-text": "slate", mail: "teal", briefcase: "rose", user: "sapphire", building: "sapphire", lock: "gold", search: "sapphire", star: "coral" };
 const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSITIVE"];
 const inr = (rupees: number) => `₹${Math.round(rupees).toLocaleString("en-IN")}`;
 const when = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -89,195 +93,208 @@ export default async function Dashboard() {
   else if (v.business && !v.business.core) steps.push({ icon: "building", title: `Complete ${v.business.name}`, sub: `${v.business.pct}% complete · category, set-up and description`, href: `/businesses/${v.business.id}/identity`, cta: "Continue" });
   if (!passport) steps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Open" });
 
-  const kpis: { label: string; value: number; money?: boolean; sub: string; href: string }[] = [
-    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", href: "/community?tab=connections" },
-    { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", href: "/referrals" },
-    { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, href: "/referrals?tab=given" },
-    { label: "Opportunities", value: oppCount, sub: "Published schemes and openings", href: "/opportunities" },
-    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, href: "/meetings" },
-    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", href: "/growth-tracker" },
-    { label: "Open requirements", value: myReqCount, sub: `Responding to ${respondingReqCount}`, href: "/requirements?tab=mine" },
+  const kpis: { label: string; value: number; money?: boolean; sub: string; href: string; hue: Hue }[] = [
+    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", href: "/community?tab=connections", hue: "sapphire" },
+    { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", href: "/referrals", hue: "emerald" },
+    { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, href: "/referrals?tab=given", hue: "teal" },
+    { label: "Opportunities", value: oppCount, sub: "Published schemes and openings", href: "/opportunities", hue: "coral" },
+    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: `${meetings.length} 1:1 · ${events.length} chapter event${events.length === 1 ? "" : "s"}`, href: "/meetings", hue: "violet" },
+    { label: "Business won (verified)", value: verifiedWon, money: true, sub: "Closed referrals confirmed by BECCI", href: "/growth-tracker", hue: "gold" },
+    { label: "Open requirements", value: myReqCount, sub: `Responding to ${respondingReqCount}`, href: "/requirements?tab=mine", hue: "rose" },
   ];
-  if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", href: "/invoices?status=unpaid" });
+  if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", href: "/invoices?status=unpaid", hue: "slate" });
 
-  const actions: { label: string; href: string; icon: IconName }[] = [
-    { label: invoicing ? "Create Invoice" : "Invoices", href: invoicing ? "/invoices/new" : "/invoices", icon: "file-text" },
-    { label: "Send Referral", href: "/referrals?new=1", icon: "share" },
-    { label: "Find Businesses", href: "/community", icon: "search" },
-    { label: "Create Requirement", href: "/requirements?new=1", icon: "briefcase" },
-    { label: "Explore Opportunities", href: "/opportunities", icon: "star" },
-    { label: "Book Meeting", href: "/meetings", icon: "calendar" },
-    { label: "View Digital Passport", href: "/passport", icon: "id-card" },
+  const actions: { kind: string; label: string; href: string; icon: IconName; hue: Hue }[] = [
+    { kind: "Invoices", label: invoicing ? "Create invoice" : "View invoices", href: invoicing ? "/invoices/new" : "/invoices", icon: "file-text", hue: "slate" },
+    { kind: "Referrals", label: "Send a referral", href: "/referrals?new=1", icon: "share", hue: "emerald" },
+    { kind: "Directory", label: "Find businesses", href: "/community", icon: "search", hue: "sapphire" },
+    { kind: "Requirements", label: "Post a requirement", href: "/requirements?new=1", icon: "briefcase", hue: "rose" },
+    { kind: "Opportunities", label: "Explore schemes", href: "/opportunities", icon: "star", hue: "coral" },
+    { kind: "Meetings", label: "Book a 1:1", href: "/meetings", icon: "calendar", hue: "violet" },
   ];
 
+
+  const exchange: [string, number, string, Hue][] = [
+    ["My requirements", myReqCount, "/requirements?tab=mine", "rose"], ["Responding to", respondingReqCount, "/requirements?tab=responding", "rose"],
+    ["My collaboration posts", myPartnerCount, "/partnerships?tab=mine", "teal"], ["Partnership requests in", partnerReceivedCount, "/partnerships?tab=received", "teal"],
+    ["Partnership requests out", partnerSentCount, "/partnerships?tab=sent", "teal"],
+  ];
+  const facts: [string, ReactNode][] = [
+    ["Membership no.", <span key="n" data-member-no>{memberNo ?? "Issued on approval"}</span>],
+    ["Registration", v.registrationId],
+    ...(m.validUntil && m.status === "ACTIVE" ? [["Valid until", m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })] as [string, ReactNode]] : []),
+    ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="text-[#174A78] hover:underline">Not added yet</Link>],
+  ];
+  const unread = activity.filter((a) => a.unread).length;
 
   return (
-    <main className="flex w-full max-w-[1440px] flex-col gap-5 pb-10 lg:px-8 lg:py-6 xl:px-10" data-dashboard>
-      {/* A. Identity: who I am in BECCI, membership, business, completion */}
-      <section aria-labelledby="hello" className="hero-finish flex flex-col gap-5 px-4 pb-5 pt-6 sm:flex-row sm:items-center lg:rounded-ds-lg lg:px-8 lg:py-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <p className="t-overline text-text-on-inverse-muted">{greeting()}</p>
-            <h1 id="hello" className="t-display-m text-text-on-inverse">{m.name}</h1>
-          </div>
+    <main data-ds3 data-dashboard className="flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-12 pt-5 sm:px-6 lg:gap-7 lg:px-8 lg:pt-8 xl:px-10">
+      {/* A. Identity and the one next step */}
+      <section aria-labelledby="hello" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="flex min-w-0 flex-col justify-center gap-4">
+          <p className="v3-over">{greeting()} · Member dashboard</p>
+          <h1 id="hello" className="v3-display">{m.name}.<br /><span className="v3-soft">{steps.length ? `${steps.length} thing${steps.length === 1 ? "" : "s"} need${steps.length === 1 ? "s" : ""} you today.` : "You're all caught up."}</span></h1>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone={ms.tone}>{ms.label}</StatusPill>
-            {category && <span className="t-label-s rounded-ds-sm border border-white/20 px-2 py-[2px] text-text-on-inverse">{category.name}</span>}
-            {pState && <span className="t-label-s rounded-ds-sm border border-signature-gold/50 px-2 py-[2px] text-signature-gold">Passport: {pState}</span>}
+            {category && <span className="v3-chip" data-hue="sapphire"><i />{category.name}</span>}
+            {pState && <span className="v3-chip" data-hue="gold"><i />Passport: {pState}</span>}
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap">
-            <div><dt className="t-overline text-text-on-inverse-muted">Membership no.</dt><dd className="t-label-m text-text-on-inverse" data-member-no>{memberNo ?? "Issued on approval"}</dd></div>
-            <div><dt className="t-overline text-text-on-inverse-muted">Registration</dt><dd className="t-label-m text-text-on-inverse">{v.registrationId}</dd></div>
-            {m.validUntil && m.status === "ACTIVE" && <div><dt className="t-overline text-text-on-inverse-muted">Valid until</dt><dd className="t-label-m text-text-on-inverse">{m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</dd></div>}
-            <div className="col-span-2"><dt className="t-overline text-text-on-inverse-muted">Business</dt><dd className="t-label-m text-text-on-inverse">{v.business ? <Link href="/businesses" className="underline-offset-2 hover:underline">{v.business.name}</Link> : <Link href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="text-signature-gold underline-offset-2 hover:underline">Not added yet</Link>}</dd></div>
-          </dl>
-          {steps[0] && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2" data-hero-next>
-              <Link href={steps[0].href} className="btn-ds ds-motion t-label-m inline-flex min-h-12 items-center gap-2 rounded-full bg-signature-gold px-6 py-3 text-bg-inverse hover:bg-signature-gold-deep">
-                {steps[0].title}<Icon name="arrow-right" size={18} />
-              </Link>
-              <span className="t-caption text-text-on-inverse-muted">Next step{steps.length > 1 ? ` · ${steps.length - 1} more below` : ""}</span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {steps[0] && <Link href={steps[0].href} className="v3-btn v3-btn-solid" data-hero-next>{steps[0].title}<Icon name="arrow-right" size={16} /></Link>}
+            <Link href="/passport" className="v3-btn v3-btn-line"><Icon name="id-card" size={16} />Digital Passport</Link>
+          </div>
         </div>
-        <Link href="/profile/completion" className="flex shrink-0 items-center gap-4 self-start rounded-ds-lg sm:flex-col sm:self-center sm:text-center" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
-          <ReadinessRing value={v.completion} label="Profile complete" size={112} className="max-sm:!size-[72px]" />
-          <span className="t-caption text-text-on-inverse-muted sm:hidden">Profile {v.completion}% complete · see what is missing</span>
-        </Link>
+        <div className="v3-panel flex flex-col overflow-hidden">
+          <Link href="/profile/completion" className="flex items-center gap-4 border-b border-[#EEF1F5] px-5 py-4 hover:bg-[#F8FAFC]" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
+            <ReadinessRing light value={v.completion} label="Profile" size={72} className="[&_.t-caption]:hidden" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="v3-over">Profile completion</span>
+              <span className="t-label-m text-[#081A30]">{v.completion >= 100 ? "Complete" : `${100 - v.completion}% to go`}</span>
+              <span className="v3-link">See what is missing<Icon name="arrow-right" size={14} /></span>
+            </span>
+          </Link>
+          <dl className="grid flex-1 grid-cols-2">
+            {facts.map(([k, val], i) => (
+              <div key={k} className={cx("flex min-w-0 flex-col gap-0.5 px-5 py-3", i % 2 === 0 && "border-r border-[#EEF1F5]", i < facts.length - 2 && "border-b border-[#EEF1F5]")}>
+                <dt className="v3-over !text-[10px]">{k}</dt>
+                <dd className="t-label-m truncate text-[#081A30]">{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
-      <div className="flex flex-col gap-5 px-4 lg:px-0">
-        {/* B. Activity overview — real counts, each opens its page */}
-        <section aria-labelledby="overview">
-          <h2 id="overview" className="sr-only">Activity overview</h2>
-          <ul className={cx("grid grid-cols-2 gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default sm:grid-cols-3 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:max-xl:[&>li:last-child:nth-child(3n+1)]:col-span-3 sm:max-xl:[&>li:last-child:nth-child(3n+2)]:col-span-2", "xl:grid-cols-4 xl:[&>li:last-child:nth-child(4n+3)]:col-span-2")} role="list">
-            {kpis.map((k) => (
-              <li key={k.label} className="bg-bg-surface" data-kpi={k.label}>
-                <Link href={k.href} className="ds-motion flex h-full flex-col gap-1 p-4 hover:bg-bg-subtle">
-                  <span className="t-caption text-text-secondary">{k.label}</span>
-                  <span className="num text-[28px] leading-8 text-text-primary">{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
-                  <span className="t-caption text-text-tertiary">{k.sub}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* B. Activity overview: one frame, cells split by hairlines; the accent rule names the category */}
+      <section aria-labelledby="overview" className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3"><h2 id="overview" className="v3-over">Activity overview</h2><Link href="/growth-tracker" className="v3-link">Growth Tracker<Icon name="arrow-right" size={14} /></Link></div>
+        <ul className="v3-grid grid-cols-2 sm:grid-cols-4 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(4n+3)]:col-span-2 sm:[&>li:last-child:nth-child(4n+2)]:col-span-3" role="list">
+          {kpis.map((k) => (
+            <li key={k.label} data-kpi={k.label}>
+              <Link href={k.href} className="v3-stat" data-hue={k.hue}>
+                <span className="t-caption text-[#667085]">{k.label}</span>
+                <span className="v3-num text-[26px] leading-8 lg:text-[30px] lg:leading-9">{k.money ? inr(k.value) : <KpiNumber value={k.value} />}</span>
+                <span className="t-caption truncate text-[#667085]">{k.sub}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="flex min-w-0 flex-col gap-5">
-            {/* C. Quick actions */}
-            <section aria-labelledby="quick">
-              <h2 id="quick" className="sec-title mb-3">Quick actions</h2>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:[&>li:last-child:nth-child(4n+3)]:col-span-2" role="list">
-                {actions.map((a) => (
-                  <li key={a.label}>
-                    <Link href={a.href} className="act-tile t-label-m h-full">
-                      <span className="act-icon"><Icon name={a.icon} size={18} /></span>{a.label}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* F. Needs your attention */}
+          <section aria-labelledby="next-steps" className="v3-panel overflow-hidden">
+            <div className="v3-head">
+              <h2 id="next-steps" className="v3-h2 flex-1 !text-[17px]">Needs your attention</h2>
+              {steps.length > 0 && <span className="v3-count" data-hot data-hue={steps.some((s) => s.tone) ? "gold" : "sapphire"}>{steps.length}</span>}
+            </div>
+            {steps.length ? (
+              <ul className="divide-y divide-[#EEF1F5]" role="list">
+                {steps.map((s) => (
+                  <li key={s.title}>
+                    <Link href={s.href} className="v3-row" data-hue={HUE_OF[s.icon] ?? "sapphire"}>
+                      <span className="v3-ico"><Icon name={s.icon} size={17} /></span>
+                      <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m text-[#081A30]">{s.title}</span><span className="t-body-s truncate text-[#667085]">{s.sub}</span></span>
+                      <span className="v3-btn v3-btn-line !hidden !min-h-8 !px-3 !text-[13px] sm:!inline-flex">{s.cta}</span>
+                      <Icon name="chevron-right" size={18} className="text-[#98A2B3] sm:hidden" />
                     </Link>
                   </li>
                 ))}
               </ul>
-            </section>
+            ) : (
+              <p className="flex items-center gap-3 px-5 py-4 t-body-s text-[#667085]"><Icon name="check-circle" size={18} className="text-status-success" />Nothing needs your attention right now.</p>
+            )}
+          </section>
 
-            {/* F. Needs your attention / next actions */}
-            <Card as="section" aria-labelledby="next-steps">
-              <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3.5 lg:px-5">
-                <h2 id="next-steps" className="t-h4 flex-1">Needs your attention</h2>
-                {steps.length > 0 && <StatusPill tone={steps.some((s) => s.tone) ? "warning" : "info"}>{steps.length}</StatusPill>}
-                <Link href="/profile/completion" className="t-caption text-text-secondary hover:text-text-accent hover:underline">Profile {v.completion}%</Link>
-              </div>
-              {steps.length ? (
-                <ul className="divide-y divide-border-subtle" role="list">
-                  {steps.map((s) => (
-                    <li key={s.title} className="flex items-center gap-3 px-4 py-3 lg:px-5">
-                      <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-full", s.tone ? "bg-status-warning-bg text-status-warning" : "bg-bg-accent-soft text-text-accent")}><Icon name={s.icon} size={17} /></span>
-                      <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong">{s.title}</span><span className="t-body-s truncate text-text-secondary">{s.sub}</span></span>
-                      <span className="hidden sm:block"><ButtonLink href={s.href} variant="secondary" className="!min-h-9 !px-3">{s.cta}</ButtonLink></span>
-                      <Link href={s.href} aria-label={s.title} className="sm:hidden"><Icon name="chevron-right" size={20} className="text-text-tertiary" /></Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="flex items-center gap-3 px-4 py-4 t-body-s text-text-secondary lg:px-5"><Icon name="check-circle" size={18} className="text-status-success" />Nothing needs your attention right now.</p>
-              )}
-            </Card>
+          {/* C. Quick actions as steps you can start */}
+          <section aria-labelledby="quick" className="flex flex-col gap-3">
+            <h2 id="quick" className="v3-over">Start something</h2>
+            <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3" role="list">
+              {actions.map((a) => (
+                <li key={a.label}>
+                  <Link href={a.href} className="v3-node h-full" data-hue={a.hue}>
+                    <span className="v3-ico sm"><Icon name={a.icon} size={16} /></span>
+                    <span className="flex min-w-0 flex-1 flex-col"><span className="v3-node-k">{a.kind}</span><span className="v3-node-t">{a.label}</span></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-            {/* Biz Connect Exchange — requirements and partnerships at a glance */}
-            <Card as="section" aria-labelledby="exchange" className="px-4 py-4 lg:px-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 id="exchange" className="t-h4">Biz Connect Exchange</h2>
-                <div className="flex gap-3">
-                  <Link href="/requirements" className="t-label-m text-text-accent hover:underline">Requirements</Link>
-                  <Link href="/partnerships" className="t-label-m text-text-accent hover:underline">Partnerships</Link>
-                </div>
-              </div>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="list">
-                {([["My Requirements", myReqCount, "/requirements?tab=mine"], ["Requirements I'm Responding To", respondingReqCount, "/requirements?tab=responding"], ["My Collaboration Opportunities", myPartnerCount, "/partnerships?tab=mine"],
-                  ["Partnership Requests Received", partnerReceivedCount, "/partnerships?tab=received"], ["Partnership Requests Sent", partnerSentCount, "/partnerships?tab=sent"]] as const).map(([label, n, href]) => (
-                  <li key={label}>
-                    <Link href={href} className="lift flex h-full flex-col justify-between gap-1 rounded-ds-md border border-border-default bg-bg-surface p-3 hover:bg-bg-subtle">
-                      <span className="t-caption text-text-secondary">{label}</span>
-                      <span className="num text-[24px] leading-7 text-text-primary"><KpiNumber value={n} /></span>
+          {/* Biz Connect Exchange — requirements and partnerships */}
+          <section aria-labelledby="exchange" className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="exchange" className="v3-over">Biz Connect exchange</h2>
+              <span className="flex gap-4"><Link href="/requirements" className="v3-link">Requirements</Link><Link href="/partnerships" className="v3-link">Partnerships</Link></span>
+            </div>
+            <ul className="v3-grid grid-cols-2 sm:grid-cols-5" role="list">
+              {exchange.map(([label, n, href, hue]) => (
+                <li key={label} className="max-sm:last:col-span-2">
+                  <Link href={href} className="v3-stat justify-between" data-hue={hue}>
+                    <span className="t-caption text-[#667085]">{label}</span>
+                    <span className="v3-num text-[24px] leading-8"><KpiNumber value={n} /></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* E. Upcoming */}
+          <section aria-labelledby="schedule" className="v3-panel overflow-hidden">
+            <div className="v3-head"><h2 id="schedule" className="v3-h2 flex-1 !text-[17px]">Upcoming</h2><Link href="/meetings?tab=calendar" className="v3-link">Calendar<Icon name="arrow-right" size={14} /></Link></div>
+            {schedule.length ? (
+              <ul className="divide-y divide-[#EEF1F5]" role="list">
+                {schedule.map((s) => (
+                  <li key={s.key}>
+                    <Link href={s.href} className="v3-row !items-start" data-hue={s.kind === "Event" ? "teal" : "violet"}>
+                      <span className="flex w-11 shrink-0 flex-col items-center rounded-[10px] border border-[var(--h-bd)] bg-[var(--h-bg)] py-1 leading-none text-[var(--h-ink)]">
+                        <span className="text-[10px] font-medium uppercase tracking-wide">{s.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span>
+                        <span className="text-[17px] font-semibold leading-6">{s.at.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" })}</span>
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-label-m truncate text-[#081A30]">{s.title}</span>
+                        <span className="t-caption truncate text-[#667085]">{when(s.at)} · {s.sub}</span>
+                      </span>
+                      <span className="v3-tag">{s.kind}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </Card>
-          </div>
+            ) : <p className="px-5 py-4 t-body-s text-[#667085]">No meetings or chapter events scheduled. <Link href="/meetings" className="v3-link">Request a 1:1</Link></p>}
+          </section>
 
-          <div className="flex min-w-0 flex-col gap-5">
-            {/* E. Upcoming schedule */}
-            <Card as="section" aria-labelledby="schedule" className="flex flex-col">
-              <div className="flex items-center border-b border-border-subtle px-5 py-3.5"><h2 id="schedule" className="t-h4 flex-1">Upcoming</h2><Link href="/meetings?tab=calendar" className="t-label-m text-text-accent hover:underline">Calendar</Link></div>
-              {schedule.length ? (
-                <ul className="divide-y divide-border-subtle" role="list">
-                  {schedule.map((s) => (
-                    <li key={s.key}>
-                      <Link href={s.href} className="ds-motion flex gap-3 px-5 py-3 hover:bg-bg-subtle">
-                        <span className="flex w-11 shrink-0 flex-col items-center rounded-ds-sm border border-border-default py-1 leading-none">
-                          <span className="t-caption uppercase text-text-tertiary">{s.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span>
-                          <span className="t-label-m text-text-primary">{s.at.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" })}</span>
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="t-label-m truncate text-text-primary">{s.title}</span>
-                          <span className="t-caption truncate text-text-secondary">{when(s.at)} · {s.sub}</span>
-                        </span>
-                        <span className="t-caption shrink-0 self-start rounded-ds-sm bg-bg-muted px-1.5 text-text-secondary">{s.kind}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="px-5 py-4 t-body-s text-text-secondary">No meetings or chapter events scheduled. <Link href="/meetings" className="text-text-accent hover:underline">Request a 1:1</Link></p>}
-            </Card>
+          {/* Digital Passport — the one brand-dark surface on the screen */}
+          <section aria-labelledby="passport" className="mc-finish flex flex-col gap-4 rounded-[16px] p-5 text-text-on-inverse">
+            <div className="flex items-center gap-4">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-signature-gold/60 text-signature-gold"><Icon name="qr-code" size={20} /></span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span id="passport" className="text-[17px] font-medium leading-6">Digital Business Passport</span>
+                <span className="t-caption text-text-on-inverse-muted">{pState ?? "Not set up yet"} · link, QR and PDF</span>
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/passport" className="v3-btn v3-btn-gold !min-h-10">{passport ? "Open Passport" : "Set up Passport"}<Icon name="arrow-right" size={16} /></Link>
+              {passport?.status === "live" && pActive && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
+            </div>
+          </section>
 
-            {/* Digital Passport */}
-            <section aria-labelledby="passport" className="flex flex-col gap-3 rounded-ds-lg mc-finish p-4 text-text-on-inverse">
-              <div className="flex items-center gap-4">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-signature-gold/60 text-signature-gold"><Icon name="qr-code" size={20} /></span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span id="passport" className="text-[17px] font-medium leading-6">Digital Passport</span>
-                  <span className="t-caption text-text-on-inverse-muted">{pState ?? "Not set up yet"} · link, QR and PDF</span>
-                </span>
-                <Link href="/passport" className="t-label-m shrink-0 text-signature-gold hover:underline">{passport ? "Open" : "Set up"}</Link>
-              </div>
-              {passport?.status === "live" && pActive && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share Passport link" />}
-            </section>
-
-            {/* D. Recent activity */}
-            <Card as="section" aria-labelledby="activity" className="flex flex-col">
-              <div className="flex items-center border-b border-border-subtle px-5 py-3.5"><h2 id="activity" className="t-h4 flex-1">Recent activity</h2>{activity.some((a) => a.unread) ? <StatusPill tone="info">{activity.filter((a) => a.unread).length} new</StatusPill> : null}<Link href="/notifications" className="t-label-m ml-3 text-text-accent hover:underline">All</Link></div>
-              {activity.length ? (
-                <ul className="flex flex-col divide-y divide-border-subtle" role="list">
-                  {activity.map((a, i) => (
-                    <li key={i} className="flex gap-3 px-5 py-2.5">
-                      <span className={cx("mt-2 size-1.5 shrink-0 rounded-full", a.unread ? "bg-signature-gold" : "bg-border-default")} aria-hidden />
-                      <span className="flex min-w-0 flex-col"><span className={cx("t-body-s", a.unread ? "font-medium text-text-primary" : "text-text-primary")}>{a.text}</span><span className="t-caption text-text-tertiary">{ago(a.at)}</span></span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="px-5 py-4 t-body-s text-text-secondary">Nothing yet. Updates about your registration and membership appear here.</p>}
-            </Card>
-          </div>
+          {/* D. Recent activity */}
+          <section aria-labelledby="activity" className="v3-panel overflow-hidden">
+            <div className="v3-head"><h2 id="activity" className="v3-h2 flex-1 !text-[17px]">Recent activity</h2>{unread ? <span className="v3-tag" data-hue="gold"><i />{unread} new</span> : null}<Link href="/notifications" className="v3-link">All</Link></div>
+            {activity.length ? (
+              <ol className="flex flex-col px-5 py-3" role="list">
+                {activity.map((a, i) => (
+                  <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
+                    {i < activity.length - 1 && <span className="absolute bottom-0 left-[3.5px] top-3 w-px bg-[#E3E8EF]" aria-hidden />}
+                    <span className={cx("relative mt-1.5 size-2 shrink-0 rounded-full", a.unread ? "bg-signature-gold" : "bg-[#D0D7E2]")} aria-hidden />
+                    <span className="flex min-w-0 flex-col"><span className={cx("t-body-s text-[#081A30]", a.unread && "font-medium")}>{a.text}</span><span className="t-caption text-[#667085]">{ago(a.at)}</span></span>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="px-5 py-4 t-body-s text-[#667085]">Nothing yet. Updates about your registration and membership appear here.</p>}
+          </section>
         </div>
       </div>
     </main>
