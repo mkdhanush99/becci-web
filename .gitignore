@@ -53,3 +53,4 @@ packages-inbox/
 .claude/skills/
 skills-lock.json
 .taste-skill/
+scripts/*.png
