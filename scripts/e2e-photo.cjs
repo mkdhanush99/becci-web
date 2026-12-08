@@ -23,7 +23,7 @@ const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0x
   await p.request.delete(`${B}/api/profile-photo`);
 
   // A real landscape test picture made in the browser (sky, ground, a face-like circle off-centre).
-  await p.goto(`${B}/profile`); await p.locator("[data-profile-photo]").waitFor();
+  await p.goto(`${B}/profile?tab=profile`); await p.locator("[data-profile-photo]").waitFor();
   const png = Buffer.from(await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 1600; c.height = 1000; const x = c.getContext("2d");
     const g = x.createLinearGradient(0, 0, 0, 1000); g.addColorStop(0, "#9cc3e8"); g.addColorStop(1, "#e9d9b5"); x.fillStyle = g; x.fillRect(0, 0, 1600, 1000);
     x.fillStyle = "#10365C"; x.beginPath(); x.arc(1100, 420, 220, 0, Math.PI * 2); x.fill(); x.fillStyle = "#C6A15B"; x.fillRect(980, 640, 240, 360);
@@ -83,7 +83,7 @@ const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0x
   // Mobile cropper (touch)
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, storageState: await ctx.storageState() });
   const mp = await m.newPage(); mp.on("pageerror", (e) => errs.push(e.message));
-  await mp.goto(`${B}/profile`); await mp.locator("[data-profile-photo]").waitFor();
+  await mp.goto(`${B}/profile?tab=profile`); await mp.locator("[data-profile-photo]").waitFor();
   await mp.setInputFiles("[data-photo-input]", { name: "me.png", mimeType: "image/png", buffer: png });
   await mp.locator("[data-cropper]").waitFor();
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 390), "cropper fits a 390px phone");

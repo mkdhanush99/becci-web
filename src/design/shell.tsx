@@ -1,10 +1,13 @@
 "use client";
-// Member portal shell. Desktop (≥1024px): grouped, collapsible sidebar with an icon-rail mode, plus a slim top bar
-// (where am I, quick create, rail toggle). Below 1024px: app header, bottom tab bar and a grouped "More" sheet.
+// Member portal shell. One placement system on every page:
+// Desktop (≥1024px): sidebar = primary navigation only (logo, grouped collapsible sections, icon-rail mode);
+// header = breadcrumb, global search, quick create, notification bell (popover), help, account menu.
+// Below 1024px: compact header (search, create, bell, account), bottom tab bar and a grouped "More" sheet.
 // Every item links to an existing route; nothing here adds product scope.
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { GlobalSearch } from "./search";
+import { HelpLink, NotificationsMenu, ProfileMenu } from "./header-menus";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, Icon, Logo, cx } from "./ui";
 import type { IconName } from "./icon-data";
@@ -13,29 +16,29 @@ export type NavItem = { label: string; href: string; icon: IconName; ready: bool
 export type NavGroup = { id: string; section: string; items: NavItem[] };
 const it = (label: string, href: string, icon: IconName): NavItem => ({ label, href, icon, ready: true });
 export const NAV: NavGroup[] = [
-  { id: "workspace", section: "Workspace", items: [
-    it("Dashboard", "/dashboard", "home"), it("My Profile", "/profile", "user"), it("My Membership", "/profile/card", "id-card"),
-  ] },
+  { id: "workspace", section: "Workspace", items: [it("Dashboard", "/dashboard", "home")] },
   { id: "inbox", section: "Inbox", items: [
     it("Messages", "/messages", "message"), it("Enquiries", "/enquiries", "mail"), it("Notifications", "/notifications", "bell"),
   ] },
   { id: "grow", section: "Grow your business", items: [
     it("Biz Connect", "/biz-connect", "dashboard"), it("Networking", "/networking", "users"), it("Connections", "/connections", "link"),
-    it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"), it("Partnerships", "/partnerships", "users"),
-    it("Opportunities", "/opportunities", "briefcase"), it("Marketplace", "/marketplace", "package"), it("Businesses", "/businesses", "building"),
+    it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"), it("Partnerships", "/partnerships", "briefcase"),
   ] },
   { id: "manage", section: "Manage your business", items: [
     it("Invoices", "/invoices", "file-text"), it("Meetings", "/meetings", "calendar"), it("Visitors", "/visitors", "user"),
-    it("Events", "/meetings?tab=calendar", "calendar"),
+    it("Events", "/meetings?tab=calendar", "flag"),
   ] },
-  { id: "identity", section: "Your BECCI identity", items: [
-    it("Digital presence", "/presence", "globe"), it("Digital Business Passport", "/passport", "id-card"), it("Growth Tracker", "/growth-tracker", "award"),
-  ] },
-  { id: "community", section: "Community", items: [
-    it("Chapters", "/chapters", "map-pin"), it("Community", "/community", "message"), it("Innovation hub", "/innovation-hub", "star"),
+  { id: "identity", section: "BECCI identity", items: [
+    it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Growth Tracker", "/growth-tracker", "award"),
   ] },
   { id: "account", section: "Account", items: [
-    it("Verification", "/verification", "shield"), it("Privacy", "/settings/privacy", "lock"), it("Support", "/support", "info"), it("Settings", "/settings", "sliders"),
+    it("Profile", "/profile?tab=profile", "user"), it("Membership", "/profile", "id-card"), it("Verification", "/verification", "shield"),
+    it("Settings", "/settings", "sliders"), it("Support", "/support", "info"),
+  ] },
+  // Existing sections outside the main groups stay reachable; this group starts collapsed.
+  { id: "explore", section: "Explore", items: [
+    it("Businesses", "/businesses", "building"), it("Opportunities", "/opportunities", "star"), it("Marketplace", "/marketplace", "package"),
+    it("Chapters", "/chapters", "map-pin"), it("Community", "/community", "message"), it("Innovation hub", "/innovation-hub", "graduation-cap"),
   ] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
@@ -52,16 +55,20 @@ export const QUICK: { label: string; href: string; icon: IconName }[] = [
   { label: "Find members to connect", href: "/community", icon: "users" },
   { label: "Add a business", href: "/businesses/new", icon: "building" },
 ];
-// Sub-pages that belong to another section (T2 completion is reached from the dashboard).
-const SECTION_OF: Record<string, string> = { "/profile/completion": "/dashboard", "/profile/credentials": "/dashboard" };
+// Where a URL sits in the menu: profile sub-pages belong to Profile; the Account & privacy tab belongs to Settings.
+const locate = (path: string, sp: URLSearchParams): { p: string; sp: URLSearchParams } => {
+  if (path === "/profile/completion" || path === "/profile/credentials") return { p: "/profile", sp: new URLSearchParams("tab=profile") };
+  if (path === "/profile" && sp.get("tab") === "account") return { p: "/settings", sp: new URLSearchParams() };
+  return { p: path, sp };
+};
 const split = (href: string) => { const [base, qs = ""] = href.split("?"); return { base, qs: new URLSearchParams(qs) }; };
 const ALL_HREFS = ALL.map((i) => i.href);
 const matches = (p: string, href: string) => p === href || (href !== "/dashboard" && p.startsWith(`${href}/`));
 // A query-qualified item (Events = /meetings?tab=calendar) is active only when the URL carries that query.
 const queryOk = (href: string, sp: URLSearchParams) => [...split(href).qs].every(([k, v]) => sp.get(k) === v);
 // Active = the most specific nav item that matches (so /settings/privacy lights Privacy, not Settings).
-const isActive = (path: string, href: string, sp: URLSearchParams = new URLSearchParams()) => {
-  const p = SECTION_OF[path] ?? path;
+const isActive = (path: string, href: string, sp0: URLSearchParams = new URLSearchParams()) => {
+  const { p, sp } = locate(path, sp0);
   const { base } = split(href);
   if (!matches(p, base) || !queryOk(href, sp)) return false;
   return !ALL_HREFS.some((h) => {
@@ -183,8 +190,8 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
   const [search, setSearch] = useState(false);
   const [quick, setQuick] = useState(false);
   const [rail, setRail] = useState(false);
-  const [closed, setClosed] = useState<string[]>([]);
-  useEffect(() => { const p = readPref(); setRail(!!p.rail); setClosed(Array.isArray(p.closed) ? p.closed : []); }, []);
+  const [closed, setClosed] = useState<string[]>(["explore"]);
+  useEffect(() => { const p = readPref(); setRail(!!p.rail); setClosed(Array.isArray(p.closed) ? p.closed : ["explore"]); }, []);
   const save = (r: boolean, c: string[]) => { setRail(r); setClosed(c); writePref({ rail: r, closed: c }); };
   const toggleGroup = (id: string) => save(rail, closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id]);
   useEffect(() => { setMore(false); setQuick(false); setSearch(false); setFilter(""); }, [path]);
@@ -219,64 +226,61 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
 
   return (
     <div className="bdp bdp-member flex min-h-screen">
+      {/* Sidebar: primary navigation only. Logo, section finder, grouped links, collapse control. */}
       <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border-default bg-bg-surface lg:flex", rail ? "w-[72px] px-2" : "w-[248px] px-3")} data-rail={rail || undefined}>
         <Link href="/dashboard" className={cx("flex h-16 shrink-0 items-center gap-2.5", rail ? "justify-center" : "pl-3")} aria-label="BECCI Digital Passport, dashboard">
           {rail ? <span className="flex size-9 items-center justify-center rounded-ds-md bg-bg-inverse font-serif4 text-[15px] font-semibold text-signature-gold" aria-hidden>B</span>
-            : <><Logo className="h-5 w-[84px]" /><span className="t-caption text-text-secondary">Digital Passport</span></>}
-        </Link>
-        <Link href="/profile" title={rail ? `${name} · ${subtitle}` : undefined} aria-label={rail ? `${name}, ${subtitle}` : undefined}
-          className={cx("ds-motion mb-3 flex shrink-0 items-center gap-2.5 rounded-ds-md border border-border-default bg-bg-subtle hover:border-border-strong", rail ? "justify-center p-1.5" : "p-2.5")}>
-          <Avatar name={name} src={avatar} className={avatar ? "!size-8" : "!size-8 !rounded-[6px] !bg-action-primary !text-text-on-inverse"} />
-          {!rail && <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m truncate text-text-primary">{name}</span><span className="t-caption truncate text-text-secondary" data-member-subtitle>{subtitle}</span></span>}
+            : <><Logo className="h-5 w-[84px]" /><span className="t-caption text-text-secondary">Member portal</span></>}
         </Link>
         {!rail && <NavFilter value={filter} onChange={setFilter} />}
         <nav aria-label="Member" className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-3">
           <NavGroups path={path} sp={sp} badge={badge} rail={rail} closed={closed} toggle={toggleGroup} filter={rail ? "" : filter} />
         </nav>
-        <div className={cx("flex shrink-0 flex-col gap-0.5 border-t border-border-subtle py-2", rail && "items-center")}>
-          <form action={signOut} className="w-full"><button title={rail ? "Sign out" : undefined} aria-label={rail ? "Sign out" : undefined} className={cx("t-label-m ds-motion flex h-9 w-full items-center gap-3 rounded-ds-md text-text-secondary hover:bg-bg-subtle", rail ? "justify-center" : "px-3")}><Icon name="log-out" size={18} />{!rail && "Sign out"}</button></form>
+        <div className={cx("flex shrink-0 border-t border-border-subtle py-2", rail ? "justify-center" : "")}>
+          <button type="button" onClick={() => save(!rail, closed)} aria-pressed={rail} aria-label={rail ? "Expand sidebar" : "Collapse sidebar"} title={rail ? "Expand sidebar" : "Collapse sidebar"}
+            className={cx("t-label-m ds-motion flex h-9 items-center gap-3 rounded-ds-md text-text-secondary hover:bg-bg-subtle hover:text-text-primary", rail ? "w-9 justify-center" : "w-full px-3")}>
+            <Icon name={rail ? "chevron-right" : "chevron-left"} size={18} />{!rail && "Collapse sidebar"}
+          </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-[64px] lg:pb-0">
-        {/* Desktop top bar: where am I, quick create, sidebar mode */}
-        <div className="sticky top-0 z-20 hidden h-14 items-center gap-3 border-b border-border-default bg-bg-surface/95 px-6 backdrop-blur lg:flex xl:px-8" data-topbar>
-          <button type="button" onClick={() => save(!rail, closed)} aria-pressed={rail} aria-label={rail ? "Expand sidebar" : "Collapse sidebar"} title={rail ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex size-9 items-center justify-center rounded-ds-md text-text-secondary hover:bg-bg-subtle hover:text-text-primary">
-            <Icon name={rail ? "chevron-right" : "chevron-left"} size={18} />
-          </button>
-          <p className="t-label-s flex min-w-0 items-center gap-1.5 text-text-tertiary" data-crumb>
-            {group ? <span className="truncate">{group.section}</span> : <span>BECCI member portal</span>}
-          </p>
-          <span className="flex-1" />
+        {/* Desktop header: where am I · search · create · notifications · help · account */}
+        <header className="sticky top-0 z-30 hidden h-16 items-center gap-4 border-b border-border-default bg-bg-surface/95 px-6 backdrop-blur lg:flex xl:px-8" data-topbar>
+          <nav aria-label="Breadcrumb" className="min-w-0 shrink" data-crumb>
+            <ol className="t-label-m flex min-w-0 items-center gap-1.5">
+              {group && group.id !== "workspace" && <><li className="truncate text-text-tertiary">{group.section}</li><li aria-hidden className="text-border-strong"><Icon name="chevron-right" size={14} /></li></>}
+              <li className="truncate font-semibold text-text-primary" aria-current="page">{here?.label ?? "Member portal"}</li>
+            </ol>
+          </nav>
           <button type="button" onClick={() => setSearch(true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
-            className="t-body-s ds-motion flex h-9 w-[min(360px,32vw)] items-center gap-2 rounded-ds-md border border-border-default bg-bg-subtle px-3 text-text-tertiary hover:border-border-strong hover:text-text-secondary">
+            className="t-body-s ds-motion ml-2 flex h-10 w-full min-w-[180px] max-w-[420px] flex-1 items-center gap-2 rounded-ds-md border border-border-default bg-bg-subtle px-3 text-text-tertiary hover:border-border-strong hover:text-text-secondary">
             <Icon name="search" size={16} /><span className="flex-1 truncate text-left">Search members, invoices, events…</span>
             <kbd className="t-caption rounded-ds-sm border border-border-default bg-bg-surface px-1.5 font-sans text-text-tertiary">Ctrl K</kbd>
           </button>
-          <CreateMenu />
-        </div>
-        {/* Mobile app header — below 1024px */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border-default bg-bg-surface/95 px-4 backdrop-blur lg:hidden">
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-2"><Logo className="h-5 w-[82px] shrink-0" />{here && here.href !== "/dashboard" && <span className="t-caption truncate border-l border-border-default pl-2 text-text-secondary">{here.label}</span>}</Link>
+          <span className="flex-1" />
           <div className="flex items-center gap-1">
+            <CreateMenu />
+            <span className="mx-1.5 h-6 w-px bg-border-default" aria-hidden />
+            <NotificationsMenu />
+            <HelpLink />
+            <span className="ml-1"><ProfileMenu name={name} subtitle={subtitle} avatar={avatar} signOut={signOut} /></span>
+          </div>
+        </header>
+        {/* Compact header below 1024px: logo and page · search · create · notifications · account */}
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border-default bg-bg-surface/95 px-3 backdrop-blur sm:px-4 lg:hidden">
+          <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2"><Logo className="h-5 w-[82px] shrink-0" />{here && here.href !== "/dashboard" && <span className="t-caption truncate border-l border-border-default pl-2 text-text-secondary">{here.label}</span>}</Link>
+          <div className="flex shrink-0 items-center">
             <button type="button" onClick={() => setSearch(true)} aria-label="Search" aria-haspopup="dialog"
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
-              <Icon name="search" size={22} />
+              <Icon name="search" size={21} />
             </button>
             <button type="button" onClick={() => setQuick(true)} aria-label="Quick actions"
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
               <Icon name="plus" size={22} />
             </button>
-            <Link href="/messages" aria-label={unread ? `Messages, ${unread} unread` : "Messages"}
-              className="relative flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
-              <Icon name="message" size={22} />
-              <Badge n={unread} className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] px-1 text-[10px]" />
-            </Link>
-            <Link href="/notifications" aria-label="Notifications"
-              className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
-              <Icon name="bell" size={22} />
-            </Link>
+            <NotificationsMenu />
+            <span className="ml-1"><ProfileMenu name={name} subtitle={subtitle} avatar={avatar} signOut={signOut} /></span>
           </div>
         </header>
         <div className="bdp-content flex min-w-0 flex-1 flex-col">{children}</div>
@@ -288,7 +292,9 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
           const active = isActive(path, t.href, sp);
           return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cx("t-caption flex flex-1 flex-col items-center justify-center gap-1", active ? "text-text-accent" : "text-text-secondary")}><Icon name={t.icon} size={22} />{t.label}</Link>;
         })}
-        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("relative t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}><Icon name="menu" size={22} />More</button>
+        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("relative t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}>
+          <span className="relative"><Icon name="menu" size={22} />{unread > 0 && <span className="absolute -right-1 -top-0.5 size-2 rounded-full bg-signature-gold ring-2 ring-bg-surface" aria-label={`${unread} unread messages`} />}</span>More
+        </button>
       </nav>
 
       {quick && (
@@ -319,7 +325,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
         <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
           <div role="dialog" aria-modal="true" aria-label="More" className="elev-overlay absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-ds-lg bg-bg-surface p-4 pb-8 animate-[ds-rise_180ms_ease-out]">
             <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
-            <Link href="/profile" className="mb-2 flex items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} src={avatar} /><span className="flex min-w-0 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span></Link>
+            <Link href="/profile?tab=profile" className="mb-2 flex items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} src={avatar} /><span className="flex min-w-0 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span></Link>
             <NavFilter value={filter} onChange={setFilter} />
             <div className="flex flex-col">
               <NavGroups path={path} sp={sp} badge={badge} rail={false} closed={closed} toggle={toggleGroup} filter={filter} />

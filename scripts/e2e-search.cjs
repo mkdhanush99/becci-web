@@ -62,7 +62,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // Grouped navigation: sections present, filter narrows, Events active on the calendar tab only.
   await p.goto(`${B}/dashboard`);
   const nav = p.getByRole('navigation', { name: 'Member' }).first();
-  for (const s of ['Workspace', 'Grow your business', 'Manage your business', 'Your BECCI identity', 'Community'])
+  for (const s of ['Workspace', 'Inbox', 'Grow your business', 'Manage your business', 'BECCI identity', 'Account', 'Explore'])
     await nav.getByRole('button', { name: s }).waitFor();
   await p.getByRole('searchbox', { name: 'Find a section in the menu' }).fill('invo');
   ok(await nav.getByRole('link').count() === 1, 'nav filter did not narrow to Invoices');
@@ -73,17 +73,21 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await p.goto(`${B}/meetings`);
   ok(await nav.getByRole('link', { name: 'Meetings', exact: true }).getAttribute('aria-current') === 'page', 'Meetings not active');
   await p.goto(`${B}/profile/card`);
-  ok(await nav.getByRole('link', { name: 'My Membership', exact: true }).getAttribute('aria-current') === 'page', 'My Membership not active');
-  ok(await nav.getByRole('link', { name: 'My Profile', exact: true }).getAttribute('aria-current') !== 'page', 'My Profile wrongly active');
+  ok(await nav.getByRole('link', { name: 'Membership', exact: true }).getAttribute('aria-current') === 'page', 'Membership not active');
+  ok(await nav.getByRole('link', { name: 'Profile', exact: true }).getAttribute('aria-current') !== 'page', 'Profile wrongly active');
+  await p.goto(`${B}/profile?tab=profile`);
+  ok(await nav.getByRole('link', { name: 'Profile', exact: true }).getAttribute('aria-current') === 'page', 'Profile not active on its tab');
+  await p.goto(`${B}/profile?tab=account`);
+  ok(await nav.getByRole('link', { name: 'Settings', exact: true }).getAttribute('aria-current') === 'page', 'Settings not active on Account & privacy');
 
   // Collapse preference is remembered across reloads.
   await p.goto(`${B}/dashboard`);
-  await nav.getByRole('button', { name: 'Community' }).click();
-  ok(await nav.getByRole('link', { name: 'Chapters' }).count() === 0, 'group did not collapse');
+  await nav.getByRole('button', { name: 'Inbox' }).click();
+  ok(await nav.getByRole('link', { name: 'Enquiries' }).count() === 0, 'group did not collapse');
   await p.reload();
-  await nav.getByRole('button', { name: 'Community' }).waitFor();
-  ok(await nav.getByRole('link', { name: 'Chapters' }).count() === 0, 'collapse not remembered');
-  await nav.getByRole('button', { name: 'Community' }).click();
+  await nav.getByRole('button', { name: 'Inbox' }).waitFor();
+  ok(await nav.getByRole('link', { name: 'Enquiries' }).count() === 0, 'collapse not remembered');
+  await nav.getByRole('button', { name: 'Inbox' }).click();
   ok(!(await p.evaluate(() => Object.keys(localStorage).join(' '))).match(/token|otp|session/i), 'sensitive key in localStorage');
   await ctx.close();
 

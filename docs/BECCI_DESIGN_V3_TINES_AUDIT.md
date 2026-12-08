@@ -102,3 +102,35 @@ Sources: uxpeak+ "Make Any UI Look Premium", "Make the hierarchy visible", "What
 - **Visual:** the Dashboard shows the real mini Passport (only when the member already has one) instead of describing it.
 
 Verified at 1920, 1440, 1280, 1024, 390, 375 and 360 with no overflow and no page errors. The dashboard, hub, passport, passport-ui, apply and meetings-visitors e2e tests pass.
+
+## 8. Application shell and placement system (approval stage)
+
+References: Tines app screens on Mobbin (Reporting with the sidebar, the account menu, the ⌘K search overlay), notification popovers (Contra, Productboard) and tabbed account pages (Dropbox Dash, Klaviyo, Givingli). uxpeak+ "Make components feel designed" (nav: groups, icons, soft accent for the current item; tabs: icon, clear indicator, real panels).
+
+**Sidebar = primary navigation only.** Logo, "Find a section", grouped collapsible sections, collapse control at the bottom.
+- Workspace: Dashboard.
+- Inbox: Messages, Enquiries, Notifications.
+- Grow your business: Biz Connect, Networking, Connections, Referrals, Requirements, Partnerships.
+- Manage your business: Invoices, Meetings, Visitors, Events.
+- BECCI identity: Digital Passport, Digital presence, Growth Tracker.
+- Account: Profile, Membership, Verification, Settings, Support.
+- Explore (collapsed by default): Businesses, Opportunities, Marketplace, Chapters, Community, Innovation hub, so every existing route stays reachable.
+- The identity card and Sign out moved out of the sidebar into the account menu. Privacy is reached from Settings and from Account & privacy.
+
+**Header = global controls, same on every page.**
+- Left: breadcrumb (group › page).
+- Then global search (Ctrl K).
+- Right: Create (existing quick-create flows), the notification bell with its unread count, help, and the avatar menu.
+- The bell opens a popover anchored to it: the latest 8 notifications, "Mark all as read", "View all notifications" and "Alert settings". It is served by the new `GET/POST /api/notifications`, which reads only the member's own rows.
+- The avatar menu holds: the name and status, My profile, Membership, Account settings, Help and support, Sign out.
+- Phones: a compact header with search, create, bell and avatar. On phones the popovers span the screen under the header. The bottom tab bar is unchanged; "More" shows a dot when there are unread messages.
+
+**Page structure** (`src/design/page-head.tsx`): breadcrumb (phones only, since the header shows it on desktop), title, short description, page tabs (links with their own URLs), main sections. `Section` puts each action next to the heading it controls.
+
+**My Profile & Membership:** one route with three tabs.
+- **Membership** (`/profile`): identity, membership facts, registration details with the registration documents, payment history and a membership card preview that links to `/profile/card`.
+- **Profile** (`?tab=profile`): personal information with the photo and per-row Change links, profession (Edit profile), business details (Manage business), digital presence (Share Passport when live) and profile completion.
+- **Account & privacy** (`?tab=account`): the same rows as `/settings`, now including Privacy controls.
+- `/settings`, `/profile/card` and `/profile/completion` are unchanged routes.
+
+**Colour:** the white token remap now applies to the whole member portal (`.bdp-member`), so the cream page grounds are gone everywhere in the portal.
