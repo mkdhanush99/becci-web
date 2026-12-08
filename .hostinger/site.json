@@ -14,9 +14,9 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "51f9210",
-    "build": "01a254e3-3a20-7f26-bd37-a00f2c48d82f",
+    "commit": "6c84ec7",
+    "build": "01a255e8-5b44-76a3-b35d-f12a5a6c9ddd",
     "date": "2026-12-08",
-    "note": "one-shot production member reset: 2 members deleted, 1 admin kept; backup /home/u292126229/becci-data/backups/reset-members-2026-12-08T09-02-21-766Z"
+    "note": "Dashboard, onboarding and Passport UX fixes"
   }
 }
