@@ -422,6 +422,7 @@
 [data-ds3] .v3-tag i { width: 6px; height: 6px; border-radius: 9999px; background: var(--h-dot); }
 [data-ds3] .v3-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 9999px; border: 1px solid #E3E8EF; background: #FFFFFF; color: #344054; font-size: 13px; font-weight: 500; white-space: nowrap; }
 [data-ds3] .v3-chip i { width: 6px; height: 6px; border-radius: 9999px; background: var(--h-dot); }
+[data-ds3] .v3-chip[data-hue="gold"] { border-color: var(--h-bd); background: var(--h-bg); color: var(--h-ink); }
 
 /* Icon square keyed to a hue (the storyboard "node" mark). */
 [data-ds3] .v3-ico { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--h-bg); color: var(--h-ink); border: 1px solid var(--h-bd); }
@@ -459,6 +460,7 @@
 [data-ds3] .v3-btn-gold:hover { background: #A9874C; }
 [data-ds3] .v3-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: #174A78; }
 [data-ds3] .v3-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1023.98px) { [data-ds3] .v3-link { min-height: 44px; } }
 
 /* Tab strip: coloured blocks that sit on one baseline (the "teams" strip). Each block is a link to a tool. */
 [data-ds3] .v3-strip { display: grid; gap: 8px; }

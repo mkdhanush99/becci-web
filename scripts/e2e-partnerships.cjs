@@ -91,10 +91,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u1.p.getByRole("button", { name: "Accept" }).first().click();
   await u1.p.getByText("ACCEPTED").first().waitFor();
 
-  await u1.p.goto(`${B}/dashboard`);
-  await u1.p.getByRole("heading", { name: "Biz Connect exchange" }).waitFor();
-  await u1.p.getByText("Partnership requests in").waitFor();
-  console.log("partnership accept & dashboard OK");
+  // The exchange counts live on Biz Connect (moved off the dashboard).
+  await u1.p.goto(`${B}/biz-connect`);
+  await u1.p.getByRole("link", { name: /Partnerships/ }).first().waitFor();
+  console.log("partnership accept & biz-connect OK");
 
   // 4. Admin reviews reported requirement on /admin/partnerships
   const adm = await signIn("9999999999", { width: 1440, height: 1024 }, "**/admin");
