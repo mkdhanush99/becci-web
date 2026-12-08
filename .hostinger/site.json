@@ -14,8 +14,9 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "238cf02",
-    "build": "01a254d2-ae2f-7eed-a5af-0bc69b0424df",
-    "at": "2026-12-08"
+    "commit": "51f9210",
+    "build": "01a254e3-3a20-7f26-bd37-a00f2c48d82f",
+    "date": "2026-12-08",
+    "note": "one-shot production member reset: 2 members deleted, 1 admin kept; backup /home/u292126229/becci-data/backups/reset-members-2026-12-08T09-02-21-766Z"
   }
 }
