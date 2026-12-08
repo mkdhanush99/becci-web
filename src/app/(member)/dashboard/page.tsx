@@ -75,6 +75,7 @@ export default async function Dashboard() {
 
   // Needs your attention: genuine pending items only, most urgent first.
   const steps: Step[] = [];
+  if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Apply for BECCI membership", sub: "Your Passport is ready · membership is a separate application", href: "/apply", cta: "Apply", tone: "warning" });
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.push({ icon: "alert-circle", title: "BECCI needs more information", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Review", tone: "warning" });
   if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: "See your term and payment receipts", href: "/profile", cta: "View", tone: "warning" });
   if (refToAck) steps.push({ icon: "share", title: `${refToAck} referral${refToAck === 1 ? "" : "s"} to acknowledge`, sub: "Members passed you a lead", href: "/referrals", cta: "Review", tone: "warning" });

@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
+import { ensurePassport } from "@/lib/passport";
 import { DISTRICTS, INDIAN_STATES } from "@/lib/regform";
 import { ASPIRATION_GROUPS, isRole, registrationId } from "@/lib/bdp";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
@@ -127,13 +128,14 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     const reg = data.reg ?? {};
     const docIds = Object.values((reg.docs ?? {}) as Record<string, string>).filter(Boolean);
     await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
-    const appRef = `BECCI-APP-${new Date().getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
-    await db.member.update({ where: { id: m.id }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: new Date() } });
+    // Passport first: registration (Phase 1) creates the member's Digital Passport. The membership
+    // application is a separate, explicit step (/apply) — only then does it reach BECCI for review.
+    await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY", tempNo } });
     const rid = registrationId(tempNo, reg.state ?? "", new Date());
-    await statusEmail({ ...m, tempNo, appRef }, "SUBMITTED");
-    adminAlert("membership", "New membership application", `${rid} · submitted ${new Date().toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
+    await ensurePassport({ ...m, status: "TEMPORARY", tempNo });
+    await statusEmail({ ...m, tempNo }, "TEMPORARY");
     await claimInvitation(m);
-    await notify(m.id, `Registration completed · ${rid}`, "Your mobile is confirmed. Membership is approved separately by BECCI.", "/dashboard");
+    await notify(m.id, `Your Digital Passport is ready · ${rid}`, "Complete your details, share your Passport and apply for BECCI membership.", "/passport");
     await startSession(m.id);
     redirect("/register/complete");
   }

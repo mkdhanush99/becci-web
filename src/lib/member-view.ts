@@ -9,7 +9,8 @@ import type { Tone } from "@/design/ui";
 type M = { id: string; name: string; status: string; tempNo: number | null; submittedAt: Date | null; createdAt: Date; data: string };
 
 export function membershipLabel(status: string): { label: string; tone: Tone } {
-  if (["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED", "TEMPORARY"].includes(status)) return { label: "Pending BECCI approval", tone: "warning" };
+  if (status === "TEMPORARY") return { label: "Membership not applied", tone: "neutral" };
+  if (["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(status)) return { label: "Pending BECCI approval", tone: "warning" };
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(status)) return { label: "Action needed", tone: "error" };
   if (status === "APPROVED") return { label: "Approved — choose a category", tone: "info" };
   if (status === "ACTIVE") return { label: "Active member", tone: "success" };

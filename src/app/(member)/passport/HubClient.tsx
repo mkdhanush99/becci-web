@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PassportHub } from "@/lib/passport-types";
@@ -12,7 +12,7 @@ import type { IconName } from "@/design/icon-data";
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : null);
 const short = (u: string) => u.replace(/^https?:\/\//, "");
 
-export function HubClient({ hub }: { hub: PassportHub }) {
+export function HubClient({ hub, journey, completion }: { hub: PassportHub; journey?: ReactNode; completion?: number }) {
   const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
   const [dialog, setDialog] = useState<null | "share" | "qr" | "who" | "regen">(null);
@@ -23,6 +23,13 @@ export function HubClient({ hub }: { hub: PassportHub }) {
   const s = hub.settings;
   const active = v.status === "live";
 
+  const shareText = `My BECCI Digital Passport${v.person.name ? ` — ${v.person.name}` : ""}: ${v.url}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  const li = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(v.url)}`;
+  const native = async () => {
+    try { if (navigator.share) { await navigator.share({ title: "My BECCI Digital Passport", url: v.url }); return; } } catch { return; }
+    setDialog("share");
+  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(v.url); setToast("Link copied"); } catch { setToast("Copy failed — select the link and copy it"); }
   };
@@ -52,6 +59,23 @@ export function HubClient({ hub }: { hub: PassportHub }) {
         </button>
       </section>
 
+      {journey}
+
+      {active && s.status === "live" && (
+        <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-5 md:flex-row md:items-center md:justify-between md:p-6">
+          <div className="flex max-w-[520px] flex-col gap-1">
+            <h2 id="share-h" className="t-h3 text-text-primary">Share your Passport</h2>
+            <p className="t-body-m text-text-secondary">{completion !== undefined && completion < 60 ? "Share it now and keep adding details — your link always shows the latest version." : "Send your Passport to customers and contacts instead of a visiting card."}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <a href={wa} target="_blank" rel="noopener noreferrer" className={btnClass("primary")}><Icon name="message" size={18} />WhatsApp</a>
+            <a href={li} target="_blank" rel="noopener noreferrer" className={btnClass("secondary")}>LinkedIn</a>
+            <Button type="button" variant="secondary" onClick={copy}><Icon name="copy" size={18} />Copy link</Button>
+            <Button type="button" variant="secondary" onClick={native}>More…</Button>
+          </div>
+        </section>
+      )}
+
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <ul className="flex flex-col self-start divide-y divide-border-default overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
           <Row icon="link" title="Profile link" sub={short(v.url)} action={<RowBtn onClick={copy}>Copy</RowBtn>} />
@@ -60,7 +84,7 @@ export function HubClient({ hub }: { hub: PassportHub }) {
           <Row icon="eye" title="Who can see it" sub={s.status === "hidden" ? "Hidden — nobody can open your link" : s.audience === "members" ? "Signed-in BECCI members only" : hub.audienceSummary} action={<RowBtn onClick={() => setDialog("who")}>Change</RowBtn>} />
           <Row icon="sliders" title="Sections and order" sub={`${hub.sectionsOn} of ${hub.sectionsTotal} sections on`} action={<RowLink href="/passport/configure">Configure</RowLink>} />
           <Row icon="lock" title="Field visibility" sub="Choose Public, BECCI members or Private for each detail" action={<RowLink href="/settings/privacy">Privacy</RowLink>} />
-          <Row icon="shield" title="Verification badges" sub="Not available yet — every item is shown as self-declared" action={<span className="t-label-m px-3 text-text-tertiary" aria-hidden>—</span>} />
+          <Row icon="shield" title="Verification & badge" sub="Verified business registrations show a BECCI Verified badge; everything else is self-declared" action={<RowLink href="/verification">Verify</RowLink>} />
         </ul>
         <div className="flex flex-col gap-3">
           <p className="t-label-m text-text-secondary">Preview · Public view</p>
@@ -75,9 +99,10 @@ export function HubClient({ hub }: { hub: PassportHub }) {
             <span className="t-body-s min-w-0 flex-1 truncate text-text-primary" data-testid="share-link">{short(v.url)}</span>
             <button type="button" onClick={copy} className="flex size-10 items-center justify-center text-text-accent" aria-label="Copy link"><Icon name="copy" size={18} /></button>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             <Tile icon="copy" label="Copy link" onClick={copy} />
-            <Tile icon="message" label="WhatsApp" href={`https://wa.me/?text=${encodeURIComponent(`My BECCI Digital Passport: ${v.url}`)}`} />
+            <Tile icon="message" label="WhatsApp" href={wa} />
+            <Tile icon="link" label="LinkedIn" href={li} />
             <Tile icon="mail" label="Email" href={`mailto:?subject=${encodeURIComponent("My BECCI Digital Passport")}&body=${encodeURIComponent(v.url)}`} />
             <Tile icon="qr-code" label="Show QR" onClick={() => setDialog("qr")} />
           </div>

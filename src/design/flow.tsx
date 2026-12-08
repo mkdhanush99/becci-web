@@ -4,16 +4,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Logo, cx } from "./ui";
 
-const PHASES = ["Register", "Confirm mobile", "Your roles", "Your profile"];
+// The six-step Passport journey: basic details → OTP → profession → details → digital presence → verify & badge.
+const PHASES = ["Basic details", "OTP", "Profession", "Details", "Digital presence", "Verify & badge"];
+export type Phase = 1 | 2 | 3 | 4 | 5 | 6;
 
-export function PhaseRail({ current }: { current: 1 | 2 | 3 | 4 }) {
+export function PhaseRail({ current }: { current: Phase }) {
   return (
     <ol className="hidden items-center gap-2 lg:flex" aria-label="Registration progress">
       {PHASES.map((p, i) => {
         const n = i + 1, done = n < current, active = n === current;
         return (
           <li key={p} className="flex items-center gap-2">
-            {i > 0 && <span className="h-px w-8 bg-border-strong" aria-hidden />}
+            {i > 0 && <span className="h-px w-4 bg-border-strong xl:w-6" aria-hidden />}
             <span className={cx("t-label-s flex size-6 items-center justify-center rounded-full",
               done ? "bg-action-primary text-text-on-inverse" : active ? "border-2 border-action-primary bg-bg-surface text-text-accent" : "border border-border-strong bg-bg-surface text-text-tertiary")}>
               {done ? <Icon name="check" size={14} /> : n}
@@ -26,7 +28,7 @@ export function PhaseRail({ current }: { current: 1 | 2 | 3 | 4 }) {
   );
 }
 
-export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, saveHref = "/dashboard", showSave = true, onSave }: { phase: 1 | 2 | 3 | 4; mobileTitle: string; backHref?: string; onBack?: () => void; progress?: number; saveHref?: string; showSave?: boolean; onSave?: () => void }) {
+export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, saveHref = "/dashboard", showSave = true, onSave }: { phase: Phase; mobileTitle: string; backHref?: string; onBack?: () => void; progress?: number; saveHref?: string; showSave?: boolean; onSave?: () => void }) {
   return (
     <>
       {/* Desktop / tablet */}

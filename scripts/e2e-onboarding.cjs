@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
     await p.selectOption('#employmentType', 'Full-time permanent'); await p.selectOption('#experience', '5–10 years'); await p.fill('#qualification', 'M.Pharm');
     await p.screenshot({ path: `${out}/${name}-F1.png`, fullPage: true });
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**step=2');
-    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/dashboard');
+    await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/presence**');
     console.log(name, 'OK', errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');
   }
   await b.close();

@@ -1,33 +1,53 @@
-// Figma 05 · A4 Registration completed — Desktop (8:460) / Mobile (9:705)
+// A4 Registration completed → "Your Digital Passport is being prepared", then the Passport with what to add next.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ButtonLink, Icon, StatusPill } from "@/design/ui";
+import { ButtonLink, Progress, StatusPill } from "@/design/ui";
 import { FlowTopBar } from "@/design/flow";
+import { MiniPassport } from "@/design/passport/PassportDocument";
 import { registrationId } from "@/lib/bdp";
+import { getPassportHub } from "@/lib/passport";
+import { loadJourney } from "@/lib/journey";
 import { currentRegistration } from "../actions";
+import { Preparing } from "./Preparing";
 
-export const metadata: Metadata = { title: "You are registered" };
+export const metadata: Metadata = { title: "Your Digital Passport" };
 
 export default async function Complete() {
   const r = await currentRegistration();
   if (!r) redirect("/sign-in");
   const rid = registrationId(r.member.tempNo, r.reg.state ?? "", r.member.submittedAt ?? r.member.createdAt);
+  const [hub, j] = await Promise.all([getPassportHub(), loadJourney(r.member)]);
+  const next = j.steps.find((s) => s.n >= 3 && !s.done && s.href);
   return (
     <div className="bdp min-h-screen">
-      <FlowTopBar phase={3} mobileTitle="Registered" showSave={false} />
-      <main className="mx-auto flex w-full flex-col items-center gap-6 px-4 py-10 text-center md:mt-16 md:w-[600px] md:rounded-ds-lg md:border md:border-border-default md:bg-bg-surface md:p-12">
-        <span className="flex size-16 items-center justify-center rounded-full bg-status-success-bg text-status-success animate-[ds-rise_200ms_ease-out]"><Icon name="check" size={28} /></span>
-        <h1 className="t-display-m text-text-primary">You are registered</h1>
-        <div className="flex flex-col items-center gap-1 rounded-ds-md bg-bg-subtle px-6 py-4">
-          <p className="t-overline text-text-tertiary">Registration ID</p>
-          <p className="t-h2 tracking-wide text-text-primary">{rid}</p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-2"><StatusPill tone="success">Registration completed</StatusPill><StatusPill tone="warning">Membership pending</StatusPill></div>
-        <p className="t-body-m max-w-[420px] text-text-secondary">Membership is approved separately by BECCI. Next, tell us what you do so your profile shows the right sections.</p>
-        <div className="flex w-full flex-col items-center gap-4">
-          <ButtonLink href="/onboarding/profession" icon="arrow-right" className="w-full md:w-auto">Choose your roles</ButtonLink>
-          <ButtonLink href="/dashboard" variant="ghost">Go to dashboard</ButtonLink>
-        </div>
+      <FlowTopBar phase={3} mobileTitle="Your Passport" showSave={false} />
+      <main className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-10 md:py-14">
+        <Preparing steps={[`Registration ID ${rid} issued`, "Mobile number confirmed", "Passport link and QR code created", "Privacy set to show only what you choose"]}>
+          <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-6">
+              <div className="flex flex-wrap gap-2"><StatusPill tone="success">Passport created</StatusPill><StatusPill tone="neutral">Membership not applied yet</StatusPill></div>
+              <div className="flex flex-col gap-2">
+                <p className="t-overline text-text-tertiary">Passport completion</p>
+                <p className="t-display-m text-text-primary" data-completion>{j.completion}%</p>
+                <Progress label="Passport completion" value={j.completion} />
+              </div>
+              <p className="t-body-m text-text-secondary">Add your profession and details so your Passport shows your work. Then apply for BECCI membership.</p>
+              <ol className="flex flex-col gap-1.5" aria-label="Your Passport steps">
+                {j.steps.map((s) => (
+                  <li key={s.key} className="t-body-s flex items-center gap-2 text-text-primary">
+                    <span className={s.done ? "text-status-success" : "text-text-tertiary"} aria-hidden>{s.done ? "✓" : s.n}</span>
+                    <span className={s.done ? "" : "text-text-secondary"}>{s.title}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <ButtonLink href={next?.href ?? "/onboarding/profession"} icon="arrow-right">{next ? `Continue: ${next.title}` : "Choose your profession"}</ButtonLink>
+                <ButtonLink href="/passport" variant="secondary">Open my Passport</ButtonLink>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2"><p className="t-label-m text-text-secondary">Preview · public view</p><MiniPassport view={hub.view} /></div>
+          </div>
+        </Preparing>
       </main>
     </div>
   );

@@ -27,5 +27,5 @@ export async function saveProfileStep(role: string, stepIdx: number, values: Rec
   const queue = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "");
   const after = queue[queue.indexOf(role as never) + 1];
   if (after) return { next: `/onboarding/${after}` };
-  return { next: (bdp.roles ?? []).includes("business") ? "/businesses/new" : "/dashboard" };
+  return { next: (bdp.roles ?? []).includes("business") ? "/businesses/new" : "/presence?from=onboarding" };
 }
