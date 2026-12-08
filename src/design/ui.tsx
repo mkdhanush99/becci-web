@@ -322,7 +322,7 @@ export type Kpi = { label: string; value: ReactNode; format?: "number" | "inr" |
 export function KpiRow({ items, className }: { items: Kpi[]; className?: string }) {
   const cols = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5", 6: "md:grid-cols-6" }[Math.min(6, Math.max(1, items.length))];
   return (
-    <div className={cx("grid grid-cols-2 gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default", cols, className)}>
+    <div className={cx("grid grid-cols-2 gap-px overflow-hidden rounded-ds-lg border border-border-default bg-border-default [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1", cols, className)}>
       {items.map((k) => {
         const body = (
           <>
