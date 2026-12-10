@@ -9,14 +9,16 @@ import { classification } from "@/lib/org";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 import { STATUS } from "@/lib/org";
+import { scopeError } from "@/lib/jurisdiction-server";
 
 const ALLOWED = ["UNDER_VERIFICATION", "CLARIFICATION", "DOCS_REQUIRED", "RECOMMENDED", "APPROVED", "REJECTED", "HOLD", "CANCELLED", "ACTIVE", "EXPIRED"];
 const NEEDS_NOTE = ["CLARIFICATION", "DOCS_REQUIRED", "REJECTED", "HOLD", "CANCELLED"];
 
 export async function setStatus(status: string, fd: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("operations", "act", { scoped: true });
   const id = String(fd.get("id")), note = String(fd.get("note") || "").trim().slice(0, 1000);
   if (!ALLOWED.includes(status)) return;
+  if (await scopeError(admin, id, `status:${status}`)) return;
   const fail = (msg: string) => redirect(`/admin/m/${id}?err=${encodeURIComponent(msg)}`);
   if (NEEDS_NOTE.includes(status) && !note) fail("Please write a reason in the note box for this action.");
   const m = await db.member.findUnique({ where: { id }, include: { community: true, category: true } });
@@ -86,10 +88,10 @@ export async function deleteContent(fd: FormData) {
 
 const DOC_STATUSES = ["UNDER_REVIEW", "VERIFIED", "REJECTED", "REUPLOAD"];
 export async function setDocStatus(docId: string, status: string, fd: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("operations", "act", { scoped: true });
   if (!DOC_STATUSES.includes(status)) return;
   const d = await db.document.findUnique({ where: { id: docId } });
-  if (!d) return;
+  if (!d || (await scopeError(admin, d.memberId, `document:${status}`))) return;
   const note = String(fd.get("note") || "").slice(0, 300);
   const history = [...JSON.parse(d.history), { at: new Date(), status, by: admin.id, note }];
   await db.document.update({ where: { id: docId }, data: { status, note, history: JSON.stringify(history) } });
@@ -101,7 +103,8 @@ export async function setDocStatus(docId: string, status: string, fd: FormData) 
 
 // Community verification — Central and State recorded separately (never inferred from each other).
 export async function verifyCommunity(memberId: string, fd: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("operations", "act", { scoped: true });
+  if (await scopeError(admin, memberId, "community")) return;
   const m = await db.member.findUnique({ where: { id: memberId } });
   if (!m) return;
   const ok = ["Verified", "Not on list", "Pending"];

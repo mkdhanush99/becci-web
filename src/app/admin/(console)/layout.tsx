@@ -4,11 +4,15 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAnyAdmin } from "@/lib/auth";
 import { ADMIN_ROLES, canSee, type Capability } from "@/lib/admin-roles";
+import { describeScope } from "@/lib/jurisdiction";
 import { AdminShell, type AdminNavGroup } from "@/design/admin-shell";
 import { adminSignOut } from "../sign-in/actions";
 
 // U1–U7 pages check their own capability; everything else is a membership-operations page.
 const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring"];
+
+// State and district administrators may open only these areas; each one filters or checks every record by jurisdiction.
+const SCOPED = ["/admin/members", "/admin/applications", "/admin/m", "/admin/community-verify", "/admin/audit", "/admin/states"];
 
 // Admin console bar is navy on phones; the browser status bar matches it.
 export const viewport: Viewport = { themeColor: "#081A30" };
@@ -18,9 +22,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const path = (await headers()).get("x-pathname") ?? "";
   const legacy = path !== "/admin" && path.startsWith("/admin") && !CONSOLE.some((p) => path === p || path.startsWith(`${p}/`));
   if (legacy && !canSee(a.adminRole, "operations")) redirect("/admin?denied=1");
-  const item = (label: string, href: string, icon: AdminNavGroup["items"][number]["icon"], cap?: Capability) => ({ label, href, icon, locked: cap ? !canSee(a.adminRole, cap) : false });
+  const national = a.scope.national;
+  if (!national && path !== "/admin" && path.startsWith("/admin") && !SCOPED.some((p) => path === p || path.startsWith(`${p}/`))) redirect("/admin?denied=1");
+  const unknownPath = !national && !path; // fail closed without a redirect loop if the path header is ever missing
+  const item = (label: string, href: string, icon: AdminNavGroup["items"][number]["icon"], cap?: Capability) => ({ label, href, icon, locked: (cap ? !canSee(a.adminRole, cap) : false) || (!national && href !== "/admin" && !SCOPED.some((p) => href === p || href.startsWith(`${p}/`))) });
   const ops = canSee(a.adminRole, "operations");
-  const groups: AdminNavGroup[] = [
+  const groups: AdminNavGroup[] = !national ? [
+    { items: [item("Dashboard", "/admin", "dashboard"), item("Members", "/admin/members", "users", "members.view"), item("Audit log", "/admin/audit", "history", "audit")] },
+    { section: `Jurisdiction · ${describeScope(a.scope)}`, items: [
+      item("Applications", "/admin/applications", "file-text"), item("Community verification", "/admin/community-verify", "users"),
+    ] },
+  ] : [
     { items: [
       item("Dashboard", "/admin", "dashboard"),
       item("Members", "/admin/members", "users", "members.view"),
@@ -47,5 +59,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ] },
     ] : []),
   ];
-  return <AdminShell groups={groups} name={a.name} role={ADMIN_ROLES[a.adminRole]} signOut={adminSignOut}>{children}</AdminShell>;
+  return <AdminShell groups={groups} name={a.name} role={ADMIN_ROLES[a.adminRole]} signOut={adminSignOut}>{unknownPath ? <p className="t-body-m">This page is not available to your role.</p> : children}</AdminShell>;
 }

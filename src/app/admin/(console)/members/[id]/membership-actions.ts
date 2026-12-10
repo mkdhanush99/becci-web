@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { scopeError } from "@/lib/jurisdiction-server";
+import type { Scope } from "@/lib/jurisdiction";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 import { audit } from "@/lib/auth";
@@ -16,17 +18,18 @@ const s = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim()
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const back = (memberId: string) => { revalidatePath(`/admin/members/${memberId}`); revalidatePath("/profile"); };
 
-async function member(id: string) {
+async function member(id: string, a: { id: string; scope: Scope }) {
+  if (await scopeError(a, id, "membership")) return null;
   const m = await db.member.findUnique({ where: { id }, select: { id: true, role: true, status: true, category: { select: { fee: true, name: true } } } });
   return m && m.role === "member" ? m : null;
 }
 
 export async function recordPaymentAction(_: MState, fd: FormData): Promise<MState> {
-  const a = await requireAdmin("operations");
+  const a = await requireAdmin("operations", "act", { scoped: true });
   const memberId = s(fd, "memberId", 40);
   const values = { amount: s(fd, "amount", 12), method: s(fd, "method", 10), reference: s(fd, "reference", 80), paidOn: s(fd, "paidOn", 10), purpose: s(fd, "purpose", 10), note: s(fd, "note", 300), renew: fd.get("renew") ? "1" : "" };
   const fail = (error: string) => ({ error, values });
-  const m = await member(memberId);
+  const m = await member(memberId, a);
   if (!m) return fail("Member not found.");
   const amount = Number(values.amount.replace(/[,\s₹]/g, ""));
   if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000) return fail("Enter the amount in whole rupees, between 1 and 10,00,000.");
@@ -47,9 +50,9 @@ export async function recordPaymentAction(_: MState, fd: FormData): Promise<MSta
 }
 
 export async function renewAction(_: MState, fd: FormData): Promise<MState> {
-  const a = await requireAdmin("operations");
+  const a = await requireAdmin("operations", "act", { scoped: true });
   const memberId = s(fd, "memberId", 40), reason = s(fd, "reason", 300);
-  const m = await member(memberId);
+  const m = await member(memberId, a);
   if (!m) return { error: "Member not found." };
   if (!["ACTIVE", "EXPIRED"].includes(m.status)) return { error: "Only an active or expired membership can be renewed." };
   // A fee-paying category is renewed with a recorded payment; renewing without one needs the reason on record.
@@ -60,10 +63,10 @@ export async function renewAction(_: MState, fd: FormData): Promise<MState> {
 }
 
 export async function correctTermAction(_: MState, fd: FormData): Promise<MState> {
-  const a = await requireAdmin("operations");
+  const a = await requireAdmin("operations", "act", { scoped: true });
   const memberId = s(fd, "memberId", 40);
   const values = { from: s(fd, "from", 10), until: s(fd, "until", 10), reason: s(fd, "reason", 300) };
-  if (!(await member(memberId))) return { error: "Member not found.", values };
+  if (!(await member(memberId, a))) return { error: "Member not found.", values };
   if (!DAY.test(values.from) || !DAY.test(values.until)) return { error: "Enter both dates.", values };
   if (values.reason.length < 5) return { error: "Record why the term is corrected (for example, migrated from the paper register).", values };
   try { await correctTerm(memberId, a.id, fromDay(values.from), fromDay(values.until), values.reason); }
@@ -73,9 +76,11 @@ export async function correctTermAction(_: MState, fd: FormData): Promise<MState
 }
 
 export async function voidPaymentAction(_: MState, fd: FormData): Promise<MState> {
-  const a = await requireAdmin("operations");
+  const a = await requireAdmin("operations", "act", { scoped: true });
   const paymentId = s(fd, "paymentId", 40), reason = s(fd, "reason", 300);
   if (reason.length < 5) return { error: "Record why this payment record is void.", values: { reason } };
+  const pay = await db.payment.findUnique({ where: { id: paymentId }, select: { memberId: true } });
+  if (!pay || (await scopeError(a, pay.memberId, "void payment"))) return { error: "Payment not found.", values: { reason } };
   try {
     const p = await voidPayment(paymentId, a.id, reason);
     back(p.memberId);
@@ -88,9 +93,10 @@ export async function voidPaymentAction(_: MState, fd: FormData): Promise<MState
  * (or a waiver reason on record). Issues the membership number, the first term and the certificate.
  */
 export async function activateAction(_: MState, fd: FormData): Promise<MState> {
-  const a = await requireAdmin("operations");
+  const a = await requireAdmin("operations", "act", { scoped: true });
   const memberId = s(fd, "memberId", 40), categoryId = Number(s(fd, "categoryId", 6)), waiver = s(fd, "waiver", 300);
   const values = { categoryId: String(categoryId || ""), waiver };
+  if (await scopeError(a, memberId, "activation")) return { error: "Member not found.", values };
   const m = await db.member.findUnique({ where: { id: memberId } });
   if (!m || m.role !== "member") return { error: "Member not found.", values };
   if (m.status !== "APPROVED") return { error: "Only an approved application can be activated. Use Application review for earlier steps.", values };

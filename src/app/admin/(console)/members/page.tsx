@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { canAct, level } from "@/lib/admin-roles";
 import { adminMembers } from "@/lib/admin-data";
+import { describeScope } from "@/lib/jurisdiction";
 import { ROLES } from "@/lib/bdp";
 import { DUE_DAYS, today } from "@/lib/membership";
 import { FilterBar, FilterSearch, FilterSelect, Pager } from "@/design/admin-list";
@@ -15,12 +16,12 @@ const PER = 25;
 const COMPLETION: Record<string, [number, number, string]> = { low: [0, 49, "Below 50%"], mid: [50, 79, "50–79%"], high: [80, 100, "80% or more"] };
 
 export default async function Members({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const a = await requireAdmin("members.view", "see");
+  const a = await requireAdmin("members.view", "see", { scoped: true });
   const sp = await searchParams;
   const { q = "", state = "", role = "", status = "", completion = "", flag = "", page = "1" } = sp;
   const publicOnly = level(a.adminRole, "members.view") === "public";
   const contactSearch = canAct(a.adminRole, "members.reveal");
-  let rows = await adminMembers();
+  let rows = await adminMembers(a.scope);
   const t0 = today();
   const dueIds = status === "due" ? new Set((await db.member.findMany({ where: { status: "ACTIVE", validUntil: { gte: t0, lte: new Date(t0.getTime() + DUE_DAYS * 864e5) } }, select: { id: true } })).map((x) => x.id)) : null;
   const dupeIds = flag === "duplicate" ? new Set((await db.adminNote.findMany({ where: { kind: "duplicate", open: true }, select: { memberId: true } })).map((n) => n.memberId)) : null;
@@ -42,7 +43,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const qs = (patch: Record<string, string>) => `/admin/members?${new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <>
-      <AdminHeader title="Members" lead={`Search by registration ID, name, state, district, profession or status.${contactSearch ? " Mobile and email search is available to your role." : " Contact data is searchable only for roles allowed to see it."}`}
+      <AdminHeader title="Members" lead={`${a.scope.national ? "" : `Your jurisdiction: ${describeScope(a.scope)}. `}Search by registration ID, name, state, district, profession or status.${contactSearch ? " Mobile and email search is available to your role." : " Contact data is searchable only for roles allowed to see it."}`}
         actions={!publicOnly && <a href={qs({}).replace("/admin/members?", "/admin/members/export?")} className={btnClass("secondary")}>Export (audited)</a>} />
       <FilterBar action="/admin/members" hidden={flag ? { flag } : undefined}>
         <FilterSearch value={q} placeholder="Search members" />

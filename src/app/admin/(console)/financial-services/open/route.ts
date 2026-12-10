@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const origin = process.env.NEXT_PUBLIC_SITE_URL || req.url; // behind the host proxy req.url can be internal
   if (!sameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });
   const a = await getAdmin();
-  if (!a || !canAct(a.adminRole, "operations")) return NextResponse.redirect(new URL("/admin/sign-in", origin), 303);
+  if (!a || !canAct(a.adminRole, "operations") || !a.scope.national) return NextResponse.redirect(new URL("/admin/sign-in", origin), 303);
   const r = await partnerDashboardLink(a.id);
   if (!r.ok) return NextResponse.redirect(new URL(`/admin/financial-services?e=${r.reason}`, origin), 303);
   await audit(a.id, "finance.partner-dashboard", "gromo");

@@ -28,6 +28,22 @@ export function InviteAdmin({ roles }: { roles: Record<string, string> }) {
   );
 }
 
+export function ScopeForm({ id, role, current }: { id: string; role: string; current: string }) {
+  const [st, act, pending] = useActionState(updateAdmin, null);
+  return (
+    <form action={act} className="mt-2 flex flex-col gap-1" data-scope-form={id}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="op" value="scope" />
+      <label htmlFor={`scope-${id}`} className="t-caption text-text-secondary">{role === "state_admin" ? "States (comma separated)" : "Districts as State/District (comma separated)"}</label>
+      <div className="flex flex-wrap gap-2">
+        <input id={`scope-${id}`} name="scope" defaultValue={st?.values?.scope ?? current} placeholder={role === "state_admin" ? "Telangana" : "Telangana/Hyderabad"} className="t-body-s h-9 min-w-56 flex-1 rounded-ds-md border border-border-strong bg-bg-surface px-2" />
+        <button disabled={pending} className="t-label-s h-9 rounded-ds-md border border-border-strong px-3">Save jurisdiction</button>
+      </div>
+      {(st?.error || st?.done) && <p role={st?.error ? "alert" : "status"} className={st?.error ? "t-caption text-status-error" : "t-caption text-status-success"}>{st?.error ?? st?.done}</p>}
+    </form>
+  );
+}
+
 export function AdminRowActions({ id, role, active, roles }: { id: string; role: string; active: boolean; roles: Record<string, string> }) {
   const [st, act, pending] = useActionState(updateAdmin, null);
   const [msg, setMsg] = useState<string | null>(null);

@@ -11,7 +11,7 @@ export const metadata = { title: "Audit log" };
 const PER = 50;
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const a = await requireAdmin("audit", "see");
+  const a = await requireAdmin("audit", "see", { scoped: true });
   const sp = await searchParams;
   const f = { range: sp.range ?? "7d", actor: sp.actor ?? "", action: sp.action ?? "", member: sp.member ?? "" };
   const page = Math.max(1, Math.min(200, Number(sp.page) || 1));

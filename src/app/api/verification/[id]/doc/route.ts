@@ -8,7 +8,7 @@ import { UPLOAD_DIR } from "@/lib/upload";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const a = await getAdmin();
-  if (!a || !canSee(a.adminRole, "operations")) return new Response("Forbidden", { status: 403 });
+  if (!a || !canSee(a.adminRole, "operations") || !a.scope.national) return new Response("Forbidden", { status: 403 });
   const r = await db.verificationRequest.findUnique({ where: { id: (await params).id } });
   const doc = r ? await db.document.findUnique({ where: { id: r.docId } }) : null;
   if (!r || !doc || !/^[a-f0-9]{32}\.(pdf|jpg|png)$/.test(doc.file)) return new Response("Not found", { status: 404 });

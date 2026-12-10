@@ -22,15 +22,17 @@ import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/li
 /** Term dates are stored as the UTC midnight of the IST day; show them as that day. */
 const termDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 import { day, when } from "@/lib/format";
+import { assertMemberInScope } from "@/lib/jurisdiction-server";
 import { CV_STATUS, type CvStatus } from "@/lib/community-verification";
 
 export const metadata = { title: "Member record" };
 const TABS = ["overview", "membership", "profile", "businesses", "schemes", "enquiries", "notes", "audit"] as const;
 
 export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string }> }) {
-  const a = await requireAdmin("members.view", "see");
+  const a = await requireAdmin("members.view", "see", { scoped: true });
   if (level(a.adminRole, "members.view") === "public") notFound();
   const { id } = await params;
+  await assertMemberInScope(a, id, "member record");
   const tab = (TABS as readonly string[]).includes((await searchParams).tab ?? "") ? (await searchParams).tab! : "overview";
   const m = await db.member.findUnique({ where: { id }, include: { category: { select: { name: true, fee: true } } } });
   if (!m || m.role !== "member") notFound();

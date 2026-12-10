@@ -1,10 +1,13 @@
 // Member journey (client spec): 1 basic registration (personal → address → caste → profession → mobile/email) →
 // 2 OTP → 3 welcome → 4 professional profile → … → 7 upgrade membership. Usage: node scripts/e2e-registration.cjs <outdir>
+// Against `next dev`: random numbers and the dev code 1234. Against `next start`: set E2E_MOBILES="a,b" and E2E_OTP to
+// the server's TEST_MOBILES / TEST_MOBILE_OTP (no SMS is sent to test numbers); existing members on those numbers are removed.
 const { chromium } = require('playwright');
 const { PrismaClient } = require('@prisma/client');
 const db = new PrismaClient();
 const assert = (c, m) => { if (!c) throw new Error(m); };
 const B = 'http://localhost:3000';
+const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE = process.env.E2E_OTP || '1234';
 (async () => {
   const b = await chromium.launch();
   const out = process.argv[2] || '.';
@@ -12,7 +15,8 @@ const B = 'http://localhost:3000';
     const ctx = await b.newContext({ viewport: vp, serviceWorkers: 'block' });
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-    const mobile = `9${String(Date.now() + (name === 'desktop' ? 0 : 7)).slice(-9)}`; // fresh number each run
+    const mobile = FIXED.length ? FIXED[name === 'desktop' ? 0 : 1] : `9${String(Date.now() + (name === 'desktop' ? 0 : 7)).slice(-9)}`; // fresh number each run
+    if (FIXED.length) { const old = await db.member.findUnique({ where: { mobile } }); if (old) { await db.session.deleteMany({ where: { memberId: old.id } }); await db.otp.deleteMany({ where: { mobile } }); await db.member.delete({ where: { id: old.id } }); } }
     const noH = async (w) => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `horizontal scroll (${w})`);
     const send = () => p.locator('[data-review-button]').click();
     const full = name === 'desktop'; // desktop: every optional path; mobile: the shortest valid path
@@ -138,10 +142,10 @@ const B = 'http://localhost:3000';
 
     // OTP
     await p.waitForURL('**/verify-otp');
-    await p.getByLabel('Verification code').fill('999999');
+    await p.getByLabel('Verification code').fill(CODE === '999999' ? '999998' : '999999');
     await p.getByRole('button', { name: 'Verify and continue' }).click();
     await p.getByText('That code is not right').waitFor();
-    await p.getByLabel('Verification code').fill('1234');
+    await p.getByLabel('Verification code').fill(CODE);
     await p.getByRole('button', { name: 'Verify and continue' }).click();
 
     // 3 · welcome

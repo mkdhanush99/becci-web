@@ -2,7 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
-import { ADMIN_ROLES, isAdminRole } from "@/lib/admin-roles";
+import { ADMIN_ROLES, isAdminRole, isScopedRole } from "@/lib/admin-roles";
+import { parseScopeInput } from "@/lib/jurisdiction";
+import { DISTRICTS, INDIAN_STATES } from "@/lib/regform";
 
 export type AdminState = { error?: string; done?: string; values?: Record<string, string> } | null;
 
@@ -46,6 +48,14 @@ export async function updateAdmin(_: AdminState, fd: FormData): Promise<AdminSta
     if (role !== "super_admin" && ["super_admin", ""].includes(t.adminRole) && !(await keepsSuperAdmin(t.id))) return { error: "At least one active Super admin is required." };
     await db.member.update({ where: { id }, data: { adminRole: role } });
     await audit(a.id, "adminuser:role_changed", id, `${ADMIN_ROLES[isAdminRole(t.adminRole) ? t.adminRole : "super_admin"]} → ${ADMIN_ROLES[role]}`);
+  } else if (op === "scope") {
+    if (!isScopedRole(t.adminRole)) return { error: "Only state and district administrators have a jurisdiction. Change the role first." };
+    const p = parseScopeInput(t.adminRole, String(fd.get("scope") || ""), INDIAN_STATES, DISTRICTS);
+    if ("error" in p) return { error: p.error };
+    const before = t.adminRole === "state_admin" ? t.adminStates : t.adminDistricts;
+    await db.member.update({ where: { id }, data: { adminStates: JSON.stringify(p.states), adminDistricts: JSON.stringify(p.districts) } });
+    // Applies at once: the jurisdiction is read from the database on every request.
+    await audit(a.id, "adminuser:scope_changed", id, `${before} → ${JSON.stringify(t.adminRole === "state_admin" ? p.states : p.districts)}`);
   } else if (op === "deactivate" || op === "reactivate") {
     if (op === "deactivate" && ["super_admin", ""].includes(t.adminRole) && !(await keepsSuperAdmin(t.id))) return { error: "At least one active Super admin is required." };
     await db.member.update({ where: { id }, data: { adminActive: op === "reactivate" } });

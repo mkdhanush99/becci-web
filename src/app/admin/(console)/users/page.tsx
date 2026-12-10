@@ -4,7 +4,9 @@ import { requireAdmin, roleOf } from "@/lib/auth";
 import { ADMIN_ROLES, canAct, matrix, matrixCell } from "@/lib/admin-roles";
 import { ago } from "@/lib/member-view";
 import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
-import { AdminRowActions, InviteAdmin } from "./UsersClient";
+import { AdminRowActions, InviteAdmin, ScopeForm } from "./UsersClient";
+import { describeScope, scopeOf } from "@/lib/jurisdiction";
+import { isScopedRole } from "@/lib/admin-roles";
 
 export const metadata = { title: "Admin users" };
 
@@ -23,7 +25,7 @@ export default async function AdminUsers() {
           <tbody>{admins.map((x) => (
             <tr key={x.id} className="border-t border-border-subtle">
               <td className="px-4 py-3">{x.name}{x.id === a.id && <span className="t-caption ml-2 text-text-secondary">(you)</span>}</td>
-              <td className="px-4 py-3">{ADMIN_ROLES[roleOf(x)]}</td>
+              <td className="px-4 py-3">{ADMIN_ROLES[roleOf(x)]}{isScopedRole(roleOf(x)) && <span className="t-caption block text-text-secondary" data-scope-of={x.id}>{describeScope(scopeOf({ ...x, adminRole: roleOf(x) }))}</span>}{manage && x.id !== a.id && isScopedRole(roleOf(x)) && <ScopeForm id={x.id} role={roleOf(x)} current={(JSON.parse((roleOf(x) === "state_admin" ? x.adminStates : x.adminDistricts) || "[]") as string[]).join(", ")} />}</td>
               <td className="px-4 py-3">{x.mfaAt ? "On" : "Not set up"}</td>
               <td className="px-4 py-3">{x.sessions[0] ? ago(x.sessions[0].lastSeen) : "Never"}</td>
               <td className="px-4 py-3">{x.adminActive ? "Active" : "Deactivated"}</td>
@@ -39,7 +41,7 @@ export default async function AdminUsers() {
             <tr key={row.key} className="border-t border-border-subtle"><td className="px-4 py-3">{row.label}</td>{row.cells.map((c, i) => <td key={i} className="px-4 py-3 text-text-secondary">{matrixCell(c)}</td>)}</tr>))}</tbody>
         </table>
       </div>
-      <p className="t-caption mt-3 text-text-secondary">This matrix is enforced on the server for every admin page and action. Membership operations pages (applications, programmes) are limited to Super admin and Membership officer.</p>
+      <p className="t-caption mt-3 text-text-secondary">This matrix is enforced on the server for every admin page and action. Membership operations pages (applications, programmes) are limited to Super admin and Membership officer. State and district administrators see only members, applications and community verification requests in their jurisdiction; every other area is closed to them.</p>
     </LargeScreenOnly>
   );
 }

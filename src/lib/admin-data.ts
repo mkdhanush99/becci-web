@@ -7,6 +7,7 @@ import { registrationId, roleTitle } from "./bdp";
 import { bizCompletion, parseBiz } from "./business";
 import { memberView } from "./member-view";
 import { STATUS } from "./org";
+import { memberWhere, type Scope } from "./jurisdiction";
 
 export type Account = "Active" | "Suspended" | "Cancelled";
 export function accountOf(status: string): Account {
@@ -32,9 +33,9 @@ export type AdminMemberRow = {
 };
 
 /** All registered members (mobile confirmed) for U1/U2. Computed per request from live data — no cached or illustrative numbers. */
-export async function adminMembers(): Promise<AdminMemberRow[]> {
+export async function adminMembers(scope: Scope = { national: true }): Promise<AdminMemberRow[]> {
   const [members, businesses, cat] = await Promise.all([
-    db.member.findMany({ where: { role: "member", status: { notIn: ["OTP_PENDING", "DRAFT"] } }, orderBy: { createdAt: "desc" } }),
+    db.member.findMany({ where: { role: "member", status: { notIn: ["OTP_PENDING", "DRAFT"] }, ...memberWhere(scope) }, orderBy: { createdAt: "desc" } }),
     db.business.findMany({ where: { archivedAt: null }, select: { id: true, memberId: true, name: true, primary: true, data: true } }),
     db.catalogueItem.groupBy({ by: ["businessId"], where: { visibility: { not: "private" } }, _count: true }),
   ]);

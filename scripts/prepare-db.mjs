@@ -11,3 +11,4 @@ execSync("npx prisma db push --skip-generate", { stdio: "inherit" });
 execSync("node scripts/reset-members.mjs", { stdio: "inherit" }); // one-shot, only when scripts/reset-members.token targets this database
 execSync("node prisma/seed.mjs", { stdio: "inherit" });
 execSync("node scripts/migrate-one-to-one.mjs", { stdio: "inherit" });
+execSync("node scripts/backfill-member-location.mjs", { stdio: "inherit" });

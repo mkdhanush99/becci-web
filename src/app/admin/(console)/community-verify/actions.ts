@@ -4,11 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { decide, isCvStatus } from "@/lib/community-verification";
+import { scopeError } from "@/lib/jurisdiction-server";
 
 export type CvState = { error?: string; note?: string } | null;
 
 export async function decideCommunity(id: string, _: CvState, fd: FormData): Promise<CvState> {
-  const a = await requireAdmin("operations");
+  const a = await requireAdmin("operations", "act", { scoped: true });
+  const { db } = await import("@/lib/db");
+  const r = await db.communityVerification.findUnique({ where: { id }, select: { memberId: true } });
+  if (!r || (await scopeError(a, r.memberId, "community verification decision"))) return { error: "Request not found." };
   const to = String(fd.get("decision") ?? "");
   const note = String(fd.get("note") ?? "").replace(/\s+/g, " ").trim().slice(0, 1000);
   if (!isCvStatus(to)) return { error: "Choose a decision.", note };

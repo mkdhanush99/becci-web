@@ -1,4 +1,5 @@
 import "server-only";
+import { scopeOf } from "./jurisdiction";
 import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -135,14 +136,18 @@ export const roleOf = (m: { adminRole: string }): AdminRole => (isAdminRole(m.ad
 export async function getAdmin() {
   const s = await currentSession();
   if (!s || s.member.role !== "admin" || !s.member.adminActive || !s.mfaAt) return null;
-  return { ...s.member, adminRole: roleOf(s.member) };
+  const adminRole = roleOf(s.member);
+  return { ...s.member, adminRole, scope: scopeOf({ ...s.member, adminRole }) };
 }
 
-/** Server-side guard for every admin page, action and route. `act` (default) needs full access; `see` allows view-level access. */
-export async function requireAdmin(cap: Capability = "operations", mode: "act" | "see" = "act") {
+/** Server-side guard for every admin page, action and route. `act` (default) needs full access; `see` allows view-level access.
+ * State and district administrators are refused everywhere unless the caller passes `{ scoped: true }`, which promises
+ * that the caller filters or checks every member record by `a.scope` (fail closed: unreviewed areas stay national-only). */
+export async function requireAdmin(cap: Capability = "operations", mode: "act" | "see" = "act", opts: { scoped?: boolean } = {}) {
   const a = await getAdmin();
   if (!a) redirect("/admin/sign-in");
   if (!(mode === "act" ? canAct(a.adminRole, cap) : canSee(a.adminRole, cap))) redirect("/admin?denied=1");
+  if (!a.scope.national && !opts.scoped) redirect("/admin?denied=1");
   return a;
 }
 

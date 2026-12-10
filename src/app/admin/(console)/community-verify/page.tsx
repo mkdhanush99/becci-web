@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { scopedMemberIds } from "@/lib/jurisdiction-server";
 import { CV_STATUS, CV_TONE, type CvStatus } from "@/lib/community-verification";
 import { ago, day } from "@/lib/format";
 import { AdminHeader } from "@/design/admin-shell";
@@ -18,17 +19,19 @@ const TABS: [string, string, CvStatus[]][] = [
 ];
 
 export default async function CommunityVerify({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireAdmin("operations", "see");
+  const a = await requireAdmin("operations", "see", { scoped: true });
+  const ids = await scopedMemberIds(a.scope);
+  const inScope = ids ? { memberId: { in: ids } } : {};
   const q = (await searchParams).q ?? "";
   const tab = TABS.find(([k]) => k === q) ?? TABS[0];
   const [rows, counts] = await Promise.all([
-    db.communityVerification.findMany({ where: { status: { in: tab[2] } }, orderBy: { createdAt: tab[0] === "" ? "asc" : "desc" }, take: 200 }),
-    db.communityVerification.groupBy({ by: ["status"], _count: true }),
+    db.communityVerification.findMany({ where: { status: { in: tab[2] }, ...inScope }, orderBy: { createdAt: tab[0] === "" ? "asc" : "desc" }, take: 200 }),
+    db.communityVerification.groupBy({ by: ["status"], where: inScope, _count: true }),
   ]);
   const n = (ss: CvStatus[]) => counts.filter((c) => ss.includes(c.status as CvStatus)).reduce((s, c) => s + c._count, 0);
   const people = await db.member.findMany({ where: { id: { in: rows.map((r) => r.memberId) } }, select: { id: true, name: true } });
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
-  const oldest = n(["pending"]) ? (await db.communityVerification.findFirst({ where: { status: "pending" }, orderBy: { createdAt: "asc" } }))?.createdAt : null;
+  const oldest = n(["pending"]) ? (await db.communityVerification.findFirst({ where: { status: "pending", ...inScope }, orderBy: { createdAt: "asc" } }))?.createdAt : null;
 
   return (
     <>

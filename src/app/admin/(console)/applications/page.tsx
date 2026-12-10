@@ -1,3 +1,5 @@
+import { describeScope, memberWhere } from "@/lib/jurisdiction";
+import { scopedMemberIds } from "@/lib/jurisdiction-server";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -23,18 +25,20 @@ const statusTone = (s: string): Tone => (s === "ACTIVE" ? "success" : ["REJECTED
 export const metadata = { title: "Applications" };
 
 export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string; profession?: string; district?: string; type?: string; q?: string }> }) {
-  await requireAdmin("operations", "see");
+  const a = await requireAdmin("operations", "see", { scoped: true });
+  const scoped = !a.scope.national;
+  const ids = await scopedMemberIds(a.scope);
   const sp = await searchParams;
   const { status = "", profession = "", district = "", type = "", q = "" } = sp;
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const [all, usage, openTickets, pendingListings, unverified, docQueue, logs] = await Promise.all([
-    db.member.findMany({ where: { role: "member", status: { not: "OTP_PENDING" } }, select: { id: true, name: true, tempNo: true, appRef: true, memberType: true, profession: true, status: true, createdAt: true, submittedAt: true, data: true, communityId: true }, orderBy: { createdAt: "desc" } }),
+    db.member.findMany({ where: { role: "member", status: { not: "OTP_PENDING" }, ...memberWhere(a.scope) }, select: { id: true, name: true, tempNo: true, appRef: true, memberType: true, profession: true, status: true, createdAt: true, submittedAt: true, data: true, communityId: true }, orderBy: { createdAt: "desc" } }),
     db.apiUsage.aggregate({ where: { at: { gte: monthStart } }, _sum: { costPaise: true }, _count: true }),
     db.ticket.count({ where: { status: { in: ["pending", "in_progress"] } } }),
     db.listing.count({ where: { OR: [{ status: "pending" }, { status: "approved", modNote: { not: "" } }] } }),
     db.referral.count({ where: { confirmedValue: { gt: 0 }, verified: false } }),
-    db.document.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] } } }),
-    db.auditLog.findMany({ orderBy: { at: "desc" }, take: 6 }),
+    db.document.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] }, ...(ids ? { memberId: { in: ids } } : {}) } }),
+    db.auditLog.findMany({ where: scoped ? { actorId: a.id } : {}, orderBy: { at: "desc" }, take: 6 }),
   ]);
   const rows = (all as Row[]).map((r) => {
     const reg = JSON.parse(r.data).reg ?? {};
@@ -61,12 +65,12 @@ export default async function Applications({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <AdminHeader title="Applications" lead={`Membership registry and review queue. IDSpay this month: ${usage._count} call${usage._count === 1 ? "" : "s"}, ₹${((usage._sum.costPaise ?? 0) / 100).toFixed(2)} + GST.`}
+      <AdminHeader title="Applications" lead={scoped ? `Membership registry and review queue for your jurisdiction: ${describeScope(a.scope)}.` : `Membership registry and review queue. IDSpay this month: ${usage._count} call${usage._count === 1 ? "" : "s"}, ₹${((usage._sum.costPaise ?? 0) / 100).toFixed(2)} + GST.`}
         actions={<a href={`/admin/export?${qs}`} className={btnClass("secondary")}>Export CSV</a>} />
       <KpiRow items={[
         { label: "Registered members", value: rows.length, note: `${count((r) => r.status === "ACTIVE")} active`, href: "/admin/applications" },
         { label: "Pending applications", value: pending, note: "in the review queue" },
-        { label: "Document queue", value: docQueue, note: "awaiting verification", href: "/admin/verify" },
+        { label: "Document queue", value: docQueue, note: "awaiting verification", href: scoped ? undefined : "/admin/verify" },
         { label: "Udyam / GST verified", value: `${biz.filter((b) => ok(b.udyamStatus)).length} / ${biz.filter((b) => ok(b.gstStatus)).length}`, note: `of ${biz.length} businesses` },
         { label: "Women applicants", value: women, note: `${rows.length ? Math.round((women / rows.length) * 100) : 0}% of registrations` },
       ]} />
@@ -114,7 +118,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
               <ul className="mt-3 flex flex-col gap-3">{turnover.map(([k, n]) => (
                 <li key={k} className="t-body-s"><div className="flex justify-between gap-2 text-text-primary"><span className="truncate">{k}</span><span className="tabular-nums text-text-secondary">{n} · {biz.length ? Math.round((n / biz.length) * 100) : 0}%</span></div>{bar(n, biz.length)}</li>))}
                 {!turnover.length && <li className="t-body-s text-text-secondary">No businesses yet.</li>}</ul>
-              <p className="t-caption mt-4 text-text-secondary">Also open: <Link href="/admin/support" className="text-text-accent hover:underline">{openTickets} tickets</Link> · <Link href="/admin/marketplace" className="text-text-accent hover:underline">{pendingListings} listings</Link> · <Link href="/admin/networking" className="text-text-accent hover:underline">{unverified} referral values to verify</Link></p>
+              {!scoped && <p className="t-caption mt-4 text-text-secondary">Also open: <Link href="/admin/support" className="text-text-accent hover:underline">{openTickets} tickets</Link> · <Link href="/admin/marketplace" className="text-text-accent hover:underline">{pendingListings} listings</Link> · <Link href="/admin/networking" className="text-text-accent hover:underline">{unverified} referral values to verify</Link></p>}
             </section>
           </div>
         </div>

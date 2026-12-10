@@ -51,6 +51,12 @@ model Member {
   // Admin console (Figma U0/U7). adminRole only applies when role = "admin".
   adminRole        String     @default("") // super_admin | membership_officer | moderator | data_steward | support | auditor
   adminActive      Boolean    @default(true)
+  // Admin jurisdiction (state_admin / district_admin only). JSON arrays: ["Telangana"] and ["Telangana/Hyderabad"].
+  adminStates      String     @default("[]")
+  adminDistricts   String     @default("[]")
+  // Member location, kept in step with data.reg.state / data.reg.district by the db client (src/lib/db.ts).
+  state            String     @default("")
+  district         String     @default("")
   mfaSecret        String     @default("") // TOTP secret, AES-GCM encrypted; set at enrolment
   mfaAt            DateTime? // enrolment confirmed
   mfaLastStep      Int        @default(0) // last accepted TOTP time-step (replay protection)
@@ -80,6 +86,8 @@ model Member {
   dmReceipts       Boolean    @default(true)
   createdAt        DateTime   @default(now())
   sessions         Session[]
+
+  @@index([state, district])
 }
 
 model Otp {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { assertMemberInScope } from "@/lib/jurisdiction-server";
 import { canAct } from "@/lib/admin-roles";
 import { CV_STATUS, CV_TONE, NOTE_REQUIRED, OFFICER_MOVES, type CvStatus } from "@/lib/community-verification";
 import { day, when } from "@/lib/format";
@@ -14,13 +15,14 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Community verification request" };
 
 export default async function CommunityRequest({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> }) {
-  const a = await requireAdmin("operations", "see");
+  const a = await requireAdmin("operations", "see", { scoped: true });
   const act = canAct(a.adminRole, "operations");
   const id = (await params).id;
   const done = (await searchParams).done;
   const back = <Link href="/admin/community-verify" className="t-label-m mb-3 flex min-h-11 w-fit items-center gap-1 text-text-secondary hover:text-text-primary"><Icon name="arrow-left" size={18} />Community verification</Link>;
   const r = await db.communityVerification.findUnique({ where: { id }, include: { events: { orderBy: { at: "asc" } } } });
   if (!r) return <>{back}<AdminHeader title="Request not found" /></>;
+  await assertMemberInScope(a, r.memberId, `community verification ${r.ref}`);
   const [m, c, doc, earlier] = await Promise.all([
     db.member.findUnique({ where: { id: r.memberId }, select: { id: true, name: true } }),
     r.communityId ? db.community.findUnique({ where: { id: r.communityId } }) : null,
