@@ -14,9 +14,8 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "6c84ec7",
-    "build": "01a255e8-5b44-76a3-b35d-f12a5a6c9ddd",
-    "date": "2026-12-08",
-    "note": "Dashboard, onboarding and Passport UX fixes"
+    "commit": "cbebc95",
+    "build": "01a256a4-59fd-753b-bc76-708fb78a3d12",
+    "date": "2026-12-08"
   }
 }
