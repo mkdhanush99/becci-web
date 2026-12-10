@@ -30,7 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const groups: AdminNavGroup[] = !national ? [
     { items: [item("Dashboard", "/admin", "dashboard"), item("Members", "/admin/members", "users", "members.view"), item("Audit log", "/admin/audit", "history", "audit")] },
     { section: `Jurisdiction · ${describeScope(a.scope)}`, items: [
-      item("Applications", "/admin/applications", "file-text"), item("Community verification", "/admin/community-verify", "users"),
+      item("Applications", "/admin/applications", "file-text"), item("Community verification", "/admin/community-verify", "users"), item("State dashboard", "/admin/states", "map-pin"),
     ] },
   ] : [
     { items: [
@@ -55,7 +55,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         item("Marketplace", "/admin/marketplace", "package"), item("Networking", "/admin/networking", "users"),
         item("Chapters", "/admin/chapters", "map-pin"), item("Meetings", "/admin/meetings", "calendar"), item("Visitors", "/admin/visitors", "user"),
         item("Referrals", "/admin/referrals", "star"), item("Exchange & partners", "/admin/partnerships", "link"), item("Financial Services", "/admin/financial-services", "briefcase"),
-        item("Analytics", "/admin/analytics", "dashboard"), item("Reports", "/admin/reports", "download"), item("Content", "/admin/content", "file-text"),
+        item("Analytics", "/admin/analytics", "dashboard"), item("State dashboard", "/admin/states", "map-pin"), item("Reports", "/admin/reports", "download"), item("Content", "/admin/content", "file-text"),
       ] },
     ] : []),
   ];

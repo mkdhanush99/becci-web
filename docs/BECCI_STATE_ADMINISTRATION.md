@@ -94,3 +94,54 @@ An empty or unreadable assignment matches no member (`{ id: { in: [] } }`), so i
 - Programme areas (schemes, opportunities, marketplace, meetings, chapters, referrals and so on) are not jurisdiction-aware yet, so they stay closed to scoped administrators. They can be opened one at a time by adding scope filters and `{ scoped: true }`.
 - The jurisdiction follows the member's communication address. Correspondence and permanent addresses do not change it.
 - The six national roles keep the matrix marked "proposed — awaiting BECCI Q15". The two new roles follow the same proposal and need BECCI's approval of the exact capabilities.
+
+## State comparison dashboard (`/admin/states`)
+
+Open to Super admin, Membership officer, State administrators and District administrators. It is always limited to the viewer's jurisdiction.
+
+- **Filters:**
+  - From and To dates, as Indian calendar days. The default is the last 365 days.
+  - State, then District once a state is chosen.
+  - Membership category.
+  - Primary role.
+- **Figures** are live counts from member records, with no estimates or sample data. The headline figures are:
+  - registrations
+  - applications submitted
+  - active members
+  - pending review
+  - women (self-declared)
+- **Charts:** the charts are the shared ones in `src/design/charts.tsx` (one hue for bars; validated colours for lines; each chart has hover and keyboard tooltips and a data table):
+  - registrations by state or district (top 12)
+  - registrations per month, as a line chart of the top three plus Other
+  - membership status mix
+  - primary role mix
+- **Comparison table:** one row per state, or per district within the chosen state, plus a total. Columns:
+  - registrations
+  - submitted
+  - active
+  - pending
+  - rejected
+  - women
+  - MSME declared
+  - business profiles
+  - community certificates verified (count only)
+  - share of registrations
+
+  Clicking a state shows its districts.
+- **Downloads (CSV, audited `states:export`):**
+  - the state table
+  - the district table
+  - registrations per month
+
+  Each file has a header that records the period, filters and generation time. The CSV export uses the same jurisdiction filter as the page.
+- **Empty state:** "No registrations match", with guidance to widen the filters.
+- **Never shown:** community or caste breakdowns, disability, contact data, or anything about an individual member.
+
+Tests: `scripts/e2e-states.cjs` (desktop and mobile).
+- The figures equal database counts: total, Telangana, Andhra Pradesh, active and Hyderabad.
+- Drill-down works, and the filters keep the chosen state.
+- The district and monthly CSV downloads have the right content and are audited.
+- The role filter narrows the results.
+- The empty state appears.
+- A state administrator asking for another state still sees only Telangana, on screen and in the CSV.
+- No page-level horizontal scroll at 390 px.
