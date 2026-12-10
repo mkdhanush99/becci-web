@@ -170,7 +170,7 @@ export function mapAadhaar(d: unknown): AadhaarPrefill | null {
   return {
     firstName: parts.slice(0, -1).join(" ") || parts[0], lastName: parts.length > 1 ? parts[parts.length - 1] : parts[0],
     dob: m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(rawDob) ? rawDob : "",
-    gender: g.startsWith("M") ? "Male" : g.startsWith("F") ? "Female" : g.startsWith("T") ? "Transgender" : "",
+    gender: g.startsWith("M") ? "Male" : g.startsWith("F") ? "Female" : g.startsWith("T") || g.startsWith("O") ? "Others" : "",
     relationName: pick(d, ["care_of", "careof", "co", "father_name", "fatherName"]).replace(/^(S\/O|D\/O|W\/O|C\/O)[:\s]*/i, ""),
     house: pick(d, ["house", "house_number"]), street: pick(d, ["street"]), landmark: pick(d, ["landmark"]),
     city: pick(d, ["vtc", "city", "locality", "loc"]), mandal: pick(d, ["subdist", "sub_district"]), postOffice: pick(d, ["po", "post_office"]),

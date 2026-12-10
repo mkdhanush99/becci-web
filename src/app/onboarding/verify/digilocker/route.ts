@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   const state = INDIAN_STATES.find((s) => s.toLowerCase() === p.addrState.trim().toLowerCase()) ?? "";
   const district = state && DISTRICTS[state] ? matchDistrict(DISTRICTS[state], p.district) : title(p.district);
   const values: Record<string, string> = {
-    parentName: title(p.relationName), dob: p.dob, gender: p.gender === "Transgender" ? "Other" : p.gender,
+    parentName: title(p.relationName), dob: p.dob, gender: p.gender === "Transgender" ? "Others" : p.gender,
     address1: [p.house, p.street].filter(Boolean).join(", "), address2: p.landmark, city: title(p.city), pincode: p.pincode, state, district,
   };
   for (const k of Object.keys(values)) if (!values[k]) delete values[k];

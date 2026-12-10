@@ -12,11 +12,10 @@ import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { WheelDatePicker } from "@/components/WheelDatePicker";
 import { ROLES } from "@/lib/bdp";
-import { DISTRICTS, INDIAN_STATES, ageOf } from "@/lib/regform";
+import { DISTRICTS, GENDERS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { submitRegistration, validateRegistration, type FieldErrors, type RegValues } from "../actions";
 
 const DRAFT = "bdp-registration-draft-v3";
-const GENDERS = ["Male", "Female", "Transgender", "Prefer not to disclose"];
 const SECTIONS = [
   { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
   { key: "address", title: "Your address", lead: "Choose your state and district, then enter your address. It stays private." },

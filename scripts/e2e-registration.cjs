@@ -47,7 +47,9 @@ const B = 'http://localhost:3000';
     const age = Number(await p.locator('[data-age]').innerText());
     const now = new Date(); const want = now.getFullYear() - 1990 - (now < new Date(now.getFullYear(), 7, 5) ? 1 : 0);
     assert(age === want, `age ${age} != ${want}`);
-    await p.selectOption('#gender', 'Female');
+    const gopts = (await p.locator("#gender option").allTextContents()).filter((t) => t && !/select/i.test(t));
+    assert(JSON.stringify(gopts) === JSON.stringify(["Male", "Female", "Others"]), "gender options are Male/Female/Others: " + JSON.stringify(gopts));
+    await p.selectOption("#gender", "Female");
 
     // address: state → district list → three address lines
     assert(await p.locator('#district').count() === 0, 'district hidden before state');

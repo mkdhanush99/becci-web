@@ -32,6 +32,8 @@ export const MEMBER_TYPES = [
   { key: "BUSINESS", title: "Business / Company", desc: "Proprietorships, partnerships, LLPs, companies, societies and institutions — registered by an authorised representative." },
 ];
 
+/** Gender options (single source of truth for registration and the full application). */
+export const GENDERS = ["Male", "Female", "Others"];
 export const PROFESSIONS = ["Student", "Homemaker", "Self-employed", "Salaried", "Business Owner / Entrepreneur", "Other / Not Currently Employed"];
 const YES_NO = ["Yes", "No"];
 
@@ -68,7 +70,7 @@ const PHASE1: Step[] = [
     { name: "relationName", label: "Father's / Spouse's name", type: "text", required: true, half: true },
     { name: "dob", label: "Date of birth", type: "date", required: true, half: true },
     { name: "age", label: "Age", type: "age", half: true },
-    { name: "gender", label: "Gender", type: "select", options: ["Male", "Female", "Transgender", "Prefer not to disclose"], required: true, half: true },
+    { name: "gender", label: "Gender", type: "select", options: GENDERS, required: true, half: true },
     { name: "mobile", label: "Mobile number", type: "tel", required: true, half: true, help: "OTP will be sent to this number." },
     { name: "altMobile", label: "Alternate mobile number", type: "tel", half: true },
     { name: "email", label: "Email ID", type: "email", required: true, half: true },

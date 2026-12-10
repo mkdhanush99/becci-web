@@ -12,7 +12,7 @@ import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
 import { ASPIRATION_GROUPS, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
-import { DISTRICTS, INDIAN_STATES, ageOf } from "@/lib/regform";
+import { DISTRICTS, INDIAN_STATES, ageOf, GENDERS } from "@/lib/regform";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
@@ -26,8 +26,6 @@ const CONSENT_VERSION = "bdp-terms-v1.0/privacy-v1.0";
 const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-
-const GENDERS = ["Male", "Female", "Transgender", "Prefer not to disclose"];
 
 /** Basic registration, one screen at a time: 1 personal → 2 address → 3 caste → 4 profession → 5 mobile and email.
  * Email is optional; every other field is required. Age is derived from the date of birth, never entered. */
