@@ -95,10 +95,10 @@ export async function checkOtp(mobile: string, code: string): Promise<string | n
   return null;
 }
 
-export async function startSession(memberId: string) {
+export async function startSession(memberId: string, opts: { mfa?: boolean } = {}) {
   const token = randomBytes(32).toString("base64url");
   const device = ((await headers()).get("user-agent") || "").slice(0, 200);
-  await db.session.create({ data: { id: sha(token), memberId, device } });
+  await db.session.create({ data: { id: sha(token), memberId, device, mfaAt: opts.mfa ? new Date() : null } });
   (await cookies()).set(COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400,
   });
