@@ -5,6 +5,7 @@ import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { startDigilocker } from "@/lib/digilocker";
 import { INDIAN_STATES } from "@/lib/regform";
+import { OPEN, latestFor, submitCertificate } from "@/lib/community-verification";
 
 export async function startOnboardingKyc(fd: FormData) {
   const m = await requireMember();
@@ -42,8 +43,16 @@ export async function saveCommunity(_: string | null, fd: FormData): Promise<str
   const reg = (data.reg ??= {});
   reg.state = state;
   reg.communityId = communityId; reg.communityName = clean(fd.get("communityName")); reg.communityOther = other;
+  const declared = communityId === "other" ? other : reg.communityName;
+  reg.communityDeclaration = { declaredAt: new Date().toISOString(), basis: "self-declared" };
   if (doc) reg.docs = { ...(reg.docs ?? {}), community_certificate: doc };
   await db.member.update({ where: { id: m.id }, data: { communityId: cid, data: JSON.stringify(data) } });
   await audit(m.id, "community.declare", m.id);
+  // A certificate turns the declaration into a verification request for an officer. Without one, it stays a declaration.
+  const certId: string | undefined = reg.docs?.community_certificate;
+  const open = await latestFor(m.id);
+  if (certId && (doc || (open && OPEN.includes(open.status as never) && open.declared !== declared))) {
+    await submitCertificate(m, { communityId: cid, declared, state, docId: certId });
+  }
   redirect("/onboarding/verify?community=1");
 }

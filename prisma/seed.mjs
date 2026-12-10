@@ -6,18 +6,34 @@
 //   the same name/acronym exists, so admin edits are never overwritten.
 import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 const db = new PrismaClient();
 const load = (f) => JSON.parse(readFileSync(new URL(`./data/${f}`, import.meta.url), "utf8"));
 
 async function communities() {
   const rows = load("communities.json");
+  const file = readFileSync(new URL("./data/communities.json", import.meta.url));
+  const checksum = createHash("sha256").update(file).digest("hex");
+  // Provenance of this file. It is BECCI-supplied (BECCI_Master_Data_Castes_Schemes.xlsx) and cites official sources, but it
+  // has not been re-checked entry by entry against ncbc.nic.in, so it is recorded as "secondary", never as "official".
+  const title = "BECCI master data — Telangana and Andhra Pradesh community lists";
+  let ds = await db.communityDataset.findFirst({ where: { title, sourceKind: "secondary" } });
+  const meta = { checksum, rows: rows.length, version: "BECCI_Master_Data_Castes_Schemes.xlsx",
+    notes: "Prepared by BECCI from TG G.O.Ms.No.3/2014 (as amended), AP G.O.Ms.No.1793 (as amended to 2025) and NCBC Central List entries. Not re-verified against ncbc.nic.in: the NCBC site refused connections from the build environment on 2026-12-10. Import the official list from Admin › Communities to replace this." };
+  if (!ds) ds = await db.communityDataset.create({ data: { title, sourceKind: "secondary", importedBy: "seed", ...meta } });
+  else if (ds.checksum !== checksum) ds = await db.communityDataset.update({ where: { id: ds.id }, data: { ...meta, importedAt: new Date() } });
   const keep = new Set(rows.map((r) => `${r.state}|${r.name}`));
   for (const r of rows) {
-    const data = { aliases: r.aliases, centralObc: r.centralObc, stateBc: r.stateBc, reference: r.reference, active: true };
+    const entryNo = /Central OBC entry (\d+)/.exec(r.reference)?.[1] ?? "";
+    const data = { aliases: r.aliases, centralObc: r.centralObc, stateBc: r.stateBc, reference: r.reference, active: true, datasetId: ds.id, entryNo };
+    const cur = await db.community.findUnique({ where: { name_state: { name: r.name, state: r.state } }, select: { datasetId: true } });
+    // Never overwrite a row that an officer imported from an official source.
+    if (cur?.datasetId && cur.datasetId !== ds.id) continue;
     await db.community.upsert({ where: { name_state: { name: r.name, state: r.state } }, update: data, create: { name: r.name, state: r.state, ...data } });
   }
-  const stale = (await db.community.findMany({ select: { id: true, name: true, state: true } })).filter((c) => !keep.has(`${c.state}|${c.name}`));
+  // Rows no longer in this file are deactivated (kept for members already linked) — but only rows this file owns.
+  const stale = (await db.community.findMany({ where: { OR: [{ datasetId: null }, { datasetId: ds.id }] }, select: { id: true, name: true, state: true } })).filter((c) => !keep.has(`${c.state}|${c.name}`));
   if (stale.length) await db.community.updateMany({ where: { id: { in: stale.map((c) => c.id) } }, data: { active: false } });
   console.log(`communities: ${rows.length} active, ${stale.length} deactivated`);
 }

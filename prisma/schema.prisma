@@ -17,6 +17,8 @@ model Community {
   reference  String   @default("")
   active     Boolean  @default(true)
   verifiedAt DateTime @default(now())
+  datasetId  Int? // CommunityDataset this row came from (source, version, import date)
+  entryNo    String   @default("") // entry number in the source list, as printed
   members    Member[]
 
   @@unique([name, state])
@@ -969,15 +971,15 @@ model SchemeApplicationLog {
 // No longer written: members apply as customers on BECCI's IndiaSales storefront (see FinanceCategory).
 // Kept so existing databases sync without dropping a table.
 model PartnerLink {
-  id            Int      @id @default(autoincrement())
+  id            Int       @id @default(autoincrement())
   memberId      String
   provider      String // "gromo"
   environment   String // staging | production
   state         String // linked | conflict_409
-  partnerUserId String   @default("")
+  partnerUserId String    @default("")
   consentAt     DateTime
   linkedAt      DateTime?
-  updatedAt     DateTime @updatedAt
+  updatedAt     DateTime  @updatedAt
 
   @@unique([memberId, provider, environment])
 }
@@ -988,4 +990,55 @@ model FinanceCategory {
   enabled   Boolean  @default(true)
   sort      Int      @default(0)
   updatedAt DateTime @updatedAt
+}
+
+// Where a community list came from. "official" = imported from a government source (NCBC Central List or a state
+// Government Order) by an authorised officer with the source URL and publication date; "secondary" = BECCI-supplied
+// data that cites official sources but was not re-checked against them on import.
+model CommunityDataset {
+  id          Int      @id @default(autoincrement())
+  title       String
+  sourceKind  String // official | secondary
+  sourceUrl   String   @default("")
+  publishedOn String   @default("") // publication / notification date as printed on the source
+  version     String   @default("") // notification number or version label
+  checksum    String   @default("") // sha256 of the imported file
+  rows        Int      @default(0)
+  notes       String   @default("")
+  importedBy  String   @default("")
+  importedAt  DateTime @default(now())
+}
+
+// Community eligibility verification — separate from the member's declaration (Member.communityId + reg.communityDeclaration)
+// and from business KYB (VerificationRequest). A record exists only once the member submits a supporting document.
+model CommunityVerification {
+  id          String                       @id @default(cuid())
+  ref         String                       @unique // CV-YYYY-NNNNNN
+  memberId    String
+  communityId Int?
+  declared    String // community as declared when submitted
+  state       String // state of the declaration (full name)
+  docId       String // Document (kind community_certificate), private; officers only
+  status      String                       @default("pending") // pending | under_review | info_required | verified | rejected | withdrawn
+  note        String                       @default("") // latest note shown to the member
+  reviewerId  String                       @default("")
+  reviewedAt  DateTime?
+  createdAt   DateTime                     @default(now())
+  updatedAt   DateTime                     @updatedAt
+  events      CommunityVerificationEvent[]
+
+  @@index([memberId])
+  @@index([status])
+}
+
+model CommunityVerificationEvent {
+  id             Int                   @id @default(autoincrement())
+  verificationId String
+  verification   CommunityVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  status         String
+  note           String                @default("")
+  actorId        String // member id, admin id
+  at             DateTime              @default(now())
+
+  @@index([verificationId])
 }

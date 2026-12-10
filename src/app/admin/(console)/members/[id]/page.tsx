@@ -22,6 +22,7 @@ import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/li
 /** Term dates are stored as the UTC midnight of the IST day; show them as that day. */
 const termDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 import { day, when } from "@/lib/format";
+import { CV_STATUS, type CvStatus } from "@/lib/community-verification";
 
 export const metadata = { title: "Member record" };
 const TABS = ["overview", "membership", "profile", "businesses", "schemes", "enquiries", "notes", "audit"] as const;
@@ -35,6 +36,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   if (!m || m.role !== "member") notFound();
   const data = JSON.parse(m.data || "{}");
   const reg = (data.reg ?? {}) as Record<string, string>;
+  const cv = canSee(a.adminRole, "operations") ? await db.communityVerification.findFirst({ where: { memberId: m.id }, orderBy: { createdAt: "desc" }, select: { ref: true, status: true } }) : null;
   const bdp = data.bdp ?? {};
   const [businesses, notes, logs, sent, received, listings] = await Promise.all([
     db.business.findMany({ where: { memberId: id }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }),
@@ -103,7 +105,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
 
       {tab === "profile" && (
         <dl className="overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">
-          {([["Roles", (bdp.roles ?? []).map(roleTitle).join(", ") || "None chosen"], ["MSME (self-declared)", reg.msme ? ((reg.msme as unknown as { status: string; udyam?: string; enterpriseCategory?: string }).status === "Yes" ? `Yes · ${(reg.msme as unknown as { udyam: string }).udyam} · ${(reg.msme as unknown as { enterpriseCategory: string }).enterpriseCategory} · not verified` : "No") : "Not asked"], ["Primary role", bdp.primaryRole ? roleTitle(bdp.primaryRole) : "—"], ["Looking for", (bdp.aspirations ?? []).join(", ") || "—"],
+          {([["Roles", (bdp.roles ?? []).map(roleTitle).join(", ") || "None chosen"], ["MSME (self-declared)", reg.msme ? ((reg.msme as unknown as { status: string; udyam?: string; enterpriseCategory?: string }).status === "Yes" ? `Yes · ${(reg.msme as unknown as { udyam: string }).udyam} · ${(reg.msme as unknown as { enterpriseCategory: string }).enterpriseCategory} · not verified` : "No") : "Not asked"], ["Community verification", cv ? `${CV_STATUS[cv.status as CvStatus]} · ${cv.ref}` : "No certificate submitted"], ["Primary role", bdp.primaryRole ? roleTitle(bdp.primaryRole) : "—"], ["Looking for", (bdp.aspirations ?? []).join(", ") || "—"],
             ["State", reg.state || reg.addrState || "—"], ["District", reg.district || "—"], ["Registered as", m.memberType.toLowerCase()],
             ["Networking: offers", (bdp.networking?.offer ?? []).join(", ") || "—"], ["Networking: seeks", (bdp.networking?.seek ?? []).join(", ") || "—"],
             ["Profile visibility", bdp.visibility ?? "default"]] as [string, string][]).map(([k, v]) => (

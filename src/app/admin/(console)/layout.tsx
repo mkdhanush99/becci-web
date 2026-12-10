@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ] },
     ...(ops ? [
       { section: "Membership operations", items: [
-        item("Applications", "/admin/applications", "file-text"), item("Verification", "/admin/verify", "check-circle"),
+        item("Applications", "/admin/applications", "file-text"), item("Verification", "/admin/verify", "check-circle"), item("Community verification", "/admin/community-verify", "users"),
         item("Requests", "/admin/requests", "refresh"), item("Support", "/admin/support", "message"),
         item("Categories & access", "/admin/categories", "sliders"), item("Communities", "/admin/castes", "users"),
       ] },
