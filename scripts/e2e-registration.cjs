@@ -27,7 +27,17 @@ const B = 'http://localhost:3000';
     await p.getByText('Enter your full name.').waitFor(); await p.getByText('Enter your date of birth.').waitFor(); await p.getByText('Choose your gender.').waitFor();
     await p.screenshot({ path: `${out}/${name}-R1-error.png`, fullPage: true });
     await p.fill('#fullName', 'Lakshmi Murthy');
-    await p.fill('#dob', '1990-08-05');
+    // DOB wheel: open, pick 5 · August · 1990 with the keyboard, Done
+    await p.locator('#dob').click(); await p.locator('[data-dob-wheel]').waitFor();
+    await p.screenshot({ path: `${out}/${name}-R1-wheel.png`, fullPage: true });
+    const wheel = (l) => p.locator(`[data-wheel="${l}"]`);
+    await wheel('Year').focus(); await p.keyboard.press('Home');
+    for (let i = 0; i < 90; i++) await p.keyboard.press('ArrowDown');
+    await wheel('Month').focus(); await p.keyboard.press('Home'); for (let i = 0; i < 7; i++) await p.keyboard.press('ArrowDown');
+    await wheel('Day').focus(); await p.keyboard.press('Home'); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowDown');
+    assert(await wheel('Year').getAttribute('aria-valuetext') === '1990' && await wheel('Month').getAttribute('aria-valuetext') === 'August' && await wheel('Day').getAttribute('aria-valuetext') === '5', 'wheel values');
+    await p.locator('[data-dob-done]').click();
+    assert((await p.locator('#dob').innerText()).includes('5 Aug 1990'), 'chosen date shown');
     const age = Number(await p.locator('[data-age]').innerText());
     const now = new Date(); const want = now.getFullYear() - 1990 - (now < new Date(now.getFullYear(), 7, 5) ? 1 : 0);
     assert(age === want, `age ${age} != ${want}`);

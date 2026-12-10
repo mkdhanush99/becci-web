@@ -10,6 +10,7 @@ import { Alert, FieldShell, Icon, SelectField, TextField, inputClass, cx } from 
 import { JoinShell, pillOutline, pillPrimary } from "@/components/JoinShell";
 import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
+import { WheelDatePicker } from "@/components/WheelDatePicker";
 import { ROLES } from "@/lib/bdp";
 import { DISTRICTS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { submitRegistration, validateRegistration, type FieldErrors, type RegValues } from "../actions";
@@ -26,7 +27,6 @@ const SCREENS = [
 const LAST = SCREENS.length - 1;
 // Which screen shows each field, so a server error opens the right one.
 const FIELD_STEP: Record<string, number> = { fullName: 0, dob: 0, gender: 0, state: 1, district: 1, addressLine1: 1, addressLine2: 1, addressLine3: 1, communityId: 2, profession: 3, mobile: 4, email: 4 };
-const today = () => new Date().toISOString().slice(0, 10);
 
 export default function RegistrationWizard() {
   const [step, setStep] = useState(0);
@@ -109,8 +109,7 @@ export default function RegistrationWizard() {
                 <TextField id="fullName" label="Full name" autoComplete="name" autoCapitalize="words" value={v.fullName ?? ""} error={errors.fullName}
                   onChange={(e) => set({ fullName: e.target.value })} className="[&_input]:h-14 [&_input]:text-lg" />
                 <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
-                  <TextField id="dob" label="Date of birth" type="date" autoComplete="bday" max={today()} min="1900-01-01" value={v.dob ?? ""} error={errors.dob}
-                    onChange={(e) => set({ dob: e.target.value })} className="[&_input]:h-14" />
+                  <WheelDatePicker id="dob" label="Date of birth" value={v.dob ?? ""} error={errors.dob} onChange={(dob) => set({ dob })} />
                   <div className="flex flex-col gap-2">
                     <span id="age-label" className="t-label-m text-text-primary">Age</span>
                     <output aria-labelledby="age-label" aria-live="polite" className={cx(inputClass(false), "flex h-14 items-center bg-bg-subtle text-lg text-text-primary")} data-age>{age !== null && age >= 0 ? age : "—"}</output>
