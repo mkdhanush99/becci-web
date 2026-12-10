@@ -15,18 +15,23 @@ import { db } from "@/lib/db";
 
 export type GromoEnv = "staging" | "production";
 
+// Settings pasted into a hosting panel can carry spaces or quotes; read them leniently.
+const val = (k: string) => (process.env[k] || "").trim().replace(/^(['"])(.*)\1$/, "$2").trim();
+
 // Plain HTTP is accepted only for a local mock provider (tests); everything else must be HTTPS.
 const safeUrl = (u: string | undefined) => {
-  const b = (u || "").trim().replace(/\/+$/, "");
+  const b = (u || "").trim().replace(/^(['"])(.*)\1$/, "$2").trim().replace(/\/+$/, "");
   if (!b) return "";
   if (/^https:\/\/[^\s]+$/.test(b) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/[^\s]*)?$/.test(b)) return b;
   return "";
 };
 
+const isProd = (v: string) => /^(production|prod|live)$/i.test(v);
+
 function gromoEnv(): { env: GromoEnv; P: string } | null {
-  const env: GromoEnv = process.env.GROMO_ENV === "production" ? "production" : "staging";
+  const env: GromoEnv = isProd(val("GROMO_ENV")) ? "production" : "staging";
   // Production settings are used only on a production deployment.
-  if (env === "production" && process.env.APP_ENV !== "production") return null;
+  if (env === "production" && !isProd(val("APP_ENV"))) return null;
   return { env, P: env === "production" ? "GROMO_PRODUCTION_" : "GROMO_STAGING_" };
 }
 
@@ -35,6 +40,16 @@ export function storefront(): { env: GromoEnv; base: string } | null {
   const g = gromoEnv();
   const base = g && safeUrl(process.env[`${g.P}STOREFRONT_URL`]);
   return g && base ? { env: g.env, base } : null;
+}
+
+/** Why the storefront isn't available, for the admin page. Names settings only; never shows their values. */
+export function storefrontProblem(): string | null {
+  if (storefront()) return null;
+  const want = isProd(val("GROMO_ENV")) ? "production" : "staging";
+  if (want === "production" && !isProd(val("APP_ENV"))) return "GROMO_ENV is production but APP_ENV on this server is not “production”, so production settings stay off.";
+  const k = want === "production" ? "GROMO_PRODUCTION_STOREFRONT_URL" : "GROMO_STAGING_STOREFRONT_URL";
+  if (!val(k)) return `${k} is missing${want === "staging" && process.env.GROMO_ENV ? " (GROMO_ENV is not read as “production”, so the staging settings are used)" : ""}.`;
+  return `${k} is not a valid https:// address.`;
 }
 
 // Product categories on the storefront (paths confirmed on staging and production, 2026-12-10; UPI has no
@@ -71,8 +86,8 @@ export async function partnerDashboardLink(adminId: string): Promise<{ ok: true;
   if (!g) return { ok: false, reason: "unconfigured" };
   const e = process.env;
   const apiBase = safeUrl(e[`${g.P}API_BASE_URL`]), webBase = safeUrl(e[`${g.P}WEB_BASE_URL`]);
-  const apiKey = e[`${g.P}API_KEY`] || "", encKey = e[`${g.P}ENCRYPTION_KEY`] || "";
-  const phone = normalisePhone(e.GROMO_REPORTING_TO_MOBILE || "");
+  const apiKey = val(`${g.P}API_KEY`), encKey = val(`${g.P}ENCRYPTION_KEY`);
+  const phone = normalisePhone(val("GROMO_REPORTING_TO_MOBILE"));
   if (!apiBase || !webBase || !apiKey || Buffer.byteLength(encKey, "utf8") !== 32 || !phone) return { ok: false, reason: "unconfigured" };
 
   const iv = crypto.randomBytes(8).toString("hex"); // 16 characters

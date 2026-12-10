@@ -2,7 +2,7 @@
 // per category, and open BECCI's IndiaSales dashboard for leads and sales.
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { DEFAULT_FINANCE, FINANCE_CATEGORIES, storefront } from "@/lib/gromo";
+import { DEFAULT_FINANCE, FINANCE_CATEGORIES, storefront, storefrontProblem } from "@/lib/gromo";
 import { AdminHeader } from "@/design/admin-shell";
 import { TD, TR, Table } from "@/design/admin-list";
 import { Alert, Button, StatusPill } from "@/design/ui";
@@ -37,7 +37,7 @@ export default async function AdminFinancialServices({ searchParams }: { searchP
         {sp.saved === "1" && <Alert tone="success" title="Saved">Members now see the categories switched on below.</Alert>}
         {sp.e === "unconfigured" && <Alert tone="warning" title="IndiaSales isn’t set up">The GroMo settings are missing on this server.</Alert>}
         {sp.e === "provider" && <Alert tone="error" title="IndiaSales didn’t respond">Try again in a few minutes.</Alert>}
-        {!sf && <Alert tone="warning" title="Storefront not set up">Members see “Not available yet” until the storefront address is added to the server settings.</Alert>}
+        {!sf && <Alert tone="warning" title="Storefront not set up">{storefrontProblem()} Members see “Not available yet” until this is fixed.</Alert>}
         {sf?.env === "staging" && <StatusPill tone="warning" className="w-fit">Test environment</StatusPill>}
       </div>
       <form action={saveFinanceCategories} className="flex flex-col gap-4">
