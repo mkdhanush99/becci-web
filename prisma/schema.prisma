@@ -966,8 +966,8 @@ model SchemeApplicationLog {
   @@index([applicationId, at])
 }
 
-// Partner accounts created for a member at an external provider (GroMo IndiaSales B2B2C agency SSO).
-// No phone numbers, tokens or keys are stored here: only the link state and the consent time.
+// No longer written: members apply as customers on BECCI's IndiaSales storefront (see FinanceCategory).
+// Kept so existing databases sync without dropping a table.
 model PartnerLink {
   id            Int      @id @default(autoincrement())
   memberId      String
@@ -980,4 +980,12 @@ model PartnerLink {
   updatedAt     DateTime @updatedAt
 
   @@unique([memberId, provider, environment])
+}
+
+// Financial Services: which IndiaSales storefront categories members see, and in what order (admin-chosen).
+model FinanceCategory {
+  slug      String   @id // storefront path, e.g. business-loan
+  enabled   Boolean  @default(true)
+  sort      Int      @default(0)
+  updatedAt DateTime @updatedAt
 }

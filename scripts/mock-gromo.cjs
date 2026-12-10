@@ -11,7 +11,7 @@ const dec = (v, iv) => {
 const send = (res, s, j) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)); };
 http.createServer((req, res) => {
   if (req.url === '/__calls') return send(res, 200, calls);
-  if (req.method === 'GET' && req.url.startsWith('/link/')) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><title>IndiaSales mock</title><h1>IndiaSales mock</h1>'); }
+  if (req.method === 'GET' && !req.url.startsWith('/__')) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><title>IndiaSales mock</title><h1>IndiaSales mock</h1><p id=path>' + req.url + '</p>'); }
   if (req.url === '/__reset') { users.clear(); calls.length = 0; return send(res, 200, {}); }
   let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
     if (req.headers['x-api-key'] !== KEY) return send(res, 401, { msg: 'Unauthorized', success: false, data: {} });
