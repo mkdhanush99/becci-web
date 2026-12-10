@@ -26,7 +26,7 @@ export const NAV: NavGroup[] = [
   ] },
   { id: "manage", section: "Manage your business", items: [
     it("Invoices", "/invoices", "file-text"), it("Meetings", "/meetings", "calendar"), it("Visitors", "/visitors", "user"),
-    it("Events", "/meetings?tab=calendar", "flag"),
+    it("Events", "/meetings?tab=calendar", "flag"), it("Financial Services", "/financial-services", "briefcase"),
   ] },
   { id: "identity", section: "BECCI identity", items: [
     it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Growth Tracker", "/growth-tracker", "award"),

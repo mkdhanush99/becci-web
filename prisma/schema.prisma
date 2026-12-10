@@ -965,3 +965,19 @@ model SchemeApplicationLog {
 
   @@index([applicationId, at])
 }
+
+// Partner accounts created for a member at an external provider (GroMo IndiaSales B2B2C agency SSO).
+// No phone numbers, tokens or keys are stored here: only the link state and the consent time.
+model PartnerLink {
+  id            Int      @id @default(autoincrement())
+  memberId      String
+  provider      String // "gromo"
+  environment   String // staging | production
+  state         String // linked | conflict_409
+  partnerUserId String   @default("")
+  consentAt     DateTime
+  linkedAt      DateTime?
+  updatedAt     DateTime @updatedAt
+
+  @@unique([memberId, provider, environment])
+}
