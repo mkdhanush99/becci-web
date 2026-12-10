@@ -1,6 +1,8 @@
 "use server";
-// Flow: name → mobile → email → community + terms → OTP (Passport created, membership application submitted) → profession →
-// details → digital presence → KYC/KYB (DigiLocker, Udyam/GSTIN/CIN; can be done later). OTP only confirms the mobile.
+// Flow (client spec, 7 steps): 1 basic registration (personal, address, caste, profession, contact) → 2 mobile OTP
+// (submits the registration) → 3 welcome → 4 professional profile for the chosen profession → 5 social media & digital
+// presence → 6 KYC/KYB (optional) → 7 upgrade membership. Registration is not membership admission: that is a separate
+// application made from /apply.
 import { claimInvitation } from "@/lib/invitations";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,8 +11,8 @@ import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
-import { ASPIRATION_GROUPS, isRole, registrationId } from "@/lib/bdp";
-import { INDIAN_STATES } from "@/lib/regform";
+import { ASPIRATION_GROUPS, isRole, profileHref, registrationId } from "@/lib/bdp";
+import { DISTRICTS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
@@ -25,21 +27,40 @@ const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Registration asks the bare minimum, one question per screen: name → mobile → email → community (+ terms). */
-export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | "all"): Promise<FieldErrors> {
+const GENDERS = ["Male", "Female", "Transgender", "Prefer not to disclose"];
+
+/** Basic registration, one screen at a time: 1 personal → 2 address → 3 caste → 4 profession → 5 mobile and email.
+ * Email is optional; every other field is required. Age is derived from the date of birth, never entered. */
+export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5 | "all"): Promise<FieldErrors> {
   const e: FieldErrors = {};
   const s = (n: number) => step === "all" || step === n;
   if (s(1)) {
     const n = clean(v.fullName, 150);
     if (n.length < 2) e.fullName = "Enter your full name.";
     else if (!/[a-z]/i.test(n)) e.fullName = "Use letters for your name.";
+    const age = /^\d{4}-\d{2}-\d{2}$/.test(v.dob || "") ? ageOf(v.dob) : null;
+    if (age === null) e.dob = "Enter your date of birth.";
+    else if (new Date(v.dob) > new Date() || age > 120) e.dob = "Enter a valid date of birth.";
+    if (!GENDERS.includes(v.gender)) e.gender = "Choose your gender.";
   }
-  if (s(2) && !MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
-  if (s(3) && !EMAIL.test(v.email || "")) e.email = "Enter an email address like name@example.com.";
-  if (s(4)) {
+  if (s(2)) {
     if (!INDIAN_STATES.includes(v.state)) e.state = "Choose your state.";
-    else if (!v.communityId) e.communityId = "Choose your community. If yours is not listed, choose Others.";
-    else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your community as declared.";
+    else {
+      const list = DISTRICTS[v.state];
+      const d = clean(v.district);
+      if (!d || (list && !list.includes(d))) e.district = "Choose your district.";
+      else for (const k of ["addressLine1", "addressLine2", "addressLine3"]) if (!clean(v[k], 150)) e[k] = "Enter this address line.";
+    }
+  }
+  if (s(3)) {
+    if (!INDIAN_STATES.includes(v.state)) e.communityId = "Choose your state in the address step first.";
+    else if (!v.communityId) e.communityId = "Choose your caste. If yours is not listed, choose Others.";
+    else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your caste as declared.";
+  }
+  if (s(4) && !isRole(v.profession || "")) e.profession = "Choose your profession.";
+  if (s(5)) {
+    if (!MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
+    if (v.email && !EMAIL.test(v.email)) e.email = "Enter an email address like name@example.com, or leave it empty.";
   }
   return e;
 }
@@ -71,13 +92,14 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
-    state: v.state, communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
+    dob: v.dob, gender: v.gender, state: v.state, district: clean(v.district),
+    addressLine1: clean(v.addressLine1, 150), addressLine2: clean(v.addressLine2, 150), addressLine3: clean(v.addressLine3, 150), profession: v.profession, communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
     consentRecord: { version: CONSENT_VERSION, at: new Date().toISOString(), terms: true, privacy: true, comms: v.consentComms === "on", ip },
     _bdp: true, _unified: true, _minimal: true,
   };
   const fields = {
-    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: "", communityId,
-    data: JSON.stringify({ reg, bdp: { roles: [], primaryRole: "", aspirations: [] } }),
+    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: v.dob, communityId, profession: v.profession,
+    data: JSON.stringify({ reg, bdp: { roles: [v.profession], primaryRole: v.profession, aspirations: [] } }),
   };
   await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
   const err = await issueOtp(mobile);
@@ -104,19 +126,17 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     const reg = data.reg ?? {};
     const docIds = Object.values((reg.docs ?? {}) as Record<string, string>).filter(Boolean);
     if (docIds.length) await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
-    // Registration is the membership application: confirming the mobile creates the Digital Passport and sends the
-    // application to BECCI for review. Profession, details, presence and KYC/KYB are added afterwards.
+    // Confirming the mobile submits the registration and creates the Digital Passport. Membership admission is a
+    // separate application (step 7, /apply), so no application reference is issued here.
     const now = new Date();
-    const appRef = `BECCI-APP-${now.getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
-    const moved = await db.member.updateMany({ where: { id: m.id, status: "OTP_PENDING" }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: now } });
+    const moved = await db.member.updateMany({ where: { id: m.id, status: "OTP_PENDING" }, data: { status: "TEMPORARY", tempNo } });
     if (moved.count) {
       const rid = registrationId(tempNo, reg.state ?? "", now);
-      await ensurePassport({ ...m, status: "SUBMITTED", tempNo });
-      await audit(m.id, "membership.apply", appRef);
-      await statusEmail({ ...m, tempNo, appRef }, "SUBMITTED");
-      adminAlert("membership", "New membership application", `${rid} · submitted ${now.toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
+      await ensurePassport({ ...m, status: "TEMPORARY", tempNo });
+      await audit(m.id, "member.register", rid);
+      await statusEmail({ ...m, tempNo }, "TEMPORARY");
       await claimInvitation(m);
-      await notify(m.id, `Your Digital Passport is ready · ${rid}`, `Membership application ${appRef} is with BECCI. Add your profession and details next.`, "/passport");
+      await notify(m.id, `Welcome to BECCI · ${rid}`, "Thank you for registering. Complete your profile next.", profileHref(reg.profession));
     }
     await startSession(m.id);
     redirect("/register/complete");

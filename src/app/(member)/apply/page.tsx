@@ -1,6 +1,8 @@
-// Apply for BECCI membership — after the Digital Passport is created (Phase 1), the member applies explicitly.
+// Step 7 · Upgrade membership — registration is separate from admission; a registered member applies here.
+// Categories are read from the admin-managed Category table; nothing is shown when none are set up.
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { registrationId } from "@/lib/bdp";
 import { loadJourney } from "@/lib/journey";
 import { membershipLabel } from "@/lib/member-view";
@@ -9,7 +11,7 @@ import { ButtonLink, Card, Icon, MemberPage, StatusPill, TrustNote, cx } from "@
 import type { IconName } from "@/design/icon-data";
 import { ApplyForm } from "./ApplyForm";
 
-export const metadata: Metadata = { title: "Apply for membership" };
+export const metadata: Metadata = { title: "Upgrade membership" };
 
 const STAGES: [IconName, string, string][] = [
   ["file-text", "You apply", "Your registration details and documents go to the BECCI Secretariat."],
@@ -88,8 +90,9 @@ export default async function ApplyPage() {
     );
   }
 
+  const categories = await db.category.findMany({ orderBy: [{ fee: "asc" }, { name: "asc" }], select: { id: true, name: true, fee: true } });
   return (
-    <MemberPage crumb="My Passport" back="/passport" title="Apply for BECCI membership" lead="Membership is a separate application reviewed by the BECCI Secretariat. It takes one step." aside={aside}>
+    <MemberPage crumb="Dashboard" back="/dashboard" title="Upgrade to BECCI membership" lead="You are registered with BECCI. Membership is a separate application reviewed by the BECCI Secretariat. It takes one step." aside={aside}>
       <Card className="flex flex-col gap-5 p-6" as="section" aria-labelledby="apply-h">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="apply-h" className="t-h3 text-text-primary">Your application</h2>
@@ -107,6 +110,22 @@ export default async function ApplyPage() {
             </li>
           ))}
         </ol>
+        {categories.length > 0 && (
+          <section aria-labelledby="cat-h" className="flex flex-col gap-3" data-membership-categories>
+            <div className="flex flex-col gap-0.5">
+              <h3 id="cat-h" className="t-h4 text-text-primary">Membership categories</h3>
+              <p className="t-caption text-text-secondary">You choose your category after BECCI approves your application.</p>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {categories.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 rounded-ds-md border border-border-default px-4 py-3">
+                  <span className="t-label-m text-text-primary">{c.name}</span>
+                  <span className="t-body-s tabular-nums text-text-secondary">{c.fee > 0 ? `₹${c.fee.toLocaleString("en-IN")}` : "Fee to be announced"}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <TrustNote>Applying does not change what your Passport shows. Your privacy settings stay as they are.</TrustNote>
         <ApplyForm />
       </Card>

@@ -18,7 +18,7 @@ export default async function OnboardingPresence() {
   const back = primary && primary !== "business" ? `/onboarding/${primary}` : "/onboarding/profession";
   return (
     <div className="bdp bdp-flow min-h-dvh">
-      <FlowTopBar phase={6} mobileTitle="Your links" backHref={back} done={done} />
+      <FlowTopBar phase={5} mobileTitle="Your links" backHref={back} done={done} />
       <FlowColumn wide title="Where can people find you?" lead="Add your website and social links. They appear on your Passport only when you choose. We check the link format; we do not connect to your accounts.">
         <PresenceView onboarding rows={rows} owners={owners} backHref={back} />
       </FlowColumn>

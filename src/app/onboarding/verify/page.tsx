@@ -58,8 +58,10 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
 
   return (
     <div className="bdp bdp-flow min-h-dvh">
-      <FlowTopBar phase={7} mobileTitle="Verify" backHref="/onboarding/presence" showSave={false} progress={100} done={railDone} />
-      <FlowColumn overline="Last step" title="Verify" lead={biz ? "Your business from its register, your community, and optionally Aadhaar. Do it now or later — your membership review continues either way." : "Your community, and optionally Aadhaar. Do it now or later — your membership review continues either way."}>
+      <FlowTopBar phase={6} mobileTitle="KYC & KYB" backHref="/onboarding/presence" showSave={false} progress={75} done={railDone} />
+      <FlowColumn overline="Optional" title={biz ? "KYC & KYB" : "KYC"} lead={biz
+        ? "Optional until you apply for membership or choose to verify. BECCI asks for these to confirm who you are and that your business is registered, so members and partners can trust your Passport. You can do this now or later."
+        : "Optional until you apply for membership or choose to verify. BECCI asks for these to confirm who you are, so members and partners can trust your Passport. You can do this now or later."}>
         {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}
         {sp.community && community && <Alert tone="success" title="Community saved">Recorded as declared. Never shown on your Passport.</Alert>}
 
@@ -97,7 +99,7 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           {/* One exit. Primary only once the needed items are saved; until then the community Save is the primary action. */}
-          <ButtonLink href="/passport" icon="arrow-right" variant={allDone ? "primary" : "secondary"} data-verify-exit>{allDone ? "Finish" : "Skip for now"}</ButtonLink>
+          <ButtonLink href="/apply" icon="arrow-right" variant={allDone ? "primary" : "secondary"} data-verify-exit>{allDone ? "Continue" : "Skip for now"}</ButtonLink>
           {!allDone && <p className="t-caption text-text-secondary">You can do these later from your profile.</p>}
         </div>
       </FlowColumn>

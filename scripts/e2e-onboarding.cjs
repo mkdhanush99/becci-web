@@ -42,10 +42,10 @@ const { chromium } = require('playwright');
     await p.getByRole('button', { name: 'Save and continue' }).click(); await p.waitForURL('**/onboarding/presence');
     await p.locator('[data-onboarding-next]').click();
     await p.waitForURL('**/onboarding/verify');
-    await p.getByRole('heading', { name: 'Verify', exact: true }).waitFor();
+    await p.getByRole('heading', { name: 'KYC', exact: true }).waitFor();
     if (await p.getByRole('heading', { name: 'Business (KYB)' }).count()) throw new Error('KYB shown without a business role');
     await p.screenshot({ path: `${out}/${name}-verify.png`, fullPage: true });
-    await p.locator('[data-verify-exit]').click(); await p.waitForURL('**/passport');
+    await p.locator('[data-verify-exit]').click(); await p.waitForURL('**/apply');
     // Other roles are added later from My profile; finishing one returns to Profile.
     await p.goto('http://localhost:3000/profile?tab=profile');
     if (!(await p.getByRole('link', { name: 'Add later' }).count())) throw new Error('secondary roles not offered as "Add later"');

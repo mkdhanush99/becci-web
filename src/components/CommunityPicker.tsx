@@ -10,7 +10,8 @@ export type CommunityValue = { id: string; name: string; other: string };
 
 const cache: Record<string, Row[]> = {};
 
-export function CommunityPicker({ state, value, onChange, error }: { state: string; value: CommunityValue; onChange: (v: CommunityValue) => void; error?: string }) {
+export function CommunityPicker({ state, value, onChange, error, label = "Community" }: { state: string; value: CommunityValue; onChange: (v: CommunityValue) => void; error?: string; label?: string }) {
+  const word = label.toLowerCase();
   const code = COMMUNITY_STATE_CODE[state];
   const [rows, setRows] = useState<Row[]>(code ? cache[code] ?? [] : []);
   const [q, setQ] = useState(value.id && value.id !== "other" ? value.name : "");
@@ -38,7 +39,7 @@ export function CommunityPicker({ state, value, onChange, error }: { state: stri
     const hit = rows.filter((r) => `${r.name} ${r.aliases ?? ""}`.toLowerCase().includes(t));
     return [...hit.filter((r) => r.name.toLowerCase().startsWith(t)), ...hit.filter((r) => !r.name.toLowerCase().startsWith(t))];
   }, [rows, q, value]);
-  const options = [...filtered.map((r) => ({ id: String(r.id), name: r.name, badge: r.badge })), { id: "other", name: "Others — type your community", badge: "Not listed" }];
+  const options = [...filtered.map((r) => ({ id: String(r.id), name: r.name, badge: r.badge })), { id: "other", name: `Others — type your ${word}`, badge: "Not listed" }];
 
   const pick = (o: { id: string; name: string }) => {
     if (o.id === "other") { onChange({ id: "other", name: "Others", other: value.other }); setQ(""); }
@@ -52,13 +53,13 @@ export function CommunityPicker({ state, value, onChange, error }: { state: stri
     else if (e.key === "Escape") setOpen(false);
   };
 
-  if (!state) return <TextField id="community" label="Community" value="" disabled placeholder="Choose your state first" onChange={() => {}} />;
-  if (!code) return <TextField id="communityOther" label="Community" hint="Type your community as declared." value={value.other} error={error}
+  if (!state) return <TextField id="community" label={label} value="" disabled placeholder="Choose your state first" onChange={() => {}} />;
+  if (!code) return <TextField id="communityOther" label={label} hint={`Type your ${word} as declared.`} value={value.other} error={error}
     onChange={(e) => onChange({ id: "other", name: "Others", other: e.target.value })} />;
 
   return (
     <div ref={box} className="relative flex flex-col gap-2">
-      <FieldShell id="community" label="Community" error={value.id === "other" ? undefined : error} hint={value.id ? undefined : "Open the list or type to search."}>
+      <FieldShell id="community" label={label} error={value.id === "other" ? undefined : error} hint={value.id ? undefined : "Open the list or type to search."}>
         <div className={cx(inputClass(!!error && value.id !== "other"), "flex h-14 items-center gap-2 focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
           <Icon name="search" size={20} className="shrink-0 text-text-tertiary" />
           <input id="community" role="combobox" aria-expanded={open} aria-controls={list} aria-autocomplete="list" autoComplete="off"
@@ -87,7 +88,7 @@ export function CommunityPicker({ state, value, onChange, error }: { state: stri
           ))}
         </ul>
       )}
-      {value.id === "other" && <TextField id="communityOther" label="Your community, as declared" value={value.other} error={error}
+      {value.id === "other" && <TextField id="communityOther" label={`Your ${word}, as declared`} value={value.other} error={error}
         onChange={(e) => onChange({ ...value, other: e.target.value })} />}
     </div>
   );

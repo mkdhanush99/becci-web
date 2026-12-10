@@ -16,6 +16,8 @@ export const ROLES: { key: RoleKey; title: string; description: string; icon: Ic
 ];
 export const roleTitle = (k: string) => ROLES.find((r) => r.key === k)?.title.split(" / ")[0] ?? k;
 export const isRole = (k: string): k is RoleKey => ROLES.some((r) => r.key === k);
+/** Where the professional profile for a role is filled in (step 4 of the member journey). */
+export const profileHref = (role: string | undefined) => (!role || !isRole(role) ? "/onboarding/profession" : role === "business" ? "/businesses/new" : `/onboarding/${role}`);
 
 // Figma B2 "What would help you most from BECCI?" — groups shown depend on chosen roles.
 export const ASPIRATION_GROUPS: { title: string; roles: RoleKey[] | "all"; options: string[] }[] = [

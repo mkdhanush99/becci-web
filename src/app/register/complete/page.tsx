@@ -1,39 +1,31 @@
-// A4 Registration complete — one purpose: confirm what just happened and point to the single next step.
-// Membership status lives on /apply, the Passport on /passport, profile setup in /onboarding.
+// Step 3 · Welcome & registration confirmation: confirm the registration and point to the profile for the chosen profession.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ButtonLink, Icon } from "@/design/ui";
 import { FlowTopBar } from "@/design/flow";
-import { registrationId } from "@/lib/bdp";
+import { profileHref, registrationId, roleTitle } from "@/lib/bdp";
 import { currentRegistration } from "../actions";
 
-export const metadata: Metadata = { title: "Registration complete" };
+export const metadata: Metadata = { title: "Welcome to BECCI" };
 
-const when = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default async function Complete() {
   const r = await currentRegistration();
   if (!r) redirect("/sign-in");
   const m = r.member;
   const rid = registrationId(m.tempNo, r.reg.state ?? "", m.submittedAt ?? m.createdAt);
-  const submitted = !!m.appRef && !!m.submittedAt;
-  const rows: [string, string][] = [
-    ["Application reference", m.appRef ?? "Issued when your application is submitted"],
-    ["Registration ID", rid],
-  ];
-  const confirmed: string[] = [
-    `Mobile number ••••••${m.mobile.slice(-4)} verified`,
-    submitted ? `Membership application sent to BECCI on ${when(m.submittedAt!)}` : "Registration saved",
-  ];
+  const role: string = r.bdp.primaryRole ?? "";
+  const rows: [string, string][] = [["Registration ID", rid], ...(role ? [["Profession", roleTitle(role)] as [string, string]] : [])];
+  const confirmed = [`Mobile number ••••••${m.mobile.slice(-4)} verified`, "Registration submitted", "Digital Passport created"];
   return (
     <div className="bdp bdp-flow min-h-dvh">
-      <FlowTopBar phase={3} mobileTitle="Registration complete" showSave={false} />
+      <FlowTopBar phase={3} mobileTitle="Welcome" showSave={false} />
       <main className="mx-auto flex w-full max-w-[560px] flex-col gap-8 px-4 pb-16 pt-10 md:pt-16" data-register-complete>
         <header className="flex flex-col items-center gap-4 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-status-success-bg text-status-success"><Icon name="check" size={28} /></span>
-          <h1 className="flow-title">Registration complete</h1>
-          <p className="t-body-m max-w-[440px] text-text-secondary">Welcome to BECCI, {m.name.split(" ")[0]}. {submitted ? "Your membership application is now with the BECCI Secretariat for review." : "Your registration has been saved."}</p>
+          <h1 className="flow-title">Welcome to BECCI, {m.name.split(" ")[0]}</h1>
+          <p className="t-body-m max-w-[440px] text-text-secondary">Thank you for registering with BECCI. Proceed to complete your profile.</p>
         </header>
 
         <section aria-label="Your references" className="rounded-ds-lg border border-border-default bg-bg-surface">
@@ -41,7 +33,7 @@ export default async function Complete() {
             {rows.map(([k, v]) => (
               <div key={k} className="flex flex-col gap-0.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                 <dt className="t-body-s text-text-secondary">{k}</dt>
-                <dd className="t-label-m break-all text-text-primary sm:text-right" data-ref={k === "Application reference" ? "app" : "reg"}>{v}</dd>
+                <dd className="t-label-m break-all text-text-primary sm:text-right" data-ref={k === "Registration ID" ? "reg" : "role"}>{v}</dd>
               </div>
             ))}
           </dl>
@@ -54,10 +46,10 @@ export default async function Complete() {
 
         <section aria-labelledby="next-h" className="flex flex-col items-center gap-4 text-center">
           <div className="flex flex-col gap-1">
-            <h2 id="next-h" className="t-h4 text-text-primary">Next: set up your profile</h2>
-            <p className="t-body-s max-w-[420px] text-text-secondary">Tell us what you do and add your business details. It takes about five minutes, and you can stop at any point.</p>
+            <h2 id="next-h" className="t-h4 text-text-primary">Next: complete your profile</h2>
+            <p className="t-body-s max-w-[420px] text-text-secondary">Questions for your profession, then your social media and website links. You can save and continue later at any point.</p>
           </div>
-          <ButtonLink href="/onboarding/profession" icon="arrow-right" className="w-full sm:w-auto">Set up your profile</ButtonLink>
+          <ButtonLink href={profileHref(role)} icon="arrow-right" className="w-full sm:w-auto" data-complete-profile>Complete your profile</ButtonLink>
           <Link href="/dashboard" className="t-label-m w-fit text-text-accent underline-offset-4 hover:underline">Go to dashboard</Link>
         </section>
       </main>

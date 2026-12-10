@@ -21,12 +21,12 @@ export default async function RegisterLanding({ searchParams }: { searchParams: 
   if (invite && /^[A-Za-z0-9_-]{8,40}$/.test(invite)) redirect(`/invite/${invite}`);
   return (
     <JoinShell tag="Member portal" title="Welcome to" accent="BECCI membership." headerLink={{ href: "/sign-in", label: "Sign in" }}
-      lead="Register in under a minute with your name, mobile, email and community. Members sign in with a code sent to their mobile.">
+      lead="Register with your personal details, address, caste and profession. Members sign in with a code sent to their mobile.">
       <div className="flex flex-col gap-8" data-entry>
         <div className="flex flex-col gap-4">
           <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-text-secondary">New to BECCI</span>
           <h2 className="text-[26px] font-medium leading-tight tracking-[-0.01em] text-action-primary md:text-[30px]">Register as a member</h2>
-          <p className="text-[15px] text-text-secondary">Four short questions, then a 6-digit code to confirm your mobile.</p>
+          <p className="text-[15px] text-text-secondary">Five short screens, then a 6-digit code to confirm your mobile. You can apply for membership after registering.</p>
           <Link href="/register/details" className={pillPrimary}>Start registration<Icon name="arrow-right" size={16} /></Link>
         </div>
         <div className="flex items-center gap-3 text-[12px] uppercase tracking-[0.12em] text-text-tertiary" aria-hidden><span className="h-px flex-1 bg-border-default" />or<span className="h-px flex-1 bg-border-default" /></div>

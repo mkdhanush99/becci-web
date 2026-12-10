@@ -4,12 +4,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Logo, cx } from "./ui";
 
-// The member journey: register → OTP → Passport → profession → details → digital presence → verify (KYC/KYB).
-const PHASES = ["Register", "OTP", "Passport", "Profession", "Details", "Presence", "Verify"];
+// The member journey: registration → OTP → welcome → professional profile → digital presence → KYC/KYB → membership.
+const PHASES = ["Register", "OTP", "Welcome", "Profile", "Presence", "KYC/KYB", "Membership"];
 export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-// Once registration is done (phase 4+), the rail shows only what is left: Roles → Role details → Presence → Verify.
-const ONBOARDING = ["Roles", "Role details", "Presence", "Verify (optional)"];
+// Once registration is done (phase 4+), the rail shows only what is left: Profile → Presence → KYC/KYB → Membership.
+const ONBOARDING = ["Profile", "Presence", "KYC/KYB (optional)", "Membership"];
 
 export function PhaseRail({ current, done: doneList }: { current: Phase; done?: boolean[] }) {
   const list = current >= 4 ? ONBOARDING : PHASES;

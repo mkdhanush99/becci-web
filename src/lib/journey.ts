@@ -1,6 +1,7 @@
 import "server-only";
-// The member journey: Register → OTP → Passport → Profession → Details → Digital presence → Verify (KYC/KYB).
-// Registration is the membership application. Every "done" flag is read from saved records; nothing is assumed.
+// The member journey (client spec): 1 basic registration → 2 mobile OTP → 3 welcome → 4 professional profile →
+// 5 social media & digital presence → 6 KYC/KYB (optional) → 7 upgrade membership. Registration is separate from
+// membership admission. Every "done" flag is read from saved records; nothing is assumed.
 import { db } from "./db";
 import { memberView } from "./member-view";
 import { primaryBusiness } from "./business-server";
@@ -32,23 +33,25 @@ export async function loadJourney(m: { id: string; name: string; status: string;
   const kyc = !!(data.reg?.kyc?.verified || data.kyc?.verified);
   const biz = v.roles.includes("business");
   const verifyDone = kyc && (!biz || verified > 0);
+  const membership = membershipState(m.status);
+  const applied = membership !== "not_applied";
   const steps: JourneyStep[] = [
-    { n: 1, key: "basic", title: "Register", sub: "Name, mobile and email", done: v.registered, href: null, cta: "" },
-    { n: 2, key: "otp", title: "OTP verification", sub: "Mobile number confirmed", done: v.registered, href: null, cta: "" },
-    { n: 3, key: "passport", title: "Digital Passport", sub: "Passport link and QR created", done: v.registered, href: null, cta: "" },
-    { n: 4, key: "profession", title: "Your profession", sub: v.roles.length ? v.roleProgress.map((p) => p.title).join(", ") : "Business, student, homemaker, professional…", done: v.roles.length > 0, href: "/onboarding/profession", cta: v.roles.length ? "Change" : "Choose" },
-    { n: 5, key: "details", title: "Your details", sub: nextRole?.nextStep ? `Next: ${nextRole.nextStep}` : "Details for each of your roles", done: profileDone, href: v.roles.length ? nextRole?.nextHref ?? null : "/onboarding/profession", cta: "Continue" },
-    { n: 6, key: "presence", title: "Digital presence", sub: "Website and social links", done: presence, href: "/onboarding/presence", cta: presence ? "Edit" : "Add links" },
-    { n: 7, key: "verify", title: biz ? "Verify (KYB & KYC)" : "Verify (KYC)", sub: verifyDone ? "Verified" : biz ? "Udyam, GSTIN or CIN · Aadhaar optional" : "Aadhaar via DigiLocker · optional", done: verifyDone, href: "/onboarding/verify", cta: verifyDone ? "View" : "Verify" },
+    { n: 1, key: "basic", title: "Basic registration", sub: "Personal details, address, caste and profession", done: v.registered, href: null, cta: "" },
+    { n: 2, key: "otp", title: "Mobile OTP verification", sub: "Mobile number confirmed", done: v.registered, href: null, cta: "" },
+    { n: 3, key: "welcome", title: "Welcome", sub: "Registration confirmed · Digital Passport created", done: v.registered, href: null, cta: "" },
+    { n: 4, key: "profile", title: "Professional profile", sub: nextRole?.nextStep ? `Next: ${nextRole.nextStep}` : v.roles.length ? v.roleProgress.map((p) => p.title).join(", ") : "Questions for your profession", done: profileDone, href: v.roles.length ? nextRole?.nextHref ?? "/onboarding/profession" : "/onboarding/profession", cta: "Continue" },
+    { n: 5, key: "presence", title: "Social media & digital presence", sub: "Website, social media and business links", done: presence, href: "/onboarding/presence", cta: presence ? "Edit" : "Add links" },
+    { n: 6, key: "verify", title: biz ? "KYC & KYB" : "KYC", sub: verifyDone ? "Verified" : "Optional until you apply for membership", done: verifyDone, href: "/onboarding/verify", cta: verifyDone ? "View" : "Verify" },
+    { n: 7, key: "membership", title: "Upgrade membership", sub: applied ? "Membership application made" : "Apply for BECCI membership", done: applied, href: "/apply", cta: applied ? "View" : "Upgrade" },
   ];
   const next = steps.find((s) => !s.done && s.href) ?? null;
   const remaining = v.sections.filter((s) => s.weight > 0 && !s.done && s.href).slice(0, 4);
-  return { view: v, steps, next, remaining, completion: v.completion, membership: membershipState(m.status), stepsDone: steps.filter((s) => s.done).length };
+  return { view: v, steps, next, remaining, completion: v.completion, membership, stepsDone: steps.filter((s) => s.done).length };
 }
 
-/** Onboarding rail ticks (Roles, Role details, Presence, Verify), read from saved records, never from which page is open. */
+/** Onboarding rail ticks (Profile, Presence, KYC/KYB, Membership), read from saved records, never from which page is open. */
 export async function onboardingDone(m: Parameters<typeof loadJourney>[0]): Promise<boolean[]> {
   const j = await loadJourney(m);
   const primaryDone = (j.view.roleProgress[0]?.pct ?? 0) >= 100;
-  return [j.steps[3].done, primaryDone, j.steps[5].done, j.steps[6].done];
+  return [primaryDone, j.steps[4].done, j.steps[5].done, j.steps[6].done];
 }

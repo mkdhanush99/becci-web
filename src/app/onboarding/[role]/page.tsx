@@ -28,7 +28,7 @@ export default async function RoleOnboarding({ params, searchParams }: { params:
   const later = role === queue[0] ? queue.slice(1).map(roleTitle) : [];
   return (
     <div className="bdp bdp-flow min-h-dvh">
-      <FlowTopBar phase={5} mobileTitle={schema.steps[stepIdx].nav} backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/profession"} progress={((stepIdx + 1) / schema.steps.length) * 100} done={done} />
+      <FlowTopBar phase={4} mobileTitle={schema.steps[stepIdx].nav} backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/profession"} progress={((stepIdx + 1) / schema.steps.length) * 100} done={done} />
       <ProfileWizard key={`${role}-${stepIdx}`} role={role} label={schema.label} stepIdx={stepIdx} total={schema.steps.length} step={schema.steps[stepIdx]}
         initial={profiles[role] ?? {}} nav={nav} nextRole={stepIdx === 0 && later.length ? later.join(", ").replace(/, ([^,]*)$/, " and $1") : undefined}
         backHref={stepIdx > 0 ? `/onboarding/${role}?step=${stepIdx}` : "/onboarding/profession"} />
