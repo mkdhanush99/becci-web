@@ -40,6 +40,16 @@ export const fmtMobile = (m: string) => (m.length === 10 ? `+91 ${m.slice(0, 5)}
 
 // Development-only test OTP. Never accepted when APP_ENV=production; requires explicit opt-in outside `next dev`.
 export const TEST_OTP = "1234";
+/** Test numbers (TEST_MOBILES, comma-separated) — only these accept the fixed 6-digit code in TEST_MOBILE_OTP, in
+ * any environment. Every other number always gets a real SMS code. The fixed code is never 1234 and never logged. */
+export function testMobiles(): string[] {
+  return (process.env.TEST_MOBILES || "").split(/[\s,]+/).filter((m) => /^[6-9]\d{9}$/.test(m));
+}
+export const isTestMobile = (mobile: string) => testMobiles().includes(mobile);
+export function testMobileCodeOk(mobile: string, code: string) {
+  const fixed = (process.env.TEST_MOBILE_OTP || "").trim();
+  return /^\d{6}$/.test(fixed) && isTestMobile(mobile) && code.trim() === fixed;
+}
 export function testOtpEnabled() {
   if (process.env.APP_ENV === "production") return false;
   return process.env.NODE_ENV === "development" || process.env.ALLOW_TEST_OTP === "true";

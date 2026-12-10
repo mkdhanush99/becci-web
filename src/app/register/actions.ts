@@ -11,7 +11,7 @@ import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
-import { ASPIRATION_GROUPS, isRole, profileHref, registrationId } from "@/lib/bdp";
+import { ASPIRATION_GROUPS, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
 import { DISTRICTS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
@@ -83,7 +83,9 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
 
   const mobile = v.mobile;
   const existing = await db.member.findUnique({ where: { mobile } });
-  if (existing && !["OTP_PENDING", "DRAFT"].includes(existing.status)) {
+  // A listed test number may register again: its member record starts over (admins never).
+  const retest = !!existing && existing.role === "member" && isTestMobile(mobile);
+  if (existing && !retest && !["OTP_PENDING", "DRAFT"].includes(existing.status)) {
     await setPendingMobile(mobile);
     redirect("/register/already-registered");
   }
@@ -101,7 +103,9 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
     memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: v.dob, communityId, profession: v.profession,
     data: JSON.stringify({ reg, bdp: { roles: [v.profession], primaryRole: v.profession, aspirations: [] } }),
   };
-  await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
+  const reset = retest ? { appRef: null, submittedAt: null, memberNo: null, categoryId: null, memberSince: null, validFrom: null, validUntil: null, statusNote: "" } : {};
+  await db.member.upsert({ where: { mobile }, update: { ...fields, ...reset }, create: { mobile, ...fields } });
+  if (retest) await audit(existing!.id, "member.test_reregister", mobile.slice(-4));
   const err = await issueOtp(mobile);
   if (err && !err.startsWith("Please wait")) return { error: err };
   await setPendingMobile(mobile);
