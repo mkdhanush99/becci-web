@@ -14,20 +14,21 @@ const B = 'http://localhost:3000';
     const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
     const mobile = `9${String(Date.now() + (name === 'desktop' ? 0 : 7)).slice(-9)}`; // fresh number each run
     const noH = async (w) => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `horizontal scroll (${w})`);
-    const send = () => p.getByRole('button', { name: 'Send code' }).click();
+    const send = () => p.locator('[data-review-button]').click();
+    const full = name === 'desktop'; // desktop: every optional path; mobile: the shortest valid path
 
     await p.goto(`${B}/register`); await p.screenshot({ path: `${out}/${name}-A1.png`, fullPage: true });
     await p.getByRole('link', { name: 'Start registration' }).filter({ visible: true }).first().click();
     await p.waitForURL('**/register/details');
     await p.evaluate(() => localStorage.clear()); await p.reload();
 
-    // One form: all five sections on one page, one "Send code"
+    // One form: all five sections on one page, then a review screen
     await p.locator('[data-reg-form]').waitFor();
     for (const k of ['personal', 'address', 'caste', 'profession', 'contact']) await p.locator(`[data-reg-section=${k}]`).waitFor();
     assert(await p.getByRole('button', { name: 'Continue', exact: true }).count() === 0, 'no step-by-step Continue');
     assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
     await send();
-    for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose your state.', 'Choose your profession.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
+    for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose the state.', 'Choose at least one.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
     await p.locator('[data-reg-errors]').waitFor();
     assert(await p.evaluate(() => document.activeElement?.id) === 'fullName', 'first error focused');
     await p.screenshot({ path: `${out}/${name}-R-errors.png`, fullPage: true });
@@ -51,15 +52,35 @@ const B = 'http://localhost:3000';
     assert(JSON.stringify(gopts) === JSON.stringify(["Male", "Female", "Others"]), "gender options are Male/Female/Others: " + JSON.stringify(gopts));
     await p.selectOption("#gender", "Female");
 
-    // address: state → district list → three address lines
+    // disability: optional; "Yes" needs consent; never kept in the device draft
+    assert(await p.locator('[data-disability]').getByText('Optional').count() === 1, 'disability optional');
+    if (full) {
+      await p.locator('label:has(#disability-Yes)').click(); await send();
+      await p.getByText('Give your consent to record this', { exact: false }).waitFor();
+      await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click();
+    }
+
+    // address for communication: state → district list → door, street, city, PIN; correspondence and permanent default to "same"
     assert(await p.locator('#district').count() === 0, 'district hidden before state');
     await p.selectOption('#state', 'Telangana');
     assert(await p.locator('select#district').count() === 1, 'district is a drop-down for Telangana');
-    assert(await p.locator('[data-address-lines]').count() === 0, 'address lines hidden before district');
+    assert(await p.locator('[data-address-lines=comm]').count() === 0, 'address lines hidden before district');
     await p.selectOption('#district', 'Hyderabad');
-    await p.locator('[data-address-lines]').waitFor();
-    await send(); await p.getByText('Enter this address line.').first().waitFor(); assert(await p.getByText('Enter this address line.').count() === 3, 'three address lines required');
-    await p.fill('#addressLine1', 'H 1-2-3, Sai Residency'); await p.fill('#addressLine2', 'Ashok Nagar'); await p.fill('#addressLine3', 'Hyderabad 500020');
+    await p.locator('[data-address-lines=comm]').waitFor();
+    assert(await p.locator('input[name=corrSame]').isChecked() && await p.locator('input[name=permSame]').isChecked(), 'same-as ticked by default');
+    assert(await p.locator('[data-address=corr]').count() === 0, 'no repeated address when same');
+    await send();
+    for (const t of ['Enter the door or building.', 'Enter the street or locality.', 'Enter the village, town or city.', 'PIN code must be 6 digits.']) await p.getByText(t).first().waitFor();
+    await p.fill('#addressLine1', 'H 1-2-3, Sai Residency'); await p.fill('#addressLine2', 'Ashok Nagar'); await p.fill('#addressLine3', 'Hyderabad'); await p.fill('#pin', '500020');
+    assert(await p.locator('#comm-country').inputValue() === 'India', 'country India');
+    if (full) {
+      await p.locator('[data-same-as=corrSame]').getByText('Same as address for communication').click();
+      await p.locator('[data-address=corr]').waitFor();
+      await p.selectOption('#corrState', 'Andhra Pradesh'); await p.selectOption('#corrDistrict', { index: 1 });
+      await p.fill('#corrLine1', 'Plot 7'); await p.fill('#corrLine2', 'MG Road'); await p.fill('#corrLine3', 'Vijayawada'); await p.fill('#corrPin', '52001');
+      await send(); await p.getByText('PIN code must be 6 digits.').waitFor();
+      await p.fill('#corrPin', '520010');
+    }
 
     // caste: list follows state; "Others" requires free text
     await p.getByRole('button', { name: 'Open list' }).click();
@@ -73,8 +94,19 @@ const B = 'http://localhost:3000';
     await p.locator('[data-community-list]').getByText('Mudiraj', { exact: false }).first().click();
     assert(/Mudiraj/.test(await p.locator('#community').inputValue()), 'caste picked');
 
-    // profession
-    await p.locator('[data-profession=professional]').click();
+    // roles: several may be chosen; the first is the main role. MSME only for enterprise roles.
+    if (full) {
+      await p.locator('[data-profession=professional]').click(); await p.locator('[data-profession=business]').click();
+      assert(await p.locator('[data-profession=professional] [data-main-role]').count() === 1, 'first chosen is main role');
+      await p.locator('[data-msme]').waitFor();
+      await p.locator('label:has(#msme-Yes)').click();
+      await p.fill('#udyam', 'UDYAM-12'); await send(); await p.getByText('Enter the Udyam number like', { exact: false }).waitFor();
+      await p.getByText('Choose Micro, Small or Medium.').waitFor();
+      await p.fill('#udyam', 'udyam-ts-02-0012345'); await p.selectOption('#enterpriseCategory', 'Micro');
+    } else {
+      await p.locator('[data-profession=student]').click();
+      assert(await p.locator('[data-msme]').count() === 0, 'no MSME question for a student');
+    }
 
     // mobile (required) + email (optional)
     await p.fill('#mobile', '98480'); await send();
@@ -87,7 +119,22 @@ const B = 'http://localhost:3000';
     // the draft survives a reload (save and continue later)
     await p.reload(); await p.locator('[data-reg-form]').waitFor(); await p.waitForTimeout(500);
     assert(await p.locator('#mobile').inputValue() === mobile && await p.locator('#fullName').inputValue() === 'Lakshmi Murthy', 'draft restored after reload');
+    assert(!/disability/.test(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v4') || '')), 'disability never in device draft');
+    if (full) { await p.locator('label:has(#disability-Yes)').click(); await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click(); }
+
+    // review screen: every section, edit returns to the form, confirm sends the code
     await send();
+    await p.locator('[data-reg-review]').waitFor();
+    assert(await p.locator('[data-review-section]').count() === 5, 'five review sections');
+    const rv = await p.locator('[data-reg-review]').innerText();
+    assert(rv.includes('Lakshmi Murthy') && rv.includes('500020') && rv.includes('Not verified yet'), 'review shows entries');
+    if (full) assert(rv.includes('UDYAM-TS-02-0012345') && rv.includes('Vijayawada') && /Yes · consent given/.test(rv), 'review shows MSME, correspondence, disability');
+    else assert(rv.includes('Not answered') && rv.includes('Same as address for communication'), 'review shows defaults');
+    await p.screenshot({ path: `${out}/${name}-R-review.png`, fullPage: true }); await noH('review');
+    await p.locator('[data-edit=contact]').click(); await p.locator('[data-reg-form]').waitFor();
+    assert(await p.locator('#mobile').inputValue() === mobile, 'edit keeps values');
+    await send(); await p.locator('[data-reg-review]').waitFor();
+    await p.locator('[data-confirm]').click();
 
     // OTP
     await p.waitForURL('**/verify-otp');
@@ -102,18 +149,28 @@ const B = 'http://localhost:3000';
     await p.getByText('Thank you for registering with BECCI. Proceed to complete your profile.').waitFor({ timeout: 8000 });
     const m = await db.member.findUnique({ where: { mobile } });
     assert(m.status === 'TEMPORARY' && m.tempNo && !m.appRef && !m.submittedAt, `registration is not a membership application (${m.status} ${m.appRef})`);
-    assert(m.name === 'Lakshmi Murthy' && m.email === '' && m.dob === '1990-08-05' && m.profession === 'professional', 'member fields');
+    const main = full ? 'professional' : 'student';
+    assert(m.name === 'Lakshmi Murthy' && m.email === '' && m.dob === '1990-08-05' && m.profession === main, 'member fields');
     const data = JSON.parse(m.data); const reg = data.reg;
-    assert(reg.gender === 'Female' && reg.state === 'Telangana' && reg.district === 'Hyderabad' && reg.addressLine1 && reg.addressLine2 && reg.addressLine3, 'address saved');
-    assert(m.communityId && /Mudiraj/.test(reg.communityName), 'caste saved');
-    assert(data.bdp.primaryRole === 'professional' && data.bdp.roles.join() === 'professional', 'profession saved as primary role');
+    assert(reg.gender === 'Female' && reg.state === 'Telangana' && reg.district === 'Hyderabad' && reg.addressLine1 && reg.addressLine2 && reg.addressLine3 && reg.pin === '500020', 'address saved');
+    assert(reg.addresses.communication.country === 'India' && reg.addresses.permanent.sameAs === 'communication', 'address set saved');
+    assert(m.communityId && /Mudiraj/.test(reg.communityName) && reg.communityDeclaration.basis === 'self-declared', 'caste saved as declaration');
+    assert(data.bdp.primaryRole === main && data.bdp.roles.join() === (full ? 'professional,business' : 'student'), 'roles saved, first is main');
+    assert(!/disability/i.test(JSON.stringify(reg)), 'disability not in the general record');
+    if (full) {
+      assert(reg.addresses.correspondence.city === 'Vijayawada' && reg.addresses.correspondence.pin === '520010', 'correspondence saved');
+      assert(reg.msme.status === 'Yes' && reg.msme.udyam === 'UDYAM-TS-02-0012345' && reg.msme.enterpriseCategory === 'Micro' && reg.msme.verified === false, 'MSME saved as unverified');
+      assert(data.sensitive.disability && !/Yes/.test(data.sensitive.disability), 'disability stored encrypted');
+    } else {
+      assert(reg.msme === null && !data.sensitive.disability && reg.addresses.correspondence.sameAs === 'communication', 'minimal path saved');
+    }
     assert(reg.consentRecord.terms === true && reg.consentRecord.comms === false, 'consent recorded');
-    assert(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v3')) === null, 'draft cleared');
+    assert(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v4')) === null, 'draft cleared');
     await p.screenshot({ path: `${out}/${name}-A4.png`, fullPage: true }); await noH('welcome');
 
     // 4 · profile for the chosen profession (no second profession picker)
     await p.locator('[data-complete-profile]').click();
-    await p.waitForURL('**/onboarding/professional');
+    await p.waitForURL(`**/onboarding/${main}`);
 
     // 7 · upgrade membership
     await p.goto(`${B}/apply`);

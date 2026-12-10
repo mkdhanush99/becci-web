@@ -1,6 +1,7 @@
 import "server-only";
 // Admin console data (Figma U1–U3). Rows carry only what the member list shows; sensitive fields are masked here,
 // on the server, and revealed only through the audited reveal action.
+import { decryptField } from "./business-server";
 import { db } from "./db";
 import { registrationId, roleTitle } from "./bdp";
 import { bizCompletion, parseBiz } from "./business";
@@ -62,9 +63,10 @@ export const SENSITIVE = {
   dob: "Date of birth",
   address: "Residential address",
   community: "Community",
+  disability: "Disability status",
 } as const;
 export type SensitiveField = keyof typeof SENSITIVE;
-export const REVEAL_REASONS = ["Account recovery request", "Duplicate investigation", "Member asked for support"] as const;
+export const REVEAL_REASONS = ["Account recovery request", "Duplicate investigation", "Member asked for support", "Welfare-scheme eligibility check"] as const;
 
 export async function sensitiveValue(memberId: string, field: SensitiveField): Promise<string> {
   const m = await db.member.findUnique({ where: { id: memberId }, include: { community: true } });
@@ -74,7 +76,23 @@ export async function sensitiveValue(memberId: string, field: SensitiveField): P
     case "mobile": return m.mobile ? `+91 ${m.mobile}` : "—";
     case "email": return m.email || "—";
     case "dob": return m.dob || "—";
-    case "address": return [reg.address1, reg.address2, reg.city, reg.district, reg.state || reg.addrState, reg.pincode].filter(Boolean).join(", ") || "—";
+    case "address": {
+      const comm = [reg.addressLine1 || reg.address1, reg.addressLine2 || reg.address2, reg.addressLine3 || reg.city, reg.district, reg.state || reg.addrState, reg.pin || reg.pincode].filter(Boolean).join(", ") || "—";
+      const extra = (k: "correspondence" | "permanent") => {
+        const a = (reg as unknown as { addresses?: Record<string, Record<string, string>> }).addresses?.[k];
+        if (!a) return "";
+        return a.sameAs ? ` · ${k}: same` : ` · ${k}: ${[a.door, a.street, a.city, a.district, a.state, a.pin].filter(Boolean).join(", ")}`;
+      };
+      return comm + extra("correspondence") + extra("permanent");
+    }
+    case "disability": {
+      const ct = (JSON.parse(m.data || "{}").sensitive ?? {}).disability as string | undefined;
+      if (!ct) return "Not answered";
+      try {
+        const d = JSON.parse(decryptField(ct)) as { status: string; consent: { at: string } | null };
+        return d.status === "Yes" ? `Yes · consent given ${d.consent?.at?.slice(0, 10) ?? ""}` : "No";
+      } catch { return "Stored value could not be read (encryption key changed)"; }
+    }
     case "community": return m.community ? `${m.community.name} (${m.community.state})` : reg.communityOther || "—";
   }
 }

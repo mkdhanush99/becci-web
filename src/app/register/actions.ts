@@ -13,6 +13,7 @@ import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
 import { ASPIRATION_GROUPS, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
 import { DISTRICTS, INDIAN_STATES, ageOf, GENDERS } from "@/lib/regform";
+import { encryptField } from "@/lib/business-server";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
@@ -23,12 +24,43 @@ const safeNext = (v: unknown) => (typeof v === "string" && /^\/p\/[a-z0-9-]{3,60
 export type FieldErrors = Record<string, string>;
 
 const CONSENT_VERSION = "bdp-terms-v1.0/privacy-v1.0";
+const DISABILITY_PURPOSE = "welfare-scheme eligibility; visible only to authorised BECCI officers";
 const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Basic registration, one screen at a time: 1 personal → 2 address → 3 caste → 4 profession → 5 mobile and email.
- * Email is optional; every other field is required. Age is derived from the date of birth, never entered. */
+const PIN = /^[1-9]\d{5}$/;
+/** Udyam Registration Number format, e.g. UDYAM-TS-02-0012345. Format check only: it is not verified with the government here. */
+const UDYAM = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
+const ENTERPRISE = ["Micro", "Small", "Medium"];
+/** Roles for which an enterprise (and so MSME status) is likely; other roles are not asked about MSME. */
+const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
+export type AddrKind = "comm" | "corr" | "perm";
+const AK: Record<AddrKind, { state: string; district: string; l1: string; l2: string; l3: string; pin: string }> = {
+  comm: { state: "state", district: "district", l1: "addressLine1", l2: "addressLine2", l3: "addressLine3", pin: "pin" },
+  corr: { state: "corrState", district: "corrDistrict", l1: "corrLine1", l2: "corrLine2", l3: "corrLine3", pin: "corrPin" },
+  perm: { state: "permState", district: "permDistrict", l1: "permLine1", l2: "permLine2", l3: "permLine3", pin: "permPin" },
+};
+const rolesOf = (v: RegValues) => [...new Set(String(v.professions || v.profession || "").split(",").map((x) => x.trim()).filter(isRole))];
+
+function checkAddress(v: RegValues, k: AddrKind, e: FieldErrors) {
+  const f = AK[k];
+  if (!INDIAN_STATES.includes(v[f.state])) { e[f.state] = "Choose the state."; return; }
+  const list = DISTRICTS[v[f.state]];
+  const d = clean(v[f.district]);
+  if (!d || (list && !list.includes(d))) { e[f.district] = "Choose the district."; return; }
+  if (!clean(v[f.l1], 150)) e[f.l1] = "Enter the door or building.";
+  if (!clean(v[f.l2], 150)) e[f.l2] = "Enter the street or locality.";
+  if (!clean(v[f.l3], 150)) e[f.l3] = "Enter the village, town or city.";
+  if (!PIN.test(v[f.pin] || "")) e[f.pin] = "PIN code must be 6 digits.";
+}
+const addressOf = (v: RegValues, k: AddrKind) => {
+  const f = AK[k];
+  return { door: clean(v[f.l1], 150), street: clean(v[f.l2], 150), city: clean(v[f.l3], 150), district: clean(v[f.district]), state: v[f.state], pin: v[f.pin], country: "India" };
+};
+
+/** Basic registration in sections: 1 personal (incl. optional disability status) → 2 addresses → 3 caste → 4 roles and
+ * MSME → 5 mobile and email. Email and disability status are optional; everything else is required. Age is derived. */
 export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5 | "all"): Promise<FieldErrors> {
   const e: FieldErrors = {};
   const s = (n: number) => step === "all" || step === n;
@@ -40,22 +72,30 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
     if (age === null) e.dob = "Enter your date of birth.";
     else if (new Date(v.dob) > new Date() || age > 120) e.dob = "Enter a valid date of birth.";
     if (!GENDERS.includes(v.gender)) e.gender = "Choose your gender.";
+    if (v.disability && !["Yes", "No"].includes(v.disability)) e.disability = "Choose Yes or No, or leave it unanswered.";
+    if (v.disability === "Yes" && v.disabilityConsent !== "on") e.disabilityConsent = "Give your consent to record this, or leave the question unanswered.";
   }
   if (s(2)) {
-    if (!INDIAN_STATES.includes(v.state)) e.state = "Choose your state.";
-    else {
-      const list = DISTRICTS[v.state];
-      const d = clean(v.district);
-      if (!d || (list && !list.includes(d))) e.district = "Choose your district.";
-      else for (const k of ["addressLine1", "addressLine2", "addressLine3"]) if (!clean(v[k], 150)) e[k] = "Enter this address line.";
-    }
+    checkAddress(v, "comm", e);
+    if (v.corrSame !== "on") checkAddress(v, "corr", e);
+    if (v.permSame !== "on") checkAddress(v, "perm", e);
   }
   if (s(3)) {
-    if (!INDIAN_STATES.includes(v.state)) e.communityId = "Choose your state in the address step first.";
+    if (!INDIAN_STATES.includes(v.state)) e.communityId = "Choose your state in the address section first.";
     else if (!v.communityId) e.communityId = "Choose your caste. If yours is not listed, choose Others.";
     else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your caste as declared.";
   }
-  if (s(4) && !isRole(v.profession || "")) e.profession = "Choose your profession.";
+  if (s(4)) {
+    const roles = rolesOf(v);
+    if (!roles.length) e.professions = "Choose at least one.";
+    if (roles.some((r) => MSME_ROLES.includes(r))) {
+      if (!["Yes", "No"].includes(v.msme)) e.msme = "Choose Yes or No.";
+      else if (v.msme === "Yes") {
+        if (!UDYAM.test((v.udyam || "").toUpperCase().replace(/\s/g, ""))) e.udyam = "Enter the Udyam number like UDYAM-TS-02-0012345.";
+        if (!ENTERPRISE.includes(v.enterpriseCategory)) e.enterpriseCategory = "Choose Micro, Small or Medium.";
+      }
+    }
+  }
   if (s(5)) {
     if (!MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
     if (v.email && !EMAIL.test(v.email)) e.email = "Enter an email address like name@example.com, or leave it empty.";
@@ -63,9 +103,9 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
   return e;
 }
 
-/** "Send code": validates, saves the registration (membership application) and sends the OTP. */
+/** "Confirm and send code": validates, saves the registration and sends the OTP. */
 export async function submitRegistration(v: RegValues): Promise<{ errors?: FieldErrors; error?: string } | void> {
-  if (JSON.stringify(v).length > 5_000) return { error: "Form data too large." };
+  if (JSON.stringify(v).length > 10_000) return { error: "Form data too large." };
   const errors = await validateRegistration(v, "all");
   if (v.consentTerms !== "on") errors.consentTerms = "Agree to the Terms and Privacy notice to continue.";
   if (Object.keys(errors).length) return { errors };
@@ -90,16 +130,32 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   const name = clean(v.fullName, 150);
   const parts = name.split(" ");
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const roles = rolesOf(v);
+  const primary = roles[0];
+  const comm = addressOf(v, "comm");
+  const askMsme = roles.some((r) => MSME_ROLES.includes(r));
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
-    dob: v.dob, gender: v.gender, state: v.state, district: clean(v.district),
-    addressLine1: clean(v.addressLine1, 150), addressLine2: clean(v.addressLine2, 150), addressLine3: clean(v.addressLine3, 150), profession: v.profession, communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
+    dob: v.dob, gender: v.gender, state: v.state, district: comm.district, pin: comm.pin, country: "India",
+    addressLine1: comm.door, addressLine2: comm.street, addressLine3: comm.city,
+    addresses: {
+      communication: comm,
+      correspondence: v.corrSame === "on" ? { sameAs: "communication" } : addressOf(v, "corr"),
+      permanent: v.permSame === "on" ? { sameAs: "communication" } : addressOf(v, "perm"),
+    },
+    profession: primary, professions: roles,
+    // MSME is self-declared. "verified" stays false until an authorised check confirms it.
+    msme: askMsme ? (v.msme === "Yes" ? { status: "Yes", udyam: v.udyam.toUpperCase().replace(/\s/g, ""), enterpriseCategory: v.enterpriseCategory, verified: false } : { status: "No" }) : null,
+    communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
+    communityDeclaration: { declaredAt: new Date().toISOString(), basis: "self-declared" },
     consentRecord: { version: CONSENT_VERSION, at: new Date().toISOString(), terms: true, privacy: true, comms: v.consentComms === "on", ip },
     _bdp: true, _unified: true, _minimal: true,
   };
+  // Disability status is sensitive: stored encrypted, outside the general registration record, with its consent.
+  const sensitive = v.disability ? { disability: encryptField(JSON.stringify({ status: v.disability, consent: v.disability === "Yes" ? { at: new Date().toISOString(), purpose: DISABILITY_PURPOSE } : null })) } : {};
   const fields = {
-    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: v.dob, communityId, profession: v.profession,
-    data: JSON.stringify({ reg, bdp: { roles: [v.profession], primaryRole: v.profession, aspirations: [] } }),
+    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: v.dob, communityId, profession: primary,
+    data: JSON.stringify({ reg, sensitive, bdp: { roles, primaryRole: primary, aspirations: [] } }),
   };
   const reset = retest ? { appRef: null, submittedAt: null, memberNo: null, categoryId: null, memberSince: null, validFrom: null, validUntil: null, statusNote: "" } : {};
   await db.member.upsert({ where: { mobile }, update: { ...fields, ...reset }, create: { mobile, ...fields } });

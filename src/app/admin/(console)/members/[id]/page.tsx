@@ -74,6 +74,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
           { field: "dob", label: "Date of birth", masked: m.dob ? "•• / •• / ••••" : "—" },
           { field: "address", label: "Residential address", masked: "Hidden" },
           { field: "community", label: "Community", masked: "Hidden — eligibility declaration" },
+          { field: "disability", label: "Disability status", masked: data.sensitive?.disability ? "Hidden — sensitive, consent-based" : "Not answered" },
           { field: "_role", label: "Primary role", masked: bdp.primaryRole ? roleTitle(bdp.primaryRole) : m.profession || "Not chosen yet" },
           { field: "_account", label: "Account status", masked: account },
           { field: "_membership", label: "Membership", masked: `${membership.label}${m.statusNote ? ` — ${m.statusNote}` : ""}` },
@@ -102,7 +103,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
 
       {tab === "profile" && (
         <dl className="overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">
-          {([["Roles", (bdp.roles ?? []).map(roleTitle).join(", ") || "None chosen"], ["Primary role", bdp.primaryRole ? roleTitle(bdp.primaryRole) : "—"], ["Looking for", (bdp.aspirations ?? []).join(", ") || "—"],
+          {([["Roles", (bdp.roles ?? []).map(roleTitle).join(", ") || "None chosen"], ["MSME (self-declared)", reg.msme ? ((reg.msme as unknown as { status: string; udyam?: string; enterpriseCategory?: string }).status === "Yes" ? `Yes · ${(reg.msme as unknown as { udyam: string }).udyam} · ${(reg.msme as unknown as { enterpriseCategory: string }).enterpriseCategory} · not verified` : "No") : "Not asked"], ["Primary role", bdp.primaryRole ? roleTitle(bdp.primaryRole) : "—"], ["Looking for", (bdp.aspirations ?? []).join(", ") || "—"],
             ["State", reg.state || reg.addrState || "—"], ["District", reg.district || "—"], ["Registered as", m.memberType.toLowerCase()],
             ["Networking: offers", (bdp.networking?.offer ?? []).join(", ") || "—"], ["Networking: seeks", (bdp.networking?.seek ?? []).join(", ") || "—"],
             ["Profile visibility", bdp.visibility ?? "default"]] as [string, string][]).map(([k, v]) => (
