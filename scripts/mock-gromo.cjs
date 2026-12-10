@@ -1,6 +1,6 @@
 // Local mock of the GroMo IndiaSales agency API (staging contract), for e2e only.
 // Usage: GROMO_MOCK_API_KEY=.. GROMO_MOCK_ENC_KEY=<32 chars> node scripts/mock-gromo.cjs   (port 4598)
-// Validates x-api-key and decrypts phoneNumber/reportingTo exactly as staging does. Phones ending 09 → 409.
+// Validates x-api-key and decrypts phoneNumber/reportingTo exactly as staging does. Phones ending 09 → 400 "already exists" (as staging).
 const http = require('http'), crypto = require('crypto');
 const KEY = process.env.GROMO_MOCK_API_KEY || 'mock-api-key', ENC = process.env.GROMO_MOCK_ENC_KEY || 'm'.repeat(32);
 const users = new Map(), calls = [];
@@ -11,6 +11,7 @@ const dec = (v, iv) => {
 const send = (res, s, j) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)); };
 http.createServer((req, res) => {
   if (req.url === '/__calls') return send(res, 200, calls);
+  if (req.method === 'GET' && req.url.startsWith('/link/')) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><title>IndiaSales mock</title><h1>IndiaSales mock</h1>'); }
   if (req.url === '/__reset') { users.clear(); calls.length = 0; return send(res, 200, {}); }
   let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
     if (req.headers['x-api-key'] !== KEY) return send(res, 401, { msg: 'Unauthorized', success: false, data: {} });
@@ -26,9 +27,9 @@ http.createServer((req, res) => {
     }
     if (n === 'createAndLogin') {
       if (!j.personalDetails?.name || typeof j.reportingTo !== 'string') return send(res, 400, { msg: ['name is required'], success: false });
-      if (phone.endsWith('09')) return send(res, 409, { msg: 'User already exists', success: false, data: {} });
+      if (phone.endsWith('09')) return send(res, 400, { msg: 'A User with this Phone No / Email already exists', success: false, data: {} });
       users.set(phone, 'u' + users.size);
-      return send(res, 200, { success: true, msg: 'ok', data: { userId: users.get(phone), accessToken: 'tok-' + crypto.randomBytes(6).toString('hex') } });
+      return send(res, 200, { success: true, msg: 'ok', data: { tokenType: 'transfer_token', expiredIn: '3600 seconds', userId: users.get(phone), accessToken: 'tok-' + crypto.randomBytes(6).toString('hex') } });
     }
     send(res, 404, { msg: 'not found', success: false });
   });

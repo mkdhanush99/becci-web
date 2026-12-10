@@ -16,7 +16,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await db.apiUsage.deleteMany({ where: { provider: 'gromo' } });
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 960 } });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(`${p.url()} ${e.message}`));
   await p.goto(`${BASE}/sign-in`); await p.fill('#mobile', MOBILE); await p.getByRole('button', { name: /code/i }).first().click();
   await p.waitForURL('**/verify-otp**'); await p.getByLabel('Verification code').fill('1234'); await p.getByRole('button', { name: /Verify/ }).click();
   await p.waitForURL((u) => !u.pathname.startsWith('/verify-otp'));

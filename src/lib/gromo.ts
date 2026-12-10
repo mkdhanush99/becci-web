@@ -5,8 +5,9 @@
 //   header x-api-key; phoneNumber and reportingTo are AES-256-CBC encrypted with the agency encryption key
 //   (UTF-8, 32 bytes) and a random 16-character IV sent in `iv`; ciphertext is Base64 then URL-encoded.
 //   The member is then sent to {WEB_BASE}/link/{accessToken}.
-// The success-response shape (where the access token sits) is not yet confirmed against a created user, so
-// token extraction below accepts the likely field names and fails closed when none is present.
+// Responses confirmed on staging 2026-12-10: success → {success:true, data:{accessToken, tokenType, userId?, expiredIn}};
+// a number already on GroMo outside this agency → 400 "A User with this Phone No / Email already exists";
+// transfer-token for a user not under this agency → 403 "User not found". The token is valid for 3600 seconds.
 // Never logged or stored: the API key, encryption key, IV, ciphertext, phone number or access token.
 import "server-only";
 import crypto from "node:crypto";
@@ -119,7 +120,7 @@ export async function gromoHandoff(member: { id: string; mobile: string; name: s
     personalDetails: { name: member.name.trim().slice(0, 100) },
     reportingTo: encryptField(cfg.reportingTo, cfg.encKey, iv),
   });
-  if (r.status === 409) {
+  if (r.status === 409 || /already exists/i.test(r.msg)) {
     await db.partnerLink.upsert({ where, create: { memberId: member.id, provider: "gromo", environment: cfg.env, state: "conflict_409", consentAt }, update: { state: "conflict_409", consentAt } });
     return { ok: false, reason: "conflict" };
   }
