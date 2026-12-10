@@ -54,11 +54,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 }
 
 async function MembershipTab({ id }: { id: string }) {
-  const [m, docs, payments] = await Promise.all([
+  const [m, docs, payments, waiver] = await Promise.all([
     db.member.findUnique({ where: { id }, include: { community: true, category: true } }),
     // Registration documents only; business logos, gallery and catalogue photos belong to the business pages.
     db.document.findMany({ where: { memberId: id, kind: { notIn: ["profile_photo", "business_logo", "business_document", "gallery_photo", "catalogue_photo"] } }, select: { id: true, kind: true, label: true, status: true }, orderBy: { createdAt: "desc" } }),
     db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }], take: 20 }),
+    db.feeWaiver.findUnique({ where: { memberId: id } }),
   ]);
   if (!m) return null;
   const view = memberView(m);
@@ -138,6 +139,12 @@ async function MembershipTab({ id }: { id: string }) {
                 </tbody>
               </table>
             </div>
+          )}
+          {waiver && (
+            <p className="t-body-s mt-3 rounded-[14px] border border-border-default px-4 py-3 text-text-primary" data-member-waiver>
+              <StatusPill tone="info">Waived</StatusPill> <span className="ml-2">Joining fee ₹{waiver.originalFee.toLocaleString("en-IN")} · waived ₹{waiver.waived.toLocaleString("en-IN")} · payable ₹{waiver.payable.toLocaleString("en-IN")}</span>
+              <span className="t-caption block text-text-secondary">{waiver.source === "policy" ? "Under BECCI's initial fee waiver." : "Waived by the BECCI Secretariat."} A waiver is not a payment, so it has no receipt.</span>
+            </p>
           )}
         </Section>
       </div>

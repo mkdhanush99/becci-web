@@ -17,6 +17,7 @@ import { memberSchemeActivity } from "@/lib/scheme-analytics";
 import { STAGE_LABEL, isStage } from "@/lib/scheme-stages";
 import { RecordActions, RevealRows } from "./RecordClient";
 import { MembershipPanel } from "./MembershipPanel";
+import { quoteFor } from "@/lib/fee-waiver-server";
 import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/lib/membership";
 
 /** Term dates are stored as the UTC midnight of the IST day; show them as that day. */
@@ -57,6 +58,8 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const sa = tab === "schemes" && ops ? await memberSchemeActivity(id) : null;
   const payments = tab === "membership" && ops ? await db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] }) : [];
   const categories = tab === "membership" && ops && m.status === "APPROVED" ? await db.category.findMany({ select: { id: true, name: true, fee: true }, orderBy: { id: "asc" } }) : [];
+  const waiver = tab === "membership" && ops ? await db.feeWaiver.findUnique({ where: { memberId: id } }) : null;
+  const quotes = Object.fromEntries(await Promise.all(categories.filter((c) => c.fee > 0).map(async (c) => [c.id, await quoteFor(id, c.id, c.fee)] as const)));
   const ms = membershipState(m);
   const label: Record<string, string> = { membership: "Membership", overview: "Overview", profile: "Profile", businesses: `Businesses (${live.length})`, schemes: "Scheme activity", enquiries: "Enquiries (metadata)", notes: `Notes${notes.length ? ` (${notes.length})` : ""}`, audit: "Audit" };
   const openDupes = notes.filter((n) => n.kind === "duplicate" && n.open);
@@ -97,7 +100,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
           </dl>
           {ms.due && <div className="rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary">Renewal due: the term ends in {ms.daysLeft} days.</div>}
           {ms.active && ms.memberNo && <p className="t-body-s"><a href={`/api/membership/certificate?member=${id}`} className="font-medium text-text-accent hover:underline">Download membership certificate (PDF)</a></p>}
-          <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
+          <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} quotes={quotes} waiver={waiver && { originalFee: waiver.originalFee, waived: waiver.waived, payable: waiver.payable, source: waiver.source, policyVersion: waiver.policyVersion, reason: waiver.reason }} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
             today={istDay(today())} defaultFrom={ms.validFrom ? istDay(ms.validFrom) : istDay(today())} defaultUntil={ms.validUntil ? istDay(ms.validUntil) : istDay(termEnd(today()))}
             methods={METHODS} purposes={PURPOSES}
             payments={payments.map((p) => ({ id: p.id, receiptNo: p.receiptNo, amount: p.amount, method: p.method, reference: p.reference, purpose: p.purpose, paidOn: termDay(p.paidOn),

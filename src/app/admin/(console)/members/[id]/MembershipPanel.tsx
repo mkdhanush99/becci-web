@@ -16,8 +16,10 @@ function Done({ st }: { st: MState }) {
   return null;
 }
 
-export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categories, today, defaultFrom, defaultUntil, payments, methods, purposes }: {
-  memberId: string; canRenew: boolean; canPay: boolean; canActivate: boolean; categories: { id: number; name: string; fee: number }[]; today: string; defaultFrom: string; defaultUntil: string;
+export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categories, quotes = {}, waiver = null, today, defaultFrom, defaultUntil, payments, methods, purposes }: {
+  memberId: string; canRenew: boolean; canPay: boolean; canActivate: boolean; categories: { id: number; name: string; fee: number }[]; today: string;
+  quotes?: Record<number, { originalFee: number; waived: number; payable: number; eligible: boolean; why: string }>;
+  waiver?: { originalFee: number; waived: number; payable: number; source: string; policyVersion: number | null; reason: string } | null; defaultFrom: string; defaultUntil: string;
   payments: PaymentRow[]; methods: Record<string, string>; purposes: Record<string, string>;
 }) {
   const [pay, payAct, payPending] = useActionState(recordPaymentAction, null);
@@ -71,6 +73,12 @@ export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categ
       </section>
 
       <aside className="flex flex-col gap-6">
+        {waiver && (
+          <div className="t-body-s rounded-ds-md border border-border-default bg-bg-surface p-4" data-recorded-waiver>
+            <p className="t-label-m text-text-primary">Joining fee waived</p>
+            <p className="text-text-secondary">Fee ₹{waiver.originalFee.toLocaleString("en-IN")} · waived ₹{waiver.waived.toLocaleString("en-IN")} · payable ₹{waiver.payable.toLocaleString("en-IN")} · {waiver.source === "policy" ? `policy v${waiver.policyVersion}` : `case by case: ${waiver.reason}`}</p>
+          </div>
+        )}
         {canActivate && (
           <form action={actAct} className="flex flex-col gap-3 rounded-ds-md border-2 border-action-primary bg-bg-surface p-5">
             <h3 className="t-h4 text-text-primary">Activate membership</h3>
@@ -79,6 +87,12 @@ export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categ
             <div key={JSON.stringify(act?.values ?? {})} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5"><span className="t-label-m">Category</span>
               <select name="categoryId" required defaultValue={act?.values?.categoryId ?? ""} className={field}><option value="" disabled>Choose</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.fee ? ` · ₹${c.fee.toLocaleString("en-IN")}` : " · no fee"}</option>)}</select></label>
+            {categories.some((c) => c.fee > 0) && (
+              <ul className="t-caption flex flex-col gap-1 rounded-ds-md bg-bg-subtle p-3 text-text-secondary" data-activation-quotes>
+                {categories.filter((c) => c.fee > 0).map((c) => { const q = quotes[c.id]; return (
+                  <li key={c.id} data-quote={c.id}>{c.name}: fee ₹{c.fee.toLocaleString("en-IN")}{q?.eligible ? <> · waived ₹{q.waived.toLocaleString("en-IN")} · <span className="font-medium text-text-primary">payable ₹{q.payable.toLocaleString("en-IN")}</span></> : " · no waiver"}{q && <span className="block">{q.why}</span>}</li>); })}
+              </ul>
+            )}
             <label className="flex flex-col gap-1.5"><span className="t-label-m">Fee waiver reason (only if no joining payment)</span><input name="waiver" defaultValue={act?.values?.waiver} className={field} /></label>
             </div>
             <Done st={act} />

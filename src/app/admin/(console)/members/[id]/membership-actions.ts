@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { scopeError } from "@/lib/jurisdiction-server";
+import { currentPolicy, quoteFor, recordWaiver } from "@/lib/fee-waiver-server";
 import type { Scope } from "@/lib/jurisdiction";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
@@ -102,12 +103,29 @@ export async function activateAction(_: MState, fd: FormData): Promise<MState> {
   if (m.status !== "APPROVED") return { error: "Only an approved application can be activated. Use Application review for earlier steps.", values };
   const cat = await db.category.findUnique({ where: { id: categoryId } });
   if (!cat) return { error: "Choose the membership category.", values };
+  let feeNote = `category ${cat.name}`;
   if (cat.fee > 0) {
-    const paid = await db.payment.findFirst({ where: { memberId, purpose: "joining", voidedAt: null } });
-    if (!paid && waiver.length < 5) return { error: `${cat.name} has a fee of ₹${cat.fee.toLocaleString("en-IN")}. Record the joining payment first, or give the reason it is waived.`, values };
+    // Initial fee waiver: an existing waiver, or the current approved policy. A waiver is recorded as waived, never as paid.
+    const prior = await db.feeWaiver.findUnique({ where: { memberId } });
+    const q = prior ? { eligible: true, waived: prior.waived, payable: prior.payable, why: "waiver already on record" } : await quoteFor(memberId, cat.id, cat.fee);
+    const paid = (await db.payment.findMany({ where: { memberId, purpose: "joining", voidedAt: null }, select: { amount: true } })).reduce((n, p) => n + p.amount, 0);
+    const fee = `₹${cat.fee.toLocaleString("en-IN")}`;
+    if (q.eligible) {
+      if (q.payable > paid) return { error: `${cat.name}: joining fee ${fee}, waiver −₹${q.waived.toLocaleString("en-IN")}, payable ₹${q.payable.toLocaleString("en-IN")}. ${paid ? `₹${paid.toLocaleString("en-IN")} is recorded. ` : ""}Record the joining payment first.`, values };
+      if (!prior) {
+        try { await recordWaiver(a.id, { memberId, source: "policy", policyVersion: (await currentPolicy())?.version ?? null, categoryId: cat.id, originalFee: cat.fee, waived: q.waived, payable: q.payable, reason: q.why }); }
+        catch { return { error: "A fee waiver was recorded for this member a moment ago. Reload and try again.", values }; }
+      }
+      feeNote = `category ${cat.name} · fee ${fee} · waived ₹${q.waived.toLocaleString("en-IN")} · payable ₹${q.payable.toLocaleString("en-IN")}`;
+    } else if (!paid) {
+      if (waiver.length < 5) return { error: `${cat.name} has a fee of ${fee}. ${q.why} Record the joining payment first, or give the reason it is waived.`, values };
+      try { await recordWaiver(a.id, { memberId, source: "manual", policyVersion: null, categoryId: cat.id, originalFee: cat.fee, waived: cat.fee, payable: 0, reason: waiver }); }
+      catch { return { error: "A fee waiver is already recorded for this member.", values }; }
+      feeNote = `category ${cat.name} · fee ${fee} waived: ${waiver}`;
+    }
   }
   const u = await activateMembership(memberId, a.id, { categoryId: cat.id });
-  await audit(a.id, `status:${m.status}→ACTIVE`, `${m.name} (${memberId})`, waiver ? `fee waived: ${waiver}` : `category ${cat.name}`);
+  await audit(a.id, `status:${m.status}→ACTIVE`, `${m.name} (${memberId})`, feeNote);
   await statusEmail(u, "ACTIVE", "", m.status);
   await notify(memberId, "Your membership is active", `${cat.name}. Membership number ${u.memberNo ? `BECCI-${String(u.memberNo).padStart(6, "0")}` : ""}.`, "/profile");
   back(memberId);

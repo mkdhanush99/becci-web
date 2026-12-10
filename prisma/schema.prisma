@@ -1050,3 +1050,38 @@ model CommunityVerificationEvent {
 
   @@index([verificationId])
 }
+
+// Initial membership fee waiver (Phase E). Settings are versioned: every save adds a row; the highest version is
+// current. Off by default; enabling needs BECCI's approval reference. No amount or rule is preset.
+model FeeWaiverPolicy {
+  id          Int      @id @default(autoincrement())
+  version     Int      @unique
+  enabled     Boolean  @default(false)
+  title       String   @default("")
+  mode        String   @default("full") // full | percent | amount
+  value       Int      @default(0) // percent (1–100) or rupees, by mode
+  categories  String   @default("[]") // JSON array of Category ids the waiver covers
+  windowFrom  String   @default("") // YYYY-MM-DD: applications submitted on or after (optional)
+  windowTo    String   @default("") // YYYY-MM-DD: applications submitted on or before (optional)
+  cap         Int? // most waivers under this version (optional)
+  approvalRef String   @default("") // committee resolution / approval reference
+  approvedOn  String   @default("")
+  note        String   @default("")
+  createdBy   String
+  createdAt   DateTime @default(now())
+}
+
+// A waiver applied to one member's initial (joining) fee. Never a payment: payments stay in Payment.
+model FeeWaiver {
+  id            String   @id @default(cuid())
+  memberId      String   @unique // at most one initial waiver per member
+  source        String // policy | manual
+  policyVersion Int?
+  categoryId    Int
+  originalFee   Int // rupees
+  waived        Int
+  payable       Int
+  reason        String   @default("")
+  appliedBy     String
+  appliedAt     DateTime @default(now())
+}

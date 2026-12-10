@@ -10,6 +10,7 @@ import { formatMemberNo } from "@/lib/membership";
 import { ButtonLink, Card, Icon, MemberPage, StatusPill, TrustNote, cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 import { ApplyForm } from "./ApplyForm";
+import { quoteFor } from "@/lib/fee-waiver-server";
 
 export const metadata: Metadata = { title: "Upgrade membership" };
 
@@ -91,6 +92,7 @@ export default async function ApplyPage() {
   }
 
   const categories = await db.category.findMany({ orderBy: [{ fee: "asc" }, { name: "asc" }], select: { id: true, name: true, fee: true } });
+  const quotes = new Map(await Promise.all(categories.map(async (c) => [c.id, c.fee > 0 ? await quoteFor(m.id, c.id, c.fee) : null] as const)));
   return (
     <MemberPage crumb="Dashboard" back="/dashboard" title="Upgrade to BECCI membership" lead="You are registered with BECCI. Membership is a separate application reviewed by the BECCI Secretariat. It takes one step." aside={aside}>
       <Card className="flex flex-col gap-5 p-6" as="section" aria-labelledby="apply-h">
@@ -120,7 +122,9 @@ export default async function ApplyPage() {
               {categories.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 rounded-ds-md border border-border-default px-4 py-3">
                   <span className="t-label-m text-text-primary">{c.name}</span>
-                  <span className="t-body-s tabular-nums text-text-secondary">{c.fee > 0 ? `₹${c.fee.toLocaleString("en-IN")}` : "Fee to be announced"}</span>
+                  {quotes.get(c.id)?.eligible ? (
+                    <span className="t-body-s text-right tabular-nums text-text-secondary" data-waiver-quote={c.id}><s>₹{c.fee.toLocaleString("en-IN")}</s> <span className="font-medium text-text-primary">₹{quotes.get(c.id)!.payable.toLocaleString("en-IN")}</span><span className="t-caption block">Initial fee waiver applies</span></span>
+                  ) : <span className="t-body-s tabular-nums text-text-secondary">{c.fee > 0 ? `₹${c.fee.toLocaleString("en-IN")}` : "Fee to be announced"}</span>}
                 </li>
               ))}
             </ul>
