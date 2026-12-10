@@ -7,12 +7,14 @@ import { sameOrigin } from "@/lib/same-origin";
 
 export const dynamic = "force-dynamic";
 
-const back = (req: Request, q: string) => NextResponse.redirect(new URL(`/financial-services?${q}`, req.url), 303);
+// Behind the host proxy req.url can be internal (0.0.0.0:3000); build our own redirects from the site URL.
+const origin = (req: Request) => process.env.NEXT_PUBLIC_SITE_URL || req.url;
+const back = (req: Request, q: string) => NextResponse.redirect(new URL(`/financial-services?${q}`, origin(req)), 303);
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });
   const me = await getMember();
-  if (!me) return NextResponse.redirect(new URL("/sign-in", req.url), 303);
+  if (!me) return NextResponse.redirect(new URL("/sign-in", origin(req)), 303);
   if (me.status !== "ACTIVE") return back(req, "e=membership");
   const form = await req.formData().catch(() => null);
   if (form?.get("consent") !== "yes") return back(req, "e=consent");
