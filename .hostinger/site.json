@@ -14,8 +14,8 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "cbebc95",
-    "build": "01a256a4-59fd-753b-bc76-708fb78a3d12",
-    "date": "2026-12-08"
+    "commit": "6a2dbc8",
+    "build": "01a25f76-40a2-7ae9-bdcd-780d00c383ec",
+    "date": "2026-12-10"
   }
 }
