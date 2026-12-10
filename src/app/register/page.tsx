@@ -26,7 +26,7 @@ export default async function RegisterLanding({ searchParams }: { searchParams: 
         <div className="flex flex-col gap-4">
           <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-text-secondary">New to BECCI</span>
           <h2 className="text-[26px] font-medium leading-tight tracking-[-0.01em] text-action-primary md:text-[30px]">Register as a member</h2>
-          <p className="text-[15px] text-text-secondary">Five short screens, then a 6-digit code to confirm your mobile. You can apply for membership after registering.</p>
+          <p className="text-[15px] text-text-secondary">One form, then a 6-digit code to confirm your mobile. You can apply for membership after registering.</p>
           <Link href="/register/details" className={pillPrimary}>Start registration<Icon name="arrow-right" size={16} /></Link>
         </div>
         <div className="flex items-center gap-3 text-[12px] uppercase tracking-[0.12em] text-text-tertiary" aria-hidden><span className="h-px flex-1 bg-border-default" />or<span className="h-px flex-1 bg-border-default" /></div>

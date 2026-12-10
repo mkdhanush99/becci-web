@@ -1,13 +1,13 @@
 "use client";
-// Step 1 of the member journey — basic registration, one screen at a time:
-// personal details → address → caste → profession → mobile and email, then the 6-digit code (step 2).
+// Step 1 of the member journey — basic registration on one form: personal details, address, caste, profession,
+// mobile and email, then "Send code" (step 2: the 6-digit code).
 // Age comes from the date of birth. State drives the District list and the Caste list; District reveals three address
 // lines; "Others" asks for the caste as declared. Email is optional; everything else is required.
 // The draft is kept on this device only until the code is confirmed; it never holds a code or token.
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { Alert, FieldShell, Icon, SelectField, TextField, inputClass, cx } from "@/design/ui";
-import { JoinShell, pillOutline, pillPrimary } from "@/components/JoinShell";
+import { JoinShell, pillPrimary } from "@/components/JoinShell";
 import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { WheelDatePicker } from "@/components/WheelDatePicker";
@@ -17,94 +17,88 @@ import { submitRegistration, validateRegistration, type FieldErrors, type RegVal
 
 const DRAFT = "bdp-registration-draft-v3";
 const GENDERS = ["Male", "Female", "Transgender", "Prefer not to disclose"];
-const SCREENS = [
-  { key: "personal", label: "Personal details", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
-  { key: "address", label: "Address", title: "Your address", lead: "Choose your state and district, then enter your address. It stays private." },
-  { key: "caste", label: "Caste", title: "Your caste", lead: "Recorded as declared for BECCI. It is never shown publicly." },
-  { key: "profession", label: "Profession", title: "What do you do?", lead: "Your next questions depend on this. You can add more roles later." },
-  { key: "contact", label: "Mobile and email", title: "Your mobile and email", lead: "We’ll send a 6-digit code to your mobile to confirm it. Email is optional." },
+const SECTIONS = [
+  { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
+  { key: "address", title: "Your address", lead: "Choose your state and district, then enter your address. It stays private." },
+  { key: "caste", title: "Your caste", lead: "The list follows the state in your address. Recorded as declared; never shown publicly." },
+  { key: "profession", title: "What do you do?", lead: "Your profile questions depend on this. You can add more roles later." },
+  { key: "contact", title: "Mobile and email", lead: "We’ll send a 6-digit code to your mobile to confirm it. Email is optional." },
 ] as const;
-const LAST = SCREENS.length - 1;
-// Which screen shows each field, so a server error opens the right one.
-const FIELD_STEP: Record<string, number> = { fullName: 0, dob: 0, gender: 0, state: 1, district: 1, addressLine1: 1, addressLine2: 1, addressLine3: 1, communityId: 2, profession: 3, mobile: 4, email: 4 };
+// Field order on the page, so the first error gets focus.
+const ORDER = ["fullName", "dob", "gender", "state", "district", "addressLine1", "addressLine2", "addressLine3", "communityId", "profession", "mobile", "email", "consentTerms"];
+const FOCUS: Record<string, string> = { communityId: "community", profession: "profession-first" };
+
+function Section({ n, k, children }: { n: number; k: (typeof SECTIONS)[number]["key"]; children: React.ReactNode }) {
+  const sx = SECTIONS[n];
+  return (
+    <section aria-labelledby={`sec-${k}`} className="flex flex-col gap-5 border-t border-border-default pt-7 first:border-0 first:pt-0" data-reg-section={k}>
+      <div className="flex flex-col gap-1">
+        <h2 id={`sec-${k}`} className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-action-primary md:text-[24px]"><span className="mr-2 text-text-tertiary">{n + 1}.</span>{sx.title}</h2>
+        <p className="text-[15px] text-text-secondary">{sx.lead}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export default function RegistrationWizard() {
-  const [step, setStep] = useState(0);
   const [v, setV] = useState<RegValues>({ consentTerms: "on" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [pending, start] = useTransition();
-  const head = useRef<HTMLHeadingElement>(null);
-  const first = useRef(true);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     try {
       localStorage.removeItem("bdp-registration-draft-v2");
-      const d = JSON.parse(localStorage.getItem(DRAFT) || "null") as { v?: RegValues; step?: number } | null;
-      if (d?.v) { setV({ consentTerms: "on", ...d.v }); setStep(Math.min(d.step ?? 0, LAST)); }
+      const d = JSON.parse(localStorage.getItem(DRAFT) || "null") as { v?: RegValues } | null;
+      if (d?.v) setV({ consentTerms: "on", ...d.v });
     } catch {}
+    setLoaded(true);
   }, []);
-  useEffect(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ v, step })); } catch {} }, [v, step]);
-  useEffect(() => { if (first.current) { first.current = false; return; } head.current?.focus(); }, [step]);
+  // Saved only after the draft has been read, so the empty first render never overwrites it.
+  useEffect(() => { if (loaded) try { localStorage.setItem(DRAFT, JSON.stringify({ v })); } catch {} }, [v, loaded]);
 
   const clearErr = (...ks: string[]) => setErrors((e) => { const n = { ...e }; ks.forEach((k) => delete n[k]); return n; });
   const set = (patch: RegValues) => { setV((p) => ({ ...p, ...patch })); clearErr(...Object.keys(patch)); };
-  const go = (n: number) => { setStep(n); setErrors({}); setFormError(""); };
+  const showErrors = (errs: FieldErrors) => {
+    setErrors(errs);
+    const first = ORDER.find((k) => errs[k]);
+    if (first) requestAnimationFrame(() => {
+      const el = first === "consentTerms" ? document.querySelector<HTMLElement>("input[name=consentTerms]") : document.getElementById(FOCUS[first] ?? first);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.focus({ preventScroll: true });
+    });
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (pending) return;
-    const errs = await validateRegistration(v, (step + 1) as 1 | 2 | 3 | 4 | 5);
-    if (Object.keys(errs).length) { setErrors(errs); return; }
-    if (step < LAST) return go(step + 1);
+    const errs = await validateRegistration(v, "all");
+    if (v.consentTerms !== "on") errs.consentTerms = "Agree to the Terms and Privacy notice to continue.";
+    if (Object.keys(errs).length) return showErrors(errs);
     setFormError("");
     // The draft is cleared before the code is sent (a successful send navigates away) and restored on any error.
     try { localStorage.removeItem(DRAFT); } catch {}
     start(async () => {
       const r = await submitRegistration(v);
-      if (r) try { localStorage.setItem(DRAFT, JSON.stringify({ v, step })); } catch {}
-      if (r?.errors) {
-        setErrors(r.errors);
-        const at = Math.min(...Object.keys(r.errors).map((k) => FIELD_STEP[k] ?? LAST));
-        setStep(at);
-      } else if (r?.error) setFormError(r.error);
+      if (r) try { localStorage.setItem(DRAFT, JSON.stringify({ v })); } catch {}
+      if (r?.errors) showErrors(r.errors);
+      else if (r?.error) setFormError(r.error);
     });
   }
 
-  const s = SCREENS[step];
   const age = v.dob ? ageOf(v.dob) : null;
   const districts = DISTRICTS[v.state ?? ""];
   const showLines = !!(v.district ?? "").trim();
   return (
     <JoinShell tag="Registration" title="Register with" accent="BECCI." headerLink={{ href: "/sign-in", label: "Sign in" }}
-      lead="Five short screens, then a 6-digit code to your mobile. Registering is free and is separate from BECCI membership, which you can apply for later."
-      aside={
-          <ol className="mt-2 hidden max-w-[420px] flex-col lg:flex" aria-label="Registration steps">
-            {SCREENS.map((x, i) => (
-              <li key={x.key} className={cx("flex items-center gap-4 border-t border-border-default py-4 last:border-b", i === step ? "text-action-primary" : "text-text-secondary")}>
-                <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold",
-                  i < step ? "bg-action-primary text-text-on-inverse" : i === step ? "border-2 border-signature-gold text-action-primary" : "border border-border-strong")}>
-                  {i < step ? <Icon name="check" size={16} /> : i + 1}
-                </span>
-                <span className={cx("text-[15px]", i === step && "font-semibold")}>{x.label}</span>
-                {i === LAST && <span className="ml-auto text-[12px] text-text-tertiary">then a 6-digit code</span>}
-              </li>
-            ))}
-          </ol>
-      }>
-          <div className="mb-6 flex items-center gap-3">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-text-secondary">Step {step + 1} of {SCREENS.length}</span>
-            <span className="flex flex-1 gap-1.5" aria-hidden>
-              {SCREENS.map((x, i) => <span key={x.key} className={cx("h-1 flex-1 rounded-full", i <= step ? "bg-signature-gold" : "bg-bg-muted")} />)}
-            </span>
-          </div>
-          <h2 ref={head} tabIndex={-1} className="text-[26px] font-medium leading-tight tracking-[-0.01em] text-action-primary outline-none md:text-[30px]">{s.title}</h2>
-          <p className="mt-2 text-[15px] text-text-secondary">{s.lead}</p>
-
-          <form onSubmit={submit} noValidate className="mt-7 flex flex-col gap-6" data-reg-step={s.key}>
+      lead="One form, then a 6-digit code to your mobile. Registering is free and is separate from BECCI membership, which you can apply for later.">
+          <form onSubmit={submit} noValidate className="flex flex-col gap-7" data-reg-form>
             {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
+            {Object.keys(errors).length > 1 && <p role="alert" className="t-body-s rounded-ds-md bg-status-error-bg px-3 py-2 text-status-error" data-reg-errors>{Object.keys(errors).length} fields need your attention.</p>}
 
-            {s.key === "personal" && (
+            <Section n={0} k="personal">
               <div className="flex flex-col gap-5">
                 <TextField id="fullName" label="Full name" autoComplete="name" autoCapitalize="words" value={v.fullName ?? ""} error={errors.fullName}
                   onChange={(e) => set({ fullName: e.target.value })} className="[&_input]:h-14 [&_input]:text-lg" />
@@ -119,9 +113,9 @@ export default function RegistrationWizard() {
                 <SelectField id="gender" label="Gender" placeholder="Select gender" options={GENDERS} value={v.gender ?? ""} error={errors.gender}
                   onChange={(e) => set({ gender: e.target.value })} className="[&_select]:h-14" />
               </div>
-            )}
+            </Section>
 
-            {s.key === "address" && (
+            <Section n={1} k="address">
               <div className="flex flex-col gap-5">
                 <SelectField id="state" label="State" placeholder="Select state" options={INDIAN_STATES} value={v.state ?? ""} error={errors.state} className="[&_select]:h-14"
                   onChange={(e) => { setV((p) => ({ ...p, state: e.target.value, district: "", communityId: "", communityName: "", communityOther: "" })); clearErr("state", "district", "communityId"); }} />
@@ -139,27 +133,26 @@ export default function RegistrationWizard() {
                   </fieldset>
                 )}
               </div>
-            )}
+            </Section>
 
-            {s.key === "caste" && (
+            <Section n={2} k="caste">
               <div className="flex flex-col gap-3">
-                <p className="t-body-s text-text-secondary">Showing the list for <span className="font-medium text-text-primary">{v.state || "your state"}</span>. <button type="button" onClick={() => go(1)} className="text-text-accent underline">Change state</button></p>
                 <CommunityPicker label="Caste" state={v.state ?? ""} error={errors.communityId}
                   value={{ id: v.communityId ?? "", name: v.communityName ?? "", other: v.communityOther ?? "" }}
                   onChange={(c) => set({ communityId: c.id, communityName: c.name, communityOther: c.other })} />
               </div>
-            )}
+            </Section>
 
-            {s.key === "profession" && (
+            <Section n={3} k="profession">
               <fieldset className="flex flex-col gap-2" aria-describedby={errors.profession ? "profession-err" : undefined}>
                 <legend className="sr-only">Profession</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {ROLES.map((r) => {
+                  {ROLES.map((r, i) => {
                     const on = v.profession === r.key;
                     return (
                       <label key={r.key} className={cx("flex min-h-16 cursor-pointer items-center gap-3 rounded-ds-lg border bg-bg-surface p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-border-focus",
                         on ? "border-2 border-action-primary p-[11px]" : "border-border-default hover:border-border-strong")} data-profession={r.key}>
-                        <input type="radio" name="profession" value={r.key} checked={on} onChange={() => set({ profession: r.key })} className="sr-only" />
+                        <input type="radio" id={i === 0 ? "profession-first" : undefined} name="profession" value={r.key} checked={on} onChange={() => set({ profession: r.key })} className="sr-only" />
                         <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-full", on ? "bg-action-primary text-text-on-inverse" : "bg-bg-subtle text-text-secondary")}><Icon name={r.icon} size={20} /></span>
                         <span className="flex min-w-0 flex-col"><span className="t-label-m text-text-primary">{r.title}</span><span className="t-caption text-text-secondary">{r.description}</span></span>
                       </label>
@@ -168,9 +161,9 @@ export default function RegistrationWizard() {
                 </div>
                 {errors.profession && <p id="profession-err" className="t-caption flex items-center gap-1 text-status-error"><Icon name="alert-circle" size={16} />{errors.profession}</p>}
               </fieldset>
-            )}
+            </Section>
 
-            {s.key === "contact" && (
+            <Section n={4} k="contact">
               <div className="flex flex-col gap-5">
                 <FieldShell id="mobile" label="Mobile number" error={errors.mobile} hint="The 6-digit code is sent here.">
                   <div className={cx(inputClass(!!errors.mobile), "flex h-14 items-center gap-2 text-lg focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
@@ -188,15 +181,14 @@ export default function RegistrationWizard() {
                   <Checkbox name="consentComms" checked={v.consentComms === "on"} onChange={(c) => set({ consentComms: c ? "on" : "" })} label="Send me BECCI programme updates (optional)" />
                 </div>
               </div>
-            )}
+            </Section>
 
-            <div className="flex items-center gap-3">
-              {step > 0 && <button type="button" onClick={() => go(step - 1)} className={pillOutline}><Icon name="arrow-left" size={16} />Back</button>}
-              <button type="submit" disabled={pending} className={cx(pillPrimary, "flex-1")}>
-                {step < LAST ? "Continue" : pending ? "Sending…" : "Send code"}<Icon name="arrow-right" size={16} />
+            <div className="flex flex-col gap-3">
+              <button type="submit" disabled={pending} className={cx(pillPrimary, "w-full")}>
+                {pending ? "Sending…" : "Send code"}<Icon name="arrow-right" size={16} />
               </button>
             </div>
-            {step === 0 && <p className="text-center text-[14px] text-text-secondary">Already registered? <Link href="/sign-in" className="font-medium text-action-primary hover:underline">Sign in</Link></p>}
+            <p className="text-center text-[14px] text-text-secondary">Already registered? <Link href="/sign-in" className="font-medium text-action-primary hover:underline">Sign in</Link></p>
           </form>
     </JoinShell>
   );

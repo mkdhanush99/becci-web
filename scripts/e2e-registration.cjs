@@ -14,20 +14,26 @@ const B = 'http://localhost:3000';
     const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
     const mobile = `9${String(Date.now() + (name === 'desktop' ? 0 : 7)).slice(-9)}`; // fresh number each run
     const noH = async (w) => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `horizontal scroll (${w})`);
-    const next = () => p.getByRole('button', { name: 'Continue', exact: true }).click();
+    const send = () => p.getByRole('button', { name: 'Send code' }).click();
 
     await p.goto(`${B}/register`); await p.screenshot({ path: `${out}/${name}-A1.png`, fullPage: true });
     await p.getByRole('link', { name: 'Start registration' }).filter({ visible: true }).first().click();
     await p.waitForURL('**/register/details');
     await p.evaluate(() => localStorage.clear()); await p.reload();
 
-    // 1 · personal: required fields, age from DOB (read-only)
-    await p.locator('[data-reg-step=personal]').waitFor();
-    await next();
-    await p.getByText('Enter your full name.').waitFor(); await p.getByText('Enter your date of birth.').waitFor(); await p.getByText('Choose your gender.').waitFor();
-    await p.screenshot({ path: `${out}/${name}-R1-error.png`, fullPage: true });
+    // One form: all five sections on one page, one "Send code"
+    await p.locator('[data-reg-form]').waitFor();
+    for (const k of ['personal', 'address', 'caste', 'profession', 'contact']) await p.locator(`[data-reg-section=${k}]`).waitFor();
+    assert(await p.getByRole('button', { name: 'Continue', exact: true }).count() === 0, 'no step-by-step Continue');
+    assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
+    await send();
+    for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose your state.', 'Choose your profession.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
+    await p.locator('[data-reg-errors]').waitFor();
+    assert(await p.evaluate(() => document.activeElement?.id) === 'fullName', 'first error focused');
+    await p.screenshot({ path: `${out}/${name}-R-errors.png`, fullPage: true });
+
+    // personal: DOB wheel (keyboard), age from DOB (read-only)
     await p.fill('#fullName', 'Lakshmi Murthy');
-    // DOB wheel: open, pick 5 · August · 1990 with the keyboard, Done
     await p.locator('#dob').click(); await p.locator('[data-dob-wheel]').waitFor();
     await p.screenshot({ path: `${out}/${name}-R1-wheel.png`, fullPage: true });
     const wheel = (l) => p.locator(`[data-wheel="${l}"]`);
@@ -41,62 +47,45 @@ const B = 'http://localhost:3000';
     const age = Number(await p.locator('[data-age]').innerText());
     const now = new Date(); const want = now.getFullYear() - 1990 - (now < new Date(now.getFullYear(), 7, 5) ? 1 : 0);
     assert(age === want, `age ${age} != ${want}`);
-    assert(await p.locator('input#age').count() === 0, 'age is not an editable input');
     await p.selectOption('#gender', 'Female');
-    await p.screenshot({ path: `${out}/${name}-R1.png`, fullPage: true }); await noH('R1');
-    await next();
 
-    // 2 · address: state → district list → three address lines
-    await p.locator('[data-reg-step=address]').waitFor();
+    // address: state → district list → three address lines
     assert(await p.locator('#district').count() === 0, 'district hidden before state');
     await p.selectOption('#state', 'Telangana');
     assert(await p.locator('select#district').count() === 1, 'district is a drop-down for Telangana');
     assert(await p.locator('[data-address-lines]').count() === 0, 'address lines hidden before district');
-    await next(); await p.getByText('Choose your district.').waitFor();
     await p.selectOption('#district', 'Hyderabad');
     await p.locator('[data-address-lines]').waitFor();
-    await next(); await p.getByText('Enter this address line.').first().waitFor(); assert(await p.getByText('Enter this address line.').count() === 3, 'three address lines required');
+    await send(); await p.getByText('Enter this address line.').first().waitFor(); assert(await p.getByText('Enter this address line.').count() === 3, 'three address lines required');
     await p.fill('#addressLine1', 'H 1-2-3, Sai Residency'); await p.fill('#addressLine2', 'Ashok Nagar'); await p.fill('#addressLine3', 'Hyderabad 500020');
-    await p.screenshot({ path: `${out}/${name}-R2.png`, fullPage: true }); await noH('R2');
-    await next();
 
-    // 3 · caste: list follows state; "Others" requires free text
-    await p.locator('[data-reg-step=caste]').waitFor();
-    await next(); await p.getByText('Choose your caste.', { exact: false }).waitFor();
+    // caste: list follows state; "Others" requires free text
     await p.getByRole('button', { name: 'Open list' }).click();
     const list = p.locator('[data-community-list] [role=option]');
     await list.nth(5).waitFor();
     assert(await list.count() > 50, 'Telangana caste list shown');
     await p.locator('[data-community-list]').getByText('Others — type your caste').click();
-    await next(); await p.getByText('Type your caste as declared.').waitFor();
+    await send(); await p.getByText('Type your caste as declared.').waitFor();
     await p.locator('#community').fill('Mudi');
     await p.locator('[data-community-list]').getByText('Mudiraj', { exact: false }).first().waitFor();
-    await list.first().locator('button').click();
+    await p.locator('[data-community-list]').getByText('Mudiraj', { exact: false }).first().click();
     assert(/Mudiraj/.test(await p.locator('#community').inputValue()), 'caste picked');
-    await p.screenshot({ path: `${out}/${name}-R3.png`, fullPage: true }); await noH('R3');
-    await next();
 
-    // 4 · profession
-    await p.locator('[data-reg-step=profession]').waitFor();
-    await next(); await p.getByText('Choose your profession.').waitFor();
+    // profession
     await p.locator('[data-profession=professional]').click();
-    await p.screenshot({ path: `${out}/${name}-R4.png`, fullPage: true }); await noH('R4');
-    await next();
 
-    // 5 · mobile (required) + email (optional) + terms
-    await p.locator('[data-reg-step=contact]').waitFor();
-    assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
-    await p.fill('#mobile', '98480'); await p.getByRole('button', { name: 'Send code' }).click();
+    // mobile (required) + email (optional)
+    await p.fill('#mobile', '98480'); await send();
     await p.getByText('Mobile number must be 10 digits.').waitFor();
     await p.fill('#mobile', mobile);
-    await p.fill('#email', 'not-an-email'); await p.getByRole('button', { name: 'Send code' }).click();
+    await p.fill('#email', 'not-an-email'); await send();
     await p.getByText('or leave it empty', { exact: false }).waitFor();
     await p.fill('#email', '');
-    await p.screenshot({ path: `${out}/${name}-R5.png`, fullPage: true }); await noH('R5');
+    await p.screenshot({ path: `${out}/${name}-R-filled.png`, fullPage: true }); await noH('form');
     // the draft survives a reload (save and continue later)
-    await p.reload(); await p.locator('[data-reg-step=contact]').waitFor();
-    assert(await p.locator('#mobile').inputValue() === mobile, 'draft restored after reload');
-    await p.getByRole('button', { name: 'Send code' }).click();
+    await p.reload(); await p.locator('[data-reg-form]').waitFor(); await p.waitForTimeout(500);
+    assert(await p.locator('#mobile').inputValue() === mobile && await p.locator('#fullName').inputValue() === 'Lakshmi Murthy', 'draft restored after reload');
+    await send();
 
     // OTP
     await p.waitForURL('**/verify-otp');

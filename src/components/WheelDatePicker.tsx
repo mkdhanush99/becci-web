@@ -93,7 +93,7 @@ export function WheelDatePicker({ id, label, value, onChange, error, min = 1900,
   return (
     <div ref={box} className="relative flex flex-col gap-2">
       <label htmlFor={id} className="t-label-m text-text-primary">{label}</label>
-      <button id={id} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={panel} aria-invalid={!!error || undefined}
+      <button id={id} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={panel}
         aria-describedby={error ? `${id}-err` : undefined} onClick={() => setOpen((o) => !o)}
         className={cx(inputClass(!!error), "flex h-14 items-center justify-between gap-2 text-left text-lg")}>
         <span className={shown ? "text-text-primary" : "text-text-tertiary"}>{shown || "Select date"}</span>
