@@ -8,8 +8,8 @@ const pill = "ds-motion inline-flex h-12 items-center justify-center gap-2 round
 export const pillPrimary = cx(pill, "bg-action-primary text-text-on-inverse hover:bg-action-primary-hover");
 export const pillOutline = cx(pill, "border border-action-primary text-action-primary hover:bg-bg-muted");
 
-export function JoinShell({ tag, title, accent, lead, aside, headerLink, children }: {
-  tag: string; title: ReactNode; accent: ReactNode; lead?: ReactNode; aside?: ReactNode;
+export function JoinShell({ tag, title, accent, lead, aside, headerLink, wide, children }: {
+  tag: string; title: ReactNode; accent: ReactNode; lead?: ReactNode; aside?: ReactNode; wide?: boolean;
   headerLink: { href: string; label: string }; children: ReactNode;
 }) {
   return (
@@ -20,7 +20,7 @@ export function JoinShell({ tag, title, accent, lead, aside, headerLink, childre
           <Link href={headerLink.href} className="t-label-m text-action-primary hover:underline">{headerLink.label}</Link>
         </div>
       </header>
-      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 gap-6 px-4 py-8 md:px-8 md:py-14 lg:grid-cols-[1fr_520px] lg:gap-16 lg:py-20">
+      <main className={cx("mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 gap-6 px-4 py-8 md:px-8 md:py-14", wide ? "lg:gap-10 lg:py-14" : "lg:grid-cols-[1fr_520px] lg:gap-16 lg:py-20")}>
         <section className="flex min-w-0 flex-col gap-4 md:gap-5 lg:pt-4">
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-action-primary/30 bg-bg-surface py-1 pl-1 pr-3 text-[12px] font-medium text-action-primary">
             <span className="rounded-full bg-action-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-text-on-inverse">Membership</span>
@@ -30,7 +30,7 @@ export function JoinShell({ tag, title, accent, lead, aside, headerLink, childre
             {title}<br /><span className="text-text-accent">{accent}</span>
           </h1>
           <span className="hidden h-0.5 w-12 bg-signature-gold md:block" aria-hidden />
-          {lead && <p className="hidden max-w-[480px] text-[17px] leading-relaxed text-text-secondary md:block">{lead}</p>}
+          {lead && <p className={cx("hidden text-[17px] leading-relaxed text-text-secondary md:block", wide ? "max-w-[720px]" : "max-w-[480px]")}>{lead}</p>}
           {aside}
         </section>
         <section className="h-fit min-w-0 rounded-[20px] border border-border-default bg-bg-surface p-5 shadow-[0_1px_2px_rgba(16,54,92,0.04),0_12px_32px_-12px_rgba(16,54,92,0.12)] md:p-10">

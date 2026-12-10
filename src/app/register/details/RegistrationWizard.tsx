@@ -31,8 +31,8 @@ const FOCUS: Record<string, string> = { communityId: "community", profession: "p
 function Section({ n, k, children }: { n: number; k: (typeof SECTIONS)[number]["key"]; children: React.ReactNode }) {
   const sx = SECTIONS[n];
   return (
-    <section aria-labelledby={`sec-${k}`} className="flex flex-col gap-5 border-t border-border-default pt-7 first:border-0 first:pt-0" data-reg-section={k}>
-      <div className="flex flex-col gap-1">
+    <section aria-labelledby={`sec-${k}`} className="grid grid-cols-1 gap-5 border-t border-border-default pt-7 first:border-0 first:pt-0 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:pt-10" data-reg-section={k}>
+      <div className="flex flex-col gap-1 lg:self-start">
         <h2 id={`sec-${k}`} className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-action-primary md:text-[24px]"><span className="mr-2 text-text-tertiary">{n + 1}.</span>{sx.title}</h2>
         <p className="text-[15px] text-text-secondary">{sx.lead}</p>
       </div>
@@ -92,16 +92,16 @@ export default function RegistrationWizard() {
   const districts = DISTRICTS[v.state ?? ""];
   const showLines = !!(v.district ?? "").trim();
   return (
-    <JoinShell tag="Registration" title="Register with" accent="BECCI." headerLink={{ href: "/sign-in", label: "Sign in" }}
+    <JoinShell wide tag="Registration" title="Register with" accent="BECCI." headerLink={{ href: "/sign-in", label: "Sign in" }}
       lead="One form, then a 6-digit code to your mobile. Registering is free and is separate from BECCI membership, which you can apply for later.">
-          <form onSubmit={submit} noValidate className="flex flex-col gap-7" data-reg-form>
+          <form onSubmit={submit} noValidate className="flex flex-col gap-7 lg:gap-10" data-reg-form>
             {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
             {Object.keys(errors).length > 1 && <p role="alert" className="t-body-s rounded-ds-md bg-status-error-bg px-3 py-2 text-status-error" data-reg-errors>{Object.keys(errors).length} fields need your attention.</p>}
 
             <Section n={0} k="personal">
-              <div className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <TextField id="fullName" label="Full name" autoComplete="name" autoCapitalize="words" value={v.fullName ?? ""} error={errors.fullName}
-                  onChange={(e) => set({ fullName: e.target.value })} className="[&_input]:h-14 [&_input]:text-lg" />
+                  onChange={(e) => set({ fullName: e.target.value })} className="md:col-span-2 [&_input]:h-14 [&_input]:text-lg" />
                 <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
                   <WheelDatePicker id="dob" label="Date of birth" value={v.dob ?? ""} error={errors.dob} onChange={(dob) => set({ dob })} />
                   <div className="flex flex-col gap-2">
@@ -116,7 +116,7 @@ export default function RegistrationWizard() {
             </Section>
 
             <Section n={1} k="address">
-              <div className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <SelectField id="state" label="State" placeholder="Select state" options={INDIAN_STATES} value={v.state ?? ""} error={errors.state} className="[&_select]:h-14"
                   onChange={(e) => { setV((p) => ({ ...p, state: e.target.value, district: "", communityId: "", communityName: "", communityOther: "" })); clearErr("state", "district", "communityId"); }} />
                 {v.state && (districts
@@ -125,7 +125,7 @@ export default function RegistrationWizard() {
                   : <TextField id="district" label="District" value={v.district ?? ""} error={errors.district} className="[&_input]:h-14"
                       onChange={(e) => set({ district: e.target.value })} />)}
                 {showLines && (
-                  <fieldset className="flex flex-col gap-4" data-address-lines>
+                  <fieldset className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3" data-address-lines>
                     <legend className="sr-only">Address</legend>
                     <TextField id="addressLine1" label="Address line 1" hint="House or flat number, building" autoComplete="address-line1" maxLength={150} value={v.addressLine1 ?? ""} error={errors.addressLine1} onChange={(e) => set({ addressLine1: e.target.value })} />
                     <TextField id="addressLine2" label="Address line 2" hint="Street, area or locality" autoComplete="address-line2" maxLength={150} value={v.addressLine2 ?? ""} error={errors.addressLine2} onChange={(e) => set({ addressLine2: e.target.value })} />
@@ -136,7 +136,7 @@ export default function RegistrationWizard() {
             </Section>
 
             <Section n={2} k="caste">
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 md:max-w-[calc(50%-10px)]">
                 <CommunityPicker label="Caste" state={v.state ?? ""} error={errors.communityId}
                   value={{ id: v.communityId ?? "", name: v.communityName ?? "", other: v.communityOther ?? "" }}
                   onChange={(c) => set({ communityId: c.id, communityName: c.name, communityOther: c.other })} />
@@ -164,7 +164,7 @@ export default function RegistrationWizard() {
             </Section>
 
             <Section n={4} k="contact">
-              <div className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <FieldShell id="mobile" label="Mobile number" error={errors.mobile} hint="The 6-digit code is sent here.">
                   <div className={cx(inputClass(!!errors.mobile), "flex h-14 items-center gap-2 text-lg focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
                     <span className="text-text-secondary">+91</span>
@@ -174,7 +174,7 @@ export default function RegistrationWizard() {
                 </FieldShell>
                 <TextField id="email" label="Email" required={false} type="email" autoComplete="email" autoCapitalize="none" hint="For receipts and updates. You can add it later."
                   value={v.email ?? ""} error={errors.email} onChange={(e) => set({ email: e.target.value })} className="[&_input]:h-14 [&_input]:text-lg" />
-                <div className="flex flex-col gap-1 rounded-ds-lg bg-bg-subtle p-3">
+                <div className="flex flex-col gap-1 rounded-ds-lg bg-bg-subtle p-3 md:col-span-2">
                   <Checkbox name="consentTerms" checked={v.consentTerms === "on"} onChange={(c) => set({ consentTerms: c ? "on" : "" })}
                     label={<>I agree to the BECCI <a href="/terms" target="_blank" className="text-text-accent underline">Terms</a> and <a href="/privacy" target="_blank" className="text-text-accent underline">Privacy notice</a></>} />
                   {errors.consentTerms && <p className="t-caption flex items-center gap-1 pl-8 text-status-error"><Icon name="alert-circle" size={16} />{errors.consentTerms}</p>}
@@ -183,12 +183,12 @@ export default function RegistrationWizard() {
               </div>
             </Section>
 
-            <div className="flex flex-col gap-3">
-              <button type="submit" disabled={pending} className={cx(pillPrimary, "w-full")}>
+            <div className="flex flex-col-reverse gap-4 border-t border-border-default pt-7 lg:flex-row lg:items-center lg:justify-between lg:pl-[308px]">
+              <p className="text-center text-[14px] text-text-secondary lg:text-left">Already registered? <Link href="/sign-in" className="font-medium text-action-primary hover:underline">Sign in</Link></p>
+              <button type="submit" disabled={pending} className={cx(pillPrimary, "w-full lg:w-auto lg:min-w-[240px]")}>
                 {pending ? "Sending…" : "Send code"}<Icon name="arrow-right" size={16} />
               </button>
             </div>
-            <p className="text-center text-[14px] text-text-secondary">Already registered? <Link href="/sign-in" className="font-medium text-action-primary hover:underline">Sign in</Link></p>
           </form>
     </JoinShell>
   );
