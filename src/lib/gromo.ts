@@ -2,7 +2,7 @@
 //
 // Members apply as customers on BECCI's IndiaSales storefront: {STOREFRONT}/{category-slug}. GroMo's own form
 // collects the customer's name, mobile, email and pincode and their consent; BECCI shares nothing. Leads are
-// credited to BECCI's partner account (GROMO_REPORTING_TO_MOBILE). Storefront paths confirmed on staging 2026-12-10.
+// credited to BECCI's partner account (GROMO_REPORTING_TO_MOBILE). Production: API https://api.indiasales.club, web https://www.indiasales.club (GroMo integration guide).
 //
 // Admins open BECCI's own IndiaSales dashboard (leads and sales) through the agency API:
 //   POST /api/v1/agency/auth/transfer-token {phoneNumber, iv}, header x-api-key; phoneNumber AES-256-CBC encrypted
@@ -37,7 +37,8 @@ export function storefront(): { env: GromoEnv; base: string } | null {
   return g && base ? { env: g.env, base } : null;
 }
 
-// Product categories on the storefront (paths confirmed on staging). Admins choose which ones members see.
+// Product categories on the storefront (paths confirmed on staging and production, 2026-12-10; UPI has no
+// products on production). Admins choose which ones members see.
 export const FINANCE_CATEGORIES = [
   { slug: "business-loan", label: "Business loan", icon: "briefcase", blurb: "Funding for working capital and growing your business." },
   { slug: "credit-line", label: "Credit line", icon: "refresh", blurb: "A revolving limit you draw on when you need it." },
@@ -46,7 +47,6 @@ export const FINANCE_CATEGORIES = [
   { slug: "saving-account", label: "Savings account", icon: "building", blurb: "Open a savings account online." },
   { slug: "demat-account", label: "Demat account", icon: "dashboard", blurb: "Open an account to invest in shares." },
   { slug: "investment", label: "Investments", icon: "award", blurb: "Fixed deposits and other investment products." },
-  { slug: "upi", label: "UPI", icon: "smartphone", blurb: "Set up UPI payments." },
 ] as const;
 export type FinanceSlug = (typeof FINANCE_CATEGORIES)[number]["slug"];
 export const isFinanceSlug = (s: string): s is FinanceSlug => FINANCE_CATEGORIES.some((c) => c.slug === s);
