@@ -141,7 +141,7 @@ Fixes made because of the sweep: filter pills could widen the page on 360 px pho
 | `d67183d` | Phase 3 — Consortium Builder |
 | `d4c89cc` | Phase 4 — Business Impact Ledger |
 | `a1f2c2e` | Phase 5 — cross-feature journey |
-| (this commit) | Phase 6 — viewport/accessibility sweep, shared component fixes, report, screenshots |
+| `2311e73` | Phase 6 — viewport/accessibility sweep, shared component fixes, report, screenshots |
 
 ## 14. Deployment
 
