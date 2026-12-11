@@ -17,7 +17,8 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
   const { token } = await params;
   const v = await payView(token);
   if (!v) notFound();
-  const qr = v.upi ? await QRCode.toString(v.upi, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
+  // PNG, not SVG: some phone browsers and share previews draw the stroked QR SVG blank.
+  const qr = v.upi ? await QRCode.toDataURL(v.upi, { margin: 2, width: 512, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
   const bank = ([["Bank", v.bank.name], ["Account no.", v.bank.account], ["IFSC", v.bank.ifsc]] as [string, string][]).filter(([, x]) => x);
   const canPay = v.state === "open";
 
@@ -56,7 +57,8 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
               )}
               {qr && v.upi && (
                 <div className="flex flex-col items-center gap-3 rounded-ds-md border border-border-default p-4 sm:flex-row sm:items-center" data-pay-upi>
-                  <div className="h-44 w-44 shrink-0 bg-white p-2 [&>svg]:h-full [&>svg]:w-full" role="img" aria-label={`UPI QR code to pay ${rupees(v.due)} to ${v.upiId}`} dangerouslySetInnerHTML={{ __html: qr }} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qr} width={176} height={176} className="h-44 w-44 shrink-0 bg-white [image-rendering:pixelated]" alt={`UPI QR code to pay ${rupees(v.due)} to ${v.upiId}`} data-qr />
                   <div className="flex min-w-0 flex-col items-center gap-2 text-center sm:items-start sm:text-left">
                     <p className="t-label-m text-text-primary">Scan with any UPI app</p>
                     <p className="t-body-s text-text-secondary">Google Pay, PhonePe, Paytm, BHIM or your bank&apos;s app. The amount is filled in for you.</p>

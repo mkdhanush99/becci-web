@@ -37,18 +37,13 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     assert(await p.evaluate(() => document.activeElement?.id) === 'mobile', 'first error (mobile) focused');
     await p.screenshot({ path: `${out}/${name}-R-errors.png`, fullPage: true });
 
-    // personal: DOB wheel (keyboard), age from DOB (read-only)
+    // personal: DOB typed as DD/MM/YYYY (slashes added), an impossible date is flagged, age from DOB (read-only)
     await p.fill('#fullName', 'Lakshmi Murthy');
-    await p.locator('#dob').click(); await p.locator('[data-dob-wheel]').waitFor();
-    await p.screenshot({ path: `${out}/${name}-R1-wheel.png`, fullPage: true });
-    const wheel = (l) => p.locator(`[data-wheel="${l}"]`);
-    await wheel('Year').focus(); await p.keyboard.press('Home');
-    for (let i = 0; i < 90; i++) await p.keyboard.press('ArrowDown');
-    await wheel('Month').focus(); await p.keyboard.press('Home'); for (let i = 0; i < 7; i++) await p.keyboard.press('ArrowDown');
-    await wheel('Day').focus(); await p.keyboard.press('Home'); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowDown');
-    assert(await wheel('Year').getAttribute('aria-valuetext') === '1990' && await wheel('Month').getAttribute('aria-valuetext') === 'August' && await wheel('Day').getAttribute('aria-valuetext') === '5', 'wheel values');
-    await p.locator('[data-dob-done]').click();
-    assert((await p.locator('#dob').innerText()).includes('5 Aug 1990'), 'chosen date shown');
+    await p.locator('#dob').fill('31021990');
+    assert(await p.locator('#dob').inputValue() === '31/02/1990', 'slashes added');
+    await p.getByText('This date does not exist', { exact: false }).waitFor();
+    await p.locator('#dob').fill('05081990');
+    assert(await p.locator('#dob').inputValue() === '05/08/1990', 'typed date shown');
     const age = Number(await p.locator('[data-age]').innerText());
     const now = new Date(); const want = now.getFullYear() - 1990 - (now < new Date(now.getFullYear(), 7, 5) ? 1 : 0);
     assert(age === want, `age ${age} != ${want}`);
@@ -61,6 +56,8 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     if (full) {
       await p.locator('label:has(#disability-Yes)').click(); await send();
       await p.getByText('Give your consent to record this', { exact: false }).waitFor();
+      await p.getByText('Choose the type of disability.').waitFor(); await p.getByText('Choose your certificate status.').waitFor();
+      await p.selectOption('#disabilityType', 'Locomotor disability'); await p.selectOption('#disabilityCert', 'Applied, waiting for certificate');
       await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click();
     }
 
@@ -124,7 +121,7 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.reload(); await p.locator('[data-reg-form]').waitFor(); await p.waitForTimeout(500);
     assert(await p.locator('#mobile').inputValue() === mobile && await p.locator('#fullName').inputValue() === 'Lakshmi Murthy', 'draft restored after reload');
     assert(!/disability/.test(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v4') || '')), 'disability never in device draft');
-    if (full) { await p.locator('label:has(#disability-Yes)').click(); await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click(); }
+    if (full) { await p.locator('label:has(#disability-Yes)').click(); await p.selectOption('#disabilityType', 'Locomotor disability'); await p.selectOption('#disabilityCert', 'Applied, waiting for certificate'); await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click(); }
 
     // review screen: every section, edit returns to the form, confirm sends the code
     await send();
@@ -132,7 +129,7 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     assert(await p.locator('[data-review-section]').count() === 6, 'six review sections');
     const rv = await p.locator('[data-reg-review]').innerText();
     assert(rv.includes('Lakshmi Murthy') && rv.includes('500020') && rv.includes('Not verified yet'), 'review shows entries');
-    if (full) assert(rv.includes('UDYAM-TS-02-0012345') && rv.includes('Vijayawada') && /Yes · consent given/.test(rv), 'review shows MSME, correspondence, disability');
+    if (full) assert(rv.includes('UDYAM-TS-02-0012345') && rv.includes('Vijayawada') && /Yes · Locomotor disability · Applied, waiting for certificate · consent given/.test(rv), 'review shows MSME, correspondence, disability');
     else assert(rv.includes('Not answered') && rv.includes('Same as address for communication'), 'review shows defaults');
     await p.screenshot({ path: `${out}/${name}-R-review.png`, fullPage: true }); await noH('review');
     await p.locator('[data-edit=contact]').click(); await p.locator('[data-reg-form]').waitFor();

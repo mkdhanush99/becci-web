@@ -6,7 +6,7 @@ const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN
 const pct = (v: number) => `${(v / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`;
 const place = (a: { address: string; city: string; stateCode: string; pincode: string }) => [a.address, [a.city, stateName(a.stateCode), a.pincode].filter(Boolean).join(", ")].filter(Boolean).join(", ");
 
-export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: string | null; qrSvg?: string | null }) {
+export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: string | null; qrPng?: string | null }) {
   const accent = accentHex(v.seller.accent);
   const gold = accentGold(v.seller.accent);
   const t = v.totals, inter = t.interState, cn = v.kind === "credit";
@@ -108,9 +108,10 @@ export function InvoiceSheet({ v, logoUrl, qrSvg }: { v: InvoiceView; logoUrl?: 
           </dl>
         </div>
 
-        {qrSvg && v.upi && !cn && (
+        {qrPng && v.upi && !cn && (
           <div className="flex flex-col gap-4 rounded-ds-md border border-[#D9E2EC] p-4 sm:flex-row sm:items-center" data-pay-qr>
-            <div className="h-32 w-32 shrink-0 [&>svg]:h-full [&>svg]:w-full" role="img" aria-label={`UPI QR code to pay ${rupees(v.balance)} to ${v.seller.upiId}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qrPng} width={128} height={128} className="h-32 w-32 shrink-0 bg-white [image-rendering:pixelated]" alt={`UPI QR code to pay ${rupees(v.balance)} to ${v.seller.upiId}`} data-qr />
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">Scan to pay with any UPI app</p>
               <p className="text-[16px] font-bold">{rupees(v.balance)} to {v.seller.upiId}</p>

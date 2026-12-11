@@ -12,20 +12,20 @@ import { Alert, FieldShell, Icon, SelectField, TextField, inputClass, cx } from 
 import { JoinShell, pillOutline, pillPrimary } from "@/components/JoinShell";
 import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
-import { WheelDatePicker } from "@/components/WheelDatePicker";
+import { DobInput } from "@/components/DobInput";
 import { ROLES } from "@/lib/bdp";
-import { DISTRICTS, GENDERS, INDIAN_STATES, ageOf } from "@/lib/regform";
+import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, GENDERS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { submitRegistration, validateRegistration, type FieldErrors, type RegValues } from "../actions";
 
 const DRAFT = "bdp-registration-draft-v4";
-const PRIVATE_KEYS = ["disability", "disabilityConsent"]; // never kept in the device draft
+const PRIVATE_KEYS = ["disability", "disabilityType", "disabilityCert", "disabilityConsent"]; // never kept in the device draft
 const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
 const SECTIONS = [
   { key: "mobile", title: "Mobile number", lead: "We’ll send a 6-digit code to this number to confirm it." },
   { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
   { key: "address", title: "Your addresses", lead: "Where we write to you. Correspondence and permanent addresses can be the same. They stay private." },
   { key: "caste", title: "Your caste", lead: "The list follows the state in your address for communication. Recorded as you declare it; verification is a separate step later." },
-  { key: "profession", title: "Work and business", lead: "Choose every role that applies. The first one you choose is your main role." },
+  { key: "profession", title: "Work and business", lead: "You can select more than one category. The first one you select is your main role." },
   { key: "contact", title: "Email and consent", lead: "Email is optional." },
 ] as const;
 type SecKey = (typeof SECTIONS)[number]["key"];
@@ -37,7 +37,7 @@ const AK: Record<Kind, { state: string; district: string; l1: string; l2: string
 };
 const addrKeys = (k: Kind) => Object.values(AK[k]);
 // Field order on the page, so the first error gets focus.
-const ORDER = ["mobile", "fullName", "dob", "gender", "disability", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"), ...addrKeys("perm"),
+const ORDER = ["mobile", "fullName", "dob", "gender", "disability", "disabilityType", "disabilityCert", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"), ...addrKeys("perm"),
   "communityId", "professions", "msme", "udyam", "enterpriseCategory", "email", "consentTerms"];
 const FOCUS: Record<string, string> = { communityId: "community", professions: "professions-first", msme: "msme-Yes", disability: "disability-Yes" };
 
@@ -193,7 +193,7 @@ export default function RegistrationWizard() {
     const rows: { k: SecKey; items: [string, string][] }[] = [
       { k: "mobile", items: [["Mobile", `+91 ${v.mobile}`]] },
       { k: "personal", items: [["Full name", v.fullName], ["Date of birth", v.dob ? new Date(v.dob).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""], ["Age", age !== null ? String(age) : ""], ["Gender", v.gender],
-        ["Disability status", v.disability ? `${v.disability}${v.disability === "Yes" ? " · consent given" : ""}` : "Not answered"]] },
+        ["Disability status", v.disability ? (v.disability === "Yes" ? ["Yes", v.disabilityType, v.disabilityCert, "consent given"].filter(Boolean).join(" · ") : v.disability) : "Not answered"]] },
       { k: "address", items: [["Address for communication", fmtAddr(v, "comm")], ["Correspondence address", v.corrSame === "on" ? "Same as address for communication" : fmtAddr(v, "corr")],
         ["Permanent address", v.permSame === "on" ? "Same as address for communication" : fmtAddr(v, "perm")]] },
       { k: "caste", items: [["Caste (declared)", v.communityId === "other" ? `${v.communityOther} (not in the list)` : v.communityName], ["Verification", "Not verified yet — a separate step after registration"]] },
@@ -256,7 +256,7 @@ export default function RegistrationWizard() {
             <TextField id="fullName" label="Full name" autoComplete="name" autoCapitalize="words" value={v.fullName ?? ""} error={errors.fullName}
               onChange={(e) => set({ fullName: e.target.value })} className="md:col-span-2 [&_input]:h-14 [&_input]:text-lg" />
             <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
-              <WheelDatePicker id="dob" label="Date of birth" value={v.dob ?? ""} error={errors.dob} onChange={(dob) => set({ dob })} />
+              <DobInput id="dob" label="Date of birth" value={v.dob ?? ""} error={errors.dob} onChange={(dob) => set({ dob })} />
               <div className="flex flex-col gap-2">
                 <span id="age-label" className="t-label-m text-text-primary">Age</span>
                 <output aria-labelledby="age-label" aria-live="polite" className={cx(inputClass(false), "flex h-14 items-center bg-bg-subtle text-lg text-text-primary")} data-age>{age !== null && age >= 0 ? age : "—"}</output>
@@ -268,13 +268,19 @@ export default function RegistrationWizard() {
             <div className="flex flex-col gap-3 rounded-ds-lg border border-border-default p-4 md:col-span-2" data-disability>
               <Choice name="disability" legend="Do you have a disability?" optional options={["Yes", "No"]} value={v.disability ?? ""} error={errors.disability}
                 hint="Asked only to find welfare schemes you may be eligible for. You can leave it unanswered. It is stored encrypted, seen only by authorised BECCI officers, and never shown on your public profile."
-                onChange={(d) => set({ disability: d, ...(d === "No" ? { disabilityConsent: "" } : {}) })} />
+                onChange={(d) => set({ disability: d, ...(d === "No" ? { disabilityType: "", disabilityCert: "", disabilityConsent: "" } : {}) })} />
               {v.disability === "Yes" && <>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2" data-disability-details>
+                  <SelectField id="disabilityType" label="Type of disability" placeholder="Select type" options={DISABILITY_TYPES} value={v.disabilityType ?? ""} error={errors.disabilityType}
+                    hint="As listed in the RPwD Act, 2016." onChange={(e) => set({ disabilityType: e.target.value })} className="[&_select]:h-14" />
+                  <SelectField id="disabilityCert" label="Disability certificate status" placeholder="Select status" options={DISABILITY_CERT_STATUS} value={v.disabilityCert ?? ""} error={errors.disabilityCert}
+                    onChange={(e) => set({ disabilityCert: e.target.value })} className="[&_select]:h-14" />
+                </div>
                 <Checkbox name="disabilityConsent" checked={v.disabilityConsent === "on"} onChange={(c) => set({ disabilityConsent: c ? "on" : "" })}
                   label="I consent to BECCI recording my disability status to check welfare-scheme eligibility. I can withdraw this consent at any time." />
                 <ErrorLine msg={errors.disabilityConsent} />
               </>}
-              {v.disability && <button type="button" onClick={() => set({ disability: "", disabilityConsent: "" })} className="t-caption w-fit text-text-accent hover:underline">Clear my answer</button>}
+              {v.disability && <button type="button" onClick={() => set({ disability: "", disabilityType: "", disabilityCert: "", disabilityConsent: "" })} className="t-caption w-fit text-text-accent hover:underline">Clear my answer</button>}
             </div>
           </div>
         </Section>
@@ -295,7 +301,7 @@ export default function RegistrationWizard() {
 
         <Section n={3} k="caste">
           <div className="flex flex-col gap-3 md:max-w-[calc(50%-10px)]">
-            <CommunityPicker label="Caste" state={v.state ?? ""} error={errors.communityId}
+            <CommunityPicker label="Caste" note="Caste list as per the NCBC Central List of OBCs." state={v.state ?? ""} error={errors.communityId}
               value={{ id: v.communityId ?? "", name: v.communityName ?? "", other: v.communityOther ?? "" }}
               onChange={(c) => set({ communityId: c.id, communityName: c.name, communityOther: c.other })} />
           </div>
@@ -304,7 +310,7 @@ export default function RegistrationWizard() {
         <Section n={4} k="profession">
           <div className="flex flex-col gap-6">
             <fieldset className="flex flex-col gap-2" aria-describedby={errors.professions ? "professions-err" : "professions-hint"}>
-              <legend className="t-label-m mb-1 flex w-full items-center justify-between text-text-primary">Your roles<span className="t-caption font-normal text-text-secondary">Choose all that apply</span></legend>
+              <legend className="t-label-m mb-1 flex w-full items-center justify-between text-text-primary">Your categories<span className="t-caption font-normal text-text-secondary">Select one or more</span></legend>
               <p id="professions-hint" className="sr-only">Choose one or more roles. The first role you choose is your main role.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {ROLES.map((r, i) => {

@@ -21,7 +21,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   const m = await getMember();
   if (m) redirect(m.role === "admin" ? "/admin" : next ?? "/dashboard");
   return (
-    <JoinShell tag="Member portal" title="Welcome back" accent="to BECCI." headerLink={{ href: "/register/details", label: "Register" }}
+    <JoinShell tag="Member portal" title="Welcome" accent="to BECCI." headerLink={{ href: "/register/details", label: "Register" }}
       lead="Enter your registered mobile number. We’ll send a 6-digit code to sign you in.">
       <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-text-secondary">Sign in</span>
       <h2 className="mt-3 text-[26px] font-medium leading-tight tracking-[-0.01em] text-action-primary md:text-[30px]">Your mobile number</h2>

@@ -10,7 +10,7 @@ export type CommunityValue = { id: string; name: string; other: string };
 
 const cache: Record<string, Row[]> = {};
 
-export function CommunityPicker({ state, value, onChange, error, label = "Community" }: { state: string; value: CommunityValue; onChange: (v: CommunityValue) => void; error?: string; label?: string }) {
+export function CommunityPicker({ state, value, onChange, error, label = "Community", note }: { state: string; value: CommunityValue; onChange: (v: CommunityValue) => void; error?: string; label?: string; note?: string }) {
   const word = label.toLowerCase();
   const code = COMMUNITY_STATE_CODE[state];
   const [rows, setRows] = useState<Row[]>(code ? cache[code] ?? [] : []);
@@ -59,7 +59,7 @@ export function CommunityPicker({ state, value, onChange, error, label = "Commun
 
   return (
     <div ref={box} className="relative flex flex-col gap-2">
-      <FieldShell id="community" label={label} error={value.id === "other" ? undefined : error} hint={value.id ? undefined : "Open the list or type to search."}>
+      <FieldShell id="community" label={label} error={value.id === "other" ? undefined : error} hint={value.id ? note : `Type to search or open the list.${note ? ` ${note}` : ""}`}>
         <div className={cx(inputClass(!!error && value.id !== "other"), "flex h-14 items-center gap-2 focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
           <Icon name="search" size={20} className="shrink-0 text-text-tertiary" />
           <input id="community" role="combobox" aria-expanded={open} aria-controls={list} aria-autocomplete="list" autoComplete="off"
@@ -76,6 +76,7 @@ export function CommunityPicker({ state, value, onChange, error, label = "Commun
       </FieldShell>
       {open && (
         <ul id={list} role="listbox" data-community-list className="elev-overlay absolute inset-x-0 top-full z-30 mt-1 flex max-h-72 flex-col overflow-y-auto rounded-ds-lg border border-border-default bg-bg-surface py-1">
+          {note && <li role="presentation" className="t-caption border-b border-border-subtle px-4 py-2 text-text-tertiary" data-community-note>{note}</li>}
           {rows.length === 0 && <li className="t-body-s px-4 py-3 text-text-secondary">Loading…</li>}
           {options.map((o, i) => (
             <li key={o.id} id={`${list}-${i}`} role="option" aria-selected={value.id === o.id}>

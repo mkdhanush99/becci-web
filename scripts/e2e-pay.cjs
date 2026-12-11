@@ -59,7 +59,7 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     await p.waitForURL('**issued=1');
     const inv = await db.invoice.findUnique({ where: { id } });
     ok(inv.number && /^[A-Za-z0-9_-]{20,}$/.test(inv.payToken || ''), 'no pay token on issue');
-    await p.locator('[data-pay-qr] svg').waitFor();
+    await p.locator('[data-pay-qr] img[data-qr]').waitFor();
     ok((await p.locator('[data-pay-qr]').innerText()).includes(`₹1,180.00 to ${UPI}`), 'sheet QR text');
     const link = await p.locator('[data-paylink]').inputValue();
     ok(link.endsWith(`/pay/${inv.payToken}`), `pay link ${link}`);

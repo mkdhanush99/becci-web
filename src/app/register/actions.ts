@@ -12,7 +12,7 @@ import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
 import { ASPIRATION_GROUPS, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
-import { DISTRICTS, INDIAN_STATES, ageOf, GENDERS } from "@/lib/regform";
+import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, INDIAN_STATES, ageOf, GENDERS } from "@/lib/regform";
 import { encryptField } from "@/lib/business-server";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
@@ -73,6 +73,8 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
     else if (new Date(v.dob) > new Date() || age > 120) e.dob = "Enter a valid date of birth.";
     if (!GENDERS.includes(v.gender)) e.gender = "Choose your gender.";
     if (v.disability && !["Yes", "No"].includes(v.disability)) e.disability = "Choose Yes or No, or leave it unanswered.";
+    if (v.disability === "Yes" && !DISABILITY_TYPES.includes(v.disabilityType)) e.disabilityType = "Choose the type of disability.";
+    if (v.disability === "Yes" && !DISABILITY_CERT_STATUS.includes(v.disabilityCert)) e.disabilityCert = "Choose your certificate status.";
     if (v.disability === "Yes" && v.disabilityConsent !== "on") e.disabilityConsent = "Give your consent to record this, or leave the question unanswered.";
   }
   if (s(2)) {
@@ -152,7 +154,7 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
     _bdp: true, _unified: true, _minimal: true,
   };
   // Disability status is sensitive: stored encrypted, outside the general registration record, with its consent.
-  const sensitive = v.disability ? { disability: encryptField(JSON.stringify({ status: v.disability, consent: v.disability === "Yes" ? { at: new Date().toISOString(), purpose: DISABILITY_PURPOSE } : null })) } : {};
+  const sensitive = v.disability ? { disability: encryptField(JSON.stringify({ status: v.disability, ...(v.disability === "Yes" ? { type: v.disabilityType, certificate: v.disabilityCert } : {}), consent: v.disability === "Yes" ? { at: new Date().toISOString(), purpose: DISABILITY_PURPOSE } : null })) } : {};
   const fields = {
     memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: v.dob, communityId, profession: primary,
     data: JSON.stringify({ reg, sensitive, bdp: { roles, primaryRole: primary, aspirations: [] } }),

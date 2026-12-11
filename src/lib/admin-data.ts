@@ -90,8 +90,8 @@ export async function sensitiveValue(memberId: string, field: SensitiveField): P
       const ct = (JSON.parse(m.data || "{}").sensitive ?? {}).disability as string | undefined;
       if (!ct) return "Not answered";
       try {
-        const d = JSON.parse(decryptField(ct)) as { status: string; consent: { at: string } | null };
-        return d.status === "Yes" ? `Yes · consent given ${d.consent?.at?.slice(0, 10) ?? ""}` : "No";
+        const d = JSON.parse(decryptField(ct)) as { status: string; type?: string; certificate?: string; consent: { at: string } | null };
+        return d.status === "Yes" ? ["Yes", d.type, d.certificate, `consent given ${d.consent?.at?.slice(0, 10) ?? ""}`].filter(Boolean).join(" · ") : "No";
       } catch { return "Stored value could not be read (encryption key changed)"; }
     }
     case "community": return m.community ? `${m.community.name} (${m.community.state})` : reg.communityOther || "—";

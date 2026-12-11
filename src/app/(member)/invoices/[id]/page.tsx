@@ -23,7 +23,8 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (!v) notFound();
   const gaps = v.status === "draft" ? profileGaps(await getProfile(m)) : [];
   const sp = await searchParams;
-  const qrSvg = v.upi ? await QRCode.toString(v.upi, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
+  // PNG, not SVG: some phone browsers and share previews draw the stroked QR SVG blank.
+  const qrPng = v.upi ? await QRCode.toDataURL(v.upi, { margin: 2, width: 512, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
   const payments = v.kind === "invoice" && v.issued ? await listPayments(m, v.id) : [];
   return (
     <InvoicesFrame title={v.number ?? "Draft invoice"} active={null} actions={<BackLink href="/invoices" label="All invoices" />}>
@@ -60,7 +61,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </ul>
         </section>
       )}
-      <InvoiceSheet v={v} qrSvg={qrSvg} logoUrl={v.seller.logoDoc ? `/api/media/${v.seller.logoDoc}` : null} />
+      <InvoiceSheet v={v} qrPng={qrPng} logoUrl={v.seller.logoDoc ? `/api/media/${v.seller.logoDoc}` : null} />
     </InvoicesFrame>
   );
 }

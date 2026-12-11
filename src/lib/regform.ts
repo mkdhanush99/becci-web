@@ -34,6 +34,12 @@ export const MEMBER_TYPES = [
 
 /** Gender options (single source of truth for registration and the full application). */
 export const GENDERS = ["Male", "Female", "Others"];
+// The 21 specified disabilities in the Rights of Persons with Disabilities Act, 2016 (Schedule).
+export const DISABILITY_TYPES = ["Blindness", "Low vision", "Leprosy cured persons", "Hearing impairment (deaf and hard of hearing)", "Locomotor disability",
+  "Dwarfism", "Intellectual disability", "Mental illness", "Autism spectrum disorder", "Cerebral palsy", "Muscular dystrophy",
+  "Chronic neurological conditions", "Specific learning disabilities", "Multiple sclerosis", "Speech and language disability", "Thalassemia",
+  "Haemophilia", "Sickle cell disease", "Multiple disabilities including deaf-blindness", "Acid attack victims", "Parkinson's disease"];
+export const DISABILITY_CERT_STATUS = ["UDID card or disability certificate issued", "Applied, waiting for certificate", "Not applied yet"];
 export const PROFESSIONS = ["Student", "Homemaker", "Self-employed", "Salaried", "Business Owner / Entrepreneur", "Other / Not Currently Employed"];
 const YES_NO = ["Yes", "No"];
 
