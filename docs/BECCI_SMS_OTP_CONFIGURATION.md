@@ -22,6 +22,16 @@
   - In production with no provider configured, the app refuses to issue codes rather than dropping them silently.
 - **Fallback:** "Email me the code instead" on `/verify-otp` (Resend), when an email is saved on the account.
 
+## Failover routing
+
+`SMS_PROVIDER` takes an ordered list. Each provider is tried until one accepts the OTP. The Fast2SMS message IDs are OTP `238432` and Application Received `238431`.
+
+- **Now** (Fast2SMS PE-TM chain binding pending): `SMS_PROVIDER=blacksms,fast2sms`. BlackSMS is primary and Fast2SMS is the fallback.
+- **After PE-TM is live:** `SMS_PROVIDER=fast2sms,blacksms`.
+- **Credentials:** `FAST2SMS_API_KEY`, `FAST2SMS_SENDER_ID=BECCII`, `BLACKSMS_API_KEY`, `BLACKSMS_SENDER_ID`. Each provider falls back to `SMS_API_KEY` / `SMS_SENDER_ID`.
+- **Limit:** failover only covers API errors. Fast2SMS accepts a message and reports operator rejection later (for example 11 Dec 2026: `PE_TM_Hash is not valid/ not available / Blank`), so do not put Fast2SMS first until a test SMS is delivered.
+- **Invite and application SMS:** these use Fast2SMS whenever it is in the list.
+
 ## India: DLT requirements (TRAI TCCCPR 2018)
 
 1. **Principal Entity (PE) registration** for BECCI on a DLT portal (Jio, Vilpower, Airtel, Videocon, Tata). This needs company documents (CIN `U94110TS2026NPL222589`, PAN, authorisation letter).
