@@ -110,7 +110,7 @@ export default async function ExchangePage({ searchParams }: { searchParams: Pro
                 </div>
                 <h2 className="text-[16px] font-semibold leading-6 text-text-primary group-hover:text-text-accent">{o.title}</h2>
                 <p className="t-body-s line-clamp-1 text-text-secondary">{o.description}</p>
-                <p className="t-body-s flex flex-wrap gap-x-2 text-text-secondary">{[biz, place, o.industry].filter(Boolean).map((x, i) => <span key={i} className="inline-flex gap-2">{i > 0 && <span aria-hidden className="text-border-strong">·</span>}{x}</span>)}</p>
+                <p className="t-body-s flex flex-wrap gap-x-2 text-text-secondary">{[biz, place, o.industry].filter(Boolean).map((x, i, all) => <span key={i} className="inline-flex gap-2">{x}{i < all.length - 1 && <span aria-hidden className="text-border-strong">·</span>}</span>)}</p>
               </div>
               <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-1 md:flex-col md:items-end md:justify-center md:text-right">
                 {tab !== "discover" && <StatusPill tone={OPP_TONE[s]}>{OPP_STATUS[s]}</StatusPill>}

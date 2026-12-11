@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Icon, TrustNote } from "@/design/ui";
 import { Tabs, Toast } from "@/design/interactive";
+import { PageHead } from "@/design/page-head";
 
 type Pdf = { lastGenerated: string | null; pages: number | null; version: number };
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -29,20 +30,17 @@ export function PdfClient({ active, pdf, name, included }: { active: boolean; pd
   });
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-      <header className="flex flex-col gap-1.5">
-        <Link href="/passport" className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />Passport</Link>
-        <h1 className="page-title">PDF Passport</h1>
-        <p className="t-body-m text-text-secondary">An A4 document of {name}’s Passport, filtered for the view you choose.</p>
-      </header>
+    <main className="flex w-full min-w-0 max-w-[1200px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      <PageHead crumbs={[{ label: "Digital Passport", href: "/passport" }, { label: "PDF" }]} title="PDF Passport"
+        description={`An A4 document of ${name}’s Passport, filtered for the view you choose.`} />
       <div className="flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="hidden min-h-[720px] overflow-hidden rounded-ds-lg bg-bg-muted p-4 md:block">
+        <div className="hidden min-h-[720px] overflow-hidden rounded-[10px] border border-border-default bg-bg-subtle p-4 md:block">
           {active
             ? <iframe key={src} src={src} title={`Preview of the ${view === "member" ? "BECCI-members" : "Public"} PDF`} className="h-[min(1100px,calc(100svh-180px))] min-h-[700px] w-full rounded-ds-md bg-bg-surface" />
             : <p className="t-body-m p-6 text-text-secondary">The preview is available once your Passport is active.</p>}
         </div>
-        <section className="flex flex-col gap-5 self-start rounded-ds-lg border border-border-default bg-bg-surface p-6">
-          <h2 className="t-h3 text-text-primary">Download</h2>
+        <section className="flex flex-col gap-5 self-start rounded-[10px] border border-border-default bg-bg-surface p-6 lg:sticky lg:top-24">
+          <h2 className="text-[16px] font-semibold leading-6 text-text-primary">Download</h2>
           <Tabs tabs={[{ value: "public", label: "Public view" }, { value: "member", label: "BECCI-members view" }]} value={view} onChange={setView} />
           <div className="flex flex-col gap-2">
             <p className="t-body-s text-text-secondary">Included (from your configuration)</p>

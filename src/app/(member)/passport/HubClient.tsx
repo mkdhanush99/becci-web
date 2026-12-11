@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PassportHub } from "@/lib/passport-types";
 import { regeneratePassportLink, setPassportAudience, setPassportStatus, setPublicPdf } from "@/lib/passport-actions";
-import { Button, Icon, TrustNote, btnClass, cx } from "@/design/ui";
+import { Button, Icon, StatusPill, TrustNote, btnClass, cx } from "@/design/ui";
+import { PageHead } from "@/design/page-head";
+import { MoreLink, RuledList, SectionTitle } from "@/design/register";
 import { Dialog, Radio, Toast, Toggle } from "@/design/interactive";
 import { MiniPassport } from "@/design/passport/PassportDocument";
 import type { IconName } from "@/design/icon-data";
@@ -68,95 +70,90 @@ export function HubClient({ hub, completion, next, sharePrimary = true }: { hub:
   const state = !active ? { live: false, label: v.status === "suspended" ? "On hold" : "Not active" } : s.status === "hidden" ? { live: false, label: "Hidden" } : s.audience === "members" ? { live: true, label: "Members only" } : { live: true, label: "Live" };
   const rowInner = (c: (typeof controls)[number]) => (
     <>
-      <span className="v3-ico"><Icon name={c.icon} size={17} /></span>
-      <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m text-[#081A30]">{c.title}</span><span className="t-body-s truncate text-[#667085]">{c.sub}</span></span>
+      <Icon name={c.icon} size={18} className="shrink-0 text-text-accent" />
+      <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m font-medium text-text-primary">{c.title}</span><span className="t-body-s truncate text-text-secondary">{c.sub}</span></span>
     </>
   );
+  const rowCls = "reg-row group flex w-full items-center gap-4 px-1 py-3.5 text-left sm:px-3";
+  const stateDot = (st: string) => (st === "shown" ? "bg-status-success" : st === "empty" ? "bg-border-strong" : "bg-signature-gold");
+  const stateText = (x: (typeof hub.visible)[number]) => x.state === "shown" ? `Shown${x.count ? ` · ${x.count} item${x.count === 1 ? "" : "s"}` : ""}` : x.state === "hidden" ? "Hidden by you" : x.state === "restricted" ? (x.key === "membersOnly" ? "BECCI members only" : "Kept private in Privacy") : "Nothing added yet";
 
   return (
-    <main data-ds3 className="flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
-      {/* Hero: state, one primary action, and the document itself */}
-      <section className="v3-dots grid overflow-hidden rounded-[16px] border border-[#E3E8EF] bg-[#F8FAFC] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]" aria-labelledby="pp-title">
-        <div className="flex min-w-0 flex-col justify-center gap-4 p-5 sm:p-8 xl:p-10">
-          <p className="v3-over">Digital Business Passport</p>
-          <h1 id="pp-title" className="v3-display">{title}.</h1>
-          <p className="t-body-m max-w-[560px] text-[#344054]">{lead}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="v3-chip" data-hue={state.live ? "emerald" : "navy"}>{state.live && <i />}{state.label}</span>
-            {active && s.status !== "hidden" && <span className="v3-chip" data-shown-chip>{shownCount} of {hub.visible.length} sections shown</span>}
-          </div>
+    <main className="flex w-full min-w-0 max-w-[1200px] flex-col gap-8 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8" data-passport-hub>
+      <PageHead crumbs={[{ label: "My BECCI" }, { label: "Digital Passport" }]} title={<span id="pp-title">{title}.</span>} description={lead}
+        meta={<>
+          <StatusPill tone={state.live ? "success" : "neutral"}>{state.label}</StatusPill>
+          {active && s.status !== "hidden" && <span className="t-label-s rounded-full border border-border-default px-2.5 py-1 text-text-secondary" data-shown-chip>{shownCount} of {hub.visible.length} sections shown</span>}
+        </>}
+        actions={<>
+          {empty && firstAdd && <a href="#visitors-h" className={btnClass("primary")} data-hero-primary>Add what visitors see<Icon name="chevron-down" size={16} /></a>}
+          {active && s.status === "hidden" && <Button type="button" variant={sharePrimary ? "primary" : "secondary"} iconLeft="eye" onClick={() => setDialog("who")} data-hero-primary={sharePrimary || undefined}>Show it again</Button>}
+          {active && s.status === "live" && shownCount > 0 && <Button type="button" variant={sharePrimary ? "primary" : "secondary"} iconLeft="share" onClick={() => setDialog("share")} data-hero-primary={sharePrimary || undefined}>Share</Button>}
+          <Link href={`/p/${v.slug}`} target="_blank" className={btnClass("secondary")}><Icon name="eye" size={16} />Preview as visitor</Link>
+        </>} />
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {/* The document itself: on phones it comes first, on desktop it stays beside the settings. */}
+        <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24 lg:order-2 lg:self-start" aria-label="Passport preview">
+          <SectionTitle>Preview <span className="font-normal text-text-secondary">· {s.audience === "members" ? "BECCI members view" : "Public view"}</span></SectionTitle>
+          <MiniPassport view={v} />
           {completion !== undefined && (
-            <div className="flex max-w-[420px] flex-col gap-2" data-completion-block>
-              <div className="flex items-baseline justify-between gap-3"><span className="t-label-m text-[#081A30]">Profile {completion}% complete</span>{next && completion < 100 && <Link href={next.href} className="v3-link">Next: {next.title}<Icon name="arrow-right" size={14} /></Link>}</div>
-              <span className="block h-1.5 overflow-hidden rounded-full bg-[#E3E8EF]" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}><span className="block h-full rounded-full bg-action-primary" style={{ width: `${completion}%` }} /></span>
+            <div className="flex flex-col gap-2 pt-2" data-completion-block>
+              <div className="flex items-baseline justify-between gap-3"><span className="t-label-m text-text-primary">Profile {completion}% complete</span>{next && completion < 100 && <MoreLink href={next.href}>Next: {next.title}</MoreLink>}</div>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-bg-muted" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}><span className="block h-full rounded-full bg-action-primary" style={{ width: `${completion}%` }} /></span>
             </div>
           )}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {empty && firstAdd && <a href="#visitors-h" className="v3-btn v3-btn-solid" data-hero-primary>Add what visitors see<Icon name="chevron-down" size={16} /></a>}
-            {active && s.status === "hidden" && <button type="button" className={cx("v3-btn", sharePrimary ? "v3-btn-solid" : "v3-btn-line")} onClick={() => setDialog("who")} data-hero-primary={sharePrimary || undefined}><Icon name="eye" size={16} />Show it again</button>}
-            {active && s.status === "live" && shownCount > 0 && <button type="button" className={cx("v3-btn", sharePrimary ? "v3-btn-solid" : "v3-btn-line")} onClick={() => setDialog("share")} data-hero-primary={sharePrimary || undefined}><Icon name="share" size={16} />Share</button>}
-            <Link href={`/p/${v.slug}`} target="_blank" className="v3-btn v3-btn-line"><Icon name="eye" size={16} />Preview as visitor</Link>
-          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-8 lg:order-1">
+          {active && (
+            <section aria-labelledby="visitors-h" id="visitors" data-visitors className="flex flex-col gap-2">
+              <SectionTitle id="visitors-h" action={<MoreLink href={`/p/${v.slug}`} target="_blank">Preview as visitor</MoreLink>}><span className="scroll-mt-24">What visitors see</span></SectionTitle>
+              <p className="t-body-s -mt-1 pb-1 text-text-secondary">{s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} · {sectionsLine}</p>
+              <RuledList>
+                {hub.visible.map((x) => (
+                  <li key={x.key} data-visible={x.key} data-state={x.state}>
+                    <Link href={x.href} className={rowCls}>
+                      <span className={cx("size-2 shrink-0 rounded-full", stateDot(x.state))} aria-hidden />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-body-m font-medium text-text-primary">{x.label}</span>
+                        <span className="t-body-s truncate text-text-secondary">{stateText(x)}</span>
+                      </span>
+                      <span className={cx("t-label-m inline-flex shrink-0 items-center gap-1", x.state === "shown" ? "text-text-secondary" : "text-text-accent")}>{x.cta}<Icon name="arrow-right" size={14} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </RuledList>
+            </section>
+          )}
+
+          {active && s.status === "live" && shownCount > 0 && (
+            <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-2">
+              <SectionTitle id="share-h">Share your Passport</SectionTitle>
+              <p className="t-body-s -mt-1 pb-1 text-text-secondary">{completion !== undefined && completion < 60 ? "Share it now and keep adding details — your link always shows the latest version." : "Send your Passport to customers and contacts instead of a visiting card."}</p>
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border-default bg-border-default sm:grid-cols-4">
+                <a href={wa} target="_blank" rel="noopener noreferrer" className={shareCls}><Icon name="message" size={18} className="text-text-accent" />WhatsApp</a>
+                <a href={li} target="_blank" rel="noopener noreferrer" className={shareCls}><Icon name="link" size={18} className="text-text-accent" />LinkedIn</a>
+                <button type="button" onClick={copy} className={shareCls}><Icon name="copy" size={18} className="text-text-accent" />Copy link</button>
+                <button type="button" onClick={native} className={shareCls}><Icon name="share" size={18} className="text-text-accent" />More…</button>
+              </div>
+            </section>
+          )}
+
+          <section aria-labelledby="pp-controls" className="flex flex-col gap-2">
+            <SectionTitle id="pp-controls">Passport settings</SectionTitle>
+            <RuledList>
+              {controls.map((c) => (
+                <li key={c.title}>
+                  {c.href ? <Link href={c.href} className={rowCls}>{rowInner(c)}<Icon name="chevron-right" size={18} className="shrink-0 text-text-secondary" /></Link>
+                    : c.onClick ? <button type="button" onClick={c.onClick} className={rowCls} aria-label={c.title === "QR code" ? "Open QR code" : undefined}>{rowInner(c)}<Icon name="chevron-right" size={18} className="shrink-0 text-text-secondary" /></button>
+                      : <div className="flex w-full items-center gap-4 px-1 py-3.5 sm:px-3">{rowInner(c)}{c.action}</div>}
+                </li>
+              ))}
+            </RuledList>
+          </section>
         </div>
-        <div className="flex min-w-0 flex-col gap-3 border-t border-[#E3E8EF] bg-white p-5 sm:p-8 lg:border-l lg:border-t-0">
-          <p className="v3-over">Preview · {s.audience === "members" ? "BECCI members view" : "Public view"}</p>
-          <MiniPassport view={v} />
-        </div>
-      </section>
-
-      {active && (
-        <section aria-labelledby="visitors-h" id="visitors" data-visitors className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <h2 id="visitors-h" className="v3-over scroll-mt-24">What visitors see</h2>
-              <p className="t-body-s text-[#667085]">{s.audience === "members" ? "Signed-in BECCI members" : "Anyone with your link or QR"} · {sectionsLine}</p>
-            </div>
-            <Link href={`/p/${v.slug}`} target="_blank" className="v3-link">Preview as visitor<Icon name="arrow-right" size={14} /></Link>
-          </div>
-          <ul className="v3-grid grid-cols-1 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2" role="list">
-            {hub.visible.map((x) => (
-              <li key={x.key} className="flex" data-visible={x.key} data-state={x.state}>
-                <Link href={x.href} className="v3-row w-full !px-5 !py-3.5">
-                  <span className={cx("size-2 shrink-0 rounded-full", x.state === "shown" ? "bg-status-success" : x.state === "empty" ? "bg-[#D0D7E2]" : "bg-signature-gold")} aria-hidden />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="t-label-m text-[#081A30]">{x.label}</span>
-                    <span className="t-body-s truncate text-[#667085]">{x.state === "shown" ? `Shown${x.count ? ` · ${x.count} item${x.count === 1 ? "" : "s"}` : ""}` : x.state === "hidden" ? "Hidden by you" : x.state === "restricted" ? (x.key === "membersOnly" ? "BECCI members only" : "Kept private in Privacy") : "Nothing added yet"}</span>
-                  </span>
-                  <span className={cx("v3-link", x.state === "shown" && "!text-[#667085]")}>{x.cta}<Icon name="arrow-right" size={14} /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {active && s.status === "live" && shownCount > 0 && (
-        <section aria-labelledby="share-h" data-share-nudge className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 id="share-h" className="v3-over">Share your Passport</h2>
-            <p className="t-body-s text-[#667085]">{completion !== undefined && completion < 60 ? "Share it now and keep adding details — your link always shows the latest version." : "Send your Passport to customers and contacts instead of a visiting card."}</p>
-          </div>
-          <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="list">
-            <li><a href={wa} target="_blank" rel="noopener noreferrer" className="v3-node h-full !min-h-14"><span className="v3-ico sm"><Icon name="message" size={16} /></span><span className="v3-node-t min-w-0 flex-1">WhatsApp</span></a></li>
-            <li><a href={li} target="_blank" rel="noopener noreferrer" className="v3-node h-full !min-h-14"><span className="v3-ico sm"><Icon name="link" size={16} /></span><span className="v3-node-t min-w-0 flex-1">LinkedIn</span></a></li>
-            <li><button type="button" onClick={copy} className="v3-node h-full !min-h-14 w-full text-left"><span className="v3-ico sm"><Icon name="copy" size={16} /></span><span className="v3-node-t min-w-0 flex-1">Copy link</span></button></li>
-            <li><button type="button" onClick={native} className="v3-node h-full !min-h-14 w-full text-left"><span className="v3-ico sm"><Icon name="share" size={16} /></span><span className="v3-node-t min-w-0 flex-1">More…</span></button></li>
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="pp-controls" className="flex flex-col gap-3">
-        <h2 id="pp-controls" className="v3-over">Passport settings</h2>
-        <ul className="v3-grid grid-cols-1 md:grid-cols-2 md:[&>li:last-child:nth-child(odd)]:col-span-2" role="list">
-          {controls.map((c) => (
-            <li key={c.title} className="flex">
-              {c.href ? <Link href={c.href} className="v3-row w-full !px-5 !py-4">{rowInner(c)}<Icon name="chevron-right" size={18} className="text-[#98A2B3]" /></Link>
-                : c.onClick ? <button type="button" onClick={c.onClick} className="v3-row w-full !px-5 !py-4 text-left" aria-label={c.title === "QR code" ? "Open QR code" : undefined}>{rowInner(c)}<Icon name="chevron-right" size={18} className="text-[#98A2B3]" /></button>
-                  : <div className="v3-row w-full !px-5 !py-4">{rowInner(c)}{c.action}</div>}
-            </li>
-          ))}
-        </ul>
-      </section>
+      </div>
 
       {/* S4 Share controls */}
       <Dialog open={dialog === "share"} onClose={close} title="Share your Passport">
@@ -231,7 +228,8 @@ function QrDialog({ hub, onClose }: { hub: PassportHub; onClose: () => void }) {
   );
 }
 
-const rowAction = "t-label-m flex min-h-10 shrink-0 items-center rounded-[10px] border border-[#D0D7E2] bg-white px-3.5 text-[#081A30] hover:border-[#98A2B3] hover:bg-[#F8FAFC]";
+const rowAction = "reg-press t-label-m flex min-h-10 shrink-0 items-center rounded-[6px] border border-border-default bg-bg-surface px-3.5 text-action-primary hover:border-action-primary max-lg:min-h-11";
+const shareCls = "reg-press t-label-m flex min-h-14 items-center gap-2.5 bg-bg-surface px-4 text-left text-text-primary hover:bg-bg-subtle";
 const RowBtn = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => <button type="button" onClick={onClick} className={rowAction}>{children}</button>;
 function Tile({ icon, label, onClick, href }: { icon: IconName; label: string; onClick?: () => void; href?: string }) {
   const cls = cx("t-caption flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-ds-md border border-border-default text-text-primary hover:bg-bg-muted");

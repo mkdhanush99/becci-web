@@ -7,6 +7,7 @@ import { savePassportConfig } from "@/lib/passport-actions";
 import { Button, Icon, TrustNote, cx } from "@/design/ui";
 import { Dialog, Tabs, Toast } from "@/design/interactive";
 import { MiniPassport } from "@/design/passport/PassportDocument";
+import { PageHead } from "@/design/page-head";
 
 type Opt = { value: string; label: string };
 
@@ -56,21 +57,18 @@ export function ConfigureClient({ initial, views, roles, add }: { initial: Passp
   const lead = roles.find((r) => r.value === cfg.leadWith);
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
-      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="flex max-w-[680px] flex-col gap-1.5">
-          <Link href="/passport" className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />Passport</Link>
-          <h1 className="page-title">Configure your Passport</h1>
-          <p className="t-body-m text-text-secondary">Choose sections and their order. Visibility of each field is set in <Link href="/settings/privacy" className="text-text-accent hover:underline">Privacy</Link>.</p>
-        </div>
-        <div className="fixed inset-x-0 bottom-16 z-30 flex gap-3 border-t border-border-default bg-bg-surface p-4 md:static md:border-0 md:bg-transparent md:p-0">
-          <Button type="button" variant="secondary" className="flex-1 md:flex-none" disabled={!dirty || pending} onClick={() => setCfg(initial)}>Discard</Button>
-          <Button type="button" className="flex-1 md:flex-none" disabled={!dirty || pending} onClick={save}>{pending ? "Saving…" : "Save changes"}</Button>
-        </div>
-      </header>
+    <main className="flex w-full min-w-0 max-w-[1200px] flex-col gap-6 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
+      <PageHead crumbs={[{ label: "Digital Passport", href: "/passport" }, { label: "Configure" }]} title="Configure your Passport"
+        description={<>Choose sections and their order. Visibility of each field is set in <Link href="/settings/privacy" className="text-text-accent hover:underline">Privacy</Link>.</>}
+        actions={
+          <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex gap-3 border-t border-border-default bg-bg-surface p-4 md:static md:border-0 md:bg-transparent md:p-0" data-save-bar>
+            <Button type="button" variant="secondary" className="flex-1 md:flex-none" disabled={!dirty || pending} onClick={() => setCfg(initial)}>Discard</Button>
+            <Button type="button" className="flex-1 md:flex-none" disabled={!dirty || pending} onClick={save}>{pending ? "Saving…" : "Save changes"}</Button>
+          </div>
+        } />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface">
+        <div className="overflow-hidden rounded-[10px] border border-border-default bg-bg-surface">
           <div className="flex flex-wrap items-center gap-3 border-b border-border-default px-5 py-3 md:px-6">
             <label htmlFor="lead" className="t-body-m text-text-secondary">Lead with</label>
             {roles.length > 1

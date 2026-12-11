@@ -1,8 +1,10 @@
 // Biz Connect: what needs the member now (design audit F4/F5). Performance numbers live in Growth Tracker only.
-// v3 design language: tool strip (one hued block per tool, live counts), the reply queue, and shortcuts. Real counts only.
+// Chamber Register: the reply queue first, then each tool once with its live count, then shortcuts. Real counts only.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon, StatusPill } from "@/design/ui";
+import { ButtonLink, Icon, StatusPill, cx } from "@/design/ui";
+import { PageHead } from "@/design/page-head";
+import { Ledger, MoreLink, RuledList, SectionTitle } from "@/design/register";
 import type { IconName } from "@/design/icon-data";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -57,87 +59,75 @@ export default async function BizConnectHubPage() {
   ];
 
   return (
-    <main data-ds3 className="flex w-full min-w-0 max-w-[1440px] flex-col gap-7 px-4 pb-16 pt-5 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
-      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between" data-page-header>
-        <div className="flex max-w-[760px] flex-col gap-3">
-          <p className="v3-over">Grow your business · Biz Connect</p>
-          <h1 className="v3-display">Biz Connect.<br /><span className="v3-soft">{urgent ? `${urgent} item${urgent === 1 ? "" : "s"} need${urgent === 1 ? "s" : ""} your reply.` : "Nothing needs your reply right now."}</span></h1>
-          {passport && <span><StatusPill tone={passport.status === "live" ? "success" : "neutral"}>Passport {passport.status === "live" ? "live" : "hidden"}</StatusPill></span>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/referrals?new=1" className="v3-btn v3-btn-solid"><Icon name="share" size={16} />Give a referral</Link>
-          <Link href="/requirements?new=1" className="v3-btn v3-btn-line"><Icon name="plus" size={16} />Post a requirement</Link>
-        </div>
-      </header>
+    <main className="flex w-full min-w-0 max-w-[1200px] flex-col gap-8 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8" data-biz-connect>
+      <PageHead crumbs={[{ label: "Grow" }, { label: "Biz Connect" }]} title="Biz Connect"
+        description={urgent ? `${urgent} item${urgent === 1 ? " needs" : "s need"} your reply. Referrals, requirements, partnerships and meetings with other BECCI members.` : "Nothing needs your reply right now. Referrals, requirements, partnerships and meetings with other BECCI members."}
+        meta={passport ? <StatusPill tone={passport.status === "live" ? "success" : "neutral"}>Passport {passport.status === "live" ? "live" : "hidden"}</StatusPill> : undefined}
+        actions={<>
+          <ButtonLink href="/referrals?new=1" iconLeft="share">Give a referral</ButtonLink>
+          <ButtonLink href="/requirements?new=1" variant="secondary" iconLeft="plus">Post a requirement</ButtonLink>
+        </>} />
 
-      {/* Tool strip: neutral cards, one live count each; a gold edge marks a tool that has something waiting */}
-      <nav aria-labelledby="bc-tools" className="flex flex-col gap-3">
-        <h2 id="bc-tools" className="v3-over">Your tools</h2>
-        <ul className="v3-strip grid-cols-1 sm:grid-cols-3 xl:grid-cols-6" role="list">
-          {tools.map((t) => (
-            <li key={t.href} className="contents">
-              <Link href={t.href} data-tool={t.label} data-hot={t.hot ? "" : undefined}>
-                <span className="flex items-center justify-between gap-2">
-                  <span className="v3-ico sm" data-hue={t.hot ? "gold" : undefined}><Icon name={t.icon} size={16} /></span>
-                  <Icon name="arrow-right" size={16} className="text-[#98A2B3] max-sm:hidden" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col sm:mt-2">
-                  <span className="text-[15px] font-semibold leading-5 text-[#081A30]">{t.label}</span>
-                  <span className="t-caption truncate text-[#667085] sm:hidden">{t.unit}</span>
-                </span>
-                <span className="flex items-baseline gap-1.5"><span className="v3-num text-[22px] leading-7 sm:text-[26px]">{t.n}</span><span className="t-caption truncate text-[#667085] max-sm:hidden">{t.unit}</span></span>
-                <Icon name="chevron-right" size={18} className="text-[#98A2B3] sm:hidden" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section aria-labelledby="bc-queue" className="v3-panel min-w-0 self-start overflow-hidden">
-          <div className="v3-head">
-            <h2 id="bc-queue" className="v3-h2 flex-1 !text-[17px]">Waiting on you</h2>
-            {urgent > 0 && <span className="v3-count" data-hot data-hue="gold">{urgent}</span>}
-          </div>
-          <ul className="divide-y divide-[#EEF1F5]" role="list">
-            {queue.map((q) => (
-              <li key={q.title}>
-                <Link href={q.href} className="v3-row !py-3.5" data-hue={q.act && q.n ? "gold" : undefined}>
-                  <span className="v3-ico"><Icon name={q.icon} size={17} /></span>
-                  <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m text-[#081A30]">{q.title}</span><span className="t-caption text-[#667085]">{q.n ? q.sub : q.none}</span></span>
-                  {q.n > 0 && <span className="v3-count" data-hot={q.act ? "" : undefined}>{q.n}</span>}
-                  <Icon name="chevron-right" size={18} className="text-[#98A2B3]" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {urgent === 0 && <p className="t-body-s border-t border-[#EEF1F5] px-5 py-4 text-[#667085]">Nothing is waiting on you. <Link href="/referrals?new=1" className="v3-link">Pass on a referral<Icon name="arrow-right" size={14} /></Link></p>}
-        </section>
-
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-8">
-          <section aria-labelledby="bc-start" className="flex flex-col gap-3">
-            <h2 id="bc-start" className="v3-over">Start something</h2>
-            <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-1" role="list">
+          {/* What waits on the member: the reply queue. Counts are live; a zero row says so in words. */}
+          <section aria-labelledby="bc-queue" className="flex flex-col gap-2" data-queue>
+            <SectionTitle id="bc-queue" count={urgent || undefined}>Waiting on you</SectionTitle>
+            <RuledList>
+              {queue.map((q) => {
+                const hot = !!(q.act && q.n);
+                return (
+                  <li key={q.title}>
+                    <Link href={q.href} className="reg-row group flex items-center gap-4 px-1 py-4 sm:px-3" data-queue-item data-hot={hot || undefined}>
+                      <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-[8px] border", hot ? "border-[#E9D7AE] bg-status-warning-bg text-status-warning" : "border-border-default text-text-accent")}><Icon name={q.icon} size={18} /></span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-body-m font-medium text-text-primary">{q.title}</span>
+                        <span className="t-body-s text-text-secondary">{q.n ? q.sub : q.none}</span>
+                      </span>
+                      {q.n > 0 && <span className={cx("t-label-m min-w-7 rounded-full px-2 py-0.5 text-center tabular-nums", hot ? "bg-status-warning-bg text-status-warning" : "bg-bg-muted text-text-secondary")}>{q.n}</span>}
+                      <Icon name="chevron-right" size={18} className="shrink-0 text-text-secondary" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </RuledList>
+            {urgent === 0 && <p className="t-body-s pt-1 text-text-secondary">Nothing is waiting on you. <MoreLink href="/referrals?new=1" className="ml-1">Pass on a referral</MoreLink></p>}
+          </section>
+
+          {/* Each tool once, with its own live count. A tool with something waiting says so in its note. */}
+          <section aria-labelledby="bc-tools" className="flex flex-col gap-3">
+            <SectionTitle id="bc-tools">Your tools</SectionTitle>
+            <Ledger label="Your Biz Connect tools" items={tools.map((t) => ({
+              key: t.href, label: t.label, href: t.href, value: t.n,
+              note: <span className={cx(t.hot && "font-medium text-status-warning")} data-tool={t.label} data-hot={t.hot ? "" : undefined}>{t.unit}</span>,
+            }))} />
+          </section>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-8" aria-label="Start something and results">
+          <section aria-labelledby="bc-start" className="flex flex-col gap-2">
+            <SectionTitle id="bc-start">Start something</SectionTitle>
+            <RuledList>
               {shortcuts.map((s) => (
                 <li key={s.label}>
-                  <Link href={s.href} className="v3-node h-full !min-h-14">
-                    <span className="v3-ico sm"><Icon name={s.icon} size={16} /></span>
-                    <span className="v3-node-t min-w-0 flex-1">{s.label}</span>
-                    <Icon name="arrow-right" size={16} className="text-[#98A2B3]" />
+                  <Link href={s.href} className="reg-row group flex min-h-12 items-center gap-3 px-1 py-3 sm:px-2">
+                    <Icon name={s.icon} size={18} className="shrink-0 text-text-accent" />
+                    <span className="t-body-m min-w-0 flex-1 text-text-primary">{s.label}</span>
+                    <Icon name="arrow-right" size={16} className="shrink-0 text-text-secondary transition-transform duration-150 group-hover:translate-x-0.5" />
                   </Link>
                 </li>
               ))}
-            </ul>
+            </RuledList>
           </section>
-          <section className="v3-sec flex flex-col gap-2 pt-4" aria-labelledby="bc-more">
-            <h2 id="bc-more" className="t-label-m text-[#081A30]">Results and saved contacts</h2>
-            <p className="t-body-s text-[#667085]">Referral performance and the chapter leaderboard are in Growth Tracker. Private notes and saved members are in Connections.</p>
-            <span className="mt-1 flex flex-wrap gap-4">
-              <Link href="/growth-tracker" className="v3-link">Growth Tracker<Icon name="arrow-right" size={14} /></Link>
-              <Link href="/connections" className="v3-link">Connections<Icon name="arrow-right" size={14} /></Link>
+          <section aria-labelledby="bc-more" className="flex flex-col gap-2">
+            <SectionTitle id="bc-more">Results and saved contacts</SectionTitle>
+            <p className="t-body-s text-text-secondary">Referral performance and the chapter leaderboard are in Growth Tracker. Private notes and saved members are in Connections.</p>
+            <span className="flex flex-wrap gap-x-5">
+              <MoreLink href="/growth-tracker">Growth Tracker</MoreLink>
+              <MoreLink href="/connections">Connections</MoreLink>
             </span>
           </section>
-        </div>
+        </aside>
       </div>
     </main>
   );
