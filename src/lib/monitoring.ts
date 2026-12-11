@@ -73,6 +73,7 @@ export const JOBS: { key: string; label: string; every: string; maxGapH: number;
   { key: "monitor", label: "Monitoring checks", every: "every 10 minutes", maxGapH: 0.5, path: "/api/cron/monitor" },
   { key: "events", label: "Event and 1:1 reminders", every: "daily", maxGapH: 26, path: "/api/cron/events" },
   { key: "membership", label: "Membership renewals", every: "daily", maxGapH: 26, path: "/api/cron/membership" },
+  { key: "growth", label: "Opportunity Exchange expiry", every: "daily", maxGapH: 26, path: "/api/cron/growth" },
   { key: "digest", label: "Weekly email digest", every: "weekly", maxGapH: 8 * 24, path: "/api/cron/digest" },
 ];
 

@@ -22,7 +22,7 @@ export const NAV: NavGroup[] = [
   ] },
   { id: "grow", section: "Grow your business", items: [
     it("Biz Connect", "/biz-connect", "dashboard"), it("Networking", "/networking", "users"), it("Connections", "/connections", "link"),
-    it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"), it("Partnerships", "/partnerships", "briefcase"),
+    it("Referrals", "/referrals", "share"), it("Opportunity Exchange", "/exchange", "star"), it("Requirements", "/requirements", "search"), it("Partnerships", "/partnerships", "briefcase"),
   ] },
   { id: "manage", section: "Manage your business", items: [
     it("Invoices", "/invoices", "file-text"), it("Meetings", "/meetings", "calendar"), it("Visitors", "/visitors", "user"),

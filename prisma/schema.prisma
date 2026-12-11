@@ -1085,3 +1085,97 @@ model FeeWaiver {
   appliedBy     String
   appliedAt     DateTime @default(now())
 }
+
+// ── Signature growth features (additive). See docs/BECCI_GROWTH_FEATURES_ARCHITECTURE.md ──
+
+// Opportunity Exchange: member-published business opportunities, moderated before publication.
+model Opportunity {
+  id               String    @id @default(cuid())
+  ref              String    @unique // OPP-2026-000001
+  ownerId          String
+  title            String
+  category         String // see OPP_CATEGORIES in src/lib/exchange-opportunity.ts
+  description      String
+  organisation     String
+  state            String
+  district         String    @default("")
+  location         String    @default("")
+  industry         String
+  capability       String
+  estimate         String    @default("") // optional quantity or value, as the owner wrote it
+  eligibility      String    @default("")
+  closesOn         String // YYYY-MM-DD (India)
+  contactPref      String    @default("platform") // platform | message
+  visibility       String    @default("members") // members | active
+  source           String    @default("member") // member | external
+  sourceUrl        String    @default("")
+  officialVerified Boolean   @default(false) // set only by a moderator with a reference
+  verifiedNote     String    @default("")
+  verifiedBy       String    @default("")
+  verifiedAt       DateTime?
+  status           String    @default("draft") // draft | submitted | under_review | info_required | published | responses | closed | expired | withdrawn | rejected | suspended
+  statusNote       String    @default("") // latest note to the owner (clarification, rejection, suspension)
+  version          Int       @default(0)
+  submittedAt      DateTime?
+  publishedAt      DateTime?
+  closedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, closesOn])
+  @@index([ownerId])
+  @@index([state, district])
+}
+
+model OpportunityEvent {
+  id            Int      @id @default(autoincrement())
+  opportunityId String
+  actorId       String
+  from          String
+  to            String
+  note          String   @default("")
+  at            DateTime @default(now())
+
+  @@index([opportunityId, at])
+}
+
+model OpportunityResponse {
+  id            String   @id @default(cuid())
+  opportunityId String
+  memberId      String
+  kind          String // interest | proposal
+  capability    String   @default("")
+  message       String
+  quantity      String   @default("")
+  timeline      String   @default("")
+  status        String   @default("sent") // sent | shortlisted | declined | withdrawn
+  ownerNote     String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([opportunityId, memberId])
+  @@index([memberId])
+}
+
+model OpportunitySave {
+  id            Int      @id @default(autoincrement())
+  memberId      String
+  opportunityId String
+  createdAt     DateTime @default(now())
+
+  @@unique([memberId, opportunityId])
+}
+
+// Supporting documents for opportunities, consortiums and outcomes (file in Document; access checked per scope).
+model GrowthDocument {
+  id         String   @id @default(cuid())
+  scope      String // opportunity | consortium | outcome
+  scopeId    String
+  documentId String   @unique
+  label      String   @default("")
+  uploadedBy String
+  consentAt  DateTime? // explicit consent to share with the scope's audience
+  createdAt  DateTime @default(now())
+
+  @@index([scope, scopeId])
+}

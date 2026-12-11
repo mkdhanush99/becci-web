@@ -9,7 +9,7 @@ import { AdminShell, type AdminNavGroup } from "@/design/admin-shell";
 import { adminSignOut } from "../sign-in/actions";
 
 // U1–U7 pages check their own capability; everything else is a membership-operations page.
-const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring"];
+const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring", "/admin/exchange", "/admin/consortiums", "/admin/business-impact"];
 
 // State and district administrators may open only these areas; each one filters or checks every record by jurisdiction.
 const SCOPED = ["/admin/members", "/admin/applications", "/admin/m", "/admin/community-verify", "/admin/audit", "/admin/states"];
@@ -51,7 +51,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         item("Categories & access", "/admin/categories", "sliders"), item("Fee waiver", "/admin/fee-waiver", "award"), item("Communities", "/admin/castes", "users"),
       ] },
       { section: "Programmes", items: [
-        item("Schemes", "/admin/schemes", "award"), item("Opportunities", "/admin/opportunities", "briefcase"),
+        item("Schemes", "/admin/schemes", "award"), item("Opportunities", "/admin/opportunities", "briefcase"), item("Opportunity Exchange", "/admin/exchange", "search", "moderation"),
         item("Marketplace", "/admin/marketplace", "package"), item("Networking", "/admin/networking", "users"),
         item("Chapters", "/admin/chapters", "map-pin"), item("Meetings", "/admin/meetings", "calendar"), item("Visitors", "/admin/visitors", "user"),
         item("Referrals", "/admin/referrals", "star"), item("Exchange & partners", "/admin/partnerships", "link"), item("Financial Services", "/admin/financial-services", "briefcase"),
