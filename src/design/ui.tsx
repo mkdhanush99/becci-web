@@ -154,7 +154,7 @@ export function Alert({ tone = "info", title, children, className, id }: { tone?
       <Icon name={ic} size={20} className={fg} />
       <div className="flex min-w-0 flex-1 flex-col gap-1 t-body-s">
         <p className="font-medium text-text-primary">{title}</p>
-        {children && <div className="text-text-secondary">{children}</div>}
+        {children && <div className="text-text-primary">{children}</div>}
       </div>
     </div>
   );

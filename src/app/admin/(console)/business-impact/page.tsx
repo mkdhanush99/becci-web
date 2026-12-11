@@ -20,10 +20,10 @@ const QUEUE: [string, string, OutStatus[]][] = [
 
 function Breakdown({ title, rows, testId }: { title: string; rows: { k: string; n: number; v: number; j: number }[]; testId: string }) {
   return (
-    <section className="flex flex-col gap-2" data-breakdown={testId}>
+    <section className="flex min-w-0 flex-col gap-2" data-breakdown={testId}>
       <h2 className="t-h4">{title}</h2>
       {rows.length ? (
-        <Table head={["", "Verified outcomes", "Verified value", "Verified jobs"]} min={480}>
+        <Table head={["", "Outcomes", "Verified value", "Jobs"]} min={300} label={title}>
           {rows.map((r) => <tr key={r.k} className={TR}><td className={TD}>{r.k}</td><td className={TD}>{r.n}</td><td className={TD}>{inr(r.v)}</td><td className={TD}>{r.j}</td></tr>)}
         </Table>
       ) : <p className="t-body-s text-text-secondary">No verified outcomes yet.</p>}

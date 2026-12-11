@@ -18,9 +18,9 @@ export function FilterBar({ action, clear = action, children, hidden }: { action
 /** Pill select: "State: any". Highlighted when a value is chosen. */
 export function FilterSelect({ name, value, label, options, anyLabel }: { name: string; value: string; label: string; options: [string, string][]; anyLabel?: string }) {
   return (
-    <label className={cx("t-label-m relative flex h-11 items-center rounded-full border px-4", value ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-primary")}>
+    <label className={cx("t-label-m relative flex h-11 min-w-0 max-w-full items-center rounded-full border px-4", value ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-primary")}>
       <span className="sr-only">{label}</span>
-      <select name={name} defaultValue={value} className="appearance-none bg-transparent pr-1 outline-none">
+      <select name={name} defaultValue={value} className="w-full min-w-0 appearance-none truncate bg-transparent pr-1 outline-none">
         <option value="">{anyLabel ?? `${label}: any`}</option>{options.map(([v, l]) => <option key={v} value={v}>{label}: {l}</option>)}
       </select>
     </label>
@@ -54,9 +54,10 @@ export const TD = "px-4 py-3";
 export const TR = "border-t border-border-subtle align-top hover:bg-bg-subtle";
 
 /** Hairline table frame with sentence-case headers. Rows are passed as children (<tr className={TR}>). */
-export function Table({ head, children, min = 880, className }: { head: ReactNode[]; children: ReactNode; min?: number; className?: string }) {
+export function Table({ head, children, min = 880, className, label = "Table (scrolls sideways on small screens)" }: { head: ReactNode[]; children: ReactNode; min?: number; className?: string; label?: string }) {
+  // Focusable so keyboard users can scroll it when it is wider than the screen.
   return (
-    <div className={cx("overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface", className)}>
+    <div role="region" aria-label={label} tabIndex={0} className={cx("overflow-x-auto rounded-ds-md border border-border-default bg-bg-surface", className)}>
       <table className="t-body-m w-full tabular-nums" style={{ minWidth: min }}>
         <thead className="t-label-s bg-bg-subtle text-left text-text-secondary"><tr>{head.map((h, i) => <th key={i} className={TH}>{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
