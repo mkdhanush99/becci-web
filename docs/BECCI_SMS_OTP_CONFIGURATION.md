@@ -3,8 +3,10 @@
 ## Current state
 
 - **Adapter:** `src/lib/sms.ts`. The provider is picked by `SMS_PROVIDER`; every provider implements `(mobile, code) => Promise<void>`. Adding a provider is one function plus one map entry. Authentication code does not change.
+- **Primary provider: `fast2sms`** (DLT route, BECCI DLT header and templates approved). Request code: `src/lib/sms-fast2sms.ts` (POST `https://www.fast2sms.com/dev/bulkV2`, key in the `authorization` header, `route: "dlt"`, 15 s timeout, numeric error code only in errors). Unit test: `npm run test:sms`.
+  - `SMS_DLT_TEMPLATE_ID_OTP` / `SMS_DLT_TEMPLATE_ID_INVITE` hold the **Message ID shown in Fast2SMS → DLT Manager**, not the 19-digit TRAI template id. OTP template: one `{#var#}` (the code). Invite template: two `{#var#}` (inviter name, link).
 - **Providers in code:**
-  - `blacksms` (live on the preview since 1 Dec 2026, sender id `893`; the user confirmed a received OTP);
+  - `blacksms` (legacy) (live on the preview since 1 Dec 2026, sender id `893`; the user confirmed a received OTP);
   - `msg91` (DLT flow API);
   - `fast2sms` (DLT route).
 - **Failure behaviour:**
@@ -35,7 +37,8 @@
 | `SMS_PROVIDER` | `blacksms` | `msg91` | `fast2sms` |
 | `SMS_API_KEY` | ✔ | ✔ (authkey) | ✔ |
 | `SMS_SENDER_ID` | ✔ (`893`) | – | ✔ (DLT header) |
-| `SMS_DLT_TEMPLATE_ID_OTP` | – | ✔ (flow/template id) | ✔ |
+| `SMS_DLT_TEMPLATE_ID_OTP` | – | ✔ (flow/template id) | ✔ (DLT Manager Message ID) |
+| `SMS_DLT_TEMPLATE_ID_INVITE` | – | ✔ | ✔ (DLT Manager Message ID) |
 | `SMS_OTP_VAR` | – | optional (default `otp`) | – |
 
 ## Delivery callbacks

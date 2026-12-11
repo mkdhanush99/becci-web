@@ -14,7 +14,8 @@
     "test:gst": "tsx --test scripts/test-gst.ts",
     "test:jurisdiction": "tsx --test scripts/test-jurisdiction.ts",
     "test:fee-waiver": "tsx --test scripts/test-fee-waiver.ts",
-    "test:growth": "tsx --test scripts/test-growth.ts"
+    "test:growth": "tsx --test scripts/test-growth.ts",
+    "test:sms": "tsx --test scripts/test-sms.ts"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

@@ -1,6 +1,7 @@
 import "server-only";
 import { testOtpEnabled } from "./bdp";
-// OTP SMS. Pick with SMS_PROVIDER = blacksms (temporary, pre-DLT) | msg91 | fast2sms (DLT).
+import { cleanVar, sendFast2Sms } from "./sms-fast2sms";
+// OTP SMS. Pick with SMS_PROVIDER = fast2sms (DLT-approved, primary) | msg91 | blacksms (legacy pre-DLT route).
 // Never log the code or the provider response body (it can echo the message).
 
 type Send = (mobile: string, code: string) => Promise<void>;
@@ -19,15 +20,9 @@ const msg91: Send = async (mobile, code) => {
   if (!res.ok) throw new Error(`MSG91 failed: HTTP ${res.status}`);
 };
 
-const fast2sms: Send = async (mobile, code) => {
-  const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
-    method: "POST",
-    headers: { authorization: env("SMS_API_KEY"), "content-type": "application/json" },
-    body: JSON.stringify({ route: "dlt", sender_id: env("SMS_SENDER_ID"), message: env("SMS_DLT_TEMPLATE_ID_OTP"), variables_values: code, numbers: mobile, flash: 0 }),
-  });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok || j.return === false) throw new Error(`Fast2SMS failed: HTTP ${res.status}`);
-};
+// Fast2SMS DLT route: SMS_DLT_TEMPLATE_ID_OTP is the Message ID from Fast2SMS DLT Manager; the template has one {#var#}.
+const fast2sms: Send = (mobile, code) =>
+  sendFast2Sms({ apiKey: env("SMS_API_KEY"), senderId: env("SMS_SENDER_ID"), messageId: env("SMS_DLT_TEMPLATE_ID_OTP") }, mobile, [code]);
 
 // BlackSMS — https://blacksms.in/.well-known/openapi.json (POST /sms, raw key in Authorization).
 const blacksms: Send = async (mobile, code) => {
@@ -81,12 +76,7 @@ export async function sendInviteSms(mobile: string, inviter: string, link: strin
     if (!res.ok) throw new Error(`MSG91 failed: HTTP ${res.status}`);
     return "sent";
   }
-  const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
-    method: "POST", headers: { authorization: env("SMS_API_KEY"), "content-type": "application/json" }, signal: AbortSignal.timeout(15_000),
-    body: JSON.stringify({ route: "dlt", sender_id: env("SMS_SENDER_ID"), message: tpl, variables_values: `${name.replace(/\|/g, " ")}|${link}`, numbers: mobile, flash: 0 }),
-  });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok || j.return === false) throw new Error(`Fast2SMS failed: HTTP ${res.status}`);
+  await sendFast2Sms({ apiKey: env("SMS_API_KEY"), senderId: env("SMS_SENDER_ID"), messageId: tpl }, mobile, [cleanVar(name), link]);
   return "sent";
 }
 export const inviteSmsReady = () => (process.env.SMS_TRANSPORT === "capture" && process.env.APP_ENV !== "production") || (!!process.env.SMS_DLT_TEMPLATE_ID_INVITE && !!process.env.SMS_API_KEY && ["msg91", "fast2sms"].includes(process.env.SMS_PROVIDER || ""));
