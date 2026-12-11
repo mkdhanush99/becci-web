@@ -14,9 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "83f7203",
-    "build": "01a26139-a72f-7f78-b9bb-70fe07336972",
-    "date": "2026-12-10",
-    "at": "2026-12-10"
+    "commit": "6bfb12d",
+    "base": "83f7203",
+    "contents": "83f7203 + cherry-picks of 5eb00bb, 43cf3f1, 1648622, 9b04261 (SMS failover, Fast2SMS, OTP 5 min). Phase 1-2 redesign NOT deployed.",
+    "build": "01a265c2-d91c-7d37-90e3-cd28b34ee5ec",
+    "date": "2026-12-11",
+    "at": "2026-12-11",
+    "env_changed": false
   }
 }
