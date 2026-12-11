@@ -55,7 +55,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await cf.locator('[data-community-list] [role=option]').first().locator('button').click();
   await cf.locator('input[type=file]').first().setInputFiles(require('path').join(__dirname, 'e2e-fixture.pdf'));
   await cf.getByText('Uploaded').first().waitFor({ timeout: 15000 });
-  await cf.getByRole('button', { name: 'Save' }).click();
+  await cf.locator('button[type=submit]').first().click(); // "Save community" first time, "Update" on a re-run
   await p.waitForURL('**/onboarding/verify?community=1');
   await p.getByText('Community saved').waitFor();
   const mc = await db.member.findUnique({ where: { mobile: MOBILE } });
