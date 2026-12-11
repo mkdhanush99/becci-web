@@ -14,12 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "b19f1b7",
+    "commit": "40dbc3e",
     "branch": "claude/design-upgrade",
-    "contents": "Interim Cashfree Payment Forms for Affiliate ₹999 / Associate ₹9,999 while member.becci.in awaits whitelisting; thank-you notice on return",
-    "build": "01a26653-17ec-7283-a59b-c9922a95f573",
-    "date": "2026-12-11",
-    "at": "2026-12-11",
+    "contents": "Membership certificate system: premium A4 certificate + BECCI seal, issuance only on confirmed payment or approved waiver, Resend email with PDF, admin certificate panel and queue, member /certificate page, public QR verification",
+    "build": "01a266d7-f7c7-7785-b5c0-b6886f81a512",
+    "date": "2026-12-11T20:45:23Z",
+    "at": "2026-12-11T20:45:23Z",
     "env_changed": false
   }
 }
