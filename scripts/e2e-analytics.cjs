@@ -74,7 +74,8 @@ const IST = 5.5 * 36e5;
     const bars = await p.locator('[data-chart="Members by district"] [data-bar]').evaluateAll((els) => els.map((e) => e.getAttribute('data-bar')));
     for (const label of bars) {
       if (label.startsWith('Other')) continue;
-      const n = Number((await p.locator(`[data-chart="Members by district"] [data-bar="${label}"] .tabular-nums`).innerText()).split(/\s/)[0].replace(/,/g, ''));
+      // The value span also holds the share ("12 34%"): read only its own first text node.
+    const n = Number((await p.locator(`[data-chart="Members by district"] [data-bar="${label}"] .tabular-nums`).first().evaluate((el) => el.firstChild?.textContent ?? '')).trim().replace(/,/g, ''));
       ok(n >= 3, `small district group shown: ${label} ${n}`);
     }
     const funnel = await p.locator('[data-chart="Application funnel"] [data-bar]').count();
