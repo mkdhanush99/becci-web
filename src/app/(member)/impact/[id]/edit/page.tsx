@@ -16,7 +16,7 @@ export default async function EditOutcome({ params, searchParams }: { params: Pr
   if (!o || o.memberId !== me.id) notFound();
   const docerr = (await searchParams).docerr;
   if (!EDITABLE.includes(o.status as OutStatus)) return <MemberPage crumb="Outcome" back={`/impact/${o.id}`} title="Edit outcome"><Alert tone="info" title="Not editable">Only drafts and outcomes BECCI asked you to clarify can be edited.</Alert></MemberPage>;
-  const [link, docs, sources] = await Promise.all([db.outcomeLink.findFirst({ where: { outcomeId: o.id } }), db.growthDocument.count({ where: { scope: "outcome", scopeId: o.id } }), formSources(me.id)]);
+  const [link, docs, sources] = await Promise.all([db.outcomeLink.findFirst({ where: { outcomeId: o.id, kind: o.source } }), db.growthDocument.count({ where: { scope: "outcome", scopeId: o.id } }), formSources(me.id)]);
   const init = { id: o.id, type: o.type, title: o.title, details: o.details, outcomeDate: o.outcomeDate, value: o.value ? String(o.value) : "", jobs: o.jobs ? String(o.jobs) : "", customers: o.customers ? String(o.customers) : "", counterparty: o.counterparty, source: o.source, sourceRef: link?.ref ?? "", evidenceNote: o.evidenceNote };
   return (
     <MemberPage crumb="Outcome" back={`/impact/${o.id}`} title="Edit outcome" lead={o.ref}>

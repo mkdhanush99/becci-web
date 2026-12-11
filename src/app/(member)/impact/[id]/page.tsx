@@ -48,7 +48,7 @@ export default async function OutcomePage({ params, searchParams }: { params: Pr
             <Facts rows={[
               { k: "Date", v: o.outcomeDate ? day(new Date(o.outcomeDate)) : "—" },
               { k: "Came from", v: OUT_SOURCES[o.source as keyof typeof OUT_SOURCES] },
-              ...links.map((l) => ({ k: "Linked transaction", v: <Link href={LINK_HREF[l.kind]?.(l.ref) ?? "#"} className="text-text-accent hover:underline" data-out-link>{l.label}</Link> })),
+              ...links.map((l, i) => ({ k: i === 0 ? "Linked transaction" : `Also linked (${i})`, v: <Link href={LINK_HREF[l.kind]?.(l.ref) ?? "#"} className="text-text-accent hover:underline" data-out-link>{l.label}</Link> })),
               { k: "Other business", v: o.counterparty || "—" },
               { k: "Business value (self-reported)", v: inr(o.value) },
               { k: "Jobs created (self-reported)", v: String(o.jobs) },

@@ -34,11 +34,9 @@ export async function saveOutcome(_: OState, fd: FormData): Promise<OState> {
   const src = input.source !== "direct" && !fields.sourceRef ? (await eligibleSources(me.id)).find((s) => s.kind === input.source && s.ref === input.sourceRef) : null;
   if (input.source !== "direct" && !fields.source && !fields.sourceRef && !src) fields.sourceRef = "You can only link a transaction you took part in.";
   if (Object.keys(fields).length) return { error: "Check the highlighted fields.", fields, values };
-  const key = src ? claimKey(src.kind, src.ref, input.type) : null;
-  if (key) {
-    const taken = await db.outcomeLink.findUnique({ where: { claimKey: key } });
-    if (taken && taken.outcomeId !== existing?.id) return { error: "An outcome of this type is already recorded for that transaction, by you or another member. Each transaction is counted once.", fields: { sourceRef: "Already recorded." }, values };
-  }
+  const links = src ? [{ kind: src.kind, ref: src.ref, label: src.label }, ...(src.also ?? [])].map((l) => ({ ...l, claimKey: claimKey(l.kind, l.ref, input.type) })) : [];
+  const taken = await db.outcomeLink.findMany({ where: { claimKey: { in: links.map((l) => l.claimKey!).filter(Boolean) }, ...(existing ? { outcomeId: { not: existing.id } } : {}) } });
+  if (taken.length) return { error: "An outcome of this type is already recorded for that transaction, by you or another member. Each transaction is counted once.", fields: { sourceRef: "Already recorded." }, values };
   if (!existing) { const lim = await overLimit("outcome", me.id); if (lim) return { error: lim, values }; }
   const data = {
     type: input.type, title: input.title, details: input.details, outcomeDate: input.outcomeDate, value: input.value, jobs: input.jobs, customers: input.customers,
@@ -59,7 +57,7 @@ export async function saveOutcome(_: OState, fd: FormData): Promise<OState> {
         o = await tx.businessOutcome.create({ data: { ...data, ref, memberId: me.id, status: "draft" } });
         await tx.outcomeEvent.create({ data: { outcomeId: o.id, actorId: me.id, from: "", to: "draft", note: "Recorded" } });
       }
-      if (src) await tx.outcomeLink.create({ data: { outcomeId: o.id, kind: src.kind, ref: src.ref, label: src.label, claimKey: key } });
+      for (const l of links) await tx.outcomeLink.create({ data: { outcomeId: o.id, ...l } });
       return o.id;
     });
   } catch (e) {
