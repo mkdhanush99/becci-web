@@ -99,7 +99,7 @@ const { B, ok, quickMobile, until, ist, session, cleanGrowth } = require("./e2e-
     await resp.screenshot({ path: `${out}/${name}-05-detail-responder.png`, fullPage: true });
 
     // 6. Registered (not active) member: can browse, cannot respond; active-only items hidden.
-    await viewer.goto(`${B}/exchange`); await viewer.getByText("Browsing only").waitFor();
+    await viewer.goto(`${B}/exchange`); await viewer.getByText("Browsing only", { exact: true }).waitFor();
     await viewer.goto(`${B}/exchange/${o.id}`); await viewer.getByText("Responding is open to active BECCI members.").waitFor();
     ok(await viewer.locator("[data-respond-form]").count() === 0, "inactive member sees respond form");
     await db.opportunity.update({ where: { id: o.id }, data: { visibility: "active" } });
