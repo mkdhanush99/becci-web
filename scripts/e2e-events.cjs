@@ -80,7 +80,7 @@ const ist = (d) => new Date(d.getTime() + 5.5 * 36e5).toISOString().slice(0, 16)
     // QR image route: valid pass only
     const img = await m.request.get(`${B}/api/events/pass?c=${encodeURIComponent(pass(today, lak.id))}`);
     ok(img.status() === 200 && img.headers()['content-type'] === 'image/png', 'pass image not served');
-    ok((await m.request.get(`${B}/api/events/pass?c=${encodeURIComponent(pass(today, lak.id).slice(0, -1) + 'x')}`)).status() === 404, 'tampered pass served');
+    ok((await m.request.get(`${B}/api/events/pass?c=${encodeURIComponent(((c) => c.slice(0, -1) + (c.endsWith('x') ? 'y' : 'x'))(pass(today, lak.id)))}`)).status() === 404, 'tampered pass served');
     // Another member's pass page is not theirs: Priya is not registered
     const p = await sign(P, { width: 1280, height: 900 });
     await p.goto(`${B}/meetings/pass/${today}`); await p.getByText('You are not registered').waitFor();
