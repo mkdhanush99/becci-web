@@ -10,7 +10,7 @@ import { notify } from "./people";
 import { DUE_DAYS, activateMembership, daysLeft, recordPayment, renewMembership, today } from "./membership";
 import { currentPolicy, quoteFor, recordWaiver } from "./fee-waiver-server";
 import { cashfreeReady, cfMode, createOrder, fetchOrder, fetchPayments, type CfMode } from "./cashfree";
-import { isLifetime, planShort, type Plan } from "./plans";
+import { isLifetime, planShort, validFormUrl, type Plan } from "./plans";
 
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,7 +21,7 @@ export type Offer = { plan: Plan; purpose: Purpose; fee: number; amount: number;
 /** The paid plans members can buy online, cheapest first. */
 /** The only plans on offer: Affiliate (annual) and Associate (lifetime). Other categories stay admin-only. */
 export const PLAN_NAMES = ["Affiliate Membership", "Associate Membership"];
-export const memberPlans = (): Promise<Plan[]> => db.category.findMany({ where: { name: { in: PLAN_NAMES }, fee: { gt: 0 } }, orderBy: { fee: "asc" }, select: { id: true, name: true, fee: true, term: true } });
+export const memberPlans = (): Promise<Plan[]> => db.category.findMany({ where: { name: { in: PLAN_NAMES }, fee: { gt: 0 } }, orderBy: { fee: "asc" }, select: { id: true, name: true, fee: true, term: true, payUrl: true } });
 
 type M = { id: string; status: string; categoryId: number | null; validUntil: Date | null };
 
@@ -41,7 +41,7 @@ export async function offerFor(m: M, plan: Plan): Promise<Offer | null> {
   return due ? { plan, purpose: "renewal", fee: plan.fee, amount: plan.fee, waived: 0, why: "" } : null;
 }
 
-export type StartResult = { error: string } | { sessionId: string; orderId: string; mode: CfMode } | { done: string };
+export type StartResult = { error: string } | { sessionId: string; orderId: string; mode: CfMode } | { done: string } | { formUrl: string };
 
 export async function startCheckout(member: M & { name: string; mobile: string; email: string }, categoryId: number): Promise<StartResult> {
   const plan = (await memberPlans()).find((p) => p.id === categoryId);
@@ -57,6 +57,13 @@ export async function startCheckout(member: M & { name: string; mobile: string; 
     const o = await db.membershipOrder.create({ data: { orderId, memberId: member.id, categoryId: plan.id, purpose: offer.purpose, amount: 0, fee: offer.fee, status: "PAID", paidAt: new Date(), method: "waiver" } });
     await applyEffects(o);
     return { done: orderId };
+  }
+  // Interim: a fixed Cashfree Payment Form per plan (set in Admin → Categories) while the API checkout waits for
+  // domain whitelisting. The attempt is logged; the Secretariat confirms the payment in Cashfree and activates.
+  if (plan.payUrl && validFormUrl(plan.payUrl)) {
+    await db.membershipOrder.create({ data: { orderId, memberId: member.id, categoryId: plan.id, purpose: offer.purpose, amount: offer.amount, fee: offer.fee, status: "FORM", method: "payment_form" } });
+    await audit(member.id, "membership:payment_form", member.id, `${orderId} · ${plan.name} · ${offer.purpose} · ₹${offer.amount}`);
+    return { formUrl: plan.payUrl };
   }
   if (!cashfreeReady()) return { error: "Online payment is not switched on yet. Please try again later, or contact BECCI support." };
 

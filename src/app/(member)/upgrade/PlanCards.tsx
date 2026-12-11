@@ -62,6 +62,7 @@ export function PlanCards({ plans, offers, currentId, browse, compact }: Props) 
                   : offers ? (offer ? <PayButton categoryId={p.id} variant={life ? "primary" : "secondary"} className="w-full">{offer.amount > 0 ? `${offer.purpose === "upgrade" ? "Upgrade" : offer.purpose === "renewal" ? "Renew" : "Pay"} ${inr(offer.amount)}` : "Activate — fee waived"}</PayButton>
                     : <p className="t-body-s text-text-tertiary">Not available for your membership right now.</p>)
                   : browse?.(p)}
+                {!current && offer && offer.amount > 0 && p.payUrl && <p className="t-caption text-text-secondary" data-form-note>Opens Cashfree&rsquo;s secure payment form. Enter the same mobile number you use for BECCI. Your membership is activated once BECCI confirms the payment.</p>}
               </div>
             </li>
           );

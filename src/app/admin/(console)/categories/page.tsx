@@ -11,7 +11,7 @@ export default async function Categories() {
       <h1 className="text-2xl">Membership categories & feature access</h1>
       <p className="mt-1 text-sm text-slate">Tick what each category can use. Enforced on the server for every page. Business Networking should stay limited to Networking Membership. Categories with a fee are the plans members can buy online.</p>
       <div className="mt-6 space-y-4">
-        {[...cats, { id: 0, name: "", fee: 0, term: "annual", features: "" }].map((c) => (
+        {[...cats, { id: 0, name: "", fee: 0, term: "annual", payUrl: "", features: "" }].map((c) => (
           <form key={c.id} action={saveCategory} className="card">
             <input type="hidden" name="id" value={c.id} />
             <div className="grid gap-3 sm:grid-cols-[1fr_10rem_10rem_auto]">
@@ -20,6 +20,8 @@ export default async function Categories() {
               <select name="term" defaultValue={c.term} className="field" aria-label="Term"><option value="annual">Annual</option><option value="lifetime">Lifetime</option></select>
               <button className="btn">{c.id ? "Save" : "Add"}</button>
             </div>
+            <input name="payUrl" type="url" defaultValue={c.payUrl} placeholder="Cashfree Payment Form link (optional, https://payments.cashfree.com/forms/…)" className="field mt-3 w-full" aria-label="Cashfree Payment Form link" />
+            <p className="mt-1 text-xs text-slate">While set, members pay this plan on the Cashfree form and the Secretariat activates them after checking the payment in Cashfree. Clear it to use the automatic checkout.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {Object.entries(FEATURES).map(([k, l]) => (
                 <label key={k} className="flex min-h-11 items-center gap-2 rounded-md border border-mist px-3 text-sm">

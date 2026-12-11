@@ -29,6 +29,7 @@ model Category {
   name     String   @unique
   fee      Int      @default(0)
   term     String   @default("annual") // annual | lifetime (lifetime: no end date, never renews)
+  payUrl   String   @default("") // Cashfree Payment Form link; when set, members pay there instead of the API checkout
   features String   @default("") // comma list of feature keys
   members  Member[]
 }

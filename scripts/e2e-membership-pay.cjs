@@ -115,6 +115,28 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   await q.goto(`${B}/upgrade/return?order_id=${o2.orderId}`); await q.locator('[data-payment-result="paid"]').waitFor();
   await q.waitForTimeout(700); await q.screenshot({ path: `${out}/mobile-paid-lifetime.png`, fullPage: true });
 
+  // ── Interim Payment Form: a plan with a form link redirects there; the order is logged as FORM ──
+  const FORM = "https://payments.cashfree.com/forms/becci-affiliate-test";
+  await db.category.update({ where: { id: affiliate.id }, data: { payUrl: FORM } });
+  try {
+    await reset(quickMobile("pm2"), "APPROVED");
+    await q.route("https://payments.cashfree.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<h1>Cashfree form</h1>" }));
+    await q.goto(`${B}/upgrade`); await q.locator(`[data-pay-plan="${affiliate.id}"]`).waitFor();
+    ok(await q.locator("[data-form-note]").count() === 1, "form note missing on the form plan");
+    await q.waitForLoadState("networkidle"); await q.locator(`[data-pay-plan="${affiliate.id}"]`).click();
+    await q.waitForURL(FORM, { waitUntil: "commit" });
+    const fo = await db.membershipOrder.findFirst({ where: { memberId: m2.id }, orderBy: { createdAt: "desc" } });
+    ok(fo && fo.status === "FORM" && fo.method === "payment_form" && fo.amount === 999 && fo.categoryId === affiliate.id, "form attempt not logged");
+    ok((await db.member.findUnique({ where: { id: m2.id } })).status === "APPROVED", "form redirect changed the membership");
+    // a non-Cashfree link is never used
+    await db.category.update({ where: { id: affiliate.id }, data: { payUrl: "https://evil.example/pay" } });
+    await q.goto(`${B}/upgrade`); await q.locator(`[data-pay-plan="${affiliate.id}"]`).waitFor();
+    await q.waitForLoadState("networkidle"); await q.evaluate(() => { window.__cfHold = true; });
+    await q.locator(`[data-pay-plan="${affiliate.id}"]`).click();
+    await q.getByText("The payment was not completed").waitFor();
+    ok(q.url().startsWith(B), "redirected to a non-Cashfree link");
+  } finally { await db.category.update({ where: { id: affiliate.id }, data: { payUrl: "" } }); }
+
   // ── Welcome page shows the plans (a registered member) ──
   await reset(quickMobile("pm2"), "TEMPORARY");
   await q.goto(`${B}/register/complete`);

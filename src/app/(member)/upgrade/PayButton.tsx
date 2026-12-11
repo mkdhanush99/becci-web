@@ -32,6 +32,7 @@ export function PayButton({ categoryId, children, variant = "primary", className
     const r = await payForPlan(categoryId);
     if ("error" in r) return setError(r.error);
     if ("done" in r) return router.push(`/upgrade/return?order_id=${encodeURIComponent(r.done)}`);
+    if ("formUrl" in r) { window.location.href = r.formUrl; return; }
     try {
       const cashfree = (await loadSdk())({ mode: r.mode });
       const res = await cashfree.checkout({ paymentSessionId: r.sessionId, redirectTarget: "_self" });
