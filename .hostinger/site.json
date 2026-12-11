@@ -21,5 +21,16 @@
     "date": "2026-12-11T20:45:23Z",
     "at": "2026-12-11T20:45:23Z",
     "env_changed": false
-  }
+  },
+  "member_resets": [
+    {
+      "token": "prod-reset-2026-12-12",
+      "commit": "ab363d7",
+      "build": "01a266ec-1198-752b-a2b2-0e4152e5c02c",
+      "at": "2026-12-11T21:05:10Z",
+      "result": "6 members deleted, 2 admins kept, 3 files moved to backup",
+      "backup": "/home/u292126229/becci-data/backups/reset-members-2026-12-11T21-05-10-064Z",
+      "note": "next build after the reset failed (Google Fonts fetch); live app stayed on 40dbc3e, which has the same code"
+    }
+  ]
 }
