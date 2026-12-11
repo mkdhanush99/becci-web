@@ -1,10 +1,11 @@
 "use client";
-// Step 1 of the member journey — basic registration on one form, then a review screen, then "Confirm and send code"
-// (step 2: the 6-digit code). Sections: about you (with optional disability status, consent-based), addresses
-// (communication, correspondence, permanent — the last two can reuse the first), caste, work and MSME, email and consent.
-// The mobile number is asked first, in its own section.
-// Age comes from the date of birth. State drives the District list and the Caste list. Several roles may be chosen; the
-// first chosen is the main role. MSME is asked only for roles that may run an enterprise.
+// Step 1 of the member journey — basic registration on one form; "Register" sends the 6-digit code and the next screen
+// asks for it (step 2). No review screen. Sections: mobile (checked against the register as it is typed), about you
+// (with optional disability status, consent-based), addresses (permanent first, then correspondence, which can reuse
+// the permanent one; both may be skipped), caste, work and MSME, email and consent.
+// Age comes from the date of birth. State drives the District list and the Caste list (when the address is skipped, the
+// caste section asks for the state). Several roles may be chosen; the first chosen is the main role. MSME is asked only
+// for roles that may run an enterprise.
 // The draft is kept on this device only until the code is confirmed; it never holds a code, token or disability status.
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
@@ -15,30 +16,30 @@ import { CommunityPicker } from "@/components/CommunityPicker";
 import { DobInput } from "@/components/DobInput";
 import { ROLES } from "@/lib/bdp";
 import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, GENDERS, INDIAN_STATES, ageOf } from "@/lib/regform";
-import { submitRegistration, validateRegistration, type FieldErrors, type RegValues } from "../actions";
+import { checkMobile, submitRegistration, type FieldErrors, type RegValues } from "../actions";
 
-const DRAFT = "bdp-registration-draft-v4";
+const DRAFT = "bdp-registration-draft-v5";
 const PRIVATE_KEYS = ["disability", "disabilityType", "disabilityCert", "disabilityConsent"]; // never kept in the device draft
 const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
 const SECTIONS = [
   { key: "mobile", title: "Mobile number", lead: "We’ll send a 6-digit code to this number to confirm it." },
   { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
-  { key: "address", title: "Your addresses", lead: "Where we write to you. Correspondence and permanent addresses can be the same. They stay private." },
-  { key: "caste", title: "Your caste", lead: "The list follows the state in your address for communication. Recorded as you declare it; verification is a separate step later." },
+  { key: "address", title: "Your addresses", lead: "Your permanent address first, then where we should write to you. You can skip this now and add it later. Addresses stay private." },
+  { key: "caste", title: "Your caste", lead: "The list follows the state in your permanent address. Recorded as you declare it; verification is a separate step later." },
   { key: "profession", title: "Work and business", lead: "You can select more than one category. The first one you select is your main role." },
   { key: "contact", title: "Email and consent", lead: "Email is optional." },
 ] as const;
 type SecKey = (typeof SECTIONS)[number]["key"];
-type Kind = "comm" | "corr" | "perm";
+// "comm" holds the permanent address (it keeps the original field names, so the member's state and district follow it).
+type Kind = "comm" | "corr";
 const AK: Record<Kind, { state: string; district: string; l1: string; l2: string; l3: string; pin: string }> = {
   comm: { state: "state", district: "district", l1: "addressLine1", l2: "addressLine2", l3: "addressLine3", pin: "pin" },
   corr: { state: "corrState", district: "corrDistrict", l1: "corrLine1", l2: "corrLine2", l3: "corrLine3", pin: "corrPin" },
-  perm: { state: "permState", district: "permDistrict", l1: "permLine1", l2: "permLine2", l3: "permLine3", pin: "permPin" },
 };
 const addrKeys = (k: Kind) => Object.values(AK[k]);
 // Field order on the page, so the first error gets focus.
-const ORDER = ["mobile", "fullName", "dob", "gender", "disability", "disabilityType", "disabilityCert", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"), ...addrKeys("perm"),
-  "communityId", "professions", "msme", "udyam", "enterpriseCategory", "email", "consentTerms"];
+const ORDER = ["mobile", "fullName", "dob", "gender", "disability", "disabilityType", "disabilityCert", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"),
+  "casteState", "communityId", "professions", "msme", "udyam", "enterpriseCategory", "email", "consentTerms"];
 const FOCUS: Record<string, string> = { communityId: "community", professions: "professions-first", msme: "msme-Yes", disability: "disability-Yes" };
 
 function Section({ n, k, children }: { n: number; k: SecKey; children: ReactNode }) {
@@ -114,26 +115,25 @@ function SameAs({ id, label, checked, onChange }: { id: string; label: string; c
   return (
     <div className="flex flex-col gap-3" data-same-as={id}>
       <h3 className="t-label-l text-text-primary">{label}</h3>
-      <Checkbox name={id} checked={checked} onChange={onChange} label="Same as address for communication" />
+      <Checkbox name={id} checked={checked} onChange={onChange} label="Same as permanent address" />
     </div>
   );
 }
 
-const fmtAddr = (v: RegValues, k: Kind) => { const f = AK[k]; return [v[f.l1], v[f.l2], v[f.l3], v[f.district], v[f.state], v[f.pin], "India"].filter(Boolean).join(", "); };
 const draftOf = (v: RegValues) => JSON.stringify({ v: Object.fromEntries(Object.entries(v).filter(([k]) => !PRIVATE_KEYS.includes(k))) });
 
 export default function RegistrationWizard() {
-  const [v, setV] = useState<RegValues>({ consentTerms: "on", corrSame: "on", permSame: "on" });
+  const [v, setV] = useState<RegValues>({ consentTerms: "on" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
-  const [reviewing, setReviewing] = useState(false);
   const [pending, start] = useTransition();
   const [loaded, setLoaded] = useState(false);
+  const [taken, setTaken] = useState(""); // a mobile number found in the register while typing
   const sent = useRef(false);
 
   useEffect(() => {
     try {
-      ["bdp-registration-draft-v2", "bdp-registration-draft-v3"].forEach((k) => localStorage.removeItem(k));
+      ["bdp-registration-draft-v2", "bdp-registration-draft-v3", "bdp-registration-draft-v4"].forEach((k) => localStorage.removeItem(k));
       const d = JSON.parse(localStorage.getItem(DRAFT) || "null") as { v?: RegValues } | null;
       if (d?.v) setV((p) => ({ ...p, ...d.v }));
     } catch {}
@@ -141,6 +141,14 @@ export default function RegistrationWizard() {
   }, []);
   // Saved only after the draft has been read, so the empty first render never overwrites it. Disability status is never saved.
   useEffect(() => { if (loaded) try { localStorage.setItem(DRAFT, draftOf(v)); } catch {} }, [v, loaded]);
+  // As soon as a full mobile number is typed, check whether it is already registered.
+  const mob = v.mobile ?? "";
+  useEffect(() => {
+    if (!/^[6-9]\d{9}$/.test(mob)) { setTaken(""); return; }
+    let live = true;
+    const t = setTimeout(() => { checkMobile(mob).then((r) => { if (live) setTaken(r.registered ? mob : ""); }).catch(() => {}); }, 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [mob]);
 
   const clearErr = (...ks: string[]) => setErrors((e) => { const n = { ...e }; ks.forEach((k) => delete n[k]); return n; });
   const set = (patch: RegValues) => { setV((p) => ({ ...p, ...patch })); clearErr(...Object.keys(patch)); };
@@ -155,24 +163,16 @@ export default function RegistrationWizard() {
   });
   const showErrors = (errs: FieldErrors) => {
     setErrors(errs);
-    setReviewing(false);
     const first = ORDER.find((k) => errs[k]) ?? Object.keys(errs)[0];
     if (first) goTo(first);
   };
 
-  async function review(e: FormEvent) {
+  // "Register": validates on the server, saves the registration and sends the code; the next screen asks for it.
+  function register(e: FormEvent) {
     e.preventDefault();
-    if (pending) return;
-    const errs = await validateRegistration(v, "all");
-    if (v.consentTerms !== "on") errs.consentTerms = "Agree to the Terms and Privacy notice to continue.";
-    if (Object.keys(errs).length) return showErrors(errs);
-    setFormError("");
-    setReviewing(true);
-    requestAnimationFrame(() => { window.scrollTo({ top: 0 }); document.getElementById("review-title")?.focus({ preventScroll: true }); });
-  }
-
-  function confirm() {
     if (pending || sent.current) return; // one submission at a time
+    if (taken && taken === v.mobile) return showErrors({ mobile: "This mobile number is already registered." });
+    setFormError("");
     sent.current = true;
     // The draft is cleared before the code is sent (a successful send navigates away) and restored on any error.
     try { localStorage.removeItem(DRAFT); } catch {}
@@ -181,61 +181,17 @@ export default function RegistrationWizard() {
       sent.current = false;
       if (r) try { localStorage.setItem(DRAFT, draftOf(v)); } catch {}
       if (r?.errors) showErrors(r.errors);
-      else if (r?.error) { setFormError(r.error); setReviewing(false); }
+      else if (r?.error) { setFormError(r.error); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
   }
 
-  const edit = (k: SecKey) => { setReviewing(false); requestAnimationFrame(() => document.getElementById(`section-${k}`)?.scrollIntoView({ block: "start" })); };
   const age = v.dob ? ageOf(v.dob) : null;
-  const roleTitle = (k: string) => ROLES.find((r) => r.key === k)?.title ?? k;
-
-  if (reviewing) {
-    const rows: { k: SecKey; items: [string, string][] }[] = [
-      { k: "mobile", items: [["Mobile", `+91 ${v.mobile}`]] },
-      { k: "personal", items: [["Full name", v.fullName], ["Date of birth", v.dob ? new Date(v.dob).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""], ["Age", age !== null ? String(age) : ""], ["Gender", v.gender],
-        ["Disability status", v.disability ? (v.disability === "Yes" ? ["Yes", v.disabilityType, v.disabilityCert, "consent given"].filter(Boolean).join(" · ") : v.disability) : "Not answered"]] },
-      { k: "address", items: [["Address for communication", fmtAddr(v, "comm")], ["Correspondence address", v.corrSame === "on" ? "Same as address for communication" : fmtAddr(v, "corr")],
-        ["Permanent address", v.permSame === "on" ? "Same as address for communication" : fmtAddr(v, "perm")]] },
-      { k: "caste", items: [["Caste (declared)", v.communityId === "other" ? `${v.communityOther} (not in the list)` : v.communityName], ["Verification", "Not verified yet — a separate step after registration"]] },
-      { k: "profession", items: [["Main role", roleTitle(roles[0])], ["Other roles", roles.slice(1).map(roleTitle).join(", ") || "None"],
-        ...(askMsme ? [["MSME (Udyam) registered", v.msme === "Yes" ? `Yes · ${(v.udyam || "").toUpperCase()} · ${v.enterpriseCategory}` : "No"] as [string, string]] : [])] },
-      { k: "contact", items: [["Email", v.email || "Not given"], ["Programme updates", v.consentComms === "on" ? "Yes" : "No"]] },
-    ];
-    return (
-      <JoinShell wide tag="Registration" title="Check your" accent="details." headerLink={{ href: "/sign-in", label: "Sign in" }}
-        lead="Check everything before we send the code. You can edit any section.">
-        <div id="review" className="flex flex-col gap-7 lg:gap-8" data-reg-review>
-          {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
-          <h2 id="review-title" tabIndex={-1} className="text-[22px] font-medium text-action-primary outline-none md:text-[24px]">Review your registration</h2>
-          {rows.map(({ k, items }, i) => (
-            <section key={k} className="grid grid-cols-1 gap-3 border-t border-border-default pt-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12" data-review-section={k}>
-              <div className="flex items-start justify-between gap-3 lg:flex-col">
-                <h3 className="t-label-l text-text-primary"><span className="mr-2 text-text-tertiary">{i + 1}.</span>{SECTIONS[i].title}</h3>
-                <button type="button" onClick={() => edit(k)} className="t-label-m inline-flex items-center gap-1 text-text-accent hover:underline" data-edit={k}><Icon name="pencil" size={16} />Edit</button>
-              </div>
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
-                {items.map(([label, val]) => <div key={label} className="flex flex-col gap-0.5"><dt className="t-caption text-text-secondary">{label}</dt><dd className="t-body-m break-words text-text-primary">{val || "—"}</dd></div>)}
-              </dl>
-            </section>
-          ))}
-          <div className="rounded-ds-lg bg-bg-subtle p-4 t-body-s text-text-secondary">
-            By confirming, you declare that these details are true. Your caste and any MSME details are recorded as you declared them; they are verified separately and are never shown publicly. You agreed to the BECCI <a href="/terms" target="_blank" className="text-text-accent underline">Terms</a> and <a href="/privacy" target="_blank" className="text-text-accent underline">Privacy notice</a>.
-          </div>
-          <div className="flex flex-col-reverse gap-3 border-t border-border-default pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <button type="button" onClick={() => edit("mobile")} className={cx(pillOutline, "w-full sm:w-auto")}>Back to edit</button>
-            <button type="button" onClick={confirm} disabled={pending} className={cx(pillPrimary, "w-full sm:w-auto sm:min-w-[260px]")} data-confirm>
-              {pending ? "Sending…" : "Confirm and send code"}<Icon name="arrow-right" size={16} />
-            </button>
-          </div>
-        </div>
-      </JoinShell>
-    );
-  }
+  const casteState = v.state || v.casteState || "";
 
   return (
     <JoinShell wide tag="Registration" title="Register with" accent="BECCI." headerLink={{ href: "/sign-in", label: "Sign in" }}
-      lead="One form, a quick review, then a 6-digit code to your mobile. Registering is free and is separate from BECCI membership, which you can apply for later.">
-      <form onSubmit={review} noValidate className="flex flex-col gap-7 lg:gap-10" data-reg-form>
+      lead="One form, then a 6-digit code to your mobile. Registering is free and is separate from BECCI membership, which you can apply for later.">
+      <form onSubmit={register} noValidate className="flex flex-col gap-7 lg:gap-10" data-reg-form>
         {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
         {Object.keys(errors).length > 1 && <p role="alert" className="t-body-s rounded-ds-md bg-status-error-bg px-3 py-2 text-status-error" data-reg-errors>{Object.keys(errors).length} fields need your attention.</p>}
 
@@ -248,6 +204,13 @@ export default function RegistrationWizard() {
                   onChange={(e) => set({ mobile: e.target.value.replace(/\D/g, "").slice(0, 10) })} className="min-w-0 flex-1 bg-transparent outline-none" />
               </div>
             </FieldShell>
+            {taken && taken === v.mobile && (
+              <div role="status" className="flex flex-col gap-2 rounded-ds-lg border border-status-warning bg-status-warning-bg p-4 md:col-span-2" data-mobile-taken>
+                <p className="t-label-m flex items-center gap-2 text-text-primary"><Icon name="alert-circle" size={18} />This mobile number is already registered with BECCI.</p>
+                <p className="t-body-s text-text-secondary">If it is yours, sign in with a code instead. Lost access to the number? <Link href="/account-recovery" className="text-text-accent underline">Request account recovery</Link>.</p>
+                <Link href="/sign-in" className={cx(pillOutline, "w-full sm:w-fit")} data-mobile-signin>Sign in<Icon name="arrow-right" size={16} /></Link>
+              </div>
+            )}
           </div>
         </Section>
 
@@ -287,21 +250,19 @@ export default function RegistrationWizard() {
 
         <Section n={2} k="address">
           <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-3"><h3 className="t-label-l text-text-primary">Address for communication</h3><AddressFields kind="comm" v={v} errors={errors} set={set} /></div>
+            <div className="flex flex-col gap-3"><h3 className="t-label-l text-text-primary">Permanent address</h3><AddressFields kind="comm" v={v} errors={errors} set={set} /></div>
             <div className="flex flex-col gap-4 border-t border-border-subtle pt-6">
               <SameAs id="corrSame" label="Correspondence address" checked={v.corrSame === "on"} onChange={(c) => set({ corrSame: c ? "on" : "" })} />
               {v.corrSame !== "on" && <AddressFields kind="corr" v={v} errors={errors} set={set} />}
-            </div>
-            <div className="flex flex-col gap-4 border-t border-border-subtle pt-6">
-              <SameAs id="permSame" label="Permanent address" checked={v.permSame === "on"} onChange={(c) => set({ permSame: c ? "on" : "" })} />
-              {v.permSame !== "on" && <AddressFields kind="perm" v={v} errors={errors} set={set} />}
             </div>
           </div>
         </Section>
 
         <Section n={3} k="caste">
-          <div className="flex flex-col gap-3 md:max-w-[calc(50%-10px)]">
-            <CommunityPicker label="Caste" note="Caste list as per the NCBC Central List of OBCs." state={v.state ?? ""} error={errors.communityId}
+          <div className="flex flex-col gap-5 md:max-w-[calc(50%-10px)]">
+            {!v.state && <SelectField id="casteState" label="State" placeholder="Select state" options={INDIAN_STATES} value={v.casteState ?? ""} error={errors.casteState} className="[&_select]:h-14"
+              hint="For the caste list. Fill in your permanent address and its state is used instead." onChange={(e) => set({ casteState: e.target.value, communityId: "", communityName: "", communityOther: "" })} />}
+            <CommunityPicker label="Caste" note="Caste list as per the NCBC Central List of OBCs." state={casteState} error={errors.communityId}
               value={{ id: v.communityId ?? "", name: v.communityName ?? "", other: v.communityOther ?? "" }}
               onChange={(c) => set({ communityId: c.id, communityName: c.name, communityOther: c.other })} />
           </div>
@@ -360,8 +321,8 @@ export default function RegistrationWizard() {
 
         <div className="flex flex-col-reverse gap-4 border-t border-border-default pt-7 lg:flex-row lg:items-center lg:justify-between lg:pl-[308px]">
           <p className="text-center text-[14px] text-text-secondary lg:text-left">Already registered? <Link href="/sign-in" className="font-medium text-action-primary hover:underline">Sign in</Link></p>
-          <button type="submit" disabled={pending} className={cx(pillPrimary, "w-full lg:w-auto lg:min-w-[240px]")} data-review-button>
-            Review details<Icon name="arrow-right" size={16} />
+          <button type="submit" disabled={pending} className={cx(pillPrimary, "w-full lg:w-auto lg:min-w-[240px]")} data-register-button>
+            {pending ? "Registering…" : "Register"}<Icon name="arrow-right" size={16} />
           </button>
         </div>
       </form>

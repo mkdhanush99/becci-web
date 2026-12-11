@@ -35,32 +35,33 @@ const UDYAM = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
 const ENTERPRISE = ["Micro", "Small", "Medium"];
 /** Roles for which an enterprise (and so MSME status) is likely; other roles are not asked about MSME. */
 const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
-export type AddrKind = "comm" | "corr" | "perm";
+// "comm" carries the permanent address under the original field names (the member's state and district follow it);
+// "corr" is the correspondence address, or "same as permanent".
+export type AddrKind = "comm" | "corr";
 const AK: Record<AddrKind, { state: string; district: string; l1: string; l2: string; l3: string; pin: string }> = {
   comm: { state: "state", district: "district", l1: "addressLine1", l2: "addressLine2", l3: "addressLine3", pin: "pin" },
   corr: { state: "corrState", district: "corrDistrict", l1: "corrLine1", l2: "corrLine2", l3: "corrLine3", pin: "corrPin" },
-  perm: { state: "permState", district: "permDistrict", l1: "permLine1", l2: "permLine2", l3: "permLine3", pin: "permPin" },
 };
 const rolesOf = (v: RegValues) => [...new Set(String(v.professions || v.profession || "").split(",").map((x) => x.trim()).filter(isRole))];
 
+/** Addresses may be skipped. What is entered must still be valid: a listed state and district, a 6-digit PIN. */
 function checkAddress(v: RegValues, k: AddrKind, e: FieldErrors) {
   const f = AK[k];
-  if (!INDIAN_STATES.includes(v[f.state])) { e[f.state] = "Choose the state."; return; }
+  if (v[f.state] && !INDIAN_STATES.includes(v[f.state])) { e[f.state] = "Choose the state."; return; }
   const list = DISTRICTS[v[f.state]];
   const d = clean(v[f.district]);
-  if (!d || (list && !list.includes(d))) { e[f.district] = "Choose the district."; return; }
-  if (!clean(v[f.l1], 150)) e[f.l1] = "Enter the door or building.";
-  if (!clean(v[f.l2], 150)) e[f.l2] = "Enter the street or locality.";
-  if (!clean(v[f.l3], 150)) e[f.l3] = "Enter the village, town or city.";
-  if (!PIN.test(v[f.pin] || "")) e[f.pin] = "PIN code must be 6 digits.";
+  if (d && list && !list.includes(d)) e[f.district] = "Choose the district.";
+  if (v[f.pin] && !PIN.test(v[f.pin])) e[f.pin] = "PIN code must be 6 digits.";
 }
+/** State for the caste list: the permanent address state, or (address skipped) the state chosen in the caste section. */
+const casteStateOf = (v: RegValues) => (INDIAN_STATES.includes(v.state) ? v.state : INDIAN_STATES.includes(v.casteState) ? v.casteState : "");
 const addressOf = (v: RegValues, k: AddrKind) => {
   const f = AK[k];
-  return { door: clean(v[f.l1], 150), street: clean(v[f.l2], 150), city: clean(v[f.l3], 150), district: clean(v[f.district]), state: v[f.state], pin: v[f.pin], country: "India" };
+  return { door: clean(v[f.l1], 150), street: clean(v[f.l2], 150), city: clean(v[f.l3], 150), district: clean(v[f.district]), state: INDIAN_STATES.includes(v[f.state]) ? v[f.state] : "", pin: PIN.test(v[f.pin] || "") ? v[f.pin] : "", country: "India" };
 };
 
 /** Basic registration in sections: 1 personal (incl. optional disability status) → 2 addresses → 3 caste → 4 roles and
- * MSME → 5 mobile and email. Email and disability status are optional; everything else is required. Age is derived. */
+ * MSME → 5 mobile and email. Email, addresses and disability status are optional; everything else is required. Age is derived. */
 export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5 | "all"): Promise<FieldErrors> {
   const e: FieldErrors = {};
   const s = (n: number) => step === "all" || step === n;
@@ -80,10 +81,9 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
   if (s(2)) {
     checkAddress(v, "comm", e);
     if (v.corrSame !== "on") checkAddress(v, "corr", e);
-    if (v.permSame !== "on") checkAddress(v, "perm", e);
   }
   if (s(3)) {
-    if (!INDIAN_STATES.includes(v.state)) e.communityId = "Choose your state in the address section first.";
+    if (!casteStateOf(v)) e.casteState = "Choose your state for the caste list.";
     else if (!v.communityId) e.communityId = "Choose your caste. If yours is not listed, choose Others.";
     else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your caste as declared.";
   }
@@ -105,7 +105,25 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
   return e;
 }
 
-/** "Confirm and send code": validates, saves the registration and sends the OTP. */
+// Typed-mobile check on the registration form. Limited per connection so the register cannot be read out in bulk.
+const CHECKS = new Map<string, { n: number; at: number }>();
+/** Is this mobile number already registered? Shown on the form as soon as the number is typed. */
+export async function checkMobile(mobile: string): Promise<{ registered: boolean }> {
+  const m = String(mobile || "");
+  if (!MOBILE.test(m)) return { registered: false };
+  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const now = Date.now(), hit = CHECKS.get(ip);
+  const cur = hit && now - hit.at < 600_000 ? hit : { n: 0, at: now };
+  cur.n += 1; CHECKS.set(ip, cur);
+  if (CHECKS.size > 5000) for (const [k, x] of CHECKS) if (now - x.at >= 600_000) CHECKS.delete(k);
+  if (cur.n > 30) return { registered: false }; // over the limit: say nothing; "Register" still stops a duplicate
+  const existing = await db.member.findUnique({ where: { mobile: m }, select: { status: true, role: true } });
+  if (!existing || ["OTP_PENDING", "DRAFT"].includes(existing.status)) return { registered: false };
+  if (existing.role === "member" && isTestMobile(m)) return { registered: false }; // a listed test number may register again
+  return { registered: true };
+}
+
+/** "Register": validates, saves the registration and sends the OTP; the code is asked for on the next screen. */
 export async function submitRegistration(v: RegValues): Promise<{ errors?: FieldErrors; error?: string } | void> {
   if (JSON.stringify(v).length > 10_000) return { error: "Form data too large." };
   const errors = await validateRegistration(v, "all");
@@ -114,8 +132,9 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
 
   // A listed community must exist in the master list for the chosen state; anything else is declared as typed.
   let communityId: number | null = null;
+  const casteState = casteStateOf(v);
   if (v.communityId !== "other") {
-    const code = ({ Telangana: "TG", "Andhra Pradesh": "AP" } as Record<string, string>)[v.state];
+    const code = ({ Telangana: "TG", "Andhra Pradesh": "AP" } as Record<string, string>)[casteState];
     const c = code ? await db.community.findFirst({ where: { id: Number(v.communityId), state: code, active: true } }) : null;
     if (!c) return { errors: { communityId: "Selected community is not valid. Please choose again." } };
     communityId = c.id;
@@ -138,12 +157,14 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   const askMsme = roles.some((r) => MSME_ROLES.includes(r));
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
-    dob: v.dob, gender: v.gender, state: v.state, district: comm.district, pin: comm.pin, country: "India",
+    // The member's state (used for state and district administrators) is the permanent address state, or the state
+    // chosen for the caste list when the address was skipped.
+    dob: v.dob, gender: v.gender, state: comm.state || casteState, district: comm.state ? comm.district : "", pin: comm.pin, country: "India",
     addressLine1: comm.door, addressLine2: comm.street, addressLine3: comm.city,
     addresses: {
-      communication: comm,
-      correspondence: v.corrSame === "on" ? { sameAs: "communication" } : addressOf(v, "corr"),
-      permanent: v.permSame === "on" ? { sameAs: "communication" } : addressOf(v, "perm"),
+      primary: "permanent",
+      permanent: comm,
+      correspondence: v.corrSame === "on" ? { sameAs: "permanent" } : addressOf(v, "corr"),
     },
     profession: primary, professions: roles,
     // MSME is self-declared. "verified" stays false until an authorised check confirms it.

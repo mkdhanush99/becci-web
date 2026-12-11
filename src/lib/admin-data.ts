@@ -79,11 +79,14 @@ export async function sensitiveValue(memberId: string, field: SensitiveField): P
     case "dob": return m.dob || "—";
     case "address": {
       const comm = [reg.addressLine1 || reg.address1, reg.addressLine2 || reg.address2, reg.addressLine3 || reg.city, reg.district, reg.state || reg.addrState, reg.pin || reg.pincode].filter(Boolean).join(", ") || "—";
+      const addrs = (reg as unknown as { addresses?: Record<string, Record<string, string> | string> }).addresses;
       const extra = (k: "correspondence" | "permanent") => {
-        const a = (reg as unknown as { addresses?: Record<string, Record<string, string>> }).addresses?.[k];
-        if (!a) return "";
-        return a.sameAs ? ` · ${k}: same` : ` · ${k}: ${[a.door, a.street, a.city, a.district, a.state, a.pin].filter(Boolean).join(", ")}`;
+        const a = addrs?.[k];
+        if (!a || typeof a === "string") return "";
+        return a.sameAs ? ` · ${k}: same` : ` · ${k}: ${[a.door, a.street, a.city, a.district, a.state, a.pin].filter(Boolean).join(", ") || "not given"}`;
       };
+      // Newer registrations: the main address is the permanent one, followed by the correspondence address.
+      if (addrs?.primary === "permanent") return `permanent: ${comm}${extra("correspondence")}`;
       return comm + extra("correspondence") + extra("permanent");
     }
     case "disability": {

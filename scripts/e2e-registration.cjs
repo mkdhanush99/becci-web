@@ -1,4 +1,4 @@
-// Member journey (client spec): 1 basic registration (personal → address → caste → profession → mobile/email) →
+// Member journey (client spec): 1 basic registration (mobile → personal → address (optional) → caste → profession → email) →
 // 2 OTP → 3 welcome → 4 professional profile → … → 7 upgrade membership. Usage: node scripts/e2e-registration.cjs <outdir>
 // Against `next dev`: random numbers and the dev code 1234. Against `next start`: set E2E_MOBILES="a,b" and E2E_OTP to
 // the server's TEST_MOBILES / TEST_MOBILE_OTP (no SMS is sent to test numbers); existing members on those numbers are removed.
@@ -18,7 +18,7 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     const mobile = FIXED.length ? FIXED[name === 'desktop' ? 0 : 1] : `9${String(Date.now() + (name === 'desktop' ? 0 : 7)).slice(-9)}`; // fresh number each run
     if (FIXED.length) { const old = await db.member.findUnique({ where: { mobile } }); if (old) { await db.session.deleteMany({ where: { memberId: old.id } }); await db.otp.deleteMany({ where: { mobile } }); await db.member.delete({ where: { id: old.id } }); } }
     const noH = async (w) => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `horizontal scroll (${w})`);
-    const send = () => p.locator('[data-review-button]').click();
+    const send = () => p.locator('[data-register-button]').click();
     const full = name === 'desktop'; // desktop: every optional path; mobile: the shortest valid path
 
     await p.goto(`${B}/register`); await p.screenshot({ path: `${out}/${name}-A1.png`, fullPage: true });
@@ -26,16 +26,31 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.waitForURL('**/register/details');
     await p.evaluate(() => localStorage.clear()); await p.reload();
 
-    // One form: mobile first, then the other five sections on one page, then a review screen
+    // One form: mobile first, then the other five sections on one page; Register sends the code (no review screen)
     await p.locator('[data-reg-form]').waitFor();
     for (const k of ['mobile', 'personal', 'address', 'caste', 'profession', 'contact']) await p.locator(`[data-reg-section=${k}]`).waitFor();
     assert(await p.getByRole('button', { name: 'Continue', exact: true }).count() === 0, 'no step-by-step Continue');
     assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
+    assert(/^register$/i.test((await p.locator('[data-register-button]').innerText()).trim()), 'button reads Register');
+    assert(await p.getByRole('button', { name: /review/i }).count() === 0, 'no review step');
     await send();
-    for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose the state.', 'Choose at least one.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
+    for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose your state for the caste list.', 'Choose at least one.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
     await p.locator('[data-reg-errors]').waitFor();
     assert(await p.evaluate(() => document.activeElement?.id) === 'mobile', 'first error (mobile) focused');
+    for (const t of ['Enter the door or building.', 'Enter the street or locality.', 'Choose the state.']) assert(await p.getByText(t).count() === 0, `address is optional (${t})`);
     await p.screenshot({ path: `${out}/${name}-R-errors.png`, fullPage: true });
+
+    // mobile: an already registered number is flagged as soon as it is typed, and Register stops on it
+    await p.fill('#mobile', '9999999999');
+    await p.locator('[data-mobile-taken]').waitFor();
+    assert(/already registered/.test(await p.locator('[data-mobile-taken]').innerText()), 'already registered notice');
+    assert(await p.locator('[data-mobile-signin]').getAttribute('href') === '/sign-in', 'sign-in link');
+    await p.screenshot({ path: `${out}/${name}-R-mobile-taken.png`, fullPage: true });
+    await send(); await p.getByText('This mobile number is already registered.', { exact: true }).waitFor();
+    assert(p.url().endsWith('/register/details'), 'stays on the form');
+    await p.fill('#mobile', mobile);
+    await p.waitForTimeout(600);
+    assert(await p.locator('[data-mobile-taken]').count() === 0, 'notice clears for a new number');
 
     // personal: DOB typed as DD/MM/YYYY (slashes added), an impossible date is flagged, age from DOB (read-only)
     await p.fill('#fullName', 'Lakshmi Murthy');
@@ -61,26 +76,37 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
       await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click();
     }
 
-    // address for communication: state → district list → door, street, city, PIN; correspondence and permanent default to "same"
-    assert(await p.locator('#district').count() === 0, 'district hidden before state');
-    await p.selectOption('#state', 'Telangana');
-    assert(await p.locator('select#district').count() === 1, 'district is a drop-down for Telangana');
-    assert(await p.locator('[data-address-lines=comm]').count() === 0, 'address lines hidden before district');
-    await p.selectOption('#district', 'Hyderabad');
-    await p.locator('[data-address-lines=comm]').waitFor();
-    assert(await p.locator('input[name=corrSame]').isChecked() && await p.locator('input[name=permSame]').isChecked(), 'same-as ticked by default');
-    assert(await p.locator('[data-address=corr]').count() === 0, 'no repeated address when same');
-    await send();
-    for (const t of ['Enter the door or building.', 'Enter the street or locality.', 'Enter the village, town or city.', 'PIN code must be 6 digits.']) await p.getByText(t).first().waitFor();
-    await p.fill('#addressLine1', 'H 1-2-3, Sai Residency'); await p.fill('#addressLine2', 'Ashok Nagar'); await p.fill('#addressLine3', 'Hyderabad'); await p.fill('#pin', '500020');
-    assert(await p.locator('#comm-country').inputValue() === 'India', 'country India');
+    // addresses: permanent first, then correspondence ("same as permanent" unticked). Both may be skipped.
+    const secs = await p.locator('[data-reg-section=address] h3').allInnerTexts();
+    assert(secs[0] === 'Permanent address' && secs[1] === 'Correspondence address' && secs.length === 2, 'permanent then correspondence: ' + secs);
+    assert(!(await p.locator('input[name=corrSame]').isChecked()), 'same-as unticked by default');
+    assert(await p.locator('[data-address=corr]').count() === 1, 'correspondence address shown while unticked');
+    assert(await p.locator('[data-same-as=corrSame]').getByText('Same as permanent address').count() === 1, 'same-as label');
+    assert(await p.locator('[data-reg-section=address]').getByText('Required').count() >= 2, 'fields still marked Required');
     if (full) {
-      await p.locator('[data-same-as=corrSame]').getByText('Same as address for communication').click();
+      assert(await p.locator('#district').count() === 0, 'district hidden before state');
+      await p.selectOption('#state', 'Telangana');
+      assert(await p.locator('select#district').count() === 1, 'district is a drop-down for Telangana');
+      assert(await p.locator('[data-address-lines=comm]').count() === 0, 'address lines hidden before district');
+      await p.selectOption('#district', 'Hyderabad');
+      await p.locator('[data-address-lines=comm]').waitFor();
+      assert(await p.locator('#casteState').count() === 0, 'caste section uses the address state');
+      await p.fill('#addressLine1', 'H 1-2-3, Sai Residency'); await p.fill('#addressLine2', 'Ashok Nagar'); await p.fill('#addressLine3', 'Hyderabad'); await p.fill('#pin', '5000');
+      await send(); await p.getByText('PIN code must be 6 digits.').first().waitFor();
+      await p.fill('#pin', '500020');
+      assert(await p.locator('#comm-country').inputValue() === 'India', 'country India');
+      await p.locator('[data-same-as=corrSame]').getByText('Same as permanent address').click();
+      assert(await p.locator('[data-address=corr]').count() === 0, 'ticked: no repeated address');
+      await p.locator('[data-same-as=corrSame]').getByText('Same as permanent address').click();
       await p.locator('[data-address=corr]').waitFor();
       await p.selectOption('#corrState', 'Andhra Pradesh'); await p.selectOption('#corrDistrict', { index: 1 });
       await p.fill('#corrLine1', 'Plot 7'); await p.fill('#corrLine2', 'MG Road'); await p.fill('#corrLine3', 'Vijayawada'); await p.fill('#corrPin', '52001');
       await send(); await p.getByText('PIN code must be 6 digits.').waitFor();
       await p.fill('#corrPin', '520010');
+    } else {
+      // address skipped: the caste section asks for the state
+      await p.locator('#casteState').waitFor();
+      await p.selectOption('#casteState', 'Telangana');
     }
 
     // caste: list follows state; "Others" requires free text
@@ -120,23 +146,12 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     // the draft survives a reload (save and continue later)
     await p.reload(); await p.locator('[data-reg-form]').waitFor(); await p.waitForTimeout(500);
     assert(await p.locator('#mobile').inputValue() === mobile && await p.locator('#fullName').inputValue() === 'Lakshmi Murthy', 'draft restored after reload');
-    assert(!/disability/.test(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v4') || '')), 'disability never in device draft');
+    assert(!/disability/.test(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v5') || '')), 'disability never in device draft');
     if (full) { await p.locator('label:has(#disability-Yes)').click(); await p.selectOption('#disabilityType', 'Locomotor disability'); await p.selectOption('#disabilityCert', 'Applied, waiting for certificate'); await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click(); }
 
-    // review screen: every section, edit returns to the form, confirm sends the code
+    // Register sends the code at once; the next screen asks for it
     await send();
-    await p.locator('[data-reg-review]').waitFor();
-    assert(await p.locator('[data-review-section]').count() === 6, 'six review sections');
-    const rv = await p.locator('[data-reg-review]').innerText();
-    assert(rv.includes('Lakshmi Murthy') && rv.includes('500020') && rv.includes('Not verified yet'), 'review shows entries');
-    if (full) assert(rv.includes('UDYAM-TS-02-0012345') && rv.includes('Vijayawada') && /Yes · Locomotor disability · Applied, waiting for certificate · consent given/.test(rv), 'review shows MSME, correspondence, disability');
-    else assert(rv.includes('Not answered') && rv.includes('Same as address for communication'), 'review shows defaults');
-    await p.screenshot({ path: `${out}/${name}-R-review.png`, fullPage: true }); await noH('review');
-    await p.locator('[data-edit=contact]').click(); await p.locator('[data-reg-form]').waitFor();
-    assert(await p.locator('#mobile').inputValue() === mobile, 'edit keeps values');
-    await send(); await p.locator('[data-reg-review]').waitFor();
-    await p.locator('[data-confirm]').click();
-
+    await p.locator('[data-register-button]').getByText('Registering', { exact: false }).waitFor({ timeout: 3000 }).catch(() => {});
     // OTP
     await p.waitForURL('**/verify-otp');
     await p.getByLabel('Verification code').fill(CODE === '999999' ? '999998' : '999999');
@@ -153,20 +168,21 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     const main = full ? 'professional' : 'student';
     assert(m.name === 'Lakshmi Murthy' && m.email === '' && m.dob === '1990-08-05' && m.profession === main, 'member fields');
     const data = JSON.parse(m.data); const reg = data.reg;
-    assert(reg.gender === 'Female' && reg.state === 'Telangana' && reg.district === 'Hyderabad' && reg.addressLine1 && reg.addressLine2 && reg.addressLine3 && reg.pin === '500020', 'address saved');
-    assert(reg.addresses.communication.country === 'India' && reg.addresses.permanent.sameAs === 'communication', 'address set saved');
+    assert(reg.gender === 'Female' && reg.state === 'Telangana' && m.state === 'Telangana', 'state saved');
+    assert(reg.addresses.primary === 'permanent' && reg.addresses.permanent.country === 'India' && !reg.addresses.communication, 'address set saved (permanent first)');
     assert(m.communityId && /Mudiraj/.test(reg.communityName) && reg.communityDeclaration.basis === 'self-declared', 'caste saved as declaration');
     assert(data.bdp.primaryRole === main && data.bdp.roles.join() === (full ? 'professional,business' : 'student'), 'roles saved, first is main');
     assert(!/disability/i.test(JSON.stringify(reg)), 'disability not in the general record');
     if (full) {
+      assert(reg.district === 'Hyderabad' && m.district === 'Hyderabad' && reg.addressLine1 && reg.addressLine2 && reg.addressLine3 && reg.pin === '500020' && reg.addresses.permanent.city === 'Hyderabad', 'permanent address saved');
       assert(reg.addresses.correspondence.city === 'Vijayawada' && reg.addresses.correspondence.pin === '520010', 'correspondence saved');
       assert(reg.msme.status === 'Yes' && reg.msme.udyam === 'UDYAM-TS-02-0012345' && reg.msme.enterpriseCategory === 'Micro' && reg.msme.verified === false, 'MSME saved as unverified');
       assert(data.sensitive.disability && !/Yes/.test(data.sensitive.disability), 'disability stored encrypted');
     } else {
-      assert(reg.msme === null && !data.sensitive.disability && reg.addresses.correspondence.sameAs === 'communication', 'minimal path saved');
+      assert(reg.msme === null && !data.sensitive.disability && !reg.addressLine1 && !reg.pin && reg.district === '' && !reg.addresses.correspondence.city && !reg.addresses.correspondence.sameAs, 'minimal path saved (address skipped)');
     }
     assert(reg.consentRecord.terms === true && reg.consentRecord.comms === false, 'consent recorded');
-    assert(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v4')) === null, 'draft cleared');
+    assert(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v5')) === null, 'draft cleared');
     await p.screenshot({ path: `${out}/${name}-A4.png`, fullPage: true }); await noH('welcome');
 
     // 4 · profile for the chosen profession (no second profession picker)
