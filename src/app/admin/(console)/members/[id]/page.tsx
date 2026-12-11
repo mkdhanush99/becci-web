@@ -17,6 +17,7 @@ import { memberSchemeActivity } from "@/lib/scheme-analytics";
 import { STAGE_LABEL, isStage } from "@/lib/scheme-stages";
 import { RecordActions, RevealRows } from "./RecordClient";
 import { MembershipPanel } from "./MembershipPanel";
+import { CertificatePanel } from "./CertificatePanel";
 import { quoteFor } from "@/lib/fee-waiver-server";
 import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/lib/membership";
 
@@ -29,7 +30,7 @@ import { CV_STATUS, type CvStatus } from "@/lib/community-verification";
 export const metadata = { title: "Member record" };
 const TABS = ["overview", "membership", "profile", "businesses", "schemes", "enquiries", "notes", "audit"] as const;
 
-export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string }> }) {
+export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string; cert?: string }> }) {
   const a = await requireAdmin("members.view", "see", { scoped: true });
   if (level(a.adminRole, "members.view") === "public") notFound();
   const { id } = await params;
@@ -91,7 +92,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
 
       {tab === "membership" && ops && (
         <div className="flex flex-col gap-8">
-          {(await searchParams).done === "activated" && ms.active && <div role="status" className="rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Membership activated: {ms.category}, membership number {ms.memberNo}. The member has been emailed their welcome letter and certificate notice.</div>}
+          {(await searchParams).done === "activated" && ms.active && <div role="status" className="rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Membership activated: {ms.category}, membership number {ms.memberNo}. The member has been emailed their welcome letter. The certificate is issued and emailed once the payment is confirmed (see Certificate below).</div>}
           <dl className="grid overflow-hidden rounded-ds-md border border-border-default bg-border-default gap-px sm:grid-cols-3 xl:grid-cols-6">
             {([["Status", membership.label], ["Category", ms.category ? `${ms.category}${ms.fee ? ` · ₹${ms.fee.toLocaleString("en-IN")}${ms.lifetime ? " once · lifetime" : " a year"}` : " · no fee"}` : "Not chosen"], ["Membership no.", ms.memberNo ?? "Not issued"],
               ["Member since", ms.memberSince ? day(ms.memberSince) : "—"], ["Valid from", ms.validFrom ? termDay(ms.validFrom) : "Not set"],
@@ -99,7 +100,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
               <div key={k} className="flex flex-col gap-1 bg-bg-surface px-4 py-3"><dt className="t-caption text-text-secondary">{k}</dt><dd className="t-body-m text-text-primary" data-testid={`ms-${k}`}>{v}</dd></div>))}
           </dl>
           {ms.due && <div className="rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary">Renewal due: the term ends in {ms.daysLeft} days.</div>}
-          {ms.active && ms.memberNo && <p className="t-body-s"><a href={`/api/membership/certificate?member=${id}`} className="font-medium text-text-accent hover:underline">Download membership certificate (PDF)</a></p>}
+          <CertificatePanel memberId={id} adminRole={a.adminRole} status={m.status} validUntil={m.validUntil} msg={(await searchParams).cert} />
           <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} quotes={quotes} waiver={waiver && { originalFee: waiver.originalFee, waived: waiver.waived, payable: waiver.payable, source: waiver.source, policyVersion: waiver.policyVersion, reason: waiver.reason }} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
             today={istDay(today())} defaultFrom={ms.validFrom ? istDay(ms.validFrom) : istDay(today())} defaultUntil={ms.validUntil ? istDay(ms.validUntil) : istDay(termEnd(today()))}
             methods={METHODS} purposes={PURPOSES}

@@ -84,7 +84,7 @@ async function MembershipTab({ id }: { id: string }) {
         </div>
 
         <Section id="ms-h" title="Membership" description="Category, validity and benefits"
-          action={ms.active && ms.memberNo ? <a href="/api/membership/certificate" className={textLink}><Icon name="download" size={16} />Membership certificate (PDF)</a> : undefined}>
+          action={ms.active && ms.memberNo ? <Link href="/certificate" className={textLink}><Icon name="award" size={16} />Membership certificate</Link> : undefined}>
           {ms.due && <Alert tone="warning" title={`Renewal due in ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"}`}><Link href="/upgrade" className="font-medium text-text-accent hover:underline">Renew online</Link> in a minute — or go lifetime and never renew again.</Alert>}
           {ms.lapsed && <Alert tone="warning" title="Your membership has expired"><Link href="/upgrade" className="font-medium text-text-accent hover:underline">Renew online</Link> to restore your benefits and Passport.</Alert>}
           {m.status === "APPROVED" && <Alert tone="info" title="Your application is approved"><Link href="/upgrade" className="font-medium text-text-accent hover:underline">Choose your plan and pay</Link> to activate your membership.</Alert>}

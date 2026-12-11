@@ -622,22 +622,27 @@ model CatalogueItem {
 // Membership management: payments received offline and recorded by the Secretariat (no gateway).
 // Never deleted: a wrong entry is voided with a reason, so receipts stay traceable.
 model Payment {
-  id         String    @id @default(cuid())
-  memberId   String
-  receiptNo  String    @unique // BECCI-RCPT-2026-000001
-  amount     Int // rupees
-  method     String // cash | upi | bank | cheque | other
-  reference  String    @default("") // UTR, cheque number…
-  paidOn     DateTime
-  purpose    String // joining | renewal | other
-  periodFrom DateTime?
-  periodTo   DateTime?
-  note       String    @default("")
-  recordedBy String
-  voidedAt   DateTime?
-  voidedBy   String?
-  voidReason String    @default("")
-  createdAt  DateTime  @default(now())
+  id          String    @id @default(cuid())
+  memberId    String
+  receiptNo   String    @unique // BECCI-RCPT-2026-000001
+  amount      Int // rupees
+  method      String // cash | upi | bank | cheque | other
+  reference   String    @default("") // UTR, cheque number…
+  paidOn      DateTime
+  purpose     String // joining | renewal | other
+  periodFrom  DateTime?
+  periodTo    DateTime?
+  note        String    @default("")
+  recordedBy  String
+  // Payment confirmation for certificate issuance: a payment the Secretariat records is confirmed by that admin;
+  // an online (Cashfree-verified) payment is confirmed when an admin confirms it (or automatically, if the
+  // certificate policy allows). See docs/BECCI_CERTIFICATE_ISSUANCE_WORKFLOW.md.
+  confirmedAt DateTime?
+  confirmedBy String    @default("")
+  voidedAt    DateTime?
+  voidedBy    String?
+  voidReason  String    @default("")
+  createdAt   DateTime  @default(now())
 
   @@index([memberId, paidOn])
 }
@@ -1193,14 +1198,14 @@ model OpportunitySave {
 
 // Supporting documents for opportunities, consortiums and outcomes (file in Document; access checked per scope).
 model GrowthDocument {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   scope      String // opportunity | consortium | outcome
   scopeId    String
-  documentId String   @unique
-  label      String   @default("")
+  documentId String    @unique
+  label      String    @default("")
   uploadedBy String
   consentAt  DateTime? // explicit consent to share with the scope's audience
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([scope, scopeId])
 }
@@ -1208,21 +1213,21 @@ model GrowthDocument {
 // Consortium Builder: members join voluntarily to pursue larger business together. No money, contracts or
 // commitments are created here; members execute their own agreements.
 model Consortium {
-  id            String    @id @default(cuid())
-  ref           String    @unique // CON-2026-000001
+  id            String   @id @default(cuid())
+  ref           String   @unique // CON-2026-000001
   leadId        String
   name          String
   purpose       String
   opportunityId String? // Opportunity Exchange item this consortium pursues (optional)
-  capabilities  String    @default("[]") // JSON array of required capabilities
-  coverage      String    @default("") // geographic coverage
-  timeline      String    @default("")
-  visibility    String    @default("open") // open (listed to members) | invite (invited members only)
-  status        String    @default("draft") // draft | open | forming | formed | completed | cancelled | suspended
-  statusNote    String    @default("")
-  version       Int       @default(0)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  capabilities  String   @default("[]") // JSON array of required capabilities
+  coverage      String   @default("") // geographic coverage
+  timeline      String   @default("")
+  visibility    String   @default("open") // open (listed to members) | invite (invited members only)
+  status        String   @default("draft") // draft | open | forming | formed | completed | cancelled | suspended
+  statusNote    String   @default("")
+  version       Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@index([status, visibility])
   @@index([leadId])
@@ -1321,4 +1326,60 @@ model OutcomeEvent {
   at        DateTime @default(now())
 
   @@index([outcomeId, at])
+}
+
+// Membership certificates (docs/BECCI_CERTIFICATE_ISSUANCE_WORKFLOW.md). One row per issued certificate; the PDF is
+// rendered on request from this snapshot, so the same record always produces the same document. The public
+// verification page reads this record (never the PDF), so a revoked certificate stops verifying at once.
+model MembershipCertificate {
+  id             String    @id @default(cuid())
+  certNo         String    @unique // BECCI-CERT-2026-000001
+  token          String    @unique // 32-char random, used in the public verification URL (never a database id)
+  memberId       String
+  current        String?   @unique // = memberId while this is the member's current certificate (one per member)
+  memberNo       String // snapshot: BECCI-001234
+  name           String
+  category       String
+  term           String    @default("annual") // annual | lifetime
+  designation    String    @default("") // verified business designation only
+  businessName   String    @default("") // verified business name only
+  issuedOn       DateTime
+  validFrom      DateTime?
+  validUntil     DateTime? // null: lifetime (no end date) at issue time
+  basis          String // payment | waiver
+  paymentId      String?
+  waiverId       String?
+  status         String    @default("ISSUED") // ISSUED | REVOKED | SUPERSEDED
+  issuedBy       String
+  revokedAt      DateTime?
+  revokedBy      String    @default("")
+  revokeReason   String    @default("")
+  reissueOf      String? // previous certificate id, when this one replaces it
+  reissueReason  String    @default("")
+  deliveryStatus String    @default("pending") // pending | sent | failed | skipped
+  deliveryDetail String    @default("")
+  deliveredAt    DateTime?
+  sendCount      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([memberId, createdAt])
+  @@index([status, createdAt])
+  @@index([deliveryStatus])
+}
+
+// Certificate wording, signatory and issuance policy (one row, id 1), edited in Admin → Certificates → Settings.
+model CertificateConfig {
+  id                Int      @id @default(1)
+  heading           String   @default("Certificate of Membership")
+  declaration       String   @default("has been duly admitted as a member of")
+  recognition       String   @default("in recognition of their membership in the organisation and participation in its business and professional community.")
+  validityStatement String   @default("Valid subject to the current membership status recorded in the official BECCI membership verification system.")
+  signatoryName     String   @default("") // shown only when set by a super admin; no signature image is ever drawn
+  signatoryTitle    String   @default("")
+  autoIssueOnline   Boolean  @default(false) // false: an admin confirms Cashfree payments before a certificate is issued
+  issueOnWaiver     Boolean  @default(true) // an approved full fee waiver can lead to a certificate (basis: waiver)
+  autoEmail         Boolean  @default(true) // email the certificate as soon as it is issued
+  updatedBy         String   @default("")
+  updatedAt         DateTime @updatedAt
 }

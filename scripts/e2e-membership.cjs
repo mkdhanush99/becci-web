@@ -22,9 +22,10 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
   const cat2 = await db.category.findUnique({ where: { id: 2 } });
   const savedA = pick(A0), savedO = pick(O0);
   const pdfText = (buf) => { const f = `${out}/tmp.pdf`; fs.writeFileSync(f, buf); return execFileSync('pdftotext', [f, '-']).toString(); };
-  await db.payment.deleteMany({ where: { memberId: A0.id } });
+  await db.payment.deleteMany({ where: { memberId: A0.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: A0.id } });
   await db.member.update({ where: { id: A0.id }, data: { status: 'APPROVED', categoryId: null, memberNo: null, memberSince: null, validFrom: null, validUntil: null, certificateAt: null } });
   await db.category.update({ where: { id: 2 }, data: { fee: 1500 } });
+  await db.emailLog.deleteMany({ where: { memberId: O0.id, template: 'renewal' } }); // reminders from an earlier day's run
   await db.otp.deleteMany({ where: { mobile: { in: [APPLICANT, OTHER, ADMIN] } } });
   await db.member.updateMany({ where: { mobile: ADMIN }, data: { mfaSecret: '', mfaAt: null, mfaLastStep: 0, mfaFails: 0, mfaLockedUntil: null } });
   const b = await chromium.launch();
@@ -122,7 +123,7 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     const me = await sign(APPLICANT, { width: 1440, height: 1000 });
     await me.p.goto(`${B}/profile`);
     await me.p.getByTestId('valid-until').filter({ hasText: /\d{4}/ }).waitFor();
-    await me.p.getByRole('link', { name: 'Membership certificate (PDF)' }).waitFor();
+    await me.p.getByRole('link', { name: 'Membership certificate' }).waitFor();
     await me.p.getByText(voided.receiptNo).waitFor();
     await me.p.screenshot({ path: `${out}/member-profile.png`, fullPage: true });
     ok((await me.ctx.request.get(`${B}/api/membership/certificate`)).status() === 200, 'member certificate');
@@ -167,7 +168,7 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     ok(!errs.length, 'page errors: ' + errs.join(' | '));
     console.log('MEMBERSHIP PASS');
   } finally {
-    await db.payment.deleteMany({ where: { memberId: A0.id } });
+    await db.payment.deleteMany({ where: { memberId: A0.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: A0.id } });
     await db.member.update({ where: { id: A0.id }, data: savedA });
     await db.member.update({ where: { id: O0.id }, data: savedO });
     await db.category.update({ where: { id: 2 }, data: { fee: cat2.fee } });

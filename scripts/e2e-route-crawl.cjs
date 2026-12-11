@@ -34,7 +34,8 @@ const ERR = /Something went wrong|This page could not load|We could not load thi
   const cv = await one(db.communityDeclaration?.findFirst?.() ?? Promise.resolve(null));
   await db.$disconnect();
 
-  const memberStatic = routes("src/app/(member)").filter((r) => !r.includes("["));
+  // /upgrade/return needs an order_id of the signed-in member's own order (404 otherwise, by design).
+  const memberStatic = routes("src/app/(member)").filter((r) => !r.includes("[") && r !== "/upgrade/return");
   const adminStatic = routes("src/app/admin/(console)").map((r) => `/admin${r === "/" ? "" : r}`).filter((r) => !r.includes("[")).map((r) => r === "/admin/communications/preview" ? `${r}?t=${TEMPLATE}` : r);
   const memberDynamic = [opp && `/exchange/${opp.id}`, con && `/consortiums/${con.id}`, ch && `/chapters/${ch.slug}`].filter(Boolean);
   const adminDynamic = [opp && `/admin/exchange/${opp.id}`, con && `/admin/consortiums/${con.id}`, out && `/admin/business-impact/${out.id}`, mem && `/admin/members/${mem.id}`, mem && `/admin/m/${mem.id}`, ch && `/admin/chapters/${ch.id}`, meet && `/admin/meetings/${meet.id}`, cv && `/admin/community-verify/${cv.id}`].filter(Boolean);

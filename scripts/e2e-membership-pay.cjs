@@ -32,7 +32,7 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   };
   const reset = async (mobile, status) => {
     const m = await db.member.findUnique({ where: { mobile } });
-    await db.membershipOrder.deleteMany({ where: { memberId: m.id } }); await db.payment.deleteMany({ where: { memberId: m.id } }); await db.feeWaiver.deleteMany({ where: { memberId: m.id } });
+    await db.membershipOrder.deleteMany({ where: { memberId: m.id } }); await db.payment.deleteMany({ where: { memberId: m.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: m.id } }); await db.feeWaiver.deleteMany({ where: { memberId: m.id } });
     return db.member.update({ where: { id: m.id }, data: { status, categoryId: null, memberNo: null, memberSince: null, validFrom: null, validUntil: null, certificateAt: null, submittedAt: status === "TEMPORARY" ? null : new Date() } });
   };
 

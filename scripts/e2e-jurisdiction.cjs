@@ -18,10 +18,12 @@ const quickMobile = (u) => "9" + String(parseInt(createHash("sha256").update(`qu
   const mem = {};
   for (const [mobile, name, state, district, no] of M) {
     const old = await db.member.findUnique({ where: { mobile } });
-    if (old) { await db.adminNote.deleteMany({ where: { memberId: old.id } }); await db.communityVerification.deleteMany({ where: { memberId: old.id } }); await db.member.delete({ where: { id: old.id } }); }
+    if (old) { await db.adminNote.deleteMany({ where: { memberId: old.id } }); await db.communityVerification.deleteMany({ where: { memberId: old.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: old.id } }); await db.member.delete({ where: { id: old.id } }); }
     const data = JSON.stringify({ reg: { firstName: name.split(" ")[1], state, district }, bdp: { roles: ["student"], primaryRole: "student" } });
     mem[district] = await db.member.create({ data: { mobile, email: `${mobile}@example.in`, name, dob: "1990-01-01", type: "INDIVIDUAL", memberType: "INDIVIDUAL", status: "ACTIVE", memberNo: no, validFrom: new Date(), validUntil: new Date(Date.now() + 300 * 864e5), submittedAt: new Date(), state, district, data } });
     await db.communityVerification.create({ data: { ref: `CV-JUR-${no}`, memberId: mem[district].id, declared: "Test", state, status: "pending", docId: "" } });
+    // An issued certificate (test data) so the certificate route can be checked for scope.
+    await db.membershipCertificate.create({ data: { certNo: `BECCI-CERT-TEST-${no}`, token: `jurisdiction-test-token-${no}-abcdef`, memberId: mem[district].id, current: mem[district].id, memberNo: `BECCI-${no}`, name, category: "Test Membership", issuedOn: new Date(), basis: "payment", issuedBy: "e2e" } });
   }
   const quick = async (user, pass, vp) => {
     const ctx = await b.newContext({ viewport: vp }); const p = await ctx.newPage();

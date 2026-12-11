@@ -42,7 +42,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { items: [item("Dashboard", "/admin", "dashboard")] },
     { section: "Members", items: [
       item("Members", "/admin/members", "users", "members.view"), o(item("Applications", "/admin/applications", "file-text")), o(item("Verification", "/admin/verify", "check-circle")),
-      o(item("Community verification", "/admin/community-verify", "users")), o(item("Requests", "/admin/requests", "refresh")), o(item("Fee waiver", "/admin/fee-waiver", "award")),
+      o(item("Community verification", "/admin/community-verify", "users")), o(item("Requests", "/admin/requests", "refresh")), o(item("Fee waiver", "/admin/fee-waiver", "award")), o(item("Certificates", "/admin/certificates", "file-text")),
       o(item("Categories & access", "/admin/categories", "sliders")), o(item("Communities", "/admin/castes", "users")),
     ] },
     { section: "Growth programmes", items: [

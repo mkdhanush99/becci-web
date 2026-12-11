@@ -144,11 +144,18 @@ export const TEMPLATES = {
     ]),
   }),
   // 10 — Certificate issued (first activation)
-  certificate: def<Named & { memberNo: string }>({
-    category: "account", title: "Membership certificate issued", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184" },
-    render: (d) => mk("account", "Your BECCI membership certificate is ready", "Download it securely from the member portal.", "Membership", "Your certificate is ready", [
-      greet(d.name), para("Your membership certificate has been issued. For your security it is available only from the member portal, never as an email attachment."),
-      facts([["Membership number", d.memberNo]]), button("Download from the portal", u("/profile")), signature(),
+  // Official membership certificate: sent once, with the PDF attached, after approval, payment confirmation and issue.
+  certificate: def<Named & { certNo: string; memberNo: string; category: string; verifyUrl: string }>({
+    category: "account", title: "Official membership certificate", sample: { name: "Lakshmi Murthy", certNo: "BECCI-CERT-2026-000184", memberNo: "BECCI-000184", category: "Associate Membership", verifyUrl: "https://member.becci.in/verify/certificate/sample-token" },
+    render: (d) => mk("account", "Your Official BECCI Membership Certificate", "Your official BECCI Membership Certificate is attached.", "Membership certificate", "Your Official BECCI Membership Certificate", [
+      greet(d.name), lead("Welcome to BECCI."),
+      para("We are pleased to share your official Membership Certificate confirming your membership with Bahujan Entrepreneurs Chamber for Commerce & Industry."),
+      para("Your certificate is attached to this email. You can also verify its authenticity through the QR code or verification link provided on the certificate."),
+      facts([["Certificate number", d.certNo], ["Membership ID", d.memberNo], ["Membership category", d.category]]),
+      button("Verify your certificate", d.verifyUrl),
+      para(`You can download your certificate again at any time from the member portal: ${u("/certificate")}`),
+      para("We look forward to your participation and contribution to the BECCI community."),
+      signature("BECCI Membership Team"),
     ]),
   }),
   // 11 — Passport published / link generated

@@ -56,8 +56,9 @@ async function nextMemberNo() {
 }
 
 /**
- * Activation (status → ACTIVE). Issues the membership number once, starts the first term if none is set,
- * records the first certificate and emails it. Idempotent: an already-numbered member with a term is untouched.
+ * Activation (status → ACTIVE). Issues the membership number once and starts the first term if none is set, then
+ * issues the membership certificate if a confirmed payment or approved waiver exists (certificate-server.ts).
+ * Idempotent: an already-numbered member with a term is untouched.
  */
 export async function activateMembership(memberId: string, actorId: string, opts: { categoryId?: number } = {}) {
   const m = await db.member.findUnique({ where: { id: memberId } });
@@ -71,11 +72,10 @@ export async function activateMembership(memberId: string, actorId: string, opts
   const lifetime = catId ? (await db.category.findUnique({ where: { id: catId }, select: { term: true } }))?.term === "lifetime" : false;
   if (lifetime) { if (!m.validFrom) data.validFrom = today(); data.validUntil = null; }
   else if (!m.validUntil) { const from = today(); data.validFrom = from; data.validUntil = termEnd(from); }
-  const firstCertificate = !m.certificateAt;
-  if (firstCertificate) data.certificateAt = new Date();
   const u = await db.member.update({ where: { id: memberId }, data });
   if (!m.memberNo || !m.validUntil) await audit(actorId, "membership:activate", memberId, `${formatMemberNo(u.memberNo)} · valid ${u.validFrom ? istDay(u.validFrom) : "today"} to ${u.validUntil ? istDay(u.validUntil) : "lifetime"}`);
-  if (firstCertificate) emailMember(memberId, "certificate", { memberNo: formatMemberNo(u.memberNo)! }, { entity: `certificate:${memberId}` });
+  // The certificate is issued only with a confirmed basis; otherwise it waits for payment confirmation.
+  await (await import("./certificate-server")).maybeIssueCertificate(memberId, actorId);
   return u;
 }
 
@@ -105,10 +105,16 @@ export async function correctTerm(memberId: string, actorId: string, validFrom: 
 export async function recordPayment(memberId: string, actorId: string, p: { amount: number; method: Method; reference: string; paidOn: Date; purpose: Purpose; note: string; periodFrom?: Date | null; periodTo?: Date | null }) {
   const year = istDay(p.paidOn).slice(0, 4);
   const receiptNo = `BECCI-RCPT-${year}-${String(await nextNumber(`receipt-${year}`)).padStart(6, "0")}`;
-  const pay = await db.payment.create({ data: { memberId, receiptNo, amount: p.amount, method: p.method, reference: p.reference, paidOn: p.paidOn, purpose: p.purpose, note: p.note, periodFrom: p.periodFrom ?? null, periodTo: p.periodTo ?? null, recordedBy: actorId } });
+  // A payment the Secretariat records is confirmed by that admin. An online payment (actor "cashfree") waits for an
+  // admin to confirm it before it can lead to a certificate.
+  const confirmed = actorId !== "cashfree";
+  const pay = await db.payment.create({ data: { memberId, receiptNo, amount: p.amount, method: p.method, reference: p.reference, paidOn: p.paidOn, purpose: p.purpose, note: p.note, periodFrom: p.periodFrom ?? null, periodTo: p.periodTo ?? null, recordedBy: actorId,
+    confirmedAt: confirmed ? new Date() : null, confirmedBy: confirmed ? actorId : "" } });
   await audit(actorId, "membership:payment", memberId, `${receiptNo} · ₹${p.amount.toLocaleString("en-IN")} · ${METHODS[p.method]}${p.reference ? ` ${p.reference}` : ""}`);
   emailMember(memberId, "paymentReceipt", { amount: `₹${p.amount.toLocaleString("en-IN")}`, reference: receiptNo, method: p.method === "online" ? METHODS.online : `${METHODS[p.method]} (recorded by the Secretariat)`, date: p.paidOn.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) }, { entity: `receipt:${pay.id}` });
   await notify(memberId, `Payment recorded · ${receiptNo}`, `₹${p.amount.toLocaleString("en-IN")} received. Download the receipt from My Profile & Membership.`, "/profile");
+  // Issues when eligible: always for a confirmed payment; for a Cashfree one only if the policy auto-issues online payments.
+  await (await import("./certificate-server")).maybeIssueCertificate(memberId, actorId);
   return pay;
 }
 

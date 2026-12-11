@@ -82,7 +82,7 @@ export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categ
         {canActivate && (
           <form action={actAct} className="flex flex-col gap-3 rounded-ds-md border-2 border-action-primary bg-bg-surface p-5">
             <h3 className="t-h4 text-text-primary">Activate membership</h3>
-            <p className="t-body-s text-text-secondary">Issues the membership number, starts the first term and the certificate. For a category with a fee, record the joining payment first.</p>
+            <p className="t-body-s text-text-secondary">Issues the membership number and starts the first term. For a category with a fee, record the joining payment first. The certificate is issued once the payment (or an approved waiver) is confirmed.</p>
             <input type="hidden" name="memberId" value={memberId} />
             <div key={JSON.stringify(act?.values ?? {})} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5"><span className="t-label-m">Category</span>
