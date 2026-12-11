@@ -80,6 +80,7 @@ const { B, ok, session } = require("./e2e-growth-lib.cjs");
   step("2b", "filters respond within 2s, repeat without reload, Clear all resets everything");
 
   // 3. Preview drawer on desktop: opens on click, traps focus, Escape closes and returns focus; the main action opens the page.
+  await p.goto(`${B}/exchange`);
   const row = p.locator("[data-opp]").first();
   await row.click();
   const dlg = p.locator("[data-preview]");
