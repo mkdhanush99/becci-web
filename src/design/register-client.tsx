@@ -2,8 +2,8 @@
 // The Chamber Register — interactive pieces: the filter bar (search + chips that apply instantly),
 // pending-link feedback for navigation, and the flash-once confirmation highlight.
 import Link, { useLinkStatus } from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon, cx } from "./ui";
 
 /** Shown inside a <Link>: a fine sapphire bar while that link's route is loading. */
@@ -20,7 +20,13 @@ type SearchDef = { name?: string; value: string; placeholder: string; label: str
  *  Without JavaScript the search still submits as a normal GET form. */
 export function FilterView({ base, preserve = {}, search, filters, summary, children, label = "Filter the list" }: { base: string; preserve?: Record<string, string>; search?: SearchDef; filters: FilterDef[]; summary?: ReactNode; children: ReactNode; label?: string }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  // Pending is tracked by hand: a router.replace wrapped in our own startTransition could sit uncommitted until an
+  // unrelated re-render (seen with chip picks and the typing pause). It clears when the URL's query actually changes.
+  const sp = useSearchParams();
+  const current = sp.toString();
+  const norm = (x: string) => { const u = new URLSearchParams(x); u.sort(); return u.toString(); };
+  const [pending, setPending] = useState(false);
+  useEffect(() => setPending(false), [current]);
   const [q, setQ] = useState(search?.value ?? "");
   const vals = useMemo(() => Object.fromEntries(filters.map((f) => [f.name, f.value])), [filters]);
   useEffect(() => setQ(search?.value ?? ""), [search?.value]);
@@ -29,7 +35,9 @@ export function FilterView({ base, preserve = {}, search, filters, summary, chil
     const next = { ...vals, ...(search ? { [search.name ?? "q"]: q.trim() } : {}), ...patch };
     for (const [k, v] of Object.entries(next)) if (v) p.set(k, v);
     const qs = p.toString();
-    start(() => router.replace(qs ? `${base}?${qs}` : base, { scroll: false }));
+    if (norm(qs) === norm(current)) return;
+    setPending(true);
+    router.replace(qs ? `${base}?${qs}` : base, { scroll: false });
   };
   // Typing applies after a short pause; Enter applies at once.
   const typed = useRef(false);
