@@ -44,6 +44,41 @@ const { B, ok, session } = require("./e2e-growth-lib.cjs");
   await p.locator("[data-opp]").first().waitFor();
   step(2, "filter chips: mouse, keyboard, remove, clear, search");
 
+  // 2b. Speed and correctness: every filter action lands within 2s, repeatedly, with no reload; Clear all resets everything.
+  {
+    const box = p.getByLabel("Search opportunities").first();
+    const timed = async (what, act, test) => {
+      const t0 = Date.now(); await act();
+      await p.waitForURL(test, { timeout: 2000, waitUntil: "commit" }).catch(() => { throw new Error(`${what} took over 2s (${p.url()})`); });
+      await p.locator("[data-filter-results]:not([aria-busy])").waitFor({ timeout: 2000 });
+      return Date.now() - t0;
+    };
+    await p.goto(`${B}/exchange`);
+    const marker = await p.evaluate(() => (window.__noReload = Math.random()));
+    const pickState = async (name) => {
+      await p.locator('[data-filter="state"] button[aria-haspopup="listbox"]').click();
+      await p.getByRole("option", { name, exact: true }).click();
+    };
+    const times = [];
+    for (let i = 0; i < 3; i++) {
+      times.push(await timed("state chip", () => pickState("Telangana"), /state=Telangana/));
+      times.push(await timed("search", () => box.fill(`spice${i}`), new RegExp(`q=spice${i}`)));
+      times.push(await timed("remove chip", () => p.getByRole("button", { name: "Remove State filter" }).click(), (u) => !u.search.includes("state=")));
+    }
+    times.push(await timed("state chip", () => pickState("Karnataka"), /state=Karnataka/));
+    times.push(await timed("clear all", () => p.getByRole("button", { name: "Clear all" }).click(), (u) => u.search === ""));
+    ok(await box.inputValue() === "", "Clear all left text in the search box");
+    for (const f of ["category", "state", "industry"]) ok(!(await p.locator(`[data-filter="${f}"]`).innerText()).includes(":"), `Clear all left the ${f} chip set`);
+    ok(await p.getByRole("button", { name: "Clear all" }).count() === 0, "Clear all still shown with nothing set");
+    ok(await p.evaluate(() => window.__noReload) === marker, "the page reloaded while filtering");
+    // Typing continuously is not overwritten by the URL catching up.
+    await box.pressSequentially("turmeric powder", { delay: 120 });
+    await p.waitForURL(/q=turmeric\+powder|q=turmeric%20powder/, { timeout: 2500, waitUntil: "commit" });
+    ok(await box.inputValue() === "turmeric powder", `search box lost typed text: "${await box.inputValue()}"`);
+    console.log("   filter timings ms:", times.join(", "));
+  }
+  step("2b", "filters respond within 2s, repeat without reload, Clear all resets everything");
+
   // 3. Preview drawer on desktop: opens on click, traps focus, Escape closes and returns focus; the main action opens the page.
   const row = p.locator("[data-opp]").first();
   await row.click();

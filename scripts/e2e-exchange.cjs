@@ -80,7 +80,10 @@ const { B, ok, quickMobile, until, ist, session, cleanGrowth } = require("./e2e-
     await resp.goto(`${B}/exchange?q=spices`); await resp.locator(`[data-opp="${o.ref}"]`).waitFor();
     await resp.screenshot({ path: `${out}/${name}-04-discover.png`, fullPage: true });
     // Desktop: the row opens a preview drawer; its main action opens the opportunity.
-    await resp.locator(`[data-opp="${o.ref}"]`).click(); await resp.locator("[data-preview]").getByRole("link", { name: /Open/ }).first().click(); await resp.waitForURL(`**/exchange/${o.id}`);
+    // Phones: the row is a plain link to the page.
+    await resp.locator(`[data-opp="${o.ref}"]`).click();
+    if ((resp.viewportSize()?.width ?? 0) >= 1024) await resp.locator("[data-preview]").getByRole("link", { name: /Open/ }).first().click();
+    await resp.waitForURL(`**/exchange/${o.id}`);
     ok((await resp.request.get(docUrl)).headers()["content-type"] === "application/pdf", "published document not downloadable");
     await resp.locator("[data-save]").click(); await until(() => db.opportunitySave.count({ where: { memberId: respId, opportunityId: o.id } }));
     const rf = resp.locator("[data-respond-form]");

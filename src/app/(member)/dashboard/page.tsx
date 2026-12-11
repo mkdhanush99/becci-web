@@ -144,7 +144,7 @@ export default async function Dashboard() {
         <Hallmark />
       </header>
 
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
           {/* B. Waiting on BECCI: shown whenever the application is under review. */}
           {inReview && (

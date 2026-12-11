@@ -27,24 +27,31 @@ export function FilterView({ base, preserve = {}, search, filters, summary, chil
   const norm = (x: string) => { const u = new URLSearchParams(x); u.sort(); return u.toString(); };
   const [pending, setPending] = useState(false);
   useEffect(() => setPending(false), [current]);
+  // Never leave the list dimmed if a request fails: the dim lifts after a few seconds regardless.
+  useEffect(() => { if (!pending) return; const t = setTimeout(() => setPending(false), 6000); return () => clearTimeout(t); }, [pending]);
   const [q, setQ] = useState(search?.value ?? "");
   const vals = useMemo(() => Object.fromEntries(filters.map((f) => [f.name, f.value])), [filters]);
-  useEffect(() => setQ(search?.value ?? ""), [search?.value]);
+  // The URL echoing back what this box sent must not overwrite text typed since; other URL changes (back button) do sync.
+  const sent = useRef<string | null>(null);
+  useEffect(() => { const v = search?.value ?? ""; if (v !== sent.current) setQ(v); sent.current = null; }, [search?.value]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const go = (patch: Record<string, string>) => {
     const p = new URLSearchParams(preserve);
     const next = { ...vals, ...(search ? { [search.name ?? "q"]: q.trim() } : {}), ...patch };
     for (const [k, v] of Object.entries(next)) if (v) p.set(k, v);
     const qs = p.toString();
+    clearTimeout(timer.current);
     if (norm(qs) === norm(current)) return;
+    if (search) { const k = search.name ?? "q", nq = p.get(k) ?? ""; if (nq !== (sp.get(k) ?? "")) sent.current = nq; }
     setPending(true);
     router.replace(qs ? `${base}?${qs}` : base, { scroll: false });
   };
-  // Typing applies after a short pause; Enter applies at once.
+  // Typing applies after a short pause (350ms); Enter, chips, × and Clear all apply at once.
   const typed = useRef(false);
   useEffect(() => {
     if (!search || !typed.current) return;
-    const t = setTimeout(() => go({}), 450);
-    return () => clearTimeout(t);
+    timer.current = setTimeout(() => go({}), 350);
+    return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
   const anyActive = filters.some((f) => f.value) || !!(search?.value);
@@ -67,7 +74,7 @@ export function FilterView({ base, preserve = {}, search, filters, summary, chil
         {anyActive && <button type="button" onClick={() => { typed.current = false; setQ(""); go(Object.fromEntries([...filters.map((f) => [f.name, ""]), ...(search ? [[search.name ?? "q", ""]] : [])])); }} className="t-label-m min-h-10 rounded-[6px] px-2 text-text-accent hover:underline max-lg:min-h-11">Clear all</button>}
         <noscript><button className="t-label-m h-10 rounded-[6px] border border-border-default px-3">Search</button></noscript>
       </form>
-      <div aria-busy={pending || undefined} className={cx("flex flex-col gap-3 transition-opacity duration-150", pending && "pointer-events-none opacity-55")} data-filter-results>
+      <div aria-busy={pending || undefined} className={cx("flex flex-col gap-3 transition-opacity duration-100", pending && "opacity-60")} data-filter-results>
         {summary && <p className="t-body-s text-text-secondary" role="status" aria-live="polite">{pending ? "Updating…" : summary}</p>}
         {children}
       </div>
