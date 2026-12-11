@@ -80,3 +80,28 @@ export async function sendInviteSms(mobile: string, inviter: string, link: strin
   return "sent";
 }
 export const inviteSmsReady = () => (process.env.SMS_TRANSPORT === "capture" && process.env.APP_ENV !== "production") || (!!process.env.SMS_DLT_TEMPLATE_ID_INVITE && !!process.env.SMS_API_KEY && ["msg91", "fast2sms"].includes(process.env.SMS_PROVIDER || ""));
+
+// "Application received" SMS (DLT template with one {#alp#}: the application reference). Sent only when
+// SMS_DLT_TEMPLATE_ID_APP_RECEIVED is set and the provider is fast2sms; otherwise skipped. Never throws to the caller.
+// {#alp#} accepts letters and digits only, so the reference is sent without separators (BECCI-APP-2026-000123 → BECCIAPP2026000123).
+export async function sendApplicationReceivedSms(mobile: string | null | undefined, ref: string): Promise<"sent" | "skipped" | "failed"> {
+  if (!mobile) return "skipped";
+  const value = ref.replace(/[^A-Za-z0-9]/g, "").slice(0, 30);
+  if (!value) return "skipped";
+  try {
+    if (process.env.SMS_TRANSPORT === "capture" && process.env.APP_ENV !== "production") {
+      const { mkdirSync, writeFileSync } = await import("node:fs");
+      const dir = process.env.SMS_CAPTURE_DIR || "/tmp/becci-sms";
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(`${dir}/${Date.now()}-application-${mobile}.json`, JSON.stringify({ to: mobile, template: "application_received", ref: value }));
+      return "sent";
+    }
+    const tpl = process.env.SMS_DLT_TEMPLATE_ID_APP_RECEIVED;
+    if (!tpl || !process.env.SMS_API_KEY || process.env.SMS_PROVIDER !== "fast2sms") return "skipped";
+    await sendFast2Sms({ apiKey: env("SMS_API_KEY"), senderId: env("SMS_SENDER_ID"), messageId: tpl }, mobile, [value]);
+    return "sent";
+  } catch (e) {
+    console.error("[sms] application received:", (e as Error).message);
+    return "failed";
+  }
+}
