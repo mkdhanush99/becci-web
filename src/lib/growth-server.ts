@@ -27,6 +27,8 @@ export async function overLimit(kind: LimitKind, memberId: string): Promise<stri
     opportunity: () => db.opportunity.count({ where: { ownerId: memberId, createdAt: { gt: since } } }),
     response: () => db.opportunityResponse.count({ where: { memberId, createdAt: { gt: since } } }),
     report: () => db.moderationCase.count({ where: { reporterId: memberId, createdAt: { gt: since } } }),
+    consortium: () => db.consortium.count({ where: { leadId: memberId, createdAt: { gt: since } } }),
+    invite: () => db.consortiumMember.count({ where: { invitedBy: memberId, createdAt: { gt: since } } }),
   } as Partial<Record<LimitKind, () => Promise<number>>>)[kind]!();
   return n >= LIMITS[kind].n ? LIMITS[kind].msg : null;
 }

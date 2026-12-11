@@ -1179,3 +1179,58 @@ model GrowthDocument {
 
   @@index([scope, scopeId])
 }
+
+// Consortium Builder: members join voluntarily to pursue larger business together. No money, contracts or
+// commitments are created here; members execute their own agreements.
+model Consortium {
+  id            String    @id @default(cuid())
+  ref           String    @unique // CON-2026-000001
+  leadId        String
+  name          String
+  purpose       String
+  opportunityId String? // Opportunity Exchange item this consortium pursues (optional)
+  capabilities  String    @default("[]") // JSON array of required capabilities
+  coverage      String    @default("") // geographic coverage
+  timeline      String    @default("")
+  visibility    String    @default("open") // open (listed to members) | invite (invited members only)
+  status        String    @default("draft") // draft | open | forming | formed | completed | cancelled | suspended
+  statusNote    String    @default("")
+  version       Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, visibility])
+  @@index([leadId])
+  @@index([opportunityId])
+}
+
+model ConsortiumMember {
+  id             String    @id @default(cuid())
+  consortiumId   String
+  memberId       String
+  businessId     String? // the participant's business, chosen by them
+  role           String    @default("") // proposed role, set by the lead
+  responsibility String    @default("")
+  contribution   String    @default("") // what the member offers (join requests)
+  status         String // invited | requested | accepted | declined | left | removed
+  invitedBy      String    @default("")
+  message        String    @default("")
+  ackAt          DateTime? // acknowledged: voluntary, no commitment, own agreements
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([consortiumId, memberId])
+  @@index([memberId, status])
+}
+
+model ConsortiumEvent {
+  id           Int      @id @default(autoincrement())
+  consortiumId String
+  actorId      String
+  action       String
+  note         String   @default("")
+  at           DateTime @default(now())
+
+  @@index([consortiumId, at])
+}

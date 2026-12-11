@@ -131,6 +131,7 @@ export default async function OpportunityPage({ params, searchParams }: { params
               <h2 className="t-h4 text-text-primary">Manage</h2>
               {EDITABLE.includes(o.status as never) && <ButtonLink href={`/exchange/${o.id}/edit`}>{o.status === "draft" ? "Edit and submit" : "Edit and resubmit"}</ButtonLink>}
               {["submitted", "under_review"].includes(o.status) && <p className="t-body-s text-text-secondary">Waiting for BECCI review.</p>}
+              {live && active && <ButtonLink href={`/consortiums/new?opportunity=${o.id}`} variant="secondary" iconLeft="users" data-form-consortium>Form a consortium for this</ButtonLink>}
               <OwnerMoves id={o.id} canClose={moves.includes("closed") && live} canWithdraw={moves.includes("withdrawn")} />
             </Card>
           ) : (
@@ -147,6 +148,7 @@ export default async function OpportunityPage({ params, searchParams }: { params
                   </div>
                 ) : <><h2 className="t-h4 text-text-primary">Respond</h2><RespondForm id={o.id} upgrade={false} /></>}
               {live && active && o.contactPref === "message" && <form action={contactOwner}><input type="hidden" name="id" value={o.id} /><Button variant="ghost" iconLeft="message" className="w-full">Message the owner</Button></form>}
+              {live && active && <ButtonLink href={`/consortiums/new?opportunity=${o.id}`} variant="ghost" iconLeft="users" data-form-consortium>Form a consortium for this</ButtonLink>}
               <ReportForm id={o.id} />
             </Card>
           )}

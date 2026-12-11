@@ -1,5 +1,6 @@
 // Supporting documents of the growth features. Access is checked per scope on every request:
 //   opportunity: members who can see the opportunity (only documents shared with consent), moderators;
+//   consortium: the uploader, and accepted participants for documents shared with consent; moderators;
 // Admin openings are audited. Anything not allowed is a 404 (no hint that the document exists).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -26,6 +27,11 @@ async function allowed(g: { scope: string; scopeId: string; consentAt: Date | nu
     if (o.ownerId === m.id) return { ok: true };
     const responded = !!(await db.opportunityResponse.findUnique({ where: { opportunityId_memberId: { opportunityId: o.id, memberId: m.id } } }));
     return { ok: !!g.consentAt && canView(o, { id: m.id, active: mayAct(m), responded }) };
+  }
+  if (g.scope === "consortium") {
+    if (g.uploadedBy === m.id) return { ok: true };
+    const p = await db.consortiumMember.findUnique({ where: { consortiumId_memberId: { consortiumId: g.scopeId, memberId: m.id } } });
+    return { ok: !!g.consentAt && p?.status === "accepted" };
   }
   return { ok: false };
 }

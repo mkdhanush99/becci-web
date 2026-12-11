@@ -50,3 +50,29 @@ test("only active members act", () => {
   assert.equal(mayAct({ role: "member", status: "APPROVED" }), false);
   assert.equal(mayAct({ role: "admin", status: "ACTIVE" }), false);
 });
+
+// ---- Consortium Builder ----
+import { canMove, canSeeConsortium, checkConsortium, LEAD_MOVES as CON_LEAD, MOD_MOVES as CON_MOD, splitCaps } from "../src/lib/consortium";
+const C = { name: "Spice alliance", purpose: "Pool warehousing and transport to supply a bulk spice order across Telangana.", capabilities: ["Warehouse"], coverage: "", timeline: "", visibility: "open" };
+test("consortium: formed needs another accepted participant; leads cannot suspend", () => {
+  assert.ok(canMove("open", "formed", 0));
+  assert.equal(canMove("open", "formed", 1), null);
+  assert.ok(canMove("draft", "formed", 3));
+  assert.ok(!Object.values(CON_LEAD).flat().includes("suspended"));
+  assert.deepEqual(CON_MOD.suspended, ["open"]);
+});
+test("consortium: invitation-only and drafts are hidden from non-participants", () => {
+  const me = { id: "m2", active: true };
+  assert.equal(canSeeConsortium({ leadId: "m1", status: "open", visibility: "open" }, me), true);
+  assert.equal(canSeeConsortium({ leadId: "m1", status: "open", visibility: "invite" }, me), false);
+  assert.equal(canSeeConsortium({ leadId: "m1", status: "draft", visibility: "open" }, me), false);
+  assert.equal(canSeeConsortium({ leadId: "m1", status: "open", visibility: "open" }, { ...me, active: false }), false);
+  assert.equal(canSeeConsortium({ leadId: "m1", status: "suspended", visibility: "invite" }, { ...me, part: { status: "accepted" } }), true);
+  assert.equal(canSeeConsortium({ leadId: "m1", status: "open", visibility: "invite" }, { ...me, part: { status: "removed" } }), false);
+});
+test("consortium: validation and contact details", () => {
+  assert.deepEqual(checkConsortium(C), {});
+  assert.ok(checkConsortium({ ...C, capabilities: [] }).capabilities);
+  assert.ok(checkConsortium({ ...C, purpose: C.purpose + " Call 9876543210." }).purpose);
+  assert.deepEqual(splitCaps("A, B\nA\n\n"), ["A", "B"]);
+});
