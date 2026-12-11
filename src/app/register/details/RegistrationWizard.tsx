@@ -1,7 +1,8 @@
 "use client";
 // Step 1 of the member journey — basic registration on one form, then a review screen, then "Confirm and send code"
 // (step 2: the 6-digit code). Sections: about you (with optional disability status, consent-based), addresses
-// (communication, correspondence, permanent — the last two can reuse the first), caste, work and MSME, mobile and email.
+// (communication, correspondence, permanent — the last two can reuse the first), caste, work and MSME, email and consent.
+// The mobile number is asked first, in its own section.
 // Age comes from the date of birth. State drives the District list and the Caste list. Several roles may be chosen; the
 // first chosen is the main role. MSME is asked only for roles that may run an enterprise.
 // The draft is kept on this device only until the code is confirmed; it never holds a code, token or disability status.
@@ -20,11 +21,12 @@ const DRAFT = "bdp-registration-draft-v4";
 const PRIVATE_KEYS = ["disability", "disabilityConsent"]; // never kept in the device draft
 const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
 const SECTIONS = [
+  { key: "mobile", title: "Mobile number", lead: "We’ll send a 6-digit code to this number to confirm it." },
   { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
   { key: "address", title: "Your addresses", lead: "Where we write to you. Correspondence and permanent addresses can be the same. They stay private." },
   { key: "caste", title: "Your caste", lead: "The list follows the state in your address for communication. Recorded as you declare it; verification is a separate step later." },
   { key: "profession", title: "Work and business", lead: "Choose every role that applies. The first one you choose is your main role." },
-  { key: "contact", title: "Mobile and email", lead: "We’ll send a 6-digit code to your mobile to confirm it. Email is optional." },
+  { key: "contact", title: "Email and consent", lead: "Email is optional." },
 ] as const;
 type SecKey = (typeof SECTIONS)[number]["key"];
 type Kind = "comm" | "corr" | "perm";
@@ -35,8 +37,8 @@ const AK: Record<Kind, { state: string; district: string; l1: string; l2: string
 };
 const addrKeys = (k: Kind) => Object.values(AK[k]);
 // Field order on the page, so the first error gets focus.
-const ORDER = ["fullName", "dob", "gender", "disability", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"), ...addrKeys("perm"),
-  "communityId", "professions", "msme", "udyam", "enterpriseCategory", "mobile", "email", "consentTerms"];
+const ORDER = ["mobile", "fullName", "dob", "gender", "disability", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"), ...addrKeys("perm"),
+  "communityId", "professions", "msme", "udyam", "enterpriseCategory", "email", "consentTerms"];
 const FOCUS: Record<string, string> = { communityId: "community", professions: "professions-first", msme: "msme-Yes", disability: "disability-Yes" };
 
 function Section({ n, k, children }: { n: number; k: SecKey; children: ReactNode }) {
@@ -189,6 +191,7 @@ export default function RegistrationWizard() {
 
   if (reviewing) {
     const rows: { k: SecKey; items: [string, string][] }[] = [
+      { k: "mobile", items: [["Mobile", `+91 ${v.mobile}`]] },
       { k: "personal", items: [["Full name", v.fullName], ["Date of birth", v.dob ? new Date(v.dob).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""], ["Age", age !== null ? String(age) : ""], ["Gender", v.gender],
         ["Disability status", v.disability ? `${v.disability}${v.disability === "Yes" ? " · consent given" : ""}` : "Not answered"]] },
       { k: "address", items: [["Address for communication", fmtAddr(v, "comm")], ["Correspondence address", v.corrSame === "on" ? "Same as address for communication" : fmtAddr(v, "corr")],
@@ -196,7 +199,7 @@ export default function RegistrationWizard() {
       { k: "caste", items: [["Caste (declared)", v.communityId === "other" ? `${v.communityOther} (not in the list)` : v.communityName], ["Verification", "Not verified yet — a separate step after registration"]] },
       { k: "profession", items: [["Main role", roleTitle(roles[0])], ["Other roles", roles.slice(1).map(roleTitle).join(", ") || "None"],
         ...(askMsme ? [["MSME (Udyam) registered", v.msme === "Yes" ? `Yes · ${(v.udyam || "").toUpperCase()} · ${v.enterpriseCategory}` : "No"] as [string, string]] : [])] },
-      { k: "contact", items: [["Mobile", `+91 ${v.mobile}`], ["Email", v.email || "Not given"], ["Programme updates", v.consentComms === "on" ? "Yes" : "No"]] },
+      { k: "contact", items: [["Email", v.email || "Not given"], ["Programme updates", v.consentComms === "on" ? "Yes" : "No"]] },
     ];
     return (
       <JoinShell wide tag="Registration" title="Check your" accent="details." headerLink={{ href: "/sign-in", label: "Sign in" }}
@@ -219,7 +222,7 @@ export default function RegistrationWizard() {
             By confirming, you declare that these details are true. Your caste and any MSME details are recorded as you declared them; they are verified separately and are never shown publicly. You agreed to the BECCI <a href="/terms" target="_blank" className="text-text-accent underline">Terms</a> and <a href="/privacy" target="_blank" className="text-text-accent underline">Privacy notice</a>.
           </div>
           <div className="flex flex-col-reverse gap-3 border-t border-border-default pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <button type="button" onClick={() => edit("personal")} className={cx(pillOutline, "w-full sm:w-auto")}>Back to edit</button>
+            <button type="button" onClick={() => edit("mobile")} className={cx(pillOutline, "w-full sm:w-auto")}>Back to edit</button>
             <button type="button" onClick={confirm} disabled={pending} className={cx(pillPrimary, "w-full sm:w-auto sm:min-w-[260px]")} data-confirm>
               {pending ? "Sending…" : "Confirm and send code"}<Icon name="arrow-right" size={16} />
             </button>
@@ -236,7 +239,19 @@ export default function RegistrationWizard() {
         {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
         {Object.keys(errors).length > 1 && <p role="alert" className="t-body-s rounded-ds-md bg-status-error-bg px-3 py-2 text-status-error" data-reg-errors>{Object.keys(errors).length} fields need your attention.</p>}
 
-        <Section n={0} k="personal">
+        <Section n={0} k="mobile">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <FieldShell id="mobile" label="Mobile number" error={errors.mobile} hint="The 6-digit code is sent here.">
+              <div className={cx(inputClass(!!errors.mobile), "flex h-14 items-center gap-2 text-lg focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
+                <span className="text-text-secondary">+91</span>
+                <input id="mobile" name="mobile" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={v.mobile ?? ""} aria-invalid={!!errors.mobile || undefined}
+                  onChange={(e) => set({ mobile: e.target.value.replace(/\D/g, "").slice(0, 10) })} className="min-w-0 flex-1 bg-transparent outline-none" />
+              </div>
+            </FieldShell>
+          </div>
+        </Section>
+
+        <Section n={1} k="personal">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <TextField id="fullName" label="Full name" autoComplete="name" autoCapitalize="words" value={v.fullName ?? ""} error={errors.fullName}
               onChange={(e) => set({ fullName: e.target.value })} className="md:col-span-2 [&_input]:h-14 [&_input]:text-lg" />
@@ -264,7 +279,7 @@ export default function RegistrationWizard() {
           </div>
         </Section>
 
-        <Section n={1} k="address">
+        <Section n={2} k="address">
           <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-3"><h3 className="t-label-l text-text-primary">Address for communication</h3><AddressFields kind="comm" v={v} errors={errors} set={set} /></div>
             <div className="flex flex-col gap-4 border-t border-border-subtle pt-6">
@@ -278,7 +293,7 @@ export default function RegistrationWizard() {
           </div>
         </Section>
 
-        <Section n={2} k="caste">
+        <Section n={3} k="caste">
           <div className="flex flex-col gap-3 md:max-w-[calc(50%-10px)]">
             <CommunityPicker label="Caste" state={v.state ?? ""} error={errors.communityId}
               value={{ id: v.communityId ?? "", name: v.communityName ?? "", other: v.communityOther ?? "" }}
@@ -286,7 +301,7 @@ export default function RegistrationWizard() {
           </div>
         </Section>
 
-        <Section n={3} k="profession">
+        <Section n={4} k="profession">
           <div className="flex flex-col gap-6">
             <fieldset className="flex flex-col gap-2" aria-describedby={errors.professions ? "professions-err" : "professions-hint"}>
               <legend className="t-label-m mb-1 flex w-full items-center justify-between text-text-primary">Your roles<span className="t-caption font-normal text-text-secondary">Choose all that apply</span></legend>
@@ -324,15 +339,8 @@ export default function RegistrationWizard() {
           </div>
         </Section>
 
-        <Section n={4} k="contact">
+        <Section n={5} k="contact">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <FieldShell id="mobile" label="Mobile number" error={errors.mobile} hint="The 6-digit code is sent here.">
-              <div className={cx(inputClass(!!errors.mobile), "flex h-14 items-center gap-2 text-lg focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
-                <span className="text-text-secondary">+91</span>
-                <input id="mobile" name="mobile" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={v.mobile ?? ""} aria-invalid={!!errors.mobile || undefined}
-                  onChange={(e) => set({ mobile: e.target.value.replace(/\D/g, "").slice(0, 10) })} className="min-w-0 flex-1 bg-transparent outline-none" />
-              </div>
-            </FieldShell>
             <TextField id="email" label="Email" required={false} type="email" autoComplete="email" autoCapitalize="none" hint="For receipts and updates. You can add it later."
               value={v.email ?? ""} error={errors.email} onChange={(e) => set({ email: e.target.value })} className="[&_input]:h-14 [&_input]:text-lg" />
             <div className="flex flex-col gap-1 rounded-ds-lg bg-bg-subtle p-3 md:col-span-2">

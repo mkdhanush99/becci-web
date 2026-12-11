@@ -26,15 +26,15 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.waitForURL('**/register/details');
     await p.evaluate(() => localStorage.clear()); await p.reload();
 
-    // One form: all five sections on one page, then a review screen
+    // One form: mobile first, then the other five sections on one page, then a review screen
     await p.locator('[data-reg-form]').waitFor();
-    for (const k of ['personal', 'address', 'caste', 'profession', 'contact']) await p.locator(`[data-reg-section=${k}]`).waitFor();
+    for (const k of ['mobile', 'personal', 'address', 'caste', 'profession', 'contact']) await p.locator(`[data-reg-section=${k}]`).waitFor();
     assert(await p.getByRole('button', { name: 'Continue', exact: true }).count() === 0, 'no step-by-step Continue');
     assert(await p.locator('input[name=consentTerms]').isChecked(), 'terms ticked by default');
     await send();
     for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose the state.', 'Choose at least one.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
     await p.locator('[data-reg-errors]').waitFor();
-    assert(await p.evaluate(() => document.activeElement?.id) === 'fullName', 'first error focused');
+    assert(await p.evaluate(() => document.activeElement?.id) === 'mobile', 'first error (mobile) focused');
     await p.screenshot({ path: `${out}/${name}-R-errors.png`, fullPage: true });
 
     // personal: DOB wheel (keyboard), age from DOB (read-only)
@@ -129,7 +129,7 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     // review screen: every section, edit returns to the form, confirm sends the code
     await send();
     await p.locator('[data-reg-review]').waitFor();
-    assert(await p.locator('[data-review-section]').count() === 5, 'five review sections');
+    assert(await p.locator('[data-review-section]').count() === 6, 'six review sections');
     const rv = await p.locator('[data-reg-review]').innerText();
     assert(rv.includes('Lakshmi Murthy') && rv.includes('500020') && rv.includes('Not verified yet'), 'review shows entries');
     if (full) assert(rv.includes('UDYAM-TS-02-0012345') && rv.includes('Vijayawada') && /Yes · consent given/.test(rv), 'review shows MSME, correspondence, disability');
