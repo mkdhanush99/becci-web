@@ -29,7 +29,7 @@ export const NAV: NavGroup[] = [
     it("Events", "/meetings?tab=calendar", "flag"), it("Financial Services", "/financial-services", "briefcase"),
   ] },
   { id: "identity", section: "BECCI identity", items: [
-    it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Growth Tracker", "/growth-tracker", "award"),
+    it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Growth Tracker", "/growth-tracker", "award"), it("Impact Ledger", "/impact", "check-circle"),
   ] },
   { id: "account", section: "Account", items: [
     it("Profile", "/profile?tab=profile", "user"), it("Membership", "/profile", "id-card"), it("Verification", "/verification", "shield"),

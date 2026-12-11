@@ -1234,3 +1234,66 @@ model ConsortiumEvent {
 
   @@index([consortiumId, at])
 }
+
+// ---- Business Impact Ledger (growth features Phase 4) ----
+// Member-recorded business outcomes. Only status "verified" counts towards verified totals, and only verifiedValue /
+// verifiedJobs (set by the reviewer) are summed. Self-reported figures are never presented as verified.
+model BusinessOutcome {
+  id            String    @id @default(cuid())
+  ref           String    @unique // OUT-2026-000001
+  memberId      String
+  type          String // order | supply | partnership | jv | employment | investment | other
+  title         String
+  details       String    @default("")
+  outcomeDate   String // YYYY-MM-DD (IST)
+  value         Int       @default(0) // ₹, self-reported
+  jobs          Int       @default(0) // self-reported
+  customers     Int       @default(0) // self-reported
+  counterparty  String    @default("") // business name as written by the member
+  source        String    @default("direct") // direct | referral | enquiry | opportunity | consortium
+  parties       String    @default("[]") // JSON member ids involved besides the owner (reviewer conflict check)
+  evidenceNote  String    @default("")
+  status        String    @default("draft") // draft | submitted | under_review | verified | rejected | info_required | withdrawn
+  reviewNote    String    @default("")
+  reviewerId    String    @default("")
+  verifiedValue Int       @default(0)
+  verifiedJobs  Int       @default(0)
+  state         String    @default("") // snapshot of the member's location and sector at submission
+  district      String    @default("")
+  industry      String    @default("")
+  chapterId     Int?
+  version       Int       @default(0)
+  submittedAt   DateTime?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([memberId, status])
+  @@index([status, state, district])
+}
+
+// What an outcome came from. claimKey ("<kind>:<id>:<type>") is unique, so one transaction is claimed once per outcome
+// type; it is cleared when the outcome is rejected or withdrawn so it can be claimed again correctly.
+model OutcomeLink {
+  id        String  @id @default(cuid())
+  outcomeId String
+  kind      String // referral | enquiry | opportunity | consortium
+  ref       String // the linked record's id
+  label     String  @default("")
+  claimKey  String? @unique
+
+  @@index([outcomeId])
+  @@index([kind, ref])
+}
+
+model OutcomeEvent {
+  id        String   @id @default(cuid())
+  outcomeId String
+  actorId   String
+  from      String   @default("")
+  to        String   @default("")
+  note      String   @default("")
+  at        DateTime @default(now())
+
+  @@index([outcomeId, at])
+}

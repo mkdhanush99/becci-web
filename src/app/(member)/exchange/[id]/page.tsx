@@ -109,7 +109,7 @@ export default async function OpportunityPage({ params, searchParams }: { params
                       <p className="t-body-s whitespace-pre-line text-text-primary">{r.message}</p>
                       {(r.quantity || r.timeline) && <p className="t-caption text-text-secondary">{[r.quantity && `Capacity: ${r.quantity}`, r.timeline && `Timeline: ${r.timeline}`].filter(Boolean).join(" · ")}</p>}
                       {["sent", "shortlisted"].includes(r.status) && <DecideForm responseId={r.id} status={r.status} />}
-                      {r.status === "shortlisted" && <Link href={`/messages?to=${r.memberId}`} className="t-label-m min-h-11 w-fit text-text-accent hover:underline">Message this member</Link>}
+                      {r.status === "shortlisted" && <div className="flex flex-wrap gap-x-6"><Link href={`/messages?to=${r.memberId}`} className="t-label-m inline-flex min-h-11 items-center text-text-accent hover:underline">Message this member</Link><Link href={`/impact/new?opportunity=${r.id}`} className="t-label-m inline-flex min-h-11 items-center text-text-accent hover:underline" data-record-outcome>Record a business outcome</Link></div>}
                     </li>
                   ))}
                 </ul>
@@ -143,6 +143,7 @@ export default async function OpportunityPage({ params, searchParams }: { params
                   <div className="flex flex-col gap-3" data-my-response>
                     <p className="t-body-m">Your {mine.kind === "proposal" ? "proposal" : "interest"}: <StatusPill tone={RESP[mine.status]?.[0]}>{RESP[mine.status]?.[1]}</StatusPill></p>
                     {mine.ownerNote && <p className="t-body-s text-text-secondary">Owner&apos;s note: {mine.ownerNote}</p>}
+                    {mine.status === "shortlisted" && <Link href={`/impact/new?opportunity=${mine.id}`} className="t-label-m inline-flex min-h-11 w-fit items-center text-text-accent hover:underline" data-record-outcome>Record a business outcome</Link>}
                     {mine.kind === "interest" && mine.status === "sent" && <><h2 className="t-label-m">Follow up with a proposal</h2><RespondForm id={o.id} upgrade /></>}
                     <WithdrawResponse id={o.id} />
                   </div>

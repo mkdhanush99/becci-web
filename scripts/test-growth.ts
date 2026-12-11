@@ -76,3 +76,34 @@ test("consortium: validation and contact details", () => {
   assert.ok(checkConsortium({ ...C, purpose: C.purpose + " Call 9876543210." }).purpose);
   assert.deepEqual(splitCaps("A, B\nA\n\n"), ["A", "B"]);
 });
+
+// ---- Business Impact Ledger ----
+import { checkOutcome, checkVerification, claimKey, OWNER_MOVES as OUT_OWNER, reviewConflict, summarize, type OutInput } from "../src/lib/impact";
+const O = (o: Partial<OutInput> = {}): OutInput => ({ type: "supply", title: "Supply order from a hotel", details: "Monthly supply of packaged spices to a hotel chain.", outcomeDate: "2026-12-01", value: 250000, jobs: 2, customers: 1, counterparty: "", source: "direct", sourceRef: "", evidenceNote: "", ...o });
+test("ledger: submission needs evidence, a past date and a figure", () => {
+  assert.deepEqual(checkOutcome(O({ details: "" }), false, "2026-12-11"), {});
+  assert.ok(checkOutcome(O(), true, "2026-12-11").evidenceNote);
+  assert.deepEqual(checkOutcome(O(), true, "2026-12-11", 1), {});
+  assert.ok(checkOutcome(O({ outcomeDate: "2026-12-12" }), true, "2026-12-11", 1).outcomeDate);
+  assert.ok(checkOutcome(O({ outcomeDate: "2023-12-10" }), true, "2026-12-11", 1).outcomeDate);
+  assert.ok(checkOutcome(O({ value: 0, jobs: 0, customers: 0 }), true, "2026-12-11", 1).value);
+  assert.ok(checkOutcome(O({ source: "referral" }), false, "2026-12-11").sourceRef);
+  assert.ok(checkOutcome(O({ value: NaN }), false, "2026-12-11").value);
+});
+test("ledger: one claim per transaction and type; direct outcomes hold no claim", () => {
+  assert.equal(claimKey("consortium", "c1", "supply"), "consortium:c1:supply");
+  assert.equal(claimKey("direct", "", "supply"), null);
+});
+test("ledger: verification never exceeds the claim; reviewers cannot review their own or a party's outcome", () => {
+  assert.equal(checkVerification({ value: 100, jobs: 2 }, { value: 80, jobs: 2 }), null);
+  assert.ok(checkVerification({ value: 100, jobs: 2 }, { value: 120, jobs: 2 }));
+  assert.ok(reviewConflict("a", { memberId: "a", parties: "[]" }));
+  assert.ok(reviewConflict("b", { memberId: "a", parties: '["b"]' }));
+  assert.ok(!reviewConflict("c", { memberId: "a", parties: '["b"]' }));
+  assert.ok(!Object.values(OUT_OWNER).flat().includes("verified"));
+});
+test("ledger: verified totals use only verified outcomes at the reviewer's figures", () => {
+  const r = (status: string, value: number, verifiedValue = 0) => ({ status, type: "supply", value, jobs: 1, customers: 0, verifiedValue, verifiedJobs: status === "verified" ? 1 : 0 });
+  const s = summarize([r("verified", 100, 80), r("submitted", 500), r("draft", 900), r("rejected", 700), r("withdrawn", 50)]);
+  assert.equal(s.verifiedValue, 80); assert.equal(s.verified, 1); assert.equal(s.pendingClaimed, 500); assert.equal(s.selfReported, 900); assert.equal(s.rejected, 1); assert.equal(s.recorded, 4);
+});

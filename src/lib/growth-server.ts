@@ -29,7 +29,8 @@ export async function overLimit(kind: LimitKind, memberId: string): Promise<stri
     report: () => db.moderationCase.count({ where: { reporterId: memberId, createdAt: { gt: since } } }),
     consortium: () => db.consortium.count({ where: { leadId: memberId, createdAt: { gt: since } } }),
     invite: () => db.consortiumMember.count({ where: { invitedBy: memberId, createdAt: { gt: since } } }),
-  } as Partial<Record<LimitKind, () => Promise<number>>>)[kind]!();
+    outcome: () => db.businessOutcome.count({ where: { memberId, createdAt: { gt: since } } }),
+  } satisfies Record<LimitKind, () => Promise<number>>)[kind]();
   return n >= LIMITS[kind].n ? LIMITS[kind].msg : null;
 }
 

@@ -1,6 +1,7 @@
 // Supporting documents of the growth features. Access is checked per scope on every request:
 //   opportunity: members who can see the opportunity (only documents shared with consent), moderators;
 //   consortium: the uploader, and accepted participants for documents shared with consent; moderators;
+//   outcome evidence: the outcome's owner; operations admins within their jurisdiction;
 // Admin openings are audited. Anything not allowed is a 404 (no hint that the document exists).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -10,6 +11,7 @@ import { canSee } from "@/lib/admin-roles";
 import { UPLOAD_DIR } from "@/lib/upload";
 import { mayAct } from "@/lib/growth-policy";
 import { canView } from "@/lib/exchange-opportunity";
+import { memberInScope } from "@/lib/jurisdiction-server";
 
 const NF = () => new Response("Not found", { status: 404 });
 
@@ -17,6 +19,10 @@ async function allowed(g: { scope: string; scopeId: string; consentAt: Date | nu
   const a = await getAdmin();
   if (a) {
     if ((g.scope === "opportunity" || g.scope === "consortium") && canSee(a.adminRole, "moderation")) return { ok: true, adminId: a.id };
+    if (g.scope === "outcome" && canSee(a.adminRole, "operations")) {
+      const o = await db.businessOutcome.findUnique({ where: { id: g.scopeId }, select: { memberId: true } });
+      return { ok: !!o && (await memberInScope(a, o.memberId)), adminId: a.id };
+    }
     return { ok: false };
   }
   const m = await getMember();
@@ -32,6 +38,10 @@ async function allowed(g: { scope: string; scopeId: string; consentAt: Date | nu
     if (g.uploadedBy === m.id) return { ok: true };
     const p = await db.consortiumMember.findUnique({ where: { consortiumId_memberId: { consortiumId: g.scopeId, memberId: m.id } } });
     return { ok: !!g.consentAt && p?.status === "accepted" };
+  }
+  if (g.scope === "outcome") {
+    const o = await db.businessOutcome.findUnique({ where: { id: g.scopeId }, select: { memberId: true } });
+    return { ok: !!o && o.memberId === m.id };
   }
   return { ok: false };
 }

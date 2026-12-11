@@ -44,6 +44,7 @@ async function cleanGrowth(db) {
   await db.opportunity.deleteMany({ where: { id: { in: opps } } });
   await db.notification.deleteMany({ where: { memberId: { in: ids } } });
   await db.business.deleteMany({ where: { memberId: { in: ids }, name: { startsWith: "E2E " } } }); // test fixtures only
+  await db.referral.deleteMany({ where: { fromId: { in: ids }, prospect: { startsWith: "E2E " } } });
   return ids;
 }
 
