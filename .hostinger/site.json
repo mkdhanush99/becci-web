@@ -14,10 +14,10 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "295fffd",
+    "commit": "b19f1b7",
     "branch": "claude/design-upgrade",
-    "contents": "Full claude/design-upgrade: Phase 1-2 redesign, registration updates, Cashfree membership plans (Affiliate ₹999/yr, Associate ₹9,999 lifetime)",
-    "build": "01a26639-e629-7b8d-9090-9ee35e614866",
+    "contents": "Interim Cashfree Payment Forms for Affiliate ₹999 / Associate ₹9,999 while member.becci.in awaits whitelisting; thank-you notice on return",
+    "build": "01a26653-17ec-7283-a59b-c9922a95f573",
     "date": "2026-12-11",
     "at": "2026-12-11",
     "env_changed": false
