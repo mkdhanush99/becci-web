@@ -28,6 +28,7 @@ model Category {
   id       Int      @id @default(autoincrement())
   name     String   @unique
   fee      Int      @default(0)
+  term     String   @default("annual") // annual | lifetime (lifetime: no end date, never renews)
   features String   @default("") // comma list of feature keys
   members  Member[]
 }
@@ -638,6 +639,29 @@ model Payment {
   createdAt  DateTime  @default(now())
 
   @@index([memberId, paidOn])
+}
+
+// Online membership payments through Cashfree. One row per checkout attempt; the Payment receipt is written only
+// after the order is confirmed PAID by Cashfree's Get Order API (webhook or return page), never from the browser.
+model MembershipOrder {
+  id          String    @id @default(cuid())
+  orderId     String    @unique // sent to Cashfree as order_id
+  memberId    String
+  categoryId  Int
+  purpose     String // joining | renewal | upgrade
+  amount      Int // rupees payable
+  fee         Int // category fee before any waiver
+  status      String    @default("CREATED") // CREATED | PAID | FAILED | USER_DROPPED | EXPIRED
+  cfOrderId   String    @default("")
+  cfPaymentId String    @default("")
+  method      String    @default("") // payment_group reported by Cashfree (upi, credit_card, net_banking…)
+  paymentId   String? // Payment.id once paid
+  failReason  String    @default("")
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([memberId, createdAt])
 }
 
 // Enquiries (Figma Q1–Q3): messages sent to a member through their Passport. The sender may be a visitor

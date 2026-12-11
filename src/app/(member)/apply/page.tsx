@@ -2,7 +2,6 @@
 // Categories are read from the admin-managed Category table; nothing is shown when none are set up.
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { registrationId } from "@/lib/bdp";
 import { loadJourney } from "@/lib/journey";
 import { membershipLabel } from "@/lib/member-view";
@@ -10,14 +9,15 @@ import { formatMemberNo } from "@/lib/membership";
 import { ButtonLink, Card, Icon, MemberPage, StatusPill, TrustNote, cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 import { ApplyForm } from "./ApplyForm";
-import { quoteFor } from "@/lib/fee-waiver-server";
+import { memberPlans } from "@/lib/membership-pay";
+import { PlanCards } from "../upgrade/PlanCards";
 
 export const metadata: Metadata = { title: "Upgrade membership" };
 
 const STAGES: [IconName, string, string][] = [
   ["file-text", "You apply", "Your registration details and documents go to the BECCI Secretariat."],
   ["search", "Secretariat review", "BECCI checks your details and may ask for clarification."],
-  ["check-circle", "Approval", "Once approved, you choose a membership category."],
+  ["check-circle", "Approval and payment", "Once approved, you choose your plan and pay online."],
   ["id-card", "Active member", "Your membership number is issued and member services open."],
 ];
 const GETS = ["Listing in the BECCI member directory", "Referrals, requirements and partnership exchange", "GST invoicing with UPI payment links", "Chapter meetings, events and 1:1 meetings", "Opportunities and government scheme matching"];
@@ -39,14 +39,14 @@ export default async function ApplyPage() {
   if (j.membership !== "not_applied") {
     const no = formatMemberNo(m.memberNo);
     const at = j.membership === "pending" || j.membership === "action" ? 1 : j.membership === "approved" ? 2 : j.membership === "active" ? 3 : -1;
-    const note = j.membership === "action" ? "BECCI needs more information from you. Update your application and resubmit." : j.membership === "pending" ? "The BECCI Secretariat is reviewing your application. You will hear by SMS, email and a notification when it moves." : j.membership === "approved" ? "Approved. Choose your membership category to become an active member." : j.membership === "active" ? "You are an active BECCI member." : "This membership is closed. Contact BECCI support for help.";
+    const note = j.membership === "action" ? "BECCI needs more information from you. Update your application and resubmit." : j.membership === "pending" ? "The BECCI Secretariat is reviewing your application. You will hear by SMS, email and a notification when it moves." : j.membership === "approved" ? "Approved. Choose your plan and pay online to become an active member." : j.membership === "active" ? "You are an active BECCI member." : "This membership is closed. Contact BECCI support for help.";
     const facts: [string, string][] = [
       ["Application reference", m.appRef ?? "—"],
       ["Submitted on", m.submittedAt ? m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "—"],
       ["Registration ID", rid],
       ...(no ? [["Membership no.", no] as [string, string]] : []),
     ];
-    const primary = j.membership === "action" ? { href: "/app", label: "Update application" } : j.membership === "approved" ? { href: "/app", label: "Choose a category" } : null;
+    const primary = j.membership === "action" ? { href: "/app", label: "Update application" } : j.membership === "approved" ? { href: "/upgrade", label: "Choose a plan and pay" } : null;
     return (
       <MemberPage crumb="Dashboard" back="/dashboard" title="Membership status" lead="Your BECCI membership application and where it is in review." wide>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-10">
@@ -91,8 +91,7 @@ export default async function ApplyPage() {
     );
   }
 
-  const categories = await db.category.findMany({ orderBy: [{ fee: "asc" }, { name: "asc" }], select: { id: true, name: true, fee: true } });
-  const quotes = new Map(await Promise.all(categories.map(async (c) => [c.id, c.fee > 0 ? await quoteFor(m.id, c.id, c.fee) : null] as const)));
+  const plans = await memberPlans();
   return (
     <MemberPage crumb="Dashboard" back="/dashboard" title="Upgrade to BECCI membership" lead="You are registered with BECCI. Membership is a separate application reviewed by the BECCI Secretariat. It takes one step." aside={aside}>
       <Card className="flex flex-col gap-5 p-6" as="section" aria-labelledby="apply-h">
@@ -112,22 +111,13 @@ export default async function ApplyPage() {
             </li>
           ))}
         </ol>
-        {categories.length > 0 && (
+        {plans.length > 0 && (
           <section aria-labelledby="cat-h" className="flex flex-col gap-3" data-membership-categories>
             <div className="flex flex-col gap-0.5">
-              <h3 id="cat-h" className="t-h4 text-text-primary">Membership categories</h3>
-              <p className="t-caption text-text-secondary">You choose your category after BECCI approves your application.</p>
+              <h3 id="cat-h" className="t-h4 text-text-primary">Membership plans</h3>
+              <p className="t-caption text-text-secondary">Pick your plan and pay online after BECCI approves your application. Nothing is charged now.</p>
             </div>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {categories.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 rounded-ds-md border border-border-default px-4 py-3">
-                  <span className="t-label-m text-text-primary">{c.name}</span>
-                  {quotes.get(c.id)?.eligible ? (
-                    <span className="t-body-s text-right tabular-nums text-text-secondary" data-waiver-quote={c.id}><s>₹{c.fee.toLocaleString("en-IN")}</s> <span className="font-medium text-text-primary">₹{quotes.get(c.id)!.payable.toLocaleString("en-IN")}</span><span className="t-caption block">Initial fee waiver applies</span></span>
-                  ) : <span className="t-body-s tabular-nums text-text-secondary">{c.fee > 0 ? `₹${c.fee.toLocaleString("en-IN")}` : "Fee to be announced"}</span>}
-                </li>
-              ))}
-            </ul>
+            <PlanCards plans={plans} compact />
           </section>
         )}
         <TrustNote>Applying does not change what your Passport shows. Your privacy settings stay as they are.</TrustNote>

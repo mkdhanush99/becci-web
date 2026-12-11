@@ -13,8 +13,8 @@ export const termMonths = () => Math.min(60, Math.max(1, Number(process.env.MEMB
 export const REMINDER_DAYS = [30, 7] as const;
 export const DUE_DAYS = 30;
 
-export const METHODS = { cash: "Cash", upi: "UPI", bank: "Bank transfer", cheque: "Cheque", other: "Other" } as const;
-export const PURPOSES = { joining: "Joining fee", renewal: "Renewal", other: "Other" } as const;
+export const METHODS = { cash: "Cash", upi: "UPI", bank: "Bank transfer", cheque: "Cheque", other: "Other", online: "Online (Cashfree)" } as const;
+export const PURPOSES = { joining: "Joining fee", renewal: "Renewal", upgrade: "Upgrade to lifetime", other: "Other" } as const;
 export type Method = keyof typeof METHODS;
 export type Purpose = keyof typeof PURPOSES;
 
@@ -34,14 +34,15 @@ export const formatMemberNo = (n: number | null | undefined) => (n ? `BECCI-${St
 export type MembershipState = {
   active: boolean; memberNo: string | null; category: string | null; fee: number | null;
   memberSince: Date | null; validFrom: Date | null; validUntil: Date | null; daysLeft: number | null;
-  due: boolean; lapsed: boolean;
+  due: boolean; lapsed: boolean; lifetime: boolean;
 };
-export function membershipState(m: { status: string; memberNo: number | null; memberSince: Date | null; validFrom: Date | null; validUntil: Date | null; category?: { name: string; fee: number } | null }): MembershipState {
+export function membershipState(m: { status: string; memberNo: number | null; memberSince: Date | null; validFrom: Date | null; validUntil: Date | null; category?: { name: string; fee: number; term?: string } | null }): MembershipState {
   const left = daysLeft(m.validUntil);
   return {
     active: m.status === "ACTIVE", memberNo: formatMemberNo(m.memberNo), category: m.category?.name ?? null, fee: m.category?.fee ?? null,
     memberSince: m.memberSince, validFrom: m.validFrom, validUntil: m.validUntil, daysLeft: left,
     due: m.status === "ACTIVE" && left !== null && left <= DUE_DAYS, lapsed: m.status === "EXPIRED",
+    lifetime: m.status === "ACTIVE" && !m.validUntil && m.category?.term === "lifetime",
   };
 }
 
@@ -65,11 +66,15 @@ export async function activateMembership(memberId: string, actorId: string, opts
   if (opts.categoryId) data.categoryId = opts.categoryId;
   if (!m.memberNo) data.memberNo = await nextMemberNo();
   if (!m.memberSince) data.memberSince = new Date();
-  if (!m.validUntil) { const from = today(); data.validFrom = from; data.validUntil = termEnd(from); }
+  // A lifetime category has no end date: the term starts today and never expires or renews.
+  const catId = opts.categoryId ?? m.categoryId;
+  const lifetime = catId ? (await db.category.findUnique({ where: { id: catId }, select: { term: true } }))?.term === "lifetime" : false;
+  if (lifetime) { if (!m.validFrom) data.validFrom = today(); data.validUntil = null; }
+  else if (!m.validUntil) { const from = today(); data.validFrom = from; data.validUntil = termEnd(from); }
   const firstCertificate = !m.certificateAt;
   if (firstCertificate) data.certificateAt = new Date();
   const u = await db.member.update({ where: { id: memberId }, data });
-  if (!m.memberNo || !m.validUntil) await audit(actorId, "membership:activate", memberId, `${formatMemberNo(u.memberNo)} · valid ${istDay(u.validFrom!)} to ${istDay(u.validUntil!)}`);
+  if (!m.memberNo || !m.validUntil) await audit(actorId, "membership:activate", memberId, `${formatMemberNo(u.memberNo)} · valid ${u.validFrom ? istDay(u.validFrom) : "today"} to ${u.validUntil ? istDay(u.validUntil) : "lifetime"}`);
   if (firstCertificate) emailMember(memberId, "certificate", { memberNo: formatMemberNo(u.memberNo)! }, { entity: `certificate:${memberId}` });
   return u;
 }
@@ -79,6 +84,7 @@ export async function renewMembership(memberId: string, actorId: string, reason:
   const m = await db.member.findUnique({ where: { id: memberId } });
   if (!m) throw new Error("Member not found");
   if (!["ACTIVE", "EXPIRED"].includes(m.status)) throw new Error("Only an active or expired membership can be renewed.");
+  if (m.status === "ACTIVE" && !m.validUntil && m.categoryId && (await db.category.findUnique({ where: { id: m.categoryId }, select: { term: true } }))?.term === "lifetime") throw new Error("A lifetime membership does not need renewal.");
   const t = today();
   const from = m.validUntil && m.validUntil >= t ? addDays(m.validUntil, 1) : t;
   const until = termEnd(from);
@@ -101,7 +107,7 @@ export async function recordPayment(memberId: string, actorId: string, p: { amou
   const receiptNo = `BECCI-RCPT-${year}-${String(await nextNumber(`receipt-${year}`)).padStart(6, "0")}`;
   const pay = await db.payment.create({ data: { memberId, receiptNo, amount: p.amount, method: p.method, reference: p.reference, paidOn: p.paidOn, purpose: p.purpose, note: p.note, periodFrom: p.periodFrom ?? null, periodTo: p.periodTo ?? null, recordedBy: actorId } });
   await audit(actorId, "membership:payment", memberId, `${receiptNo} · ₹${p.amount.toLocaleString("en-IN")} · ${METHODS[p.method]}${p.reference ? ` ${p.reference}` : ""}`);
-  emailMember(memberId, "paymentReceipt", { amount: `₹${p.amount.toLocaleString("en-IN")}`, reference: receiptNo, method: `${METHODS[p.method]} (recorded by the Secretariat)`, date: p.paidOn.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) }, { entity: `receipt:${pay.id}` });
+  emailMember(memberId, "paymentReceipt", { amount: `₹${p.amount.toLocaleString("en-IN")}`, reference: receiptNo, method: p.method === "online" ? METHODS.online : `${METHODS[p.method]} (recorded by the Secretariat)`, date: p.paidOn.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) }, { entity: `receipt:${pay.id}` });
   await notify(memberId, `Payment recorded · ${receiptNo}`, `₹${p.amount.toLocaleString("en-IN")} received. Download the receipt from My Profile & Membership.`, "/profile");
   return pay;
 }
@@ -123,7 +129,7 @@ export async function runMembershipJobs(now = today()) {
   for (const m of expired) {
     await db.member.update({ where: { id: m.id }, data: { status: "EXPIRED", statusNote: `Term ended ${istDay(m.validUntil!)}` } });
     await statusEmail(m, "EXPIRED", "", "ACTIVE");
-    await notify(m.id, "Membership expired", "Your membership term has ended. Contact the BECCI Secretariat to renew.", "/profile");
+    await notify(m.id, "Membership expired", "Your membership term has ended. Renew online in a minute, or go lifetime.", "/upgrade");
     await audit("system", "membership:expire", m.id, `term ended ${istDay(m.validUntil!)}`);
   }
   let reminders = 0;
@@ -133,7 +139,7 @@ export async function runMembershipJobs(now = today()) {
     for (const m of due) {
       const until = m.validUntil!;
       emailMember(m.id, "renewal", { expires: until.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) }, { entity: `renewal:${m.id}:${istDay(until)}:${d}` });
-      await notify(m.id, `Membership renewal due in ${d} days`, `Your membership is valid until ${istDay(until)}.`, "/profile");
+      await notify(m.id, `Membership renewal due in ${d} days`, `Your membership is valid until ${istDay(until)}. Renew online, or go lifetime and never renew again.`, "/upgrade");
       reminders++;
     }
   }

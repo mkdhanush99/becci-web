@@ -9,14 +9,15 @@ export default async function Categories() {
   return (
     <div>
       <h1 className="text-2xl">Membership categories & feature access</h1>
-      <p className="mt-1 text-sm text-slate">Tick what each category can use. Enforced on the server for every page. Business Networking should stay limited to Networking Membership.</p>
+      <p className="mt-1 text-sm text-slate">Tick what each category can use. Enforced on the server for every page. Business Networking should stay limited to Networking Membership. Categories with a fee are the plans members can buy online.</p>
       <div className="mt-6 space-y-4">
-        {[...cats, { id: 0, name: "", fee: 0, features: "" }].map((c) => (
+        {[...cats, { id: 0, name: "", fee: 0, term: "annual", features: "" }].map((c) => (
           <form key={c.id} action={saveCategory} className="card">
             <input type="hidden" name="id" value={c.id} />
-            <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]">
+            <div className="grid gap-3 sm:grid-cols-[1fr_10rem_10rem_auto]">
               <input name="name" defaultValue={c.name} placeholder="New category name" required className="field" />
               <input name="fee" type="number" min={0} defaultValue={c.fee} className="field" aria-label="Fee (₹)" />
+              <select name="term" defaultValue={c.term} className="field" aria-label="Term"><option value="annual">Annual</option><option value="lifetime">Lifetime</option></select>
               <button className="btn">{c.id ? "Save" : "Add"}</button>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">

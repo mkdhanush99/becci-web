@@ -12,7 +12,7 @@ export function membershipLabel(status: string): { label: string; tone: Tone } {
   if (status === "TEMPORARY") return { label: "Membership not applied", tone: "neutral" };
   if (["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(status)) return { label: "Pending BECCI approval", tone: "warning" };
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(status)) return { label: "Action needed", tone: "error" };
-  if (status === "APPROVED") return { label: "Approved — choose a category", tone: "info" };
+  if (status === "APPROVED") return { label: "Approved — pay to activate", tone: "info" };
   if (status === "ACTIVE") return { label: "Active member", tone: "success" };
   if (status === "REJECTED") return { label: "Not approved", tone: "error" };
   if (status === "HOLD") return { label: "Suspended", tone: "error" };

@@ -45,7 +45,7 @@ export async function NoAccess() {
     : ["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status) ? { why: "BECCI has asked for more information on your application.", step: m.statusNote || "Update your application and resubmit it for review.", href: "/app", cta: "Update application" }
     : m.status === "TEMPORARY" ? { why: "You have a Digital Passport but have not applied for BECCI membership yet.", step: "Apply for membership. Invoicing opens once BECCI approves it.", href: "/apply", cta: "Apply for membership" }
     : ["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(m.status) ? { why: "Your application is with BECCI for review.", step: "There is nothing to do right now. Invoicing opens automatically once BECCI approves your membership.", href: "/profile", cta: "View membership status" }
-    : m.status === "EXPIRED" ? { why: "Your membership term has ended.", step: "Renew your membership to issue invoices again. Invoices you already issued are kept.", href: "/profile", cta: "View membership and renewal" }
+    : m.status === "EXPIRED" ? { why: "Your membership term has ended.", step: "Renew your membership to issue invoices again. Invoices you already issued are kept.", href: "/upgrade", cta: "Renew online" }
     : ["REJECTED", "HOLD"].includes(m.status) ? { why: m.status === "HOLD" ? "Your membership is suspended." : "Your application was not approved.", step: "Contact the BECCI membership desk to understand the next step.", href: "/support", cta: "Contact support" }
     : { why: "Your membership application is not complete.", step: "Complete and submit your application. Invoicing opens once BECCI approves it.", href: "/app", cta: "Continue application" };
   return (

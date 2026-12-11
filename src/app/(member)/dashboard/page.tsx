@@ -17,6 +17,8 @@ import type { IconName } from "@/design/icon-data";
 import { MiniPassport } from "@/design/passport/PassportDocument";
 import { getPassportHub } from "@/lib/passport";
 import { unreadTotal } from "@/lib/dm";
+import { memberPlans } from "@/lib/membership-pay";
+import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planShort } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -44,7 +46,7 @@ export default async function Dashboard() {
     safe(db.referral.count({ where: { toId: m.id, status: "SUBMITTED" } }), 0, "refToAck"),
     safe(db.meeting.count({ where: { status: "requested", awaitingId: m.id } }), 0, "meetToAnswer"),
     safe(db.passport.findUnique({ where: { memberId: m.id }, select: { slug: true, status: true, audience: true } }), null, "passport"),
-    m.categoryId ? safe(db.category.findUnique({ where: { id: m.categoryId }, select: { name: true } }), null, "category") : null,
+    m.categoryId ? safe(db.category.findUnique({ where: { id: m.categoryId }, select: { name: true, term: true } }), null, "category") : null,
     invoicing ? safe(db.invoicePayment.count({ where: { status: "pending", invoice: { memberId: m.id } } }), 0, "payReports") : 0,
     invoicing ? safe(db.invoice.count({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null } }), 0, "unpaidInv") : 0,
     safe(db.passportEnquiry.count({ where: { toId: m.id, status: "new" } }), 0, "newEnquiries"),
@@ -53,6 +55,10 @@ export default async function Dashboard() {
     // Same count as the header bell, so the two never disagree.
     safe(db.notification.count({ where: { memberId: m.id, readAt: null } }), 0, "unreadNotes"),
   ]);
+  const plans = await memberPlans().catch(() => []);
+  const annual = annualPlan(plans), life = lifetimePlan(plans), years = breakEvenYears(plans);
+  const lifetimeNow = m.status === "ACTIVE" && !m.validUntil && isLifetime(category);
+  const fromPrice = annual ? `From ${inr(perMonth(annual))} a month` : life ? `${inr(life.fee)} once, for life` : "";
   const given = refs.filter((r) => r.fromId === m.id), received = refs.filter((r) => r.toId === m.id);
   const verifiedWon = refs.filter((r) => r.status === "WON" && r.verified).reduce((s, r) => s + r.confirmedValue, 0);
   const openGiven = given.filter((r) => OPEN_REF.includes(r.status)).length;
@@ -79,9 +85,10 @@ export default async function Dashboard() {
   // Needs your attention: one list of genuine pending items (existing counts only), most urgent first,
   // each with one verb, and at most one profile step.
   const steps: Step[] = [];
-  if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Apply for BECCI membership", sub: "Membership is a separate application reviewed by BECCI", href: "/apply", cta: "Apply", tone: "warning" });
+  if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Become a BECCI member", sub: [fromPrice, "apply now, pay only after approval"].filter(Boolean).join(" · "), href: "/upgrade", cta: "See plans", tone: "warning" });
+  if (m.status === "APPROVED") steps.push({ icon: "award", title: "Pay to activate your membership", sub: "Approved by BECCI · your membership number is issued as soon as you pay", href: "/upgrade", cta: "Pay now", tone: "warning" });
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.push({ icon: "alert-circle", title: "BECCI needs more information", action: "Update your application", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Update", tone: "warning" });
-  if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: "Renewals are recorded by the Secretariat", href: "/profile", cta: "How to renew", tone: "warning" });
+  if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: life ? `Renew online · or pay ${inr(life.fee)} once and never renew again` : "Renew online in a minute", href: "/upgrade", cta: "Renew", tone: "warning" });
   if (unreadMsgs) steps.push({ icon: "message", title: `${unreadMsgs} message${unreadMsgs === 1 ? "" : "s"} to reply to`, sub: "Members are waiting for your answer", href: "/messages", cta: "Reply", tone: "warning" });
   if (newEnquiries) steps.push({ icon: "mail", title: `${newEnquiries} new enquir${newEnquiries === 1 ? "y" : "ies"} from your Passport`, sub: "Reply through BECCI", href: "/enquiries", cta: "Reply", tone: "warning" });
   if (meetToAnswer) steps.push({ icon: "calendar", title: `${meetToAnswer} 1:1 meeting request${meetToAnswer === 1 ? "" : "s"} to answer`, sub: "Accept, decline or propose a new time", href: "/meetings", cta: "Answer", tone: "warning" });
@@ -111,7 +118,7 @@ export default async function Dashboard() {
   const facts: [string, ReactNode][] = [
     ["Membership no.", <span key="n" data-member-no className="flex flex-col">{memberNo ?? (m.status === "ACTIVE" ? <>Not issued yet<span className="t-caption font-normal text-text-secondary">The Secretariat adds it</span><Link href="/support" className="t-caption inline-flex min-h-11 w-fit items-center font-normal text-text-accent underline-offset-2 hover:underline lg:min-h-0">Ask Support</Link></> : "Issued on approval")}</span>],
     ["Registration", v.registrationId],
-    ...(m.status === "ACTIVE" ? [["Valid until", m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : <span key="vu" className="flex flex-col">Not recorded yet<span className="t-caption font-normal text-text-secondary">Renewals are recorded by the Secretariat</span></span>] as [string, ReactNode]] : []),
+    ...(m.status === "ACTIVE" ? [["Valid until", lifetimeNow ? "Lifetime" : m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : <span key="vu" className="flex flex-col">Not recorded yet<span className="t-caption font-normal text-text-secondary">Renewals are recorded by the Secretariat</span></span>] as [string, ReactNode]] : []),
     ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="inline-flex min-h-11 items-center lg:min-h-0 text-text-accent hover:underline">Not added yet</Link>],
   ];
 
@@ -158,6 +165,15 @@ export default async function Dashboard() {
                 </p>
               </div>
             </section>
+          )}
+
+          {/* Lifetime upgrade: a quiet offer for annual members whose renewal is not yet due (the due case is a task above). */}
+          {m.status === "ACTIVE" && !lifetimeNow && life && !(left !== null && left <= 30) && (
+            <Link href="/upgrade" className="reg-row flex items-center gap-4 rounded-ds-md border border-border-default px-4 py-3 max-lg:order-1" data-upsell="lifetime">
+              <Icon name="award" size={20} className="shrink-0 text-text-accent" />
+              <span className="t-body-s min-w-0 flex-1 text-text-primary">Go lifetime with {planShort(life.name)} — {inr(life.fee)} once{years ? `, about ${years} years of renewals` : ""}.<span className="block text-text-secondary">Never renew again.</span></span>
+              <Icon name="arrow-right" size={16} className="shrink-0 text-text-accent" />
+            </Link>
           )}
 
           {/* C. Everything that needs the member, most urgent first. The first row carries the main button. */}

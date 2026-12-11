@@ -64,6 +64,13 @@ async function main() {
     { name: "General Membership", fee: 0, features: "dashboard,directory,schemes,support,events,invite" },
     { name: "Networking Membership", fee: 0, features: "dashboard,directory,networking,marketplace,schemes,support,events,invite" },
   ]) await db.category.upsert({ where: { name: c.name }, update: {}, create: c });
+  // Paid membership plans (online payment through Cashfree). Fee and term are set on first creation only;
+  // the Secretariat can change the fee later in Admin → Categories.
+  const all = "dashboard,directory,networking,marketplace,schemes,support,events,invite";
+  for (const c of [
+    { name: "Affiliate Membership", fee: 999, term: "annual", features: all },
+    { name: "Associate Membership", fee: 9999, term: "lifetime", features: all },
+  ]) await db.category.upsert({ where: { name: c.name }, update: {}, create: c });
 
   await schemes();
 

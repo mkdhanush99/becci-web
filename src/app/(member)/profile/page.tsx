@@ -85,13 +85,15 @@ async function MembershipTab({ id }: { id: string }) {
 
         <Section id="ms-h" title="Membership" description="Category, validity and benefits"
           action={ms.active && ms.memberNo ? <a href="/api/membership/certificate" className={textLink}><Icon name="download" size={16} />Membership certificate (PDF)</a> : undefined}>
-          {ms.due && <Alert tone="warning" title={`Renewal due in ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"}`}>Renewals are recorded by the BECCI Secretariat. <Link href="/support" className="font-medium text-text-accent hover:underline">Contact the Secretariat</Link> to renew; online payment is not available yet.</Alert>}
-          {ms.lapsed && <Alert tone="warning" title="Your membership has expired">Contact the Secretariat through <Link href="/support" className="font-medium text-text-accent hover:underline">Support</Link> to renew.</Alert>}
+          {ms.due && <Alert tone="warning" title={`Renewal due in ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"}`}><Link href="/upgrade" className="font-medium text-text-accent hover:underline">Renew online</Link> in a minute — or go lifetime and never renew again.</Alert>}
+          {ms.lapsed && <Alert tone="warning" title="Your membership has expired"><Link href="/upgrade" className="font-medium text-text-accent hover:underline">Renew online</Link> to restore your benefits and Passport.</Alert>}
+          {m.status === "APPROVED" && <Alert tone="info" title="Your application is approved"><Link href="/upgrade" className="font-medium text-text-accent hover:underline">Choose your plan and pay</Link> to activate your membership.</Alert>}
+          {ms.active && !ms.lifetime && !ms.due && m.category?.term !== "lifetime" && <p className="t-body-s text-text-secondary" data-upsell="profile">Tired of renewals? <Link href="/upgrade" className="font-medium text-text-accent hover:underline">Go lifetime</Link> with one payment.</p>}
           <Facts rows={[
             { k: "Status", v: <StatusPill tone={view.membership.tone}>{view.membership.label}</StatusPill> },
-            { k: "Category", v: m.category ? `${m.category.name}${m.category.fee ? ` · ₹${m.category.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : ms.active ? <>Not assigned yet — the Secretariat will add it. <Link href="/support" className="text-text-accent hover:underline">Ask Support</Link></> : "Assigned after approval" },
+            { k: "Category", v: m.category ? `${m.category.name}${m.category.fee ? ` · ₹${m.category.fee.toLocaleString("en-IN")}${m.category.term === "lifetime" ? " once · lifetime" : " a year"}` : " · no fee"}` : ms.active ? <>Not assigned yet — the Secretariat will add it. <Link href="/support" className="text-text-accent hover:underline">Ask Support</Link></> : "Assigned after approval" },
             ...(ms.memberSince ? [{ k: "Member since", v: termDay(ms.memberSince, "local") }] : []),
-            { k: "Valid until", testId: "valid-until", v: ms.validUntil ? `${termDay(ms.validUntil)}${ms.active && ms.daysLeft !== null ? ` · ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"} left` : ""}` : ms.active ? "Not recorded yet" : "—" },
+            { k: "Valid until", testId: "valid-until", v: ms.lifetime ? "Lifetime — no renewal needed" : ms.validUntil ? `${termDay(ms.validUntil)}${ms.active && ms.daysLeft !== null ? ` · ${ms.daysLeft} day${ms.daysLeft === 1 ? "" : "s"} left` : ""}` : ms.active ? "Not recorded yet" : "—" },
             ...(features.length ? [{ k: "Benefits", v: <span className="flex flex-wrap gap-1.5">{features.map((f) => <StatusPill key={f} tone="neutral">{f}</StatusPill>)}</span> }] : []),
           ]} />
         </Section>

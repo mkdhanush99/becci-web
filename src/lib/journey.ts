@@ -42,7 +42,7 @@ export async function loadJourney(m: { id: string; name: string; status: string;
     { n: 4, key: "profile", title: "Professional profile", sub: nextRole?.nextStep ? `Next: ${nextRole.nextStep}` : v.roles.length ? v.roleProgress.map((p) => p.title).join(", ") : "Questions for your profession", done: profileDone, href: v.roles.length ? nextRole?.nextHref ?? "/onboarding/profession" : "/onboarding/profession", cta: "Continue" },
     { n: 5, key: "presence", title: "Social media & digital presence", sub: "Website, social media and business links", done: presence, href: "/onboarding/presence", cta: presence ? "Edit" : "Add links" },
     { n: 6, key: "verify", title: biz ? "KYC & KYB" : "KYC", sub: verifyDone ? "Verified" : "Optional until you apply for membership", done: verifyDone, href: "/onboarding/verify", cta: verifyDone ? "View" : "Verify" },
-    { n: 7, key: "membership", title: "Upgrade membership", sub: applied ? "Membership application made" : "Apply for BECCI membership", done: applied, href: "/apply", cta: applied ? "View" : "Upgrade" },
+    { n: 7, key: "membership", title: "Upgrade membership", sub: membership === "approved" ? "Approved — choose your plan and pay" : applied ? "Membership application made" : "Apply for BECCI membership", done: applied, href: membership === "approved" ? "/upgrade" : "/apply", cta: membership === "approved" ? "Pay" : applied ? "View" : "Upgrade" },
   ];
   const next = steps.find((s) => !s.done && s.href) ?? null;
   const remaining = v.sections.filter((s) => s.weight > 0 && !s.done && s.href).slice(0, 4);

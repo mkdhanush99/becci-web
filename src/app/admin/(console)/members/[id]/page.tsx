@@ -35,7 +35,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const { id } = await params;
   await assertMemberInScope(a, id, "member record");
   const tab = (TABS as readonly string[]).includes((await searchParams).tab ?? "") ? (await searchParams).tab! : "overview";
-  const m = await db.member.findUnique({ where: { id }, include: { category: { select: { name: true, fee: true } } } });
+  const m = await db.member.findUnique({ where: { id }, include: { category: { select: { name: true, fee: true, term: true } } } });
   if (!m || m.role !== "member") notFound();
   const data = JSON.parse(m.data || "{}");
   const reg = (data.reg ?? {}) as Record<string, string>;
@@ -93,9 +93,9 @@ export default async function MemberRecord({ params, searchParams }: { params: P
         <div className="flex flex-col gap-8">
           {(await searchParams).done === "activated" && ms.active && <div role="status" className="rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Membership activated: {ms.category}, membership number {ms.memberNo}. The member has been emailed their welcome letter and certificate notice.</div>}
           <dl className="grid overflow-hidden rounded-ds-md border border-border-default bg-border-default gap-px sm:grid-cols-3 xl:grid-cols-6">
-            {([["Status", membership.label], ["Category", ms.category ? `${ms.category}${ms.fee ? ` · ₹${ms.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : "Not chosen"], ["Membership no.", ms.memberNo ?? "Not issued"],
+            {([["Status", membership.label], ["Category", ms.category ? `${ms.category}${ms.fee ? ` · ₹${ms.fee.toLocaleString("en-IN")}${ms.lifetime ? " once · lifetime" : " a year"}` : " · no fee"}` : "Not chosen"], ["Membership no.", ms.memberNo ?? "Not issued"],
               ["Member since", ms.memberSince ? day(ms.memberSince) : "—"], ["Valid from", ms.validFrom ? termDay(ms.validFrom) : "Not set"],
-              ["Valid until", ms.validUntil ? `${termDay(ms.validUntil)}${ms.daysLeft !== null && ms.active ? ` · ${ms.daysLeft < 0 ? "ended" : `${ms.daysLeft} days left`}` : ""}` : "Not set"]] as [string, string][]).map(([k, v]) => (
+              ["Valid until", ms.lifetime ? "Lifetime" : ms.validUntil ? `${termDay(ms.validUntil)}${ms.daysLeft !== null && ms.active ? ` · ${ms.daysLeft < 0 ? "ended" : `${ms.daysLeft} days left`}` : ""}` : "Not set"]] as [string, string][]).map(([k, v]) => (
               <div key={k} className="flex flex-col gap-1 bg-bg-surface px-4 py-3"><dt className="t-caption text-text-secondary">{k}</dt><dd className="t-body-m text-text-primary" data-testid={`ms-${k}`}>{v}</dd></div>))}
           </dl>
           {ms.due && <div className="rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary">Renewal due: the term ends in {ms.daysLeft} days.</div>}

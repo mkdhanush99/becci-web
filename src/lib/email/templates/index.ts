@@ -113,10 +113,10 @@ export const TEMPLATES = {
   // 7 — Membership approved
   approved: def<Named>({
     category: "account", title: "Membership approved", sample: { name: "Lakshmi Murthy" },
-    render: (d) => mk("account", "Your BECCI membership application is approved", "Choose your membership category to activate your membership.", "Membership", "Your application is approved", [
+    render: (d) => mk("account", "Your BECCI membership application is approved", "Choose your plan and pay online to activate your membership.", "Membership", "Your application is approved", [
       greet(d.name), lead("We are pleased to inform you that your membership application has been approved."),
-      para("To activate your membership, choose your membership category in the portal. Your membership becomes active once activation is complete."),
-      button("Choose your category", u("/dashboard")), signature(),
+      para("To activate your membership, choose your plan in the portal and pay online. Your membership number is issued as soon as the payment is confirmed."),
+      button("Choose your plan", u("/upgrade")), signature(),
     ]),
   }),
   // 8 — Membership rejected
@@ -140,7 +140,7 @@ export const TEMPLATES = {
   renewal: def<Named & { expires: string }>({
     category: "account", title: "Membership renewal reminder", sample: { name: "Lakshmi Murthy", expires: "31 Mar 2027" },
     render: (d) => mk("account", `Your BECCI membership expires on ${d.expires}`, "Renew to keep your membership benefits.", "Membership", "Time to renew your membership", [
-      greet(d.name), para(`Your membership is valid until ${d.expires}. Contact the BECCI Secretariat to renew before then and keep your benefits and Passport active.`), button("View your membership", u("/profile")), signature(),
+      greet(d.name), para(`Your membership is valid until ${d.expires}. Renew online before then to keep your benefits and Passport active — or go lifetime and never renew again.`), button("Renew online", u("/upgrade")), signature(),
     ]),
   }),
   // 10 — Certificate issued (first activation)

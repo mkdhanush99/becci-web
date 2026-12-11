@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { can, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { EDITABLE_STATUSES, FEATURES, STATES, STATUS, fmtTemp } from "@/lib/org";
+import { EDITABLE_STATUSES, STATES, STATUS, fmtTemp } from "@/lib/org";
 import { completion, docsFor, isBusinessFlow } from "@/lib/regform";
 import { match, type Label, type Profile } from "@/lib/match";
-import { chooseCategory } from "./actions";
-import { quoteFor } from "@/lib/fee-waiver-server";
 import {
   ArrowRight, BadgeCheck, Bell, Building2, CircleCheck, Clock, Download, ExternalLink, FileText, Handshake, Headset, Infinity as InfinityIcon,
   Landmark, MapPin, ShieldCheck, Stamp, UserRoundCheck,
@@ -34,15 +32,13 @@ export default async function Dashboard() {
   const step = FLOW.indexOf(["CLARIFICATION", "DOCS_REQUIRED", "RECOMMENDED"].includes(m.status) ? "UNDER_VERIFICATION" : m.status);
   const bad = ["REJECTED", "HOLD", "CANCELLED", "EXPIRED"].includes(m.status);
   const net = can(m, "networking");
-  const [docs, cats, unread, schemes, given, received] = await Promise.all([
+  const [docs, unread, schemes, given, received] = await Promise.all([
     db.document.findMany({ where: { memberId: m.id }, orderBy: { createdAt: "desc" } }),
-    m.status === "APPROVED" ? db.category.findMany() : Promise.resolve([]),
     db.notification.count({ where: { memberId: m.id, readAt: null } }),
     db.scheme.findMany({ where: { status: "published" } }),
     net ? db.referral.count({ where: { fromId: m.id } }) : Promise.resolve(0),
     net ? db.referral.count({ where: { toId: m.id } }) : Promise.resolve(0),
   ]);
-  const quotes = new Map(await Promise.all(cats.map(async (c) => [c.id, c.fee > 0 ? await quoteFor(m.id, c.id, c.fee) : null] as const)));
   const required = docsFor(reg);
   const byKind = Object.fromEntries(docs.map((x) => [x.kind, x]));
   const uploaded = required.filter((r) => byKind[r.kind]).length;
@@ -143,17 +139,9 @@ export default async function Dashboard() {
       {m.status === "APPROVED" && (
         <section className="card shadow-pop">
           <p className="kicker">Final step</p>
-          <h2 className="mt-0.5 text-lg">Choose your membership category</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {cats.map((c) => (
-              <form key={c.id} action={chooseCategory} className="flex flex-col rounded-xl border border-line bg-canvas p-4">
-                <input type="hidden" name="categoryId" value={c.id} />
-                <p className="font-display font-bold text-navy">{c.name}</p>
-                <p className="text-sm text-slate" data-waiver-quote={quotes.get(c.id)?.eligible ? c.id : undefined}>{quotes.get(c.id)?.eligible ? <><s>₹{c.fee.toLocaleString("en-IN")}</s> ₹{quotes.get(c.id)!.payable.toLocaleString("en-IN")} · initial fee waiver applies</> : c.fee ? `₹${c.fee.toLocaleString("en-IN")}` : "Fee to be announced"}</p>
-                <ul className="mt-2 flex-1 space-y-1 text-sm text-slate">{c.features.split(",").filter(Boolean).map((f) => <li key={f} className="flex items-center gap-2"><CircleCheck size={14} className="text-teal" aria-hidden />{FEATURES[f] ?? f}</li>)}</ul>
-                <button className="btn mt-3 w-full">Select</button>
-              </form>))}
-          </div>
+          <h2 className="mt-0.5 text-lg">Choose your plan and pay to activate</h2>
+          <p className="mt-1 text-sm text-slate">Pay online and your membership number is issued as soon as the payment is confirmed.</p>
+          <Link href="/upgrade" className="btn mt-4 w-fit" data-approved-pay>Choose a plan and pay<ArrowRight size={16} aria-hidden /></Link>
         </section>)}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">

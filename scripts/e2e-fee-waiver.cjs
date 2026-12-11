@@ -71,10 +71,8 @@ const ist = (d) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     const mp = await quick(mu, mpw, vp); const me = await db.member.findUnique({ where: { mobile: quickMobile(mu) } });
     await db.feeWaiver.deleteMany({ where: { memberId: me.id } }); await db.payment.deleteMany({ where: { memberId: me.id } });
     await db.member.update({ where: { id: me.id }, data: { status: "APPROVED", submittedAt: new Date() } });
-    await mp.goto(`${B}/app`); const q = mp.locator(`[data-waiver-quote="${catA.id}"]`); await q.waitFor();
-    ok((await q.innerText()).includes("₹0"), "member does not see payable ₹0");
-    ok(await mp.locator(`[data-waiver-quote="${catB.id}"]`).count() === 0, "uncovered category shows a waiver");
-    await mp.screenshot({ path: `${out}/${name}-member-quote.png`, fullPage: true });
+    // Test categories are not member plans (only Affiliate and Associate are sold online); the quote is checked on the officer side below.
+    await mp.goto(`${B}/upgrade`); ok(await mp.locator(`[data-plan="${catA.id}"]`).count() === 0, "a non-plan category is offered to members");
 
     // 3. Officer activates the member with a full waiver: FeeWaiver row, no Payment, ACTIVE.
     // The admin member record is a large-screen page (LargeScreenOnly), so officer steps always run at desktop width.

@@ -22,7 +22,7 @@ export const STATUS: Record<string, { label: string; msg: string }> = {
   CLARIFICATION: { label: "Clarification required", msg: "We need some clarification. Please read the note, update your application and resubmit." },
   DOCS_REQUIRED: { label: "Documents pending", msg: "Some documents are missing or need re-upload. Please update your application and resubmit." },
   RECOMMENDED: { label: "Recommended for approval", msg: "Your application has been recommended for approval." },
-  APPROVED: { label: "Approved", msg: "Your application is approved. Choose your membership category to activate your membership." },
+  APPROVED: { label: "Approved", msg: "Your application is approved. Choose your plan and pay online to activate your membership." },
   REJECTED: { label: "Rejected", msg: "We could not approve your application. See the note below." },
   ACTIVE: { label: "Active member", msg: "Welcome to BECCI. Your membership is active." },
   HOLD: { label: "Suspended", msg: "Your membership is suspended pending review. You will be told the concern and given time to respond." },

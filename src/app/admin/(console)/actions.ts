@@ -43,10 +43,11 @@ export async function saveCategory(fd: FormData) {
   const admin = await requireAdmin("masterdata");
   const id = Number(fd.get("id")) || 0, name = String(fd.get("name") || "").trim();
   const fee = Math.max(0, Number(fd.get("fee")) || 0), features = fd.getAll("f").map(String).join(",");
+  const term = fd.get("term") === "lifetime" ? "lifetime" : "annual";
   if (!name) return;
-  if (id) await db.category.update({ where: { id }, data: { name, fee, features } });
-  else await db.category.create({ data: { name, fee, features } });
-  await audit(admin.id, id ? "category:update" : "category:create", `${name} [${features}] ₹${fee}`);
+  if (id) await db.category.update({ where: { id }, data: { name, fee, term, features } });
+  else await db.category.create({ data: { name, fee, term, features } });
+  await audit(admin.id, id ? "category:update" : "category:create", `${name} [${features}] ₹${fee} ${term}`);
   revalidatePath("/admin/categories");
 }
 

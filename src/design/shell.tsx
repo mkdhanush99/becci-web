@@ -34,7 +34,7 @@ export const NAV: NavGroup[] = [
   ] },
   { id: "becci", section: "My BECCI", items: [
     it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Impact Ledger", "/impact", "check-circle"),
-    it("Growth Tracker", "/growth-tracker", "award"), it("Profile & membership", "/profile", "user"), it("Verification", "/verification", "shield"),
+    it("Growth Tracker", "/growth-tracker", "award"), it("Profile & membership", "/profile", "user"), it("Membership plans", "/upgrade", "award"), it("Verification", "/verification", "shield"),
   ] },
   // Chamber-wide sections; starts collapsed.
   { id: "community", section: "Community", items: [
