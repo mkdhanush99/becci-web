@@ -29,12 +29,12 @@ export function Logo({ tone = "navy", className = "h-6 w-[98px]", lazy }: { tone
 type BtnStyle = "primary" | "secondary" | "ghost" | "danger";
 const BTN: Record<BtnStyle, string> = {
   primary: "bg-action-primary text-text-on-inverse hover:bg-action-primary-hover",
-  secondary: "bg-bg-surface border border-border-strong text-text-primary hover:bg-bg-muted",
-  ghost: "text-text-accent hover:bg-bg-muted",
+  secondary: "bg-bg-surface border border-border-default text-action-primary hover:border-action-primary",
+  ghost: "text-text-accent hover:bg-bg-subtle",
   danger: "bg-status-error text-text-on-inverse hover:brightness-95",
 };
 export const btnClass = (v: BtnStyle = "primary", extra?: string) =>
-  cx("btn-ds ds-motion t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md px-6 py-3 whitespace-nowrap disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40", BTN[v], extra);
+  cx("btn-ds ds-motion t-label-m inline-flex min-h-11 items-center justify-center gap-2 rounded-ds-md px-5 py-2.5 whitespace-nowrap lg:min-h-10 lg:px-4 lg:py-2 disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40", BTN[v], extra);
 
 export function Button({ variant = "primary", icon, iconLeft, className, children, loading, ...p }: ComponentProps<"button"> & { variant?: BtnStyle; icon?: IconName; iconLeft?: IconName; loading?: boolean }) {
   return (
@@ -280,11 +280,13 @@ export function ListRow({ icon, title, sub, trailing, href }: { icon?: IconName;
 /* Empty state */
 export function EmptyState({ icon = "info", title, children, action }: { icon?: IconName; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-bg-accent-soft text-text-accent"><Icon name={icon} size={24} /></span>
-      <p className="t-h3 text-text-primary">{title}</p>
-      {children && <p className="t-body-s max-w-sm text-text-secondary">{children}</p>}
-      {action && <div className="pt-2">{action}</div>}
+    <div className="flex flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:gap-4 sm:px-5" data-empty>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[8px] border border-border-default text-text-secondary"><Icon name={icon} size={20} /></span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="t-body-m font-medium text-text-primary">{title}</p>
+        {children && <p className="t-body-s max-w-[560px] text-text-secondary">{children}</p>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }

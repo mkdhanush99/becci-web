@@ -42,8 +42,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 2. Member discovers, filters, saves, views detail, checks activity
   const mem = await signIn('9876500011', { width: 1440, height: 1024 });
   global.__p = mem.p;
-  await mem.p.getByRole('navigation', { name: 'Member' }).first().getByRole('button', { name: 'Explore' }).click(); // Explore starts collapsed
-  await mem.p.getByRole('link', { name: 'Opportunities', exact: true }).first().click();
+  await mem.p.getByRole('navigation', { name: 'Member' }).first().getByRole('button', { name: 'Community', exact: true }).click(); // Community starts collapsed
+  await mem.p.getByRole('link', { name: 'BECCI opportunities', exact: true }).first().click();
   await mem.p.waitForURL('**/opportunities');
   await mem.p.getByText('TSIDC Industrial Shed Allotment').waitFor();
   await mem.p.screenshot({ path: `${out}/opportunities-desktop.png`, fullPage: true });

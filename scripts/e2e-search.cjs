@@ -62,21 +62,19 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // Grouped navigation: sections present, filter narrows, Events active on the calendar tab only.
   await p.goto(`${B}/dashboard`);
   const nav = p.getByRole('navigation', { name: 'Member' }).first();
-  for (const s of ['Workspace', 'Inbox', 'Grow your business', 'Manage your business', 'BECCI identity', 'Account', 'Explore'])
+  for (const s of ['Inbox', 'Grow', 'My business', 'My BECCI', 'Community'])
     await nav.getByRole('button', { name: s }).waitFor();
   await p.getByRole('searchbox', { name: 'Find a section in the menu' }).fill('invo');
   ok(await nav.getByRole('link').count() === 1, 'nav filter did not narrow to Invoices');
   await p.getByRole('searchbox', { name: 'Find a section in the menu' }).fill('');
+  // Events is the Meetings page's calendar tab: "Meetings & events" stays the active item on both.
   await p.goto(`${B}/meetings?tab=calendar`);
-  ok(await nav.getByRole('link', { name: 'Events', exact: true }).getAttribute('aria-current') === 'page', 'Events not active on calendar');
-  ok(await nav.getByRole('link', { name: 'Meetings', exact: true }).getAttribute('aria-current') !== 'page', 'Meetings wrongly active');
+  ok(await nav.getByRole('link', { name: 'Meetings & events', exact: true }).getAttribute('aria-current') === 'page', 'Meetings & events not active on calendar');
   await p.goto(`${B}/meetings`);
-  ok(await nav.getByRole('link', { name: 'Meetings', exact: true }).getAttribute('aria-current') === 'page', 'Meetings not active');
-  await p.goto(`${B}/profile/card`);
-  ok(await nav.getByRole('link', { name: 'Membership', exact: true }).getAttribute('aria-current') === 'page', 'Membership not active');
-  ok(await nav.getByRole('link', { name: 'Profile', exact: true }).getAttribute('aria-current') !== 'page', 'Profile wrongly active');
-  await p.goto(`${B}/profile?tab=profile`);
-  ok(await nav.getByRole('link', { name: 'Profile', exact: true }).getAttribute('aria-current') === 'page', 'Profile not active on its tab');
+  ok(await nav.getByRole('link', { name: 'Meetings & events', exact: true }).getAttribute('aria-current') === 'page', 'Meetings & events not active');
+  // Profile and Membership are tabs of one page; card and completion sub-pages sit under it too.
+  for (const u of ['/profile/card', '/profile?tab=profile', '/profile/completion'])
+  { await p.goto(`${B}${u}`); ok(await nav.getByRole('link', { name: 'Profile & membership', exact: true }).getAttribute('aria-current') === 'page', `Profile & membership not active on ${u}`); }
   await p.goto(`${B}/profile?tab=account`);
   ok(await nav.getByRole('link', { name: 'Settings', exact: true }).getAttribute('aria-current') === 'page', 'Settings not active on Account & privacy');
 

@@ -27,7 +27,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 
   const u = await signIn('9876500011', { width: 1440, height: 1024 });
   global.__p = u.p;
-  await u.p.getByRole('navigation', { name: 'Member' }).first().getByRole('button', { name: 'Explore' }).click(); // Explore starts collapsed
+  await u.p.getByRole('navigation', { name: 'Member' }).first().getByRole('button', { name: 'Community', exact: true }).click(); // Community starts collapsed
   await u.p.getByRole('link', { name: 'Innovation hub', exact: true }).first().click();
   await u.p.waitForURL('**/innovation-hub');
   await u.p.getByText('[Sample] Deccan Millet & Nutrition Unit').waitFor();

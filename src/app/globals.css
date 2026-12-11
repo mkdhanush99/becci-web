@@ -146,8 +146,6 @@
   /* Member portal: entry-page (Tines-style) look — large light navy titles, pill buttons, soft raised cards. */
   .bdp .page-title { font-size: 32px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em; color: var(--color-action-primary); }
   @media (min-width: 768px) { .bdp .page-title { font-size: 44px; } }
-  .bdp-member .btn-ds { border-radius: 9999px !important; }
-  .bdp-member .card-ds { border-radius: 16px !important; box-shadow: 0 1px 2px rgba(16,54,92,0.04), 0 12px 32px -16px rgba(16,54,92,0.14); }
   .bdp-admin h1:not([class*="t-"]) { font-size: 28px; line-height: 36px; font-weight: 600; color: var(--color-text-primary); }
   .bdp-admin h2:not([class*="t-"]) { color: var(--color-text-primary); }
   .bdp-admin .card { border-radius: 8px; border-color: var(--color-border-default); box-shadow: none; }
@@ -278,7 +276,6 @@
   @media (min-width: 768px) { .bdp-flow .flow-title { font-size: 44px; } }
 
   /* Buttons: pill, hover darkens, press scales, disabled fades, loading shows a spinner. */
-  .bdp-flow .btn-ds { border-radius: 9999px !important; }
   :is(.bdp-member, .bdp-flow) .btn-ds { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 120ms ease-out, box-shadow 160ms ease-out; }
   :is(.bdp-member, .bdp-flow) .btn-ds:active { transform: scale(0.98); }
   .btn-spinner { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: btn-spin 700ms linear infinite; }
@@ -498,3 +495,106 @@
 @media (pointer: coarse) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]), textarea, select { font-size: 16px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE CHAMBER REGISTER — member portal, admin console and member flows (2026-12).
+   One system: pure white paper, silver-blue rules, Source Serif 4 for what BECCI vouches for
+   (page titles, verified figures, names), Onest for everything operated. Champagne gold only marks
+   BECCI verification (the seal) and the hallmark under page titles. Owner palette:
+   Midnight #081A30 · Sapphire #174A78 · Deep royal #10365C · Champagne #C6A15B · Muted gold #A9874C ·
+   White #FFFFFF · Silver blue #D9E2EC · Secondary text #667085.
+   Unlayered and last, so it supersedes the earlier v1–v3 portal rules above. becci.in is a separate
+   deployment and is not affected.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.bdp-member, .bdp-admin, .bdp-flow {
+  /* Surfaces: white paper; one wash for header rows, hover and selection. */
+  --color-bg-page: #FFFFFF; --color-bg-surface: #FFFFFF; --color-bg-subtle: #F4F6F9; --color-bg-muted: #EEF2F6; --color-bg-accent-soft: #E8EFF7;
+  /* Ink */
+  --color-text-primary: #081A30; --color-text-secondary: #667085; --color-text-tertiary: #667085; --color-text-accent: #174A78; --color-text-gold: #7A5C22;
+  --color-action-primary: #10365C; --color-action-primary-hover: #081A30;
+  /* Rules: silver blue for every line; strong (3.5:1) only for input edges. */
+  --color-border-subtle: #E6ECF2; --color-border-default: #D9E2EC; --color-border-strong: #7D8A9C; --color-border-focus: #174A78;
+  --color-status-warning-bg: #FBF3E2; --color-status-success-bg: #E5F2EB; --color-status-info-bg: #E8EFF7; --color-status-error-bg: #FBEAE6;
+  /* Legacy names still used by older portal pages, mapped onto the owner palette (no teal, no cream). */
+  --color-navy: #10365C; --color-navy-2: #081A30; --color-midnight: #081A30; --color-deep: #081A30; --color-ink: #081A30;
+  --color-slate: #667085; --color-stone: #98A2B3; --color-teal: #174A78; --color-horizon: #174A78; --color-bluetext: #174A78; --color-lift: #D9E2EC;
+  --color-tint: #E8EFF7; --color-mist: #E6ECF2; --color-bone: #FFFFFF; --color-canvas: #F4F6F9; --color-line: #D9E2EC; --color-gold-ink: #7A5C22;
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-instant: 100ms; --dur-quick: 160ms; --dur-panel: 240ms; --dur-page: 200ms;
+  background: #FFFFFF;
+}
+.bdp-admin main, .bdp-member .bdp-content { background: #FFFFFF; }
+
+/* Typography: the serif returns for titles and verified figures (the v3 rule that replaced it with Onest is lifted). */
+:is(.bdp-member, .bdp-flow, .bdp-admin) :is(.t-display-xl, .t-display-l, .t-display-m, .font-serif4) { font-family: var(--font-serif4); font-weight: 600; letter-spacing: -0.015em; }
+.reg-serif { font-family: var(--font-serif4); font-weight: 600; letter-spacing: -0.015em; font-optical-sizing: auto; }
+:is(.bdp-member, .bdp-admin) .page-title, .bdp-admin h1:not([class*="t-"]) { font-family: var(--font-serif4); font-weight: 600; letter-spacing: -0.015em; color: #081A30; font-size: 28px; line-height: 1.15; }
+@media (min-width: 640px) { :is(.bdp-member, .bdp-admin) .page-title, .bdp-admin h1:not([class*="t-"]) { font-size: 34px; } }
+.bdp-member .hero-finish .page-title { color: #FFFFFF; }
+:is(.bdp-member, .bdp-admin) .num, .reg-num { font-variant-numeric: tabular-nums; }
+/* Overlines: sentence-case muted labels instead of tracked capitals (the Passport document keeps its own). */
+:is(.bdp-member, .bdp-admin) .t-overline:not(:is([data-passport-doc], .mc-stage) *) { text-transform: none; letter-spacing: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: #667085; font-family: var(--font-onest); }
+.bdp-member [data-ds3] .v3-over, .bdp-member [data-ds3] .v3-k { text-transform: none; letter-spacing: 0; font-family: var(--font-onest); font-size: 13px; font-weight: 500; color: #667085; }
+
+/* Surfaces: rules do the work. No soft shadows on panels; radius 10 for panels, 6 for controls. */
+.bdp-member .card-ds, .bdp-member .rounded-ds-lg.border.bg-bg-surface, .bdp-admin .card, .bdp-member .card, .bdp-member [data-ds3] .v3-panel { box-shadow: none !important; border-radius: 10px !important; border-color: #D9E2EC; }
+:is(.bdp-member, .bdp-flow, .bdp-admin) .btn-ds { border-radius: 6px !important; }
+.bdp-member [data-ds3] .v3-btn { border-radius: 6px; }
+.bdp-member :is(.btn, .btn-ghost, .btn-teal, .btn-gold) { border-radius: 6px; }
+
+/* Interaction feedback: press scale on every button and clickable row; quiet hover wash. */
+:is(.bdp-member, .bdp-admin, .bdp-flow) :is(.btn-ds, .btn, .btn-ghost, .v3-btn, .reg-press) { transition: background-color var(--dur-instant) ease-out, border-color var(--dur-instant) ease-out, color var(--dur-instant) ease-out, transform 120ms var(--ease-out); }
+:is(.bdp-member, .bdp-admin, .bdp-flow) :is(.btn-ds, .btn, .btn-ghost, .v3-btn, .reg-press):active:not(:disabled) { transform: scale(0.98); }
+.reg-row { transition: background-color var(--dur-instant) ease-out; }
+@media (hover: hover) and (pointer: fine) { .reg-row:hover { background: #F4F6F9; } }
+.reg-row:active { background: #EEF2F6; }
+
+/* The hallmark: a hairline rule that begins with a short champagne segment. */
+.reg-hallmark { position: relative; height: 1px; background: #D9E2EC; }
+.reg-hallmark::before { content: ""; position: absolute; left: 0; top: -1px; width: 32px; height: 3px; background: #C6A15B; }
+
+/* The BECCI seal: a gold ring with a check, only beside what BECCI has verified. */
+.reg-seal { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 9999px; border: 1.5px solid #C6A15B; color: #7A5C22; background: #FFFFFF; }
+
+/* Navigation pending state (link clicked, route loading): a fine sapphire bar under the item. */
+.reg-pending { position: absolute; inset-inline: 12px; bottom: 2px; height: 2px; border-radius: 2px; background: #174A78; transform-origin: left; animation: reg-load 900ms var(--ease-out) infinite; }
+@keyframes reg-load { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+/* Skeletons: a slow wash, no shimmer sweep. */
+.reg-skel { background: #EEF2F6; border-radius: 6px; animation: reg-skel 1.4s ease-in-out infinite; }
+@keyframes reg-skel { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* Popovers and drawers */
+@keyframes reg-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes reg-drawer { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes reg-sheet { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes reg-fade { from { opacity: 0; } to { opacity: 1; } }
+.reg-pop { animation: reg-pop var(--dur-quick) var(--ease-out); transform-origin: top left; }
+.reg-drawer { animation: reg-drawer var(--dur-panel) var(--ease-panel); }
+.reg-sheet { animation: reg-sheet var(--dur-panel) var(--ease-panel); }
+.reg-fade { animation: reg-fade var(--dur-quick) ease-out; }
+/* Route entrance: content rises 6px over 200ms; the shell stays still. */
+:is(.bdp-member, .bdp-admin) .ds-page { animation: ds-page var(--dur-page) ease-out backwards; }
+/* A newly saved row or confirmation highlights once. */
+@keyframes reg-flash { from { background-color: #E8EFF7; } to { background-color: transparent; } }
+.reg-flash { animation: reg-flash 1.6s ease-out 1; }
+
+/* Mobile tab bar: content always clears it, including the home-indicator inset. */
+.bdp-member .reg-tabbar-pad { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) { .bdp-member .reg-tabbar-pad { padding-bottom: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reg-pop, .reg-drawer, .reg-sheet, .reg-fade, .reg-flash, :is(.bdp-member, .bdp-admin) .ds-page { animation: none !important; }
+  .reg-pending { animation: none; transform: none; }
+  .reg-skel { animation: none; }
+  :is(.bdp-member, .bdp-admin, .bdp-flow) :is(.btn-ds, .btn, .btn-ghost, .v3-btn, .reg-press):active { transform: none; }
+}
+/* Navigation: the active item is a wash with a deep-royal marker on its leading edge. */
+.bdp-member nav a.reg-nav-on[aria-current="page"], .bdp-member aside a.reg-nav-on[aria-current="page"] { background: #F4F6F9; color: #081A30; box-shadow: inset 2px 0 0 #10365C; }
+.bdp-member aside[data-rail] a.reg-nav-on[aria-current="page"] { box-shadow: inset 0 -2px 0 #10365C; }
+@keyframes reg-drawer-left { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.reg-drawer-left { animation: reg-drawer-left var(--dur-panel, 240ms) var(--ease-panel, ease-out); }
+@media (prefers-reduced-motion: reduce) { .reg-drawer-left { animation: none; } }
+/* Admin: the LinkPending bar reads on the midnight sidebar in champagne. */
+.bdp-admin aside .reg-pending, .bdp-admin [role=dialog] .reg-pending { background: #C6A15B; }
