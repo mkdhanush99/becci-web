@@ -508,7 +508,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 .bdp-member, .bdp-admin, .bdp-flow {
   /* Surfaces: white paper; one wash for header rows, hover and selection. */
-  --color-bg-page: #FFFFFF; --color-bg-surface: #FFFFFF; --color-bg-subtle: #F4F6F9; --color-bg-muted: #EEF2F6; --color-bg-accent-soft: #E8EFF7;
+  --color-bg-page: #FFFFFF; --color-bg-surface: #FFFFFF; --color-bg-subtle: #F4F6F9; --color-bg-muted: #F1F4F8; --color-bg-accent-soft: #E8EFF7;
   /* Ink */
   --color-text-primary: #081A30; --color-text-secondary: #667085; --color-text-tertiary: #667085; --color-text-accent: #174A78; --color-text-gold: #7A5C22;
   --color-action-primary: #10365C; --color-action-primary-hover: #081A30;
