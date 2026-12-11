@@ -14,7 +14,8 @@ import { BENEFITS, PlanCards } from "./PlanCards";
 export const metadata: Metadata = { title: "Membership plans" };
 export const dynamic = "force-dynamic";
 
-export default async function MembershipPlans() {
+export default async function MembershipPlans({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+  const { paid } = await searchParams;
   const m = await requireMember();
   const plans = await memberPlans();
   const state = journeyState(m.status);
@@ -38,7 +39,10 @@ export default async function MembershipPlans() {
   return (
     <MemberPage crumb="Dashboard" back="/dashboard" title={head.title} lead={head.lead} wide>
       <div className="flex flex-col gap-8" data-membership-plans={m.status}>
-        {buying && !cashfreeReady() && plans.length > 0 && (
+        {paid === "form" && m.status !== "ACTIVE" && (
+          <p role="status" data-form-paid className="t-body-s rounded-ds-md border border-status-success bg-status-success-bg px-4 py-3 text-text-primary">Thank you. BECCI will confirm your payment with Cashfree and activate your membership. You will get an SMS and email once it is active.</p>
+        )}
+        {buying && !cashfreeReady() && plans.length > 0 && !plans.some((p) => p.payUrl) && (
           <p role="status" className="t-body-s rounded-ds-md border border-status-warning bg-status-warning-bg px-4 py-3 text-text-primary">Online payment is being switched on. You can choose your plan now; if payment does not open, try again later or contact BECCI support.</p>
         )}
         {state === "action" && <ButtonLink href="/app" icon="arrow-right" className="w-fit">Update your application</ButtonLink>}
