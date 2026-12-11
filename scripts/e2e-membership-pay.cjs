@@ -20,6 +20,7 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   const associate = await db.category.findUnique({ where: { name: "Associate Membership" } });
   ok(affiliate && affiliate.fee === 999 && affiliate.term === "annual", "Affiliate plan not seeded as ₹999 annual");
   ok(associate && associate.fee === 9999 && associate.term === "lifetime", "Associate plan not seeded as ₹9,999 lifetime");
+  await db.category.updateMany({ data: { payUrl: "" } }); // interim Payment Form links off: test the API checkout
   await db.feeWaiverPolicy.deleteMany({});
 
   const quick = async (user, pass, vp) => {

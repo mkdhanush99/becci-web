@@ -5,7 +5,8 @@
 // Schemes: prisma/data/schemes.json — curated from the same workbook plus "Schemes List.xlsx". Only added if no scheme with
 //   the same name/acronym exists, so admin edits are never overwritten.
 import { PrismaClient } from "@prisma/client";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 
 const db = new PrismaClient();
@@ -71,6 +72,20 @@ async function main() {
     { name: "Affiliate Membership", fee: 999, term: "annual", features: all },
     { name: "Associate Membership", fee: 9999, term: "lifetime", features: all },
   ]) await db.category.upsert({ where: { name: c.name }, update: {}, create: c });
+  // Interim Cashfree Payment Forms (while member.becci.in awaits Cashfree domain whitelisting). Set once per
+  // database (marker file beside it), and only where no link is set, so a link cleared in Admin → Categories
+  // stays cleared on later builds.
+  const url = process.env.DATABASE_URL || "file:./dev.db";
+  const dbPath = url.startsWith("file:/") ? url.slice(5) : resolve("prisma", url.slice(5));
+  const formsMarker = join(dirname(dbPath), ".payforms-v1.done");
+  if (!existsSync(formsMarker)) {
+    for (const [name, payUrl] of [
+      ["Affiliate Membership", "https://payments.cashfree.com/forms?code=becci-affiliate-999"],
+      ["Associate Membership", "https://payments.cashfree.com/forms?code=becci-associate-9999"],
+    ]) await db.category.updateMany({ where: { name, payUrl: "" }, data: { payUrl } });
+    writeFileSync(formsMarker, new Date().toISOString());
+    console.log("seed: payment form links set");
+  }
 
   await schemes();
 
