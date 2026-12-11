@@ -9,8 +9,8 @@ import { TEST_OTP, isTestMobile, testMobileCodeOk, testOtpEnabled } from "./bdp"
 import { canAct, canSee, isAdminRole, type AdminRole, type Capability } from "./admin-roles";
 
 const COOKIE = "becci_session";
-// Figma A3: codes work for 10 minutes; limited tries; resend after a cool-down.
-export const OTP_TTL = 10 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
+// Codes work for 5 minutes (matches the approved DLT OTP SMS text); limited tries; resend after a cool-down.
+export const OTP_TTL = 5 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
 const SESSION_DAYS = 365; // "stay logged in" — revocable per device
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -65,7 +65,7 @@ export async function verifyOtpCode(mobile: string, code: string): Promise<OtpFa
   if (testOtpEnabled() && c === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
   if (await testNumberPass(mobile, c)) return null;
   const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
-  if (!otp || otp.expiresAt < new Date()) return { kind: "expired", message: "Codes work for 10 minutes. Request a new one." };
+  if (!otp || otp.expiresAt < new Date()) return { kind: "expired", message: "Codes work for 5 minutes. Request a new one." };
   if (otp.attempts >= OTP_MAX_ATTEMPTS) return { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." };
   if (otp.codeHash !== otpHash(mobile, c)) {
     await db.otp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });

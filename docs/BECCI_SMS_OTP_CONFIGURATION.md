@@ -12,7 +12,7 @@
   | BECCI Login OTP | 1077183060033552713 | Transactional | `{#num#}` OTP | `SMS_DLT_TEMPLATE_ID_OTP` |
   | BECCI Application Received | 1077378250030993451 | Service Implicit | `{#alp#}` application ref, sent without separators | `SMS_DLT_TEMPLATE_ID_APP_RECEIVED` |
 
-  `SMS_SENDER_ID` must be `BECCII` (the registered header). The OTP text says "valid for 5 minutes"; the app's `OTP_TTL` is 10 minutes (`src/lib/auth.ts`).
+  `SMS_SENDER_ID` must be `BECCII` (the registered header). The OTP text says "valid for 5 minutes"; the app's `OTP_TTL` is 5 minutes to match (`src/lib/auth.ts`).
 - **Providers in code:**
   - `blacksms` (legacy) (live on the preview since 1 Dec 2026, sender id `893`; the user confirmed a received OTP);
   - `msg91` (DLT flow API);
