@@ -184,13 +184,18 @@ async function MembershipTab({ id, dl, kycDone }: { id: string; dl?: string; kyc
 }
 
 async function ProfileTab({ me }: { me: Awaited<ReturnType<typeof requireMember>> }) {
-  const [m, businesses, pb, passport] = await Promise.all([
+  const [m, businesses, pb, passport, cv] = await Promise.all([
     db.member.findUnique({ where: { id: me.id }, include: { community: true } }),
     db.business.findMany({ where: { memberId: me.id, archivedAt: null }, select: { id: true, name: true, primary: true, visibility: true }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }),
     primaryBusiness(me.id),
     db.passport.findUnique({ where: { memberId: me.id }, select: { slug: true, status: true } }),
+    db.communityVerification.findFirst({ where: { memberId: me.id }, orderBy: { createdAt: "desc" }, select: { status: true, note: true } }),
   ]);
   if (!m) return null;
+  const reg = (() => { try { return JSON.parse(m.data || "{}").reg ?? {}; } catch { return {}; } })() as Record<string, string>;
+  const address = [reg.address1, reg.address2, reg.city, reg.district, reg.state, reg.pincode].filter(Boolean).join(", ");
+  const kyb = kycStatus(m.data, (await db.business.findMany({ where: { memberId: me.id }, select: { data: true } })).map((b) => b.data));
+  const CV: Record<string, [string, "neutral" | "info" | "warning" | "success" | "error"]> = { pending: ["Submitted", "info"], under_review: ["Under review", "info"], info_required: ["More information needed", "warning"], verified: ["Verified", "success"], rejected: ["Not verified", "error"], withdrawn: ["Withdrawn", "neutral"] };
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
   const todo = v.sections.filter((s) => !s.done && !s.notCounted && s.href).slice(0, 4);
   const presence = v.sections.find((s) => s.key === "presence");
@@ -208,10 +213,33 @@ async function ProfileTab({ me }: { me: Awaited<ReturnType<typeof requireMember>
                 { k: "Full name", v: <span className="font-medium">{m.name}</span> },
                 { k: "Mobile", v: <>{m.mobile} <span className="t-caption text-text-tertiary">· {VIS[m.mobileVis] ?? m.mobileVis}</span></>, action: <Link href="/settings/mobile" className={textLink}>Change</Link> },
                 { k: "Email", v: m.email ? <>{m.email} <span className="t-caption text-text-tertiary">· {VIS[m.emailVis] ?? m.emailVis}</span></> : <span className="text-text-secondary">Not added</span>, action: <Link href="/settings/email" className={textLink}>{m.email ? "Change" : "Add"}</Link> },
-                { k: "Community", v: m.community ? `${m.community.name} (${m.community.state})` : "Not specified" },
               ]} />
             </div>
           </div>
+        </Section>
+
+        <Section id="addr-h" title="Address" description="Private: seen only by you and BECCI officers, never on your Passport"
+          action={<Link href="/app" className={textLink}><Icon name="pencil" size={16} />Update</Link>}>
+          <Facts rows={[
+            { k: "Address", v: address || <span className="text-text-secondary">Not added</span> },
+            { k: "State and district", v: [m.district, m.state].filter(Boolean).join(", ") || <span className="text-text-secondary">Not added</span> },
+          ]} />
+        </Section>
+
+        <Section id="cv-h" title="Community verification" description="Private: never shown publicly, on your Passport or in the member directory"
+          action={<Link href="/verification" className={textLink}><Icon name="shield" size={16} />{cv ? "View" : "Verify"}</Link>}>
+          <Facts rows={[
+            { k: "Community declared", v: m.community ? `${m.community.name} (${m.community.state})` : <span className="text-text-secondary">Not specified</span> },
+            { k: "Verification", v: cv ? <span className="flex flex-col gap-1"><StatusPill tone={CV[cv.status]?.[1] ?? "neutral"} className="w-fit">{CV[cv.status]?.[0] ?? cv.status}</StatusPill>{cv.note && <span className="t-caption text-text-secondary">{cv.note}</span>}</span> : <span className="text-text-secondary">No certificate submitted</span> },
+          ]} />
+        </Section>
+
+        <Section id="msme-h" title="MSME and business verification" description="Udyam or business registration checked by BECCI"
+          action={<Link href="/verification" className={textLink}><Icon name="check-circle" size={16} />{kyb.kyb ? "View" : "Verify"}</Link>}>
+          <Facts rows={[
+            { k: "Identity (KYC)", v: kyb.kyc ? <StatusPill tone="success">Verified</StatusPill> : <span className="text-text-secondary">Not verified</span> },
+            { k: "Business (KYB)", v: kyb.kyb ? <span className="flex flex-col gap-1"><StatusPill tone="success" className="w-fit">Verified{kyb.kybVia === "udyam" ? " · Udyam" : ""}</StatusPill>{kyb.kybNumber && <span className="t-caption text-text-secondary">{kyb.kybNumber}</span>}</span> : <span className="text-text-secondary">Not verified</span> },
+          ]} />
         </Section>
 
         <Section id="prof-h" title="Profession" description="Your roles in BECCI and how far each profile is filled in"
@@ -263,7 +291,7 @@ async function ProfileTab({ me }: { me: Awaited<ReturnType<typeof requireMember>
         </Section>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start" aria-labelledby="pc-h">
+      <aside className="flex min-w-0 flex-col gap-4 max-lg:order-first lg:sticky lg:top-24 lg:self-start" aria-labelledby="pc-h">
         <div className="flex items-center justify-between gap-3">
           <h2 id="pc-h" className="text-[17px] font-semibold leading-6 text-text-primary">Profile completion</h2>
           <Link href="/profile/completion" className={textLink}>Full breakdown<Icon name="arrow-right" size={14} /></Link>

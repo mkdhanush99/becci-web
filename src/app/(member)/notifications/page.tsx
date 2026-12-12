@@ -9,7 +9,7 @@ import type { IconName } from "@/design/icon-data";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-type Row = { at: Date; title: string; sub: string; icon: IconName; href?: string; unread?: boolean };
+type Row = { at: Date; title: string; sub: string; icon: IconName; href?: string; unread?: boolean; n?: number };
 const iconFor = (t: string): IconName => /enquir/i.test(t) ? "message" : /privacy|visib/i.test(t) ? "lock" : /pdf/i.test(t) ? "file-text" : /mobile|sign/i.test(t) ? "smartphone" : /registration|membership|application/i.test(t) ? "shield" : "bell";
 const device = (ua: string) => /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "a browser";
 
@@ -23,10 +23,19 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
   // Viewing the list marks it read (after we captured which ones were new).
   if (notes.some((n) => !n.readAt)) await db.notification.updateMany({ where: { memberId: m.id, readAt: null }, data: { readAt: new Date() } });
 
-  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-  const weekAgo = new Date(Date.now() - 7 * 864e5);
+  // Day boundaries in India time (the server runs in UTC).
+  const istDay = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const startOfDay = new Date(`${istDay}T00:00:00+05:30`);
+  const yesterday = new Date(startOfDay.getTime() - 864e5);
+  const weekAgo = new Date(startOfDay.getTime() - 7 * 864e5);
   const isAccount = (t: string) => /registration|signed in|mobile number|request received/i.test(t);
-  const rows: Row[] = notes.map((n) => ({ at: n.createdAt, title: n.title, sub: [n.body, ago(n.createdAt)].filter(Boolean).join(" · "), icon: iconFor(n.title), href: n.link || undefined, unread: !n.readAt }));
+  // Repeated identical notices (same title and link, back to back) collapse into one row with a count — no repeated nags.
+  const rows: Row[] = [];
+  for (const n of notes) {
+    const last = rows[rows.length - 1];
+    if (last && last.title === n.title && (last.href ?? "") === (n.link || "") && +last.at - +n.createdAt < 7 * 864e5) { last.n = (last.n ?? 1) + 1; last.unread = last.unread || !n.readAt; continue; }
+    rows.push({ at: n.createdAt, title: n.title, sub: [n.body, ago(n.createdAt)].filter(Boolean).join(" · "), icon: iconFor(n.title), href: n.link || undefined, unread: !n.readAt });
+  }
   const account: Row[] = [
     ...sessions.map((s) => ({ at: s.createdAt, title: "Signed in on a device", sub: `${device(s.device)} · ${ago(s.createdAt)} · Not you? Sign out everywhere`, icon: "smartphone" as IconName, href: "/settings/devices" })),
     ...rows.filter((r) => isAccount(r.title)),
@@ -36,7 +45,8 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
   const groups: [string, Row[]][] = [
     ...(cat === "account" ? [] : [
       ["Today", other.filter((r) => r.at >= startOfDay && matchCat(r))],
-      ["This week", other.filter((r) => r.at < startOfDay && r.at >= weekAgo && matchCat(r))],
+      ["Yesterday", other.filter((r) => r.at < startOfDay && r.at >= yesterday && matchCat(r))],
+      ["This week", other.filter((r) => r.at < yesterday && r.at >= weekAgo && matchCat(r))],
       ["Earlier", other.filter((r) => r.at < weekAgo && matchCat(r))],
     ]),
     ...(!cat || cat === "account" ? [["Account activity", account.filter(matchCat)]] : []),
@@ -50,7 +60,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
         <div className="flex flex-wrap gap-2">
           {cats.map(([k, l]) => (
             <Link key={k} href={k ? `/notifications?cat=${k}` : "/notifications"}
-              className={cx("t-label-s inline-flex min-h-9 items-center rounded-full border px-3 py-1", cat === k ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-subtle")}>
+              className={cx("t-label-s inline-flex min-h-11 items-center rounded-full border px-3 py-1", cat === k ? "border-action-primary bg-bg-accent-soft text-text-accent" : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-subtle")}>
               {l}
             </Link>
           ))}
@@ -66,7 +76,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
                 const inner = (
                   <>
                     <Icon name={r.icon} size={20} className="mt-0.5 text-text-secondary" />
-                    <span className="flex min-w-0 flex-1 flex-col"><span className={cx("t-body-s", r.unread ? "font-medium text-text-primary" : "text-text-primary")}>{r.title}</span><span className="t-caption text-text-secondary">{r.sub}</span></span>
+                    <span className="flex min-w-0 flex-1 flex-col"><span className={cx("t-body-s", r.unread ? "font-medium text-text-primary" : "text-text-primary")}>{r.title}{r.n && r.n > 1 && <span className="font-normal text-text-secondary"> ×{r.n}</span>}</span><span className="t-caption text-text-secondary">{r.sub}</span></span>
                     {r.unread && <span className="mt-2 size-2 shrink-0 rounded-full bg-status-info" aria-label="New" />}
                   </>
                 );
