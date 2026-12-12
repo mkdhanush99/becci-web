@@ -14,12 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "778511a",
+    "commit": "b936231",
     "branch": "claude/design-upgrade",
-    "contents": "Finish KYC & KYB card (KYC | KYB toggle) on My Profile and Verification; DigiLocker from profile; Udyam KYB; verified tick on profile and Passport; IDSPay provider reasons logged (masked); SMS credentials trimmed",
-    "build": "01a267ca-a19f-7743-83db-b790fd8e9086",
-    "date": "2026-12-12T01:10:23Z",
-    "at": "2026-12-12T01:10:23Z",
+    "contents": "Cashfree Secure ID for CIN and DigiLocker (IDSPay fallback; Udyam stays on IDSPay)",
+    "build": "01a267ea-0365-77f7-a39a-c8b94ce0f37c",
+    "date": "2026-12-12T01:44Z",
+    "at": "2026-12-12T01:44Z",
     "env_changed": false
   },
   "member_resets": [
