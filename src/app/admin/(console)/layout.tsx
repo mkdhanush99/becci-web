@@ -9,7 +9,7 @@ import { AdminShell, type AdminNavGroup } from "@/design/admin-shell";
 import { adminSignOut } from "../sign-in/actions";
 
 // U1–U7 pages check their own capability; everything else is a membership-operations page.
-const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring", "/admin/exchange", "/admin/consortiums", "/admin/business-impact"];
+const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring", "/admin/exchange", "/admin/consortiums", "/admin/business-impact", "/admin/engine"];
 
 // State and district administrators may open only these areas; each one filters or checks every record by jurisdiction.
 const SCOPED = ["/admin/members", "/admin/applications", "/admin/m", "/admin/community-verify", "/admin/audit", "/admin/states", "/admin/business-impact"];
@@ -48,7 +48,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { section: "Growth programmes", items: [
       item("Opportunity Exchange", "/admin/exchange", "search", "moderation"), item("Consortiums", "/admin/consortiums", "users", "moderation"), item("Business impact", "/admin/business-impact", "award", "operations"),
       o(item("Referrals", "/admin/referrals", "star")), o(item("Exchange & partners", "/admin/partnerships", "link")), o(item("Opportunities", "/admin/opportunities", "briefcase")),
-      o(item("Schemes", "/admin/schemes", "award")), o(item("Marketplace", "/admin/marketplace", "package")), o(item("Networking", "/admin/networking", "users")), o(item("Financial Services", "/admin/financial-services", "briefcase")),
+      item("BECCI Engine", "/admin/engine", "database", "masterdata"), o(item("Schemes", "/admin/schemes", "award")), o(item("Marketplace", "/admin/marketplace", "package")), o(item("Networking", "/admin/networking", "users")), o(item("Financial Services", "/admin/financial-services", "briefcase")),
     ] },
     { section: "Chapters & events", items: [o(item("Chapters", "/admin/chapters", "map-pin")), o(item("Meetings", "/admin/meetings", "calendar")), o(item("Visitors", "/admin/visitors", "user"))] },
     { section: "Service desk", items: [

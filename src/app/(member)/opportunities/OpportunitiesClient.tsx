@@ -75,6 +75,10 @@ export function OpportunitiesClient({
         lead="Government schemes matched to your profile, procurement tenders, finance programmes and workshops."
       />
 
+      <p className="t-body-s -mt-2 rounded-ds-md border border-border-default bg-bg-surface px-4 py-3 text-text-secondary" data-discover-link>
+        Looking for live tenders and the full schemes directory? <Link href="/discover" className="t-label-m text-text-accent hover:underline">Open Opportunities &amp; Schemes</Link>
+      </p>
+
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <Tabs
           value={tab}

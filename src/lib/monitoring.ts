@@ -75,6 +75,7 @@ export const JOBS: { key: string; label: string; every: string; maxGapH: number;
   { key: "membership", label: "Membership renewals", every: "daily", maxGapH: 26, path: "/api/cron/membership" },
   { key: "growth", label: "Opportunity Exchange expiry", every: "daily", maxGapH: 26, path: "/api/cron/growth" },
   { key: "digest", label: "Weekly email digest", every: "weekly", maxGapH: 8 * 24, path: "/api/cron/digest" },
+  { key: "engine", label: "BECCI Engine sync (tenders, schemes)", every: "every 6 hours", maxGapH: 13, path: "/api/cron/engine" },
 ];
 
 export async function jobStatus(now = new Date()) {

@@ -18,6 +18,9 @@ import { MiniPassport } from "@/design/passport/PassportDocument";
 import { getPassportHub } from "@/lib/passport";
 import { unreadTotal } from "@/lib/dm";
 import { memberPlans } from "@/lib/membership-pay";
+import { curatedFor } from "@/lib/engine/discover";
+import { displayTitle } from "@/lib/engine/map";
+import { CLASS_LABEL } from "@/lib/engine/curate";
 import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planShort } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -56,6 +59,7 @@ export default async function Dashboard() {
     safe(db.notification.count({ where: { memberId: m.id, readAt: null } }), 0, "unreadNotes"),
   ]);
   const plans = await memberPlans().catch(() => []);
+  const curated = await curatedFor(m.id).then((c) => c.items.slice(0, 3)).catch((e) => { console.error("dashboard query failed", "curation", e instanceof Error ? e.message : e); return null; });
   const annual = annualPlan(plans), life = lifetimePlan(plans), years = breakEvenYears(plans);
   const lifetimeNow = m.status === "ACTIVE" && !m.validUntil && isLifetime(category);
   const fromPrice = annual ? `From ${inr(perMonth(annual))} a month` : life ? `${inr(life.fee)} once, for life` : "";
@@ -204,6 +208,31 @@ export default async function Dashboard() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          {/* E0. BECCI Engine curation: the three most relevant open records, each with its first reason. */}
+          <section aria-labelledby="curated" className="flex flex-col gap-2 max-lg:order-3" data-dashboard-curation>
+            <SectionTitle id="curated" action={<MoreLink href="/discover">All recommendations</MoreLink>}>Curating Opportunities for You</SectionTitle>
+            <p className="t-body-s -mt-1 text-text-secondary">Tenders, procurement opportunities and government schemes that may be relevant to your business, interests and eligibility.</p>
+            {curated === null ? (
+              <p className="t-body-s border-y border-border-default py-4 text-text-secondary">Couldn&rsquo;t load recommendations. Refresh to try again.</p>
+            ) : curated.length ? (
+              <RuledList label="Recommended opportunities">
+                {curated.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/discover/${c.id}?from=for-you`} className="reg-row flex items-center gap-4 px-1 py-3 sm:px-3">
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-body-m truncate font-medium text-text-primary">{displayTitle(c.row.title, c.row.department, c.row.authority)}</span>
+                        <span className="t-body-s line-clamp-1 text-text-secondary">{CLASS_LABEL[c.cls]} · {c.reasons[0]}</span>
+                      </span>
+                      <Icon name="chevron-right" size={16} className="text-text-secondary" />
+                    </Link>
+                  </li>
+                ))}
+              </RuledList>
+            ) : (
+              <EmptyLine icon="search" title="No strong matches yet" action={<MoreLink href="/discover?tab=tenders">Browse tenders and schemes</MoreLink>}>Add your products, services and state to your profile for better recommendations.</EmptyLine>
+            )}
           </section>
 
           {/* E. Upcoming meetings and chapter events */}

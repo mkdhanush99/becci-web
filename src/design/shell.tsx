@@ -24,7 +24,7 @@ export const NAV: NavGroup[] = [
     it("Messages", "/messages", "message"), it("Enquiries", "/enquiries", "mail"), it("Notifications", "/notifications", "bell"),
   ] },
   { id: "grow", section: "Grow", items: [
-    it("Biz Connect", "/biz-connect", "dashboard"), it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"),
+    it("Opportunities & Schemes", "/discover", "flag"), it("Biz Connect", "/biz-connect", "dashboard"), it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"),
     it("Opportunity Exchange", "/exchange", "star"), it("Consortiums", "/consortiums", "users"), it("Partnerships", "/partnerships", "briefcase"),
     it("Connections", "/connections", "link"), it("Networking", "/networking", "users"),
   ] },

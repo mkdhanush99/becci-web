@@ -1383,3 +1383,149 @@ model CertificateConfig {
   updatedBy         String   @default("")
   updatedAt         DateTime @updatedAt
 }
+
+// ── BECCI Engine integration (docs/BECCI_ENGINE_INTEGRATION.md) ─────────────────────────────────────────────────────
+// Permanent local copy of tenders, opportunities and schemes from the BECCI Engine (becci-api). The portal reads only
+// these tables, so browsing keeps working when the Engine is down. Rows are never deleted by a sync: a record missing
+// from a complete feed gets missingSince; administrators retire (hide) records explicitly.
+model EngineRecord {
+  id               String    @id // Engine record id
+  kind             String // tender | opportunity | scheme
+  slug             String    @default("")
+  title            String
+  summary          String    @default("")
+  category         String    @default("") // Engine category (tender, job, funding…) or scheme type
+  procurement      String    @default("") // Goods | Services | Works… (tenders)
+  state            String    @default("") // "" = national / central
+  district         String    @default("")
+  scope            String    @default("") // national | state | district
+  industry         String    @default("")
+  authority        String    @default("")
+  department       String    @default("")
+  source           String    @default("") // publisher / portal
+  refNo            String    @default("")
+  publishedOn      String    @default("") // YYYY-MM-DD
+  deadline         String    @default("") // YYYY-MM-DD, "" when not published
+  status           String    @default("") // Engine status: open | closing_soon | upcoming | closed | ongoing | expired…
+  originalUrl      String    @default("")
+  applyUrl         String    @default("")
+  communities      String    @default("") // scheme community eligibility (display; used for ranking only with consent)
+  categories       String    @default("") // scheme categories, " | " separated
+  search           String    @default("") // lower-case search text
+  data             String // full Engine JSON
+  checksum         String
+  version          Int       @default(1)
+  hidden           Boolean   @default(false) // retired / hidden by an administrator
+  hiddenNote       String    @default("")
+  engineVerifiedAt String    @default("")
+  engineUpdatedAt  String    @default("")
+  firstSeenAt      DateTime  @default(now())
+  lastSyncedAt     DateTime  @default(now())
+  missingSince     DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([kind, hidden, deadline])
+  @@index([kind, state])
+  @@index([refNo])
+}
+
+model EngineRecordVersion {
+  id       Int      @id @default(autoincrement())
+  recordId String
+  version  Int
+  checksum String
+  data     String
+  at       DateTime @default(now())
+
+  @@index([recordId, version])
+}
+
+model EngineSyncRun {
+  id         Int       @id @default(autoincrement())
+  feed       String // tenders | opportunities | schemes
+  trigger    String // cron | admin:<id> | test
+  status     String    @default("running") // running | ok | partial | failed
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  fetched    Int       @default(0)
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  unchanged  Int       @default(0)
+  missing    Int       @default(0)
+  failed     Int       @default(0)
+  assets     Int       @default(0)
+  error      String    @default("")
+  log        String    @default("[]") // [{id, error}] for failed records (retried on the next run)
+
+  @@index([feed, startedAt])
+}
+
+model EngineAsset {
+  id           String    @id // Engine asset id
+  recordId     String
+  assetType    String // logo | banner | guideline_pdf
+  title        String    @default("")
+  mime         String    @default("")
+  size         Int       @default(0)
+  sha256       String    @default("")
+  file         String    @default("") // stored file name under UPLOAD_DIR/engine
+  originalUrl  String    @default("")
+  attribution  String    @default("")
+  placeholder  Boolean   @default(false)
+  downloadedAt DateTime?
+  error        String    @default("")
+
+  @@index([recordId])
+}
+
+model EngineInteraction {
+  id         Int       @id @default(autoincrement())
+  memberId   String
+  recordId   String
+  saved      Boolean   @default(false)
+  interest   String    @default("") // interested | not_interested | ""
+  note       String    @default("")
+  remindOn   String    @default("") // YYYY-MM-DD
+  remindedAt DateTime?
+  viewedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([memberId, recordId])
+  @@index([memberId, saved])
+  @@index([remindOn])
+}
+
+model EngineReport {
+  id         Int      @id @default(autoincrement())
+  memberId   String
+  recordId   String
+  message    String
+  status     String   @default("open") // open | resolved | dismissed
+  resolvedBy String   @default("")
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status])
+}
+
+model EngineSavedSearch {
+  id        Int      @id @default(autoincrement())
+  memberId  String
+  name      String
+  query     String // URL query string of /discover
+  notify     Boolean   @default(false)
+  notifiedAt DateTime? // new matches after this time are notified
+  createdAt  DateTime  @default(now())
+
+  @@index([memberId])
+}
+
+// Small key/value settings (curation weights). JSON values.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedBy String   @default("")
+  updatedAt DateTime @updatedAt
+}
