@@ -14,11 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "7d888f7",
-    "branch": "claude/engine-opportunities",
+    "commit": "189fa9e",
+    "branch": "claude/mobile-ux",
     "contents": "Per-state membership numbers BECCI-<state>-000001 up; BECCI Engine Opportunities & Schemes",
-    "build": "01a2689b-7faf-7b37-bd3a-339e11e9c175",
-    "date": "2026-12-12"
+    "build": "01a26949-7749-739d-8f00-5d8d528abb93",
+    "date": "2026-12-12",
+    "at": "2026-12-12T08:08:29Z"
   },
   "member_resets": [
     {
