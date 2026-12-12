@@ -4,13 +4,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
-import { ago, greeting, memberView, membershipLabel, recentActivity } from "@/lib/member-view";
+import { ago, greeting, memberView, recentActivity } from "@/lib/member-view";
 import { primaryBusiness } from "@/lib/business-server";
 import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
 import { formatMemberNo, daysLeft } from "@/lib/membership";
 import { canInvoice } from "@/lib/invoices";
-import { Icon, Progress, StatusPill, cx } from "@/design/ui";
+import { Icon, Progress, cx } from "@/design/ui";
 import { DateBlock, EmptyLine, Hallmark, Ledger, MoreLink, RuledList, SectionTitle, TaskRow } from "@/design/register";
 import { ShareButton } from "@/design/ShareButton";
 import type { IconName } from "@/design/icon-data";
@@ -21,6 +21,8 @@ import { memberPlans } from "@/lib/membership-pay";
 import { curatedFor } from "@/lib/engine/discover";
 import { displayTitle } from "@/lib/engine/map";
 import { CLASS_LABEL } from "@/lib/engine/curate";
+import { HomeHero } from "@/design/HomeHero";
+import { loadHomeState } from "@/lib/home-state-server";
 import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planShort } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -59,6 +61,8 @@ export default async function Dashboard() {
     safe(db.notification.count({ where: { memberId: m.id, readAt: null } }), 0, "unreadNotes"),
   ]);
   const plans = await memberPlans().catch(() => []);
+  // The home state (A–G): status, the one next action, and the journey stepper. Membership tasks live there only.
+  const home = await loadHomeState(m);
   const curated = await curatedFor(m.id).then((c) => c.items.slice(0, 3)).catch((e) => { console.error("dashboard query failed", "curation", e instanceof Error ? e.message : e); return null; });
   const annual = annualPlan(plans), life = lifetimePlan(plans), years = breakEvenYears(plans);
   const lifetimeNow = m.status === "ACTIVE" && !m.validUntil && isLifetime(category);
@@ -74,7 +78,6 @@ export default async function Dashboard() {
   ].sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 5);
 
   // Identity and membership facts
-  const ms = membershipLabel(m.status);
   const memberNo = formatMemberNo(m.memberNo);
   const left = m.status === "ACTIVE" ? daysLeft(m.validUntil) : null;
   const pActive = !!m.tempNo && !["REJECTED", "CANCELLED", "EXPIRED", "OTP_PENDING", "DRAFT", "HOLD"].includes(m.status);
@@ -89,10 +92,6 @@ export default async function Dashboard() {
   // Needs your attention: one list of genuine pending items (existing counts only), most urgent first,
   // each with one verb, and at most one profile step.
   const steps: Step[] = [];
-  if (m.status === "TEMPORARY" && m.role === "member") steps.push({ icon: "id-card", title: "Become a BECCI member", sub: [fromPrice, "apply now, pay only after approval"].filter(Boolean).join(" · "), href: "/upgrade", cta: "See plans", tone: "warning" });
-  if (m.status === "APPROVED") steps.push({ icon: "award", title: "Pay to activate your membership", sub: "Approved by BECCI · your membership number is issued as soon as you pay", href: "/upgrade", cta: "Pay now", tone: "warning" });
-  if (["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status)) steps.push({ icon: "alert-circle", title: "BECCI needs more information", action: "Update your application", sub: m.statusNote || "Update your application and resubmit.", href: "/app", cta: "Update", tone: "warning" });
-  if (left !== null && left <= 30) steps.push({ icon: "clock", title: left < 0 ? "Your membership term has ended" : `Membership renews in ${left} day${left === 1 ? "" : "s"}`, sub: life ? `Renew online · or pay ${inr(life.fee)} once and never renew again` : "Renew online in a minute", href: "/upgrade", cta: "Renew", tone: "warning" });
   if (unreadMsgs) steps.push({ icon: "message", title: `${unreadMsgs} message${unreadMsgs === 1 ? "" : "s"} to reply to`, sub: "Members are waiting for your answer", href: "/messages", cta: "Reply", tone: "warning" });
   if (newEnquiries) steps.push({ icon: "mail", title: `${newEnquiries} new enquir${newEnquiries === 1 ? "y" : "ies"} from your Passport`, sub: "Reply through BECCI", href: "/enquiries", cta: "Reply", tone: "warning" });
   if (meetToAnswer) steps.push({ icon: "calendar", title: `${meetToAnswer} 1:1 meeting request${meetToAnswer === 1 ? "" : "s"} to answer`, sub: "Accept, decline or propose a new time", href: "/meetings", cta: "Answer", tone: "warning" });
@@ -134,43 +133,18 @@ export default async function Dashboard() {
     empty: k.failed ? <span className="text-text-secondary">Couldn&rsquo;t load · refresh to try again</span> : k.value === 0 ? <span className="inline-flex items-center gap-1 text-text-accent">{k.zero}<Icon name="arrow-right" size={12} /></span> : undefined,
     note: !k.failed && k.value > 0 ? k.sub : undefined,
   });
-  const headline = steps.length ? <>{steps.length === 1 ? "One thing needs you" : `${steps.length} things need you`}</> : inReview ? "BECCI is reviewing your application" : failed.size ? "Some updates couldn’t load" : "You’re all caught up";
 
   return (
     <div data-dashboard className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-      {/* A. Greeting and the count of what needs the member; identity chips underneath. */}
-      <header className="flex flex-col gap-4" data-page-header>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-2">
-            <p className="t-body-m text-text-secondary">{greeting()}, <span className="font-medium text-text-primary">{m.name}</span></p>
-            <h1 id="hello" className="reg-serif text-[30px] leading-[1.1] text-text-primary sm:text-[40px]">{headline}</h1>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <StatusPill tone={ms.tone}>{ms.label}</StatusPill>
-              {category && <span className="t-label-s rounded-[4px] border border-border-default px-2 py-[2px] text-text-secondary">{category.name}</span>}
-              {pState && <span className="t-label-s rounded-[4px] border border-border-default px-2 py-[2px] text-text-secondary" data-passport-state>Passport: {pLive && pEmpty ? "Live · empty" : pState}</span>}
-            </div>
-          </div>
-          <Link href="/passport" className="reg-press t-label-m inline-flex h-10 items-center gap-2 self-start rounded-[6px] border border-border-default px-3.5 text-action-primary hover:border-action-primary sm:self-auto lg:hidden"><Icon name="id-card" size={16} />Digital Passport</Link>
-        </div>
+      {/* A. The home state: membership status, the one next action and where to do it (docs/BECCI_HOME_SCREEN_STATES.md). */}
+      <header className="flex flex-col gap-3" data-page-header>
+        <p className="t-body-m text-text-secondary">{greeting()}, <span className="font-medium text-text-primary">{m.name}</span></p>
+        <HomeHero s={home} hint={["A_registration", "C_kyc"].includes(home.key) && fromPrice ? `Membership plans ${fromPrice.charAt(0).toLowerCase()}${fromPrice.slice(1)} · you pay only after approval.` : undefined} />
         <Hallmark />
       </header>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
-          {/* B. Waiting on BECCI: shown whenever the application is under review. */}
-          {inReview && (
-            <section aria-labelledby="application" className="flex flex-col gap-2 max-lg:order-1" data-review="">
-              <SectionTitle id="application" action={<MoreLink href="/apply">Membership status</MoreLink>}>Your application</SectionTitle>
-              <div className="flex items-start gap-3 border-y border-border-default py-4">
-                <Icon name="check-circle" size={20} className="mt-0.5 shrink-0 text-status-success" />
-                <p className="t-body-m min-w-0 flex-1 text-text-primary">
-                  {steps.length ? "BECCI is reviewing your application." : "Nothing is needed from you while BECCI reviews it."}
-                  {(m.submittedAt || m.appRef) && <span className="t-body-s block text-text-secondary">{m.submittedAt ? `Submitted ${m.submittedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : ""}{m.submittedAt && m.appRef ? " · " : ""}{m.appRef ? `Ref ${m.appRef}` : ""}</span>}
-                </p>
-              </div>
-            </section>
-          )}
-
           {/* Lifetime upgrade: a quiet offer for annual members whose renewal is not yet due (the due case is a task above). */}
           {m.status === "ACTIVE" && !lifetimeNow && life && !(left !== null && left <= 30) && (
             <Link href="/upgrade" className="reg-row flex items-center gap-4 rounded-ds-md border border-border-default px-4 py-3 max-lg:order-1" data-upsell="lifetime">

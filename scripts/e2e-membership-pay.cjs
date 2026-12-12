@@ -39,8 +39,9 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   // ── Desktop: pm1 — registered → plans → approved → pay Affiliate → upgrade to lifetime ──
   const p = await quick("pm1", "ppass1", { width: 1440, height: 960 });
   let me = await reset(quickMobile("pm1"), "TEMPORARY");
-  await p.goto(`${B}/dashboard`); await p.locator("[data-needs]").getByText("Become a BECCI member").first().waitFor();
-  ok(await p.locator("[data-needs]").getByText("From ₹84 a month").count() > 0, "dashboard prompt has no monthly price");
+  await p.goto(`${B}/dashboard`); await p.locator('[data-home-letter="A"], [data-home-letter="C"]').waitFor();
+  ok((await p.locator("[data-home-hint]").innerText()).includes("from ₹84 a month"), "dashboard prompt has no monthly price");
+  ok(!/pay/i.test(await p.locator("[data-home-cta]").innerText()), "registered member is asked to pay");
   await p.goto(`${B}/upgrade`); await p.locator("[data-plans]").waitFor();
   const cards = p.locator("[data-plan]");
   ok(await cards.count() >= 2, "plans not listed");
@@ -55,7 +56,9 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   await p.goto(`${B}/apply`); ok(await p.locator("[data-membership-categories] [data-plan]").count() >= 2, "apply page does not show plans");
 
   me = await reset(quickMobile("pm1"), "APPROVED");
-  await p.goto(`${B}/dashboard`); await p.locator("[data-needs]").getByText("Pay to activate your membership").first().waitFor();
+  await p.goto(`${B}/dashboard`); await p.locator('[data-home-state="E_payment"]').waitFor();
+  ok((await p.locator("[data-home-cta]").innerText()).includes("Complete membership payment"), "approved member has no payment CTA");
+  ok((await p.locator("[data-home-amounts]").innerText()).includes("₹999"), "payment amount not shown on home");
   await p.goto(`${B}/upgrade`); await p.locator(`[data-pay-plan="${affiliate.id}"]`).waitFor();
   ok((await p.locator(`[data-pay-plan="${affiliate.id}"]`).innerText()).includes("Pay ₹999"), "annual pay button wrong");
   await p.waitForTimeout(700); await p.screenshot({ path: `${out}/desktop-plans-approved.png`, fullPage: true });
