@@ -14,13 +14,11 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "28cf036",
-    "branch": "claude/design-upgrade",
-    "contents": "BECCI-TS-000001 membership numbers; DEMO_MEMBERS demo accounts; link preview text on every page",
-    "build": "01a26819-11c2-7e5e-98ba-efc57dc834f0",
-    "date": "2026-12-12T01:44Z",
-    "at": "2026-12-12T01:44Z",
-    "env_changed": false
+    "commit": "ca497db",
+    "branch": "claude/engine-opportunities",
+    "contents": "BECCI Engine Opportunities & Schemes (/discover, /admin/engine, /api/cron/engine); email/card tagline; title separator dots removed",
+    "build": "01a2687f-962b-72cc-ad80-da9ca3fbd8e7",
+    "date": "2026-12-12"
   },
   "member_resets": [
     {
