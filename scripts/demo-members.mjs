@@ -1,13 +1,19 @@
 // Demo accounts for testing and demos (owner request, 12 Dec 2026). Runs on every build; idempotent.
 // DEMO_MEMBERS (hPanel env) = "Name:10-digit-mobile,Name:10-digit-mobile". The Nth entry holds BECCI-TS-DEMO-0N
-// (memberNo 900000+N), active with no fee and no expiry. An existing account keeps its data and role; a missing one is
+// (memberNo 900000+N), active with no fee and no expiry. Client numbers are BECCI-<state>-000001 up (src/lib/member-no.ts). An existing account keeps its data and role; a missing one is
 // created with just name and mobile (the person signs in with OTP and completes the profile). Client numbers
 // (BECCI-TS-000001 up) are never used by demos. Mobiles are never logged.
 import { PrismaClient } from "@prisma/client";
 const BASE = 900000;
 const list = String(process.env.DEMO_MEMBERS || "").split(",").map((s) => s.trim()).filter(Boolean);
-if (!list.length) { console.log("demo members: none configured"); process.exit(0); }
 const db = new PrismaClient();
+// Build-log report (numbers only, no personal data): older pre per-state numbers still held, and the state counters.
+{
+  const older = (await db.member.findMany({ where: { memberNo: { not: null, lt: 1000000 } }, select: { memberNo: true }, orderBy: { memberNo: "asc" } })).map((m) => m.memberNo);
+  const counters = await db.counter.findMany({ where: { name: { startsWith: "member-st-" } } });
+  console.log(`membership numbers: older numbers held ${older.length ? older.join(", ") : "none"}; state counters ${counters.length ? counters.map((c) => `${c.name}=${c.value}`).join(", ") : "none yet (next client per state gets 000001)"}`);
+}
+if (!list.length) { console.log("demo members: none configured"); await db.$disconnect(); process.exit(0); }
 const today = () => { const d = new Date(Date.now() + 5.5 * 36e5); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); };
 try {
   for (const [i, entry] of list.entries()) {

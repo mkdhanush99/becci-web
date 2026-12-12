@@ -30,7 +30,7 @@ export const termEnd = (from: Date) => addDays(addMonths(from, termMonths()), -1
 export const daysLeft = (validUntil: Date | null, now = today()) => (validUntil ? Math.round((validUntil.getTime() - now.getTime()) / 864e5) : null);
 
 export { formatMemberNo } from "./member-no";
-import { formatMemberNo, DEMO_MEMBER_BASE, isDemoMemberNo } from "./member-no";
+import { formatMemberNo, isDemoMemberNo, stateNumber, STATE_BLOCK } from "./member-no";
 
 export type MembershipState = {
   active: boolean; memberNo: string | null; category: string | null; fee: number | null;
@@ -48,15 +48,25 @@ export function membershipState(m: { status: string; memberNo: number | null; me
 }
 
 /**
- * Client membership numbers BECCI-TS-000001 upward, from their own counter ("member-ts", starts at 1). A number already
- * held (for example by an admin numbered under the old scheme) is skipped; the demo range is never issued.
+ * Client membership numbers: BECCI-<state code>-000001 upward, one counter per state ("member-st-36" for Telangana),
+ * from the member's registered state. A number shown the same way by an older (pre per-state) Telangana number is
+ * skipped, so no two members ever display the same membership number. Demo numbers are never issued here.
  */
-async function nextMemberNo() {
+async function nextMemberNo(state: string | null | undefined) {
+  const st = stateNumber(state);
   for (;;) {
-    const n = await nextNumber("member-ts");
-    if (n >= DEMO_MEMBER_BASE) throw new Error("Membership number range exhausted");
-    if (!(await db.member.findUnique({ where: { memberNo: n }, select: { id: true } }))) return n;
+    const seq = await nextNumber(`member-st-${st}`);
+    if (seq >= STATE_BLOCK) throw new Error("Membership number range exhausted");
+    const n = st * STATE_BLOCK + seq;
+    const clash = await db.member.findFirst({ where: { memberNo: { in: st === 36 ? [n, seq] : [n] } }, select: { id: true } });
+    if (!clash) return n;
   }
+}
+
+/** Registered state: the member column, else the registration form. */
+function memberState(m: { state: string; data: string }) {
+  if (m.state) return m.state;
+  try { const r = (JSON.parse(m.data || "{}") as { reg?: Record<string, unknown> }).reg ?? {}; return String(r.state ?? r.addrState ?? ""); } catch { return ""; }
 }
 
 /**
@@ -69,7 +79,7 @@ export async function activateMembership(memberId: string, actorId: string, opts
   if (!m) throw new Error("Member not found");
   const data: Record<string, unknown> = { status: "ACTIVE" };
   if (opts.categoryId) data.categoryId = opts.categoryId;
-  if (!m.memberNo) data.memberNo = await nextMemberNo();
+  if (!m.memberNo) data.memberNo = await nextMemberNo(memberState(m));
   if (!m.memberSince) data.memberSince = new Date();
   // A lifetime category has no end date: the term starts today and never expires or renews.
   const catId = opts.categoryId ?? m.categoryId;
@@ -92,7 +102,7 @@ export async function renewMembership(memberId: string, actorId: string, reason:
   const t = today();
   const from = m.validUntil && m.validUntil >= t ? addDays(m.validUntil, 1) : t;
   const until = termEnd(from);
-  await db.member.update({ where: { id: memberId }, data: { status: "ACTIVE", validFrom: from, validUntil: until, memberNo: m.memberNo ?? (await nextMemberNo()), memberSince: m.memberSince ?? new Date() } });
+  await db.member.update({ where: { id: memberId }, data: { status: "ACTIVE", validFrom: from, validUntil: until, memberNo: m.memberNo ?? (await nextMemberNo(memberState(m))), memberSince: m.memberSince ?? new Date() } });
   await audit(actorId, "membership:renew", memberId, `${istDay(from)} to ${istDay(until)}${reason ? ` · ${reason}` : ""}`);
   if (m.status === "EXPIRED") await statusEmail(m, "ACTIVE", "Your membership has been renewed.", "EXPIRED");
   await notify(memberId, "Membership renewed", `Valid until ${until.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.`, "/profile");
