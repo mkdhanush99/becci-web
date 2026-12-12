@@ -16,7 +16,7 @@
   "last_deploy": {
     "commit": "189fa9e",
     "branch": "claude/mobile-ux",
-    "contents": "Per-state membership numbers BECCI-<state>-000001 up; BECCI Engine Opportunities & Schemes",
+    "contents": "Mobile-first UX: home states A-G, 5-tab bar, Activities, birthday greetings, web push, profile sections, PWA icons, journey funnel",
     "build": "01a26949-7749-739d-8f00-5d8d528abb93",
     "date": "2026-12-12",
     "at": "2026-12-12T08:08:29Z"
