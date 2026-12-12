@@ -117,7 +117,7 @@ export function MembershipCard({ d }: { d: CardData }) {
             <Button type="button" variant="ghost" className="!text-text-on-inverse hover:!bg-bg-inverse-raised motion-reduce:hidden" onClick={replay} iconLeft="refresh">Replay</Button>
             {d.passport && <ShareButton title={`${d.name} · BECCI Digital Passport`} url={d.passport.url} label="Share Passport" />}
           </div>
-          <p className="mc-copy font-[family-name:var(--font-serif4)] t-quote text-text-on-inverse-muted" style={{ ["--i" as string]: 4 }}>Where Community Meets Commerce.</p>
+          <p className="mc-copy font-[family-name:var(--font-serif4)] t-quote text-text-on-inverse-muted" style={{ ["--i" as string]: 4 }}>Building Businesses · Building Bharat</p>
         </div>
 
         {/* Stage: the card rises out of the sleeve. Overflow is clipped at the sleeve's lower edge. */}

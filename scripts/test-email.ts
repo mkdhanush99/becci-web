@@ -24,7 +24,7 @@ for (const k of keys) test(`template ${k}: subject, preview, html, text, brand, 
   assert.ok(m.preview.length > 5, "preview");
   assert.match(m.html, /<!doctype html>/i);
   assert.match(m.html, /becci-logo-white\.png/, "official logo");
-  assert.match(m.html, /Where Community Meets Commerce\./);
+  assert.match(m.html, /Building Businesses · Building Bharat/);
   assert.match(m.html, /H No\.1-10-176, AltF Green Tower, Main Road, Begumpet-500016, Telangana, India\./);
   assert.match(m.html, /grievance@becci\.in/);
   if (TEMPLATES[k].category === "invoices") assert.ok(!/\/settings\/communication/.test(m.html) && m.html.includes("sent you an invoice"), "customer email: no member preferences link, explains why it was received");
