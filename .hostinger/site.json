@@ -14,10 +14,10 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "ca497db",
+    "commit": "7d888f7",
     "branch": "claude/engine-opportunities",
-    "contents": "BECCI Engine Opportunities & Schemes (/discover, /admin/engine, /api/cron/engine); email/card tagline; title separator dots removed",
-    "build": "01a2687f-962b-72cc-ad80-da9ca3fbd8e7",
+    "contents": "Per-state membership numbers BECCI-<state>-000001 up; BECCI Engine Opportunities & Schemes",
+    "build": "01a2689b-7faf-7b37-bd3a-339e11e9c175",
     "date": "2026-12-12"
   },
   "member_resets": [
