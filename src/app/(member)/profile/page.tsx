@@ -20,6 +20,7 @@ import { SETTINGS_DONE, accountGroups } from "../settings/groups";
 import { kycStatus } from "@/lib/kyc";
 import { VerifiedTick } from "@/design/VerifiedTick";
 import { KycKybCard } from "@/app/kyc/KycKybCard";
+import { formatMemberNo } from "@/lib/member-no";
 
 /** Term dates are stored as the UTC midnight of the IST day; "local" is a real timestamp shown in IST. */
 const termDay = (d: Date, kind: "term" | "local" = "term") => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: kind === "term" ? "UTC" : "Asia/Kolkata" });
@@ -69,7 +70,7 @@ async function MembershipTab({ id, dl, kycDone }: { id: string; dl?: string; kyc
   const kyc = kycStatus(m.data, bizs.map((b) => b.data));
   const view = memberView(m);
   const ms = membershipState(m);
-  const memberNo = m.memberNo ? `BECCI-${String(m.memberNo).padStart(6, "0")}` : null;
+  const memberNo = formatMemberNo(m.memberNo);
   const features = m.category?.features ? m.category.features.split(",").map((s) => s.trim()).filter(Boolean) : [];
   const registeredOn = m.submittedAt ?? m.createdAt;
 

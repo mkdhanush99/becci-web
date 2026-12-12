@@ -9,7 +9,7 @@ import { ShareButton } from "@/design/ShareButton";
 export type CardData = {
   active: boolean;
   name: string;
-  memberNo: string | null; // "BECCI-000184", only for an active membership
+  memberNo: string | null; // "BECCI-TS-000184", only for an active membership
   registrationId: string; // "BDP-TS-2026-000184"
   category: string | null;
   statusLabel: string;

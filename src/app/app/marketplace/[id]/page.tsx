@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { people } from "@/lib/people";
 import { KINDS } from "@/lib/market";
 import { replyListing, reportListing } from "../actions";
+import { formatMemberNo } from "@/lib/member-no";
 
 export default async function ListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ reported?: string }> }) {
   const m = await requireMember();
@@ -23,7 +24,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
       <article className="card">
         <div className="flex flex-wrap gap-2"><span className="pill">{KINDS[l.kind]}</span><span className="pill bg-teal/10 text-teal">{l.category}</span>{owner && <span className="pill">{l.status}</span>}</div>
         <h1 className="mt-2 text-2xl">{l.title}</h1>
-        <p className="text-sm text-slate">By {who[l.memberId]?.name} (#{who[l.memberId]?.memberNo}) {who[l.memberId]?.business && `· ${who[l.memberId]?.business}`} · ✓ Verified member</p>
+        <p className="text-sm text-slate">By {who[l.memberId]?.name} ({formatMemberNo(who[l.memberId]?.memberNo)}) {who[l.memberId]?.business && `· ${who[l.memberId]?.business}`} · ✓ Verified member</p>
         <p className="mt-3 whitespace-pre-line">{l.description}</p>
         <dl className="mt-3 flex flex-wrap gap-x-6 text-sm"><div><dt className="inline text-slate">Location: </dt><dd className="inline">{l.location || "—"}</dd></div><div><dt className="inline text-slate">Quantity: </dt><dd className="inline">{l.quantity || "—"}</dd></div><div><dt className="inline text-slate">Budget: </dt><dd className="inline">{l.budget || "—"}</dd></div></dl>
       </article>

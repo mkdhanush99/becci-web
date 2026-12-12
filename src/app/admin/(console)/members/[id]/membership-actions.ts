@@ -12,6 +12,7 @@ import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 import { audit } from "@/lib/auth";
 import { METHODS, PURPOSES, activateMembership, correctTerm, fromDay, recordPayment, renewMembership, today, voidPayment, type Method, type Purpose } from "@/lib/membership";
+import { formatMemberNo } from "@/lib/member-no";
 
 export type MState = { error?: string; done?: string; values?: Record<string, string> } | null;
 
@@ -127,7 +128,7 @@ export async function activateAction(_: MState, fd: FormData): Promise<MState> {
   const u = await activateMembership(memberId, a.id, { categoryId: cat.id });
   await audit(a.id, `status:${m.status}→ACTIVE`, `${m.name} (${memberId})`, feeNote);
   await statusEmail(u, "ACTIVE", "", m.status);
-  await notify(memberId, "Your membership is active", `${cat.name}. Membership number ${u.memberNo ? `BECCI-${String(u.memberNo).padStart(6, "0")}` : ""}.`, "/profile");
+  await notify(memberId, "Your membership is active", `${cat.name}. Membership number ${u.memberNo ? formatMemberNo(u.memberNo) : ""}.`, "/profile");
   back(memberId);
   // The Activate form is gone once the member is active, so confirm on the page itself.
   redirect(`/admin/members/${memberId}?tab=membership&done=activated`);

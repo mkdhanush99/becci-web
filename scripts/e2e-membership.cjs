@@ -62,14 +62,14 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     // Activate
     await actForm.locator('select[name=categoryId]').selectOption('2');
     await actForm.getByRole('button', { name: 'Activate membership' }).click();
-    await ap.getByText(/Membership activated: Networking Membership, membership number BECCI-\d{6}/).waitFor();
+    await ap.getByText(/Membership activated: Networking Membership, membership number BECCI-TS-\d{6}/).waitFor();
     let a1 = await db.member.findUnique({ where: { id: A0.id } });
     ok(a1.status === 'ACTIVE' && a1.memberNo && a1.validUntil && a1.certificateAt, 'activation incomplete');
     ok(a1.validFrom.toISOString().slice(0, 10) === istToday(), 'term does not start today');
     const expectedEnd = new Date(a1.validFrom); expectedEnd.setUTCMonth(expectedEnd.getUTCMonth() + 12); expectedEnd.setUTCDate(expectedEnd.getUTCDate() - 1);
     ok(a1.validUntil.getTime() === expectedEnd.getTime(), 'term is not 12 months');
     await ap.goto(`${B}/admin/members/${A0.id}?tab=membership`);
-    await ap.getByTestId('ms-Membership no.').filter({ hasText: /BECCI-\d{6}/ }).waitFor();
+    await ap.getByTestId('ms-Membership no.').filter({ hasText: /BECCI-TS-\d{6}/ }).waitFor();
     await ap.screenshot({ path: `${out}/admin-membership.png`, fullPage: true });
     console.log('activation OK', a1.memberNo);
 
@@ -110,7 +110,7 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     const rt = pdfText(await rec.body()); ok(rt.includes(voided.receiptNo) && rt.includes('Voided') && rt.includes('not a tax invoice'), 'receipt content');
     const cert = await actx.request.get(`${B}/api/membership/certificate?member=${A0.id}`);
     ok(cert.status() === 200, 'certificate pdf (admin)');
-    const ct = pdfText(await cert.body()); ok(ct.includes(A0.name) && ct.includes(`BECCI-${String(a1.memberNo).padStart(6, '0')}`) && /valid until/i.test(ct), 'certificate content');
+    const ct = pdfText(await cert.body()); ok(ct.includes(A0.name) && ct.includes(`BECCI-TS-${String(a1.memberNo).padStart(6, "0")}`) && /valid until/i.test(ct), 'certificate content');
     console.log('admin PDFs OK');
 
     // Member side

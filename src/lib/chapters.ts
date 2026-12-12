@@ -7,6 +7,7 @@ import { audit } from "./auth";
 import { notify } from "./people";
 import { phase } from "./events";
 import { parseEventState } from "./meetings";
+import { parseMemberNo } from "./member-no";
 
 const LIVE = ["ACTIVE", "APPROVED", "SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"];
 export const MAX_CHAPTERS = 3;
@@ -282,8 +283,9 @@ export async function saveChapter(adminId: string, id: number | null, i: Chapter
 export async function adminAdd(adminId: string, chapterId: number, who: string, role: string): Promise<{ ok: true; name: string } | Fail> {
   const c = await db.chapter.findUnique({ where: { id: chapterId } });
   if (!c) return { error: "Chapter not found." };
-  const q = clean(who, 30).replace(/^BECCI-?/i, "");
-  const m = /^\d{10}$/.test(q) ? await db.member.findUnique({ where: { mobile: q } }) : /^\d{1,9}$/.test(q) ? await db.member.findUnique({ where: { memberNo: Number(q) } }) : null;
+  const q = clean(who, 30);
+  const no = parseMemberNo(q);
+  const m = /^\d{10}$/.test(q) ? await db.member.findUnique({ where: { mobile: q } }) : no ? await db.member.findUnique({ where: { memberNo: no } }) : null;
   if (!m || !LIVE.includes(m.status)) return { error: "No active member with that member number or mobile.", field: "who" };
   const r = isRole(role) ? role : "member";
   const existing = await db.chapterMember.findUnique({ where: { chapterId_memberId: { chapterId, memberId: m.id } } });

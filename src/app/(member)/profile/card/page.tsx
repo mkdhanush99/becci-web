@@ -12,6 +12,7 @@ import { passportQrSvg, passportUrl } from "@/lib/passport";
 import { day } from "@/lib/format";
 import { Icon } from "@/design/ui";
 import { MembershipCard, type CardData } from "./MembershipCard";
+import { formatMemberNo } from "@/lib/member-no";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Membership card · BECCI Digital Passport" };
@@ -32,7 +33,7 @@ export default async function MembershipCardPage() {
   const d: CardData = {
     active,
     name: m.name,
-    memberNo: active && m.memberNo ? `BECCI-${String(m.memberNo).padStart(6, "0")}` : null,
+    memberNo: active ? formatMemberNo(m.memberNo) : null,
     registrationId: registrationId(m.tempNo, reg.state ?? "", at) || "Not issued yet",
     category: active ? m.category?.name ?? null : null,
     statusLabel: active ? "Active" : status.label,

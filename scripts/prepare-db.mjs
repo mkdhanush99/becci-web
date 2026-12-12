@@ -12,3 +12,4 @@ execSync("node scripts/reset-members.mjs", { stdio: "inherit" }); // one-shot, o
 execSync("node prisma/seed.mjs", { stdio: "inherit" });
 execSync("node scripts/migrate-one-to-one.mjs", { stdio: "inherit" });
 execSync("node scripts/backfill-member-location.mjs", { stdio: "inherit" });
+execSync("node scripts/demo-members.mjs", { stdio: "inherit" }); // DEMO_MEMBERS: demo accounts, no fee, no expiry

@@ -3,6 +3,7 @@ import "server-only";
 import { after } from "next/server";
 import { fmtTemp, STATUS } from "../org";
 import { sendEmail, sendNow } from "./send";
+import { formatMemberNo } from "@/lib/member-no";
 
 export { sendEmail, sendNow } from "./send";
 export { adminAlert } from "./admin-alerts";
@@ -28,7 +29,7 @@ export function statusEmail(m: M, status: string, note = "", prev = "") {
     case "ACTIVE":
       if (prev === "HOLD") return sendEmail("suspended", to, { name: m.name, reason: note || "Your membership is active again.", restored: true }, e);
       // The welcome letter is sent once, and only when the membership status is actually ACTIVE.
-      return sendEmail("welcome", to, { name: m.name, memberNo: m.memberNo ? `BECCI-${String(m.memberNo).padStart(6, "0")}` : undefined, category: m.category?.name }, { entity: "welcome" });
+      return sendEmail("welcome", to, { name: m.name, memberNo: formatMemberNo(m.memberNo) ?? undefined, category: m.category?.name }, { entity: "welcome" });
     default: {
       const s = STATUS[status];
       if (!s) return;

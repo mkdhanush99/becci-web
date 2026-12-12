@@ -29,7 +29,8 @@ function addMonths(d: Date, n: number) { const x = new Date(d); x.setUTCMonth(x.
 export const termEnd = (from: Date) => addDays(addMonths(from, termMonths()), -1);
 export const daysLeft = (validUntil: Date | null, now = today()) => (validUntil ? Math.round((validUntil.getTime() - now.getTime()) / 864e5) : null);
 
-export const formatMemberNo = (n: number | null | undefined) => (n ? `BECCI-${String(n).padStart(6, "0")}` : null);
+export { formatMemberNo } from "./member-no";
+import { formatMemberNo, DEMO_MEMBER_BASE, isDemoMemberNo } from "./member-no";
 
 export type MembershipState = {
   active: boolean; memberNo: string | null; category: string | null; fee: number | null;
@@ -42,17 +43,20 @@ export function membershipState(m: { status: string; memberNo: number | null; me
     active: m.status === "ACTIVE", memberNo: formatMemberNo(m.memberNo), category: m.category?.name ?? null, fee: m.category?.fee ?? null,
     memberSince: m.memberSince, validFrom: m.validFrom, validUntil: m.validUntil, daysLeft: left,
     due: m.status === "ACTIVE" && left !== null && left <= DUE_DAYS, lapsed: m.status === "EXPIRED",
-    lifetime: m.status === "ACTIVE" && !m.validUntil && m.category?.term === "lifetime",
+    lifetime: m.status === "ACTIVE" && !m.validUntil && (m.category?.term === "lifetime" || isDemoMemberNo(m.memberNo)),
   };
 }
 
-/** Membership numbers come from a counter seeded once above any number already issued (legacy max+1 numbering). */
+/**
+ * Client membership numbers BECCI-TS-000001 upward, from their own counter ("member-ts", starts at 1). A number already
+ * held (for example by an admin numbered under the old scheme) is skipped; the demo range is never issued.
+ */
 async function nextMemberNo() {
-  if (!(await db.counter.findUnique({ where: { name: "member" } }))) {
-    const max = (await db.member.aggregate({ _max: { memberNo: true } }))._max.memberNo ?? 1000;
-    await db.counter.upsert({ where: { name: "member" }, update: {}, create: { name: "member", value: Math.max(1000, max) } });
+  for (;;) {
+    const n = await nextNumber("member-ts");
+    if (n >= DEMO_MEMBER_BASE) throw new Error("Membership number range exhausted");
+    if (!(await db.member.findUnique({ where: { memberNo: n }, select: { id: true } }))) return n;
   }
-  return nextNumber("member");
 }
 
 /**

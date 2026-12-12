@@ -27,7 +27,7 @@ export const TEMPLATES = {
   }),
   // 2 — Welcome letter (only sent when membership status is ACTIVE)
   welcome: def<Named & { memberNo?: string; category?: string }>({
-    category: "account", title: "Welcome letter", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184", category: "Networking Membership" },
+    category: "account", title: "Welcome letter", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-TS-000184", category: "Networking Membership" },
     render: (d) => mk("account", "Welcome to BECCI — your membership is active", "Your membership is now active. Here is how to make the most of it.", "Letter of welcome", `Welcome to BECCI, ${d.name.split(" ")[0]}`, [
       greet(d.name),
       lead("On behalf of the Bahujan Entrepreneurs Chamber for Commerce & Industry, it is our privilege to welcome you as a member."),
@@ -146,7 +146,7 @@ export const TEMPLATES = {
   // 10 — Certificate issued (first activation)
   // Official membership certificate: sent once, with the PDF attached, after approval, payment confirmation and issue.
   certificate: def<Named & { certNo: string; memberNo: string; category: string; verifyUrl: string }>({
-    category: "account", title: "Official membership certificate", sample: { name: "Lakshmi Murthy", certNo: "BECCI-CERT-2026-000184", memberNo: "BECCI-000184", category: "Associate Membership", verifyUrl: "https://member.becci.in/verify/certificate/sample-token" },
+    category: "account", title: "Official membership certificate", sample: { name: "Lakshmi Murthy", certNo: "BECCI-CERT-2026-000184", memberNo: "BECCI-TS-000184", category: "Associate Membership", verifyUrl: "https://member.becci.in/verify/certificate/sample-token" },
     render: (d) => mk("account", "Your Official BECCI Membership Certificate", "Your official BECCI Membership Certificate is attached.", "Membership certificate", "Your Official BECCI Membership Certificate", [
       greet(d.name), lead("Welcome to BECCI."),
       para("We are pleased to share your official Membership Certificate confirming your membership with Bahujan Entrepreneurs Chamber for Commerce & Industry."),

@@ -9,6 +9,7 @@ import {
   Landmark, MapPin, ShieldCheck, Stamp, UserRoundCheck,
 } from "lucide-react";
 import Symbol3D from "@/components/Symbol3D";
+import { formatMemberNo } from "@/lib/member-no";
 
 const DOC_STATUS: Record<string, string> = { UPLOADED: "Uploaded", UNDER_REVIEW: "Under review", VERIFIED: "Verified", REJECTED: "Rejected", REUPLOAD: "Re-upload required" };
 const FLOW = ["TEMPORARY", "SUBMITTED", "UNDER_VERIFICATION", "APPROVED", "ACTIVE"];
@@ -58,7 +59,7 @@ export default async function Dashboard() {
   const strong = matched.filter((x) => x.r.label === "strong").length;
   const schemesHref = can(m, "schemes") ? "/app/schemes" : "/schemes";
   const supportHref = can(m, "support") ? "/app/support" : "/contact";
-  const idLabel = m.memberNo ? `Member #${m.memberNo}` : fmtTemp(m.tempNo);
+  const idLabel = m.memberNo ? formatMemberNo(m.memberNo)! : fmtTemp(m.tempNo);
   const stageNote = (i: number) => i < step ? "Completed" : i === step ? (bad ? st.label : "In progress") : "Pending";
   const docTone = (s?: string) => s === "VERIFIED" ? "pill-gold" : s && ["REJECTED", "REUPLOAD"].includes(s) ? "pill-red" : s ? "pill" : "pill text-slate";
 
