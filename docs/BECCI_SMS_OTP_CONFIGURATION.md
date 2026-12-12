@@ -27,7 +27,7 @@
 `SMS_PROVIDER` takes an ordered list. Each provider is tried until one accepts the OTP. The Fast2SMS message IDs are OTP `238432` and Application Received `238431`.
 
 - **PE-TM chain verified 12 Dec 2026:** a Fast2SMS DLT test OTP (template 238432, header `BECCII`, entity 1001138213575741076) was delivered to the test handset. Fast2SMS DLT Manager shows the entity, header and both templates as Approved.
-- **Set now:** `SMS_PROVIDER=fast2sms,blacksms`. Fast2SMS (DLT) is primary and BlackSMS is the fallback.
+- **Set now (12 Dec 2026, BlackSMS removed):** `SMS_PROVIDER=fast2sms`, `SMS_API_KEY` = the Fast2SMS API key, `SMS_SENDER_ID=BECCII`, `SMS_DLT_TEMPLATE_ID_OTP=238432`, `SMS_DLT_TEMPLATE_ID_APP_RECEIVED=238431`. Without the template id Fast2SMS refuses to send, and with `blacksms` in the list the OTP silently went out through BlackSMS instead.
 - **Before 12 Dec 2026:** `SMS_PROVIDER=blacksms,fast2sms`, while the PE-TM binding was pending.
 - **Credentials:** `FAST2SMS_API_KEY`, `FAST2SMS_SENDER_ID=BECCII`, `BLACKSMS_API_KEY`, `BLACKSMS_SENDER_ID`. Each provider falls back to `SMS_API_KEY` / `SMS_SENDER_ID`.
 - **Limit:** failover only covers API errors. Fast2SMS accepts a message and reports operator rejection later (for example 11 Dec 2026: `PE_TM_Hash is not valid/ not available / Blank`), so do not put Fast2SMS first until a test SMS is delivered.
