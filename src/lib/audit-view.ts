@@ -58,6 +58,7 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^event\.create$/, () => "Event created"], [/^event\.cancel$/, () => "Event cancelled"], [/^event\.qr_enable$/, () => "Shared check-in QR enabled"],
   [/^event\.checkin_pass$/, () => "Checked a member in (entry pass)"], [/^event\.checkin_admin$/, () => "Checked a member in (register)"],
   [/^event\.qr_checkin$/, () => "Checked in with the shared QR"], [/^event\.rsvp_going$/, () => "Registered for an event"], [/^event\.rsvp_declined$/, () => "Cancelled event registration"], [/^event\.rsvp_maybe$/, () => "Replied maybe to an event"],
+  [/^member:edit$/, () => "Edited member details"], [/^member:edit_mobile$/, () => "Changed a member's mobile"], [/^member:delete$/, () => "Deleted a member account"],
   [/^enquiry:reply$/, () => "Replied to an enquiry"], [/^enquiry:closed$/, () => "Enquiry closed"], [/^enquiry:spam$/, () => "Enquiry reported as spam"], [/^enquiry:reopen$/, () => "Enquiry reopened"],
 ];
 export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const m = a.match(re); if (m) return f(m); } return a; };

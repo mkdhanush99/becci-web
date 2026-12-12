@@ -24,6 +24,7 @@ _Last updated: 2026-12-01_
 | Marketplace & B2B Commerce Phase 2 (`/marketplace`, `/marketplace/item/[id]`, `/admin/marketplace`) | ✅ Done, tested |
 | Business Networking & Community Phase 2 (`/networking` — discover, connections, communities, discussions, collaborations, referrals) | ✅ Done, tested |
 | Admin: edit member details end to end (`/admin/members/[id]/edit`, permission `members.edit`, reason + audit + member notice) | ✅ Done, tested (branch `claude/admin-member-edit`) |
+| Admin: delete a member account permanently (`/admin/members/[id]/delete`, permission `members.delete`, Super admin only; typed mobile + reason; DB backup first; audited) | ✅ Done, tested (branch `claude/admin-member-edit-live`) |
 | Mobile Experience & PWA Phase 4 (`manifest.ts`, `sw.js`, `/offline`, mobile nav + quick actions, push preferences, mobile `UploadTile`, `ShareButton`) | ✅ Done, tested |
 | External module: Digital Passport presentation | Brief issued (`docs/modules/PASSPORT_BRIEF.md`) — awaiting package |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |

@@ -1,6 +1,8 @@
 # NEXT_SESSION
 
-> **Latest (2026-12-12, branch `claude/admin-member-edit`):** Admin "Edit details" on the member record (`/admin/members/[id]/edit`): identity, contact (incl. sign-in mobile), address, registration type and profession, community, role-profile answers, business basics. Permission `members.edit` (Super admin, Membership officer), reason required, audited (field names only), member notified. Not merged or deployed. Test: sign in as a Super admin, open a member, Edit details, change a field, save with a reason; check the Audit tab and the member's notifications.
+> **Latest (2026-12-12, branch `claude/admin-member-edit-live`, built on `claude/mobile-ux` which is what production runs):** Admin "Delete account" on the member record (`/admin/members/[id]/delete`, `members.delete`, Super admin only): type the member's mobile + reason; backup first; everything linked removed; mobile can register again. See `src/lib/member-delete.ts`.
+>
+> **Earlier (2026-12-12):** Admin "Edit details" on the member record (`/admin/members/[id]/edit`): identity, contact (incl. sign-in mobile), address, registration type and profession, community, role-profile answers, business basics. Permission `members.edit` (Super admin, Membership officer), reason required, audited (field names only), member notified. Not merged or deployed. Test: sign in as a Super admin, open a member, Edit details, change a field, save with a reason; check the Audit tab and the member's notifications.
 > **Handover to Antigravity:** read `docs/ANTIGRAVITY_MASTER_HANDOFF.md` first. It is the authoritative state, roadmap and queue.
 _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 

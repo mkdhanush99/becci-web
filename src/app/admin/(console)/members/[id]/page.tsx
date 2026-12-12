@@ -69,6 +69,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
       <AdminHeader title={m.name} lead={`${regId} · registered ${day(m.createdAt)}`}
         actions={<div className="flex flex-wrap gap-3">
           {canAct(a.adminRole, "members.edit") && <ButtonLink href={`/admin/members/${id}/edit`} variant="secondary" iconLeft="pencil">Edit details</ButtonLink>}
+          {canAct(a.adminRole, "members.delete") && <ButtonLink href={`/admin/members/${id}/delete`} variant="ghost" iconLeft="trash">Delete account</ButtonLink>}
           <RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />
         </div>} />
       {(await searchParams).done === "edited" && <div role="status" className="mb-4 rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Details saved. The change and your reason are in the audit log, and the member has been notified.</div>}

@@ -63,3 +63,4 @@ member-becci-in.env
 # Impeccable live-server runtime state
 .impeccable/live/
 prisma/.payforms-*.done
+prisma/backups/

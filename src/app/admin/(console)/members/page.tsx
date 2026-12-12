@@ -19,7 +19,7 @@ const COMPLETION: Record<string, [number, number, string]> = { low: [0, 49, "Bel
 
 export default async function Members({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const a = await requireAdmin("members.view", "see", { scoped: true });
-  const sp = await searchParams;
+  const { done, ...sp } = await searchParams;
   const { q = "", state = "", role = "", status = "", completion = "", flag = "", page = "1" } = sp;
   const publicOnly = level(a.adminRole, "members.view") === "public";
   const contactSearch = canAct(a.adminRole, "members.reveal");
@@ -47,6 +47,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
     <>
       <AdminHeader title="Members" lead={`${a.scope.national ? "" : `Your jurisdiction: ${describeScope(a.scope)}. `}Search by registration ID, name, state, district, profession or status.${contactSearch ? " Mobile and email search is available to your role." : " Contact data is searchable only for roles allowed to see it."}`}
         actions={<div className="flex flex-wrap items-start gap-2">{canAct(a.adminRole, "operations") && <BirthdayButton today={(await birthdaysToday().catch(() => [])).length} />}{!publicOnly && <a href={qs({}).replace("/admin/members?", "/admin/members/export?")} className={btnClass("secondary")}>Export (audited)</a>}</div>} />
+      {done === "deleted" && <div role="status" className="mb-4 rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Account deleted. The mobile number can register again from the start. A database backup was kept on the server and the deletion is in the audit log.</div>}
       <FilterBar action="/admin/members" hidden={flag ? { flag } : undefined}>
         <FilterSearch value={q} placeholder="Search members" />
         <FilterSelect name="state" value={state} label="State" options={states.map((s) => [s, s])} />
