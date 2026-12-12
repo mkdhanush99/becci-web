@@ -3,7 +3,7 @@ import "server-only";
 // (30-day result reuse + in-flight de-duplication), per-member limits, provider-outcome classification and
 // the VerificationHistory record. Credentials stay in src/lib/idspay.ts; nothing here logs a number or a key.
 import { db } from "../db";
-import type { IdspayResult } from "../idspay";
+import { safeProviderMessage, type IdspayResult } from "../idspay";
 
 export type CheckType = "cin" | "udyam" | "gst";
 /** verified: provider returned the record. not_verified: provider answered but found no record / rejected the number.
@@ -112,7 +112,8 @@ async function callProvider(spec: ServiceSpec, number: string, actorId: string):
   }
   const mapped = r.ok ? spec.map(r.data) : null;
   const status: CheckStatus = mapped ? "verified" : classify(r);
-  if (status === "auth_error" || status === "provider_error") console.error(`[verification] ${spec.type} ${status}: HTTP ${r.transportStatus}/${r.httpStatus}`);
+  // Every unsuccessful provider answer is logged with the provider's own reason (no number, credentials masked).
+  if (status !== "verified") console.error(`[verification] ${spec.type} ${status}: HTTP ${r.transportStatus}/${r.httpStatus} ${safeProviderMessage(r.message)}`);
   const h = await record(spec, actorId, number, status, mapped?.name ?? "", mapped?.fields ?? [], r.ref, r.httpStatus);
   return out(spec, status, number, { name: mapped?.name ?? "", fields: mapped?.fields ?? [], ref: r.ref, historyId: h.id,
     message: status === "not_verified" && r.message ? `${MESSAGE.not_verified} Provider message: ${r.message.slice(0, 160)}` : MESSAGE[status] });

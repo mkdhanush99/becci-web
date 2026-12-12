@@ -47,6 +47,13 @@ export async function idspayCall(service: IdspayService, endpoint: string, body:
   return { httpStatus: code, transportStatus: res.status, ok, message: json.status?.message || json.message || (json.result_code ? `result_code ${json.result_code}` : `HTTP ${res.status}`), data, ref };
 }
 
+/** The provider's status message, safe to log: credentials masked, long digit runs (IDs, numbers) cut, length capped. */
+export function safeProviderMessage(msg: string) {
+  let m = String(msg || "").replace(/\s+/g, " ").slice(0, 200);
+  for (const k of [process.env.IDSPAY_API_KEY, process.env.IDSPAY_TOKEN_ID, process.env.IDSPAY_API_ID]) if (k && k.length > 3) m = m.split(k).join("***");
+  return m.replace(/\d{6,}/g, "#");
+}
+
 // ---------- Company CIN ----------
 export const CIN_RE = /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/;
 
