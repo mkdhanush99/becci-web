@@ -14,12 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "4c2ff91",
+    "commit": "778511a",
     "branch": "claude/design-upgrade",
-    "contents": "Registration: instant already-registered mobile check, permanent then correspondence address (optional), Register sends code directly; self-hosted fonts (fixes Google Fonts build failure); member reset token removed",
-    "build": "01a267a1-c9ce-7251-a308-da46da2730d2",
-    "date": "2026-12-12T00:26:00Z",
-    "at": "2026-12-12T00:26:00Z",
+    "contents": "Finish KYC & KYB card (KYC | KYB toggle) on My Profile and Verification; DigiLocker from profile; Udyam KYB; verified tick on profile and Passport; IDSPay provider reasons logged (masked); SMS credentials trimmed",
+    "build": "01a267ca-a19f-7743-83db-b790fd8e9086",
+    "date": "2026-12-12T01:10:23Z",
+    "at": "2026-12-12T01:10:23Z",
     "env_changed": false
   },
   "member_resets": [
