@@ -23,6 +23,17 @@ function make() {
         update: ({ args, query }) => query({ ...args, data: withLocation(args.data as Record<string, unknown>) as typeof args.data }),
         upsert: ({ args, query }) => query({ ...args, create: withLocation(args.create as Record<string, unknown>) as typeof args.create, update: withLocation(args.update as Record<string, unknown>) as typeof args.update }),
       },
+      // Each new in-app notification is also sent as a web push (src/lib/push-notify.ts). Never blocks or fails the write.
+      notification: {
+        create: async ({ args, query }) => {
+          const r = await query(args);
+          const n = r as unknown as { id?: number | string; memberId?: string; title?: string; link?: string };
+          if (n?.memberId && n.title && typeof window === "undefined" && process.env.NEXT_RUNTIME !== "edge") {
+            void import("./push-notify").then(({ pushNotification }) => pushNotification({ id: n.id ?? "", memberId: n.memberId!, title: n.title!, link: n.link ?? "" })).catch(() => {});
+          }
+          return r;
+        },
+      },
     },
   });
 }

@@ -9,6 +9,8 @@ import { PageHead } from "@/design/page-head";
 import { Icon, StatusPill, cx } from "@/design/ui";
 import { EmptyLine, MoreLink, RuledList, SectionTitle } from "@/design/register";
 import type { IconName } from "@/design/icon-data";
+import { PushPrompt } from "@/design/PushPrompt";
+import { pushPublicKey, pushReady } from "@/lib/push";
 
 export const metadata: Metadata = { title: "Activities" };
 export const dynamic = "force-dynamic";
@@ -61,6 +63,7 @@ export default async function Activities() {
     <div data-activities className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHead title="Activities" description={action ? `${s(action, "thing needs", "things need")} you. Pending items come first.` : "Nothing needs you right now. Everything in motion is below."}
         actions={<MoreLink href="/notifications">{notes ? `Notifications · ${notes} unread` : "Notifications"}</MoreLink>} />
+      <PushPrompt push={{ ready: pushReady(), key: pushPublicKey() }} />
       {live.length === 0 && <EmptyLine icon="check-circle" title="No activity yet">Meetings, referrals, enquiries and support requests appear here once they start.</EmptyLine>}
       {groups.map((g) => {
         const list = live.filter((r) => r.label === g);
