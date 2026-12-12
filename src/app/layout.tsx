@@ -26,11 +26,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const SHARE_DESCRIPTION = "Bahujan Entrepreneurs Chamber for Commerce & Industry · Building Businesses · Building Bharat";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "BECCI — Bahujan Entrepreneurs Chamber for Commerce & Industry", template: "%s · BECCI" },
-  description: "A Section 8 non-profit advancing entrepreneurship and enterprise among OBC/BC communities. Building Businesses • Building Bharat.",
-  openGraph: { images: "/og-image.png" },
+  description: SHARE_DESCRIPTION,
+  // Link previews (WhatsApp, LinkedIn, X…) on every page show this line under the title.
+  openGraph: { images: "/og-image.png", description: SHARE_DESCRIPTION, siteName: "BECCI" },
+  twitter: { card: "summary_large_image", description: SHARE_DESCRIPTION },
   icons: { apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "BECCI" },
 };
