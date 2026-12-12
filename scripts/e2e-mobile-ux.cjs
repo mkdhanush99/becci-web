@@ -61,6 +61,12 @@ const SIZES = [[320, 568], [360, 800], [375, 812], [390, 844], [414, 896], [430,
     s = await state(); ok(s === "G_renew", `G renew: got ${s}`);
 
     // Birthday: in-app card, then the job (cron) greets once per year
+    // Web push: a subscribed device receives each new notification (capture transport), title only.
+    const PUSHDIR = process.env.PUSH_CAPTURE_DIR || "/tmp/becci-push"; fs.mkdirSync(PUSHDIR, { recursive: true });
+    const ep = `https://push.example.test/e2e-ux-${me.id}`;
+    await db.pushSubscription.deleteMany({ where: { endpoint: ep } });
+    await db.pushSubscription.create({ data: { memberId: me.id, endpoint: ep, p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg", device: "e2e" } });
+    const before = new Set(fs.readdirSync(PUSHDIR));
     await set({ validUntil: new Date(Date.now() + 200 * 864e5), dob: `1990-${ist().slice(5)}` });
     const title = `Happy birthday, ${me.name.split(" ")[0]}!`;
     await db.notification.deleteMany({ where: { memberId: me.id, title } });
@@ -69,6 +75,9 @@ const SIZES = [[320, 568], [360, 800], [375, 812], [390, 844], [414, 896], [430,
     const cron = async () => (await fetch(`${B}/api/cron/membership`, { headers: { Authorization: "Bearer e2esecret" } })).json();
     let r = await cron(); ok(r.ok !== false, `cron failed ${JSON.stringify(r)}`);
     ok(await db.notification.count({ where: { memberId: me.id, title } }) === 1, "birthday notification not written");
+    const pushed = await until(async () => fs.readdirSync(PUSHDIR).filter((f) => !before.has(f) && f.includes(me.id)).map((f) => JSON.parse(fs.readFileSync(`${PUSHDIR}/${f}`, "utf8"))).find((x) => x.title === title));
+    ok(pushed.body === "Tap to open in BECCI" && pushed.url === "/dashboard", "push payload wrong or leaks the body");
+    await db.pushSubscription.deleteMany({ where: { endpoint: ep } });
     const mail = await until(async () => db.emailLog.findFirst({ where: { memberId: me.id, template: "birthday" }, orderBy: { createdAt: "desc" } }));
     ok(mail.recipient && !mail.recipient.includes(me.email), "email recipient not masked in log");
     await cron(); ok(await db.notification.count({ where: { memberId: me.id, title } }) === 1, "birthday greeted twice");
@@ -91,15 +100,31 @@ const SIZES = [[320, 568], [360, 800], [375, 812], [390, 844], [414, 896], [430,
     await p.keyboard.press("Escape").catch(() => {}); await p.goto(`${B}/meetings`);
     ok(await p.locator('nav[aria-label=Member] [data-tab="Activities"][aria-current=page]').count() === 1, "Activities tab not lit on /meetings");
 
+    // Profile: private sections; Notifications: date groups; Manifest: install icons
+    await p.goto(`${B}/profile?tab=profile`); await p.locator("#cv-h").waitFor();
+    ok((await p.locator("#cv-h").locator("xpath=..").innerText()).includes("never shown publicly") || (await p.getByText("never shown publicly").count()) > 0, "community section not marked private");
+    ok(await p.locator("#addr-h").count() === 1 && await p.locator("#msme-h").count() === 1, "address / MSME sections missing");
+    await p.screenshot({ path: `${out}/profile-390.png`, fullPage: true });
+    await db.notification.createMany({ data: [1, 2, 3].map(() => ({ memberId: me.id, title: "E2E UX repeated notice", body: "", link: "/activities" })) });
+    await p.goto(`${B}/notifications`); ok((await p.getByText("E2E UX repeated notice").count()) === 1 && (await p.getByText("×3").count()) >= 1, "repeated notices not collapsed");
+    await p.screenshot({ path: `${out}/notifications-390.png`, fullPage: true });
+    await db.notification.deleteMany({ where: { memberId: me.id, title: "E2E UX repeated notice" } });
+    const man = await (await fetch(`${B}/manifest.webmanifest`)).json();
+    ok(man.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable") && man.icons.some((i) => i.sizes === "192x192"), "manifest install icons missing");
+    for (const ic of ["/icon-192.png", "/icon-512.png"]) ok((await fetch(`${B}${ic}`)).status === 200, `${ic} missing`);
+    const sw = await (await fetch(`${B}/sw.js`)).text(); ok(sw.includes('"/api/"') && !/cache\.put\(req[^)]*\)\s*;?\s*\/\/ private/.test(sw), "service worker privacy list missing");
+    // Admin funnel
+    { const a2 = await login("gsup", { width: 1440, height: 900 }); await a2.goto(`${B}/admin/analytics`); await a2.locator("[data-journey-funnel]").getByText("Payment confirmed").waitFor(); await a2.screenshot({ path: `${out}/admin-funnel-1440.png`, fullPage: true }); await a2.context().close(); }
+
     // Overflow + screenshots across sizes (active member home, activities, discover)
     const bad = [];
     for (const [w, h] of SIZES) {
       await p.setViewportSize({ width: w, height: h });
-      for (const path of ["/dashboard", "/activities", "/discover"]) {
+      for (const path of ["/dashboard", "/activities", "/discover", "/notifications", "/profile"]) {
         await p.goto(`${B}${path}`); await p.waitForLoadState("networkidle").catch(() => {});
         const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (over > 1) bad.push(`${path}@${w}: +${over}px`);
-        if (path !== "/discover") await p.screenshot({ path: `${out}/${path.slice(1)}-${w}x${h}.png` });
+        if (["/dashboard", "/activities"].includes(path)) await p.screenshot({ path: `${out}/${path.slice(1)}-${w}x${h}.png` });
         if (w < 1024) { const tb = await p.locator("[data-tabbar]").boundingBox(); ok(tb && Math.round(tb.y + tb.height) <= h + 1, `tab bar off screen at ${w}`); }
       }
     }

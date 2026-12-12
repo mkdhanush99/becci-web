@@ -1,10 +1,12 @@
 // BECCI Digital Passport Service Worker (Phase 4 PWA)
 // STRICT PRIVACY RULE: Never cache authenticated pages, private member data, Passport data,
 // identity documents (/api/doc, /api/media, /api/upload), or any /api/* responses.
-const CACHE_NAME = "becci-static-v1";
+const CACHE_NAME = "becci-static-v2";
 const STATIC_ASSETS = [
   "/offline",
   "/apple-touch-icon.png",
+  "/icon-192.png",
+  "/icon-512.png",
   "/logo-symbol.svg",
   "/brand/becci-logo-navy.svg",
   "/brand/becci-logo-white.svg",
@@ -32,6 +34,10 @@ const PRIVATE_PREFIXES = [
   "/join",
   "/login",
   "/p/",
+  "/activities",
+  "/discover",
+  "/upgrade",
+  "/certificate",
 ];
 
 self.addEventListener("install", (event) => {
@@ -109,7 +115,7 @@ self.addEventListener("push", (event) => {
       body: String(d.body || "New message"),
       tag: String(d.tag || "becci"),
       renotify: true,
-      icon: "/apple-touch-icon.png",
+      icon: "/icon-192.png",
       badge: "/logo-symbol.svg",
       data: { url },
     });

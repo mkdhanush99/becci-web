@@ -6,6 +6,7 @@ import { AdminHeader } from "@/design/admin-shell";
 import { QueueTabs, TD, TR, Table } from "@/design/admin-list";
 import { btnClass, EmptyState, StatusPill } from "@/design/ui";
 import { BarList, TrendChart } from "@/design/charts";
+import { journeyFunnel } from "@/lib/journey-funnel";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Analytics" };
@@ -22,6 +23,7 @@ export default async function AdminAnalytics({ searchParams }: { searchParams: P
   const s = Object.fromEntries(a.series.map((x) => [x.key, x]));
   const chart = (k: string) => <TrendChart key={k} title={s[k].title} note={s[k].note} unit={s[k].unit} labels={labels} values={s[k].values} prev={s[k].prev} prevLabel={prevLabel} />;
   const f = a.funnel;
+  const jf = await journeyFunnel().catch(() => null);
 
   return (
     <>
@@ -40,6 +42,14 @@ export default async function AdminAnalytics({ searchParams }: { searchParams: P
             {f[0].value ? <BarList items={f} total={f[0].value} /> : <p className="t-body-s text-text-secondary">No applications started in this period.</p>}
             {f[0].value > 0 && <p className="t-caption text-text-secondary">{f[1].value ? `${Math.round((f[2].value / f[1].value) * 100)}% of submitted applications approved so far.` : "None submitted yet."}</p>}
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="journey" className="mb-10" data-journey-funnel>
+        <h2 id="journey" className="t-h3 mb-1 text-text-primary">Member journey, all time</h2>
+        <p className="t-body-s mb-3 text-text-secondary">Distinct members who reached each stage. A started payment is not a payment: only confirmed payments and waivers count as paid.</p>
+        <div className="rounded-ds-lg border border-border-default bg-bg-surface p-5">
+          {jf ? <BarList items={jf.map((x) => ({ label: x.label, value: x.value }))} total={jf[0].value || 1} /> : <p className="t-body-s text-text-secondary">Couldn&rsquo;t load the funnel. Refresh to try again.</p>}
         </div>
       </section>
 
