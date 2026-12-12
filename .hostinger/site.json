@@ -14,10 +14,10 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "b936231",
+    "commit": "28cf036",
     "branch": "claude/design-upgrade",
-    "contents": "Cashfree Secure ID for CIN and DigiLocker (IDSPay fallback; Udyam stays on IDSPay)",
-    "build": "01a267ea-0365-77f7-a39a-c8b94ce0f37c",
+    "contents": "BECCI-TS-000001 membership numbers; DEMO_MEMBERS demo accounts; link preview text on every page",
+    "build": "01a26819-11c2-7e5e-98ba-efc57dc834f0",
     "date": "2026-12-12T01:44Z",
     "at": "2026-12-12T01:44Z",
     "env_changed": false
