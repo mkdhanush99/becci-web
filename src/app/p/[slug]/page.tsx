@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await getPassportView((await params).slug);
   const robots = { index: false, follow: false };
   if (r.kind !== "view" || r.view.status !== "live") return { title: "BECCI Digital Passport", robots };
-  return { title: `${r.view.person.name} · BECCI Digital Passport`, description: r.view.person.headline, robots, openGraph: { title: `${r.view.person.name} · BECCI Digital Passport`, description: "Bahujan Entrepreneurs Chamber for Commerce & Industry · Building Businesses · Building Bharat" } };
+  return { title: `${r.view.person.name} · BECCI Digital Passport`, description: r.view.person.headline, robots, openGraph: { title: `${r.view.person.name} · BECCI Digital Passport`, description: "Bahujan Entrepreneurs Chamber for Commerce & Industry, Building Businesses · Building Bharat" } };
 }
 
 export default async function PassportPage({ params, searchParams }: Props) {
