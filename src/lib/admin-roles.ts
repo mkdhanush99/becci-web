@@ -20,12 +20,13 @@ export const isScopedRole = (r: string) => (SCOPED_ROLES as string[]).includes(r
 // "public" = public fields only; "reported" = reported items only; null = none.
 export type Level = "full" | "view" | "own" | "public" | "reported" | null;
 export type Capability =
-  | "members.view" | "members.reveal" | "members.suspend" | "moderation" | "masterdata"
+  | "members.view" | "members.reveal" | "members.edit" | "members.suspend" | "moderation" | "masterdata"
   | "enquiries" | "audit" | "admins" | "operations" | "system";
 
 export const CAPABILITIES: { key: Capability; label: string }[] = [
   { key: "members.view", label: "View member list" },
   { key: "members.reveal", label: "Reveal sensitive field (with reason)" },
+  { key: "members.edit", label: "Edit member details (with reason)" },
   { key: "members.suspend", label: "Suspend / restore / deactivate" },
   { key: "moderation", label: "Moderate content" },
   { key: "masterdata", label: "Edit master data" },
@@ -39,6 +40,7 @@ export const CAPABILITIES: { key: Capability; label: string }[] = [
 const M: Record<Capability, Record<AdminRole, Level>> = {
   "members.view":    { super_admin: "full", membership_officer: "full", moderator: "public", data_steward: null, support: "full", auditor: "view", state_admin: "full", district_admin: "full" },
   "members.reveal":  { super_admin: "full", membership_officer: "full", moderator: null, data_steward: null, support: null, auditor: null, state_admin: "full", district_admin: "full" },
+  "members.edit":    { super_admin: "full", membership_officer: "full", moderator: null, data_steward: null, support: null, auditor: null, state_admin: null, district_admin: null },
   "members.suspend": { super_admin: "full", membership_officer: "full", moderator: null, data_steward: null, support: null, auditor: null, state_admin: "full", district_admin: null },
   moderation:        { super_admin: "full", membership_officer: null, moderator: "full", data_steward: null, support: null, auditor: "view", state_admin: null, district_admin: null },
   masterdata:        { super_admin: "full", membership_officer: null, moderator: null, data_steward: "full", support: null, auditor: "view", state_admin: null, district_admin: null },

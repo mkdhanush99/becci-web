@@ -33,3 +33,4 @@ Format: date · decision · reason / source. Items marked **OPEN** need a client
 - **OPEN** · Exact retention period and deletion process for Aadhaar documents. Legal review needed.
 - **OPEN** · Account-recovery response time ("2 working days (to be confirmed by BECCI)").
 - 2026-12-01 · Home-based business locations (`kind: "home"` or matching the member's registered residential address) strip street, area, city and PIN on the server, emitting only `"Home-based business · district, state"` on the Passport. · Privacy rule + K1/K2.
+- 2026-12-12 · Admins can correct a member's record end to end (U3 "Edit details"). New capability `members.edit`: Super admin and Membership officer only (proposed, pending BECCI Q15 like the rest of the matrix). A reason is required; the audit log keeps field names, not values; the member is notified which details changed. Changing the mobile number moves the member's sign-in to the new number.

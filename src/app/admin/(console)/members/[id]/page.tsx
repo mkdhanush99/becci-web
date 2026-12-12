@@ -10,7 +10,7 @@ import { bizCompletion, parseBiz } from "@/lib/business";
 import { people } from "@/lib/people";
 import { humanAction } from "@/lib/audit-view";
 import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
-import { EmptyState, Icon, StatusPill, cx } from "@/design/ui";
+import { ButtonLink, EmptyState, Icon, StatusPill, cx } from "@/design/ui";
 import { resolveDuplicate } from "./actions";
 import { SchemeTimeline } from "./SchemeTimeline";
 import { memberSchemeActivity } from "@/lib/scheme-analytics";
@@ -67,7 +67,11 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   return (
     <LargeScreenOnly>
       <AdminHeader title={m.name} lead={`${regId} · registered ${day(m.createdAt)}`}
-        actions={<RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />} />
+        actions={<div className="flex flex-wrap gap-3">
+          {canAct(a.adminRole, "members.edit") && <ButtonLink href={`/admin/members/${id}/edit`} variant="secondary" iconLeft="pencil">Edit details</ButtonLink>}
+          <RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />
+        </div>} />
+      {(await searchParams).done === "edited" && <div role="status" className="mb-4 rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Details saved. The change and your reason are in the audit log, and the member has been notified.</div>}
       {openDupes.length > 0 && <div className="mb-4 rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary"><b>Possible duplicate:</b> {openDupes[0].body}</div>}
       <nav aria-label="Record sections" className="mb-5 flex gap-6 overflow-x-auto border-b border-border-default">
         {TABS.filter(showTab).map((t) => <Link key={t} href={`/admin/members/${id}?tab=${t}`} aria-current={t === tab ? "page" : undefined} className={cx("t-label-m -mb-px whitespace-nowrap border-b-2 py-3", t === tab ? "border-action-primary text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary")}>{label[t]}</Link>)}
