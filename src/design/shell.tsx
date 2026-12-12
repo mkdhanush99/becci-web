@@ -43,10 +43,16 @@ export const NAV: NavGroup[] = [
   { id: "account", section: "Account", items: [it("Settings", "/settings", "sliders"), it("Support", "/support", "info")] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
-const TABS: { label: string; href: string; icon: IconName }[] = [
-  { label: "Home", href: "/dashboard", icon: "home" }, { label: "Biz Connect", href: "/biz-connect", icon: "dashboard" },
-  { label: "Passport", href: "/passport", icon: "id-card" }, { label: "Enquiries", href: "/enquiries", icon: "mail" },
+// Bottom tab bar (phones and tablets): five destinations, one job each. Everything else is in the Profile & more sheet.
+// `also`: other routes that belong to the tab, so it stays lit on its sub-pages.
+const TABS: { label: string; href: string; icon: IconName; also: string[] }[] = [
+  { label: "Home", href: "/dashboard", icon: "home", also: [] },
+  { label: "Discover", href: "/discover", icon: "search", also: ["/opportunities", "/exchange", "/community"] },
+  { label: "Business", href: "/biz-connect", icon: "briefcase", also: ["/businesses", "/referrals", "/requirements", "/invoices", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking"] },
+  { label: "Activities", href: "/activities", icon: "calendar", also: ["/meetings", "/messages", "/enquiries", "/notifications", "/support", "/visitors"] },
 ];
+const PROFILE_ROUTES = ["/profile", "/passport", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/presence", "/impact", "/growth-tracker", "/chapters"];
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 // Quick create: each opens an existing create flow.
 export const QUICK: { label: string; href: string; icon: IconName }[] = [
   { label: "Create an invoice", href: "/invoices/new", icon: "file-text" },
@@ -296,11 +302,12 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
       {/* Mobile tab bar — below 1024px */}
       <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom,0px))] border-t border-border-default bg-bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" data-tabbar>
         {TABS.map((t) => {
-          const active = isActive(path, t.href, sp);
-          return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cx("t-caption relative flex flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-5 top-0 h-[2px] rounded-b bg-action-primary" />}<Icon name={t.icon} size={22} />{t.label}<LinkPending /></Link>;
+          const active = [t.href, ...t.also].some((h) => under(path, h));
+          return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tab={t.label} className={cx("t-caption relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}<span className="relative"><Icon name={t.icon} size={22} />{t.label === "Activities" && <Badge n={unread} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" />}</span>{t.label}<LinkPending /></Link>;
         })}
-        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cx("relative t-caption flex flex-1 flex-col items-center justify-center gap-1", more ? "text-text-accent" : "text-text-secondary")}>
-          <span className="relative"><Icon name="menu" size={22} /><Badge n={unread} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" /></span>More
+        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" aria-label="Profile and more" data-tab="Profile" aria-current={!more && PROFILE_ROUTES.some((h) => under(path, h)) ? "page" : undefined} className={cx("relative t-caption flex min-w-0 flex-1 flex-col items-center justify-center gap-1", more || PROFILE_ROUTES.some((h) => under(path, h)) ? "font-medium text-action-primary" : "text-text-secondary")}>
+          {!more && PROFILE_ROUTES.some((h) => under(path, h)) && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}
+          <Avatar name={name} src={avatar} className="!size-[24px] !text-[10px]" />Profile
         </button>
       </nav>
 
@@ -330,9 +337,14 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
 
       {more && (
         <div className="fixed inset-0 z-40 bg-bg-inverse/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
-          <div role="dialog" aria-modal="true" aria-label="More" className="elev-overlay absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-ds-lg bg-bg-surface p-4 pb-8 reg-sheet">
+          <div role="dialog" aria-modal="true" aria-label="Profile and more" className="elev-overlay absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-ds-lg bg-bg-surface p-4 pb-8 reg-sheet">
             <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
-            <Link href="/profile?tab=profile" className="mb-2 flex items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} src={avatar} /><span className="flex min-w-0 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span></Link>
+            <Link href="/profile?tab=profile" className="mb-2 flex min-h-12 items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} src={avatar} /><span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span><Icon name="chevron-right" size={18} className="text-text-tertiary" /></Link>
+            <div className="mb-3 grid grid-cols-3 gap-2" data-profile-shortcuts>
+              {([["Digital ID", "/profile/card", "id-card"], ["Passport", "/passport", "globe"], ["Membership", "/apply", "award"]] as [string, string, IconName][]).map(([l, h, ic]) => (
+                <Link key={h} href={h} className="t-label-s flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-ds-md border border-border-default px-2 text-center text-text-primary hover:bg-bg-subtle"><Icon name={ic} size={20} className="text-text-accent" />{l}</Link>
+              ))}
+            </div>
             <NavFilter value={filter} onChange={setFilter} />
             <div className="flex flex-col">
               <NavGroups path={path} sp={sp} badge={badge} rail={false} closed={closed} toggle={toggleGroup} filter={filter} groups={NAV} />

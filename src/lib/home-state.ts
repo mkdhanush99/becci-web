@@ -72,7 +72,7 @@ export function stepper(i: HomeInput): Stepper {
   const active = s === "ACTIVE" || s === "EXPIRED";
   const closed = ["REJECTED", "HOLD", "CANCELLED"].includes(s);
   const rows: { key: string; label: string; done: boolean; blocked?: string }[] = [
-    { key: "register", label: "Registration", done: i.registered },
+    { key: "register", label: "Registration", done: i.registered || applied },
     { key: "profile", label: "Profile", done: i.profileDone || applied },
     { key: "kyc", label: "Identity (KYC)", done: i.kyc },
     { key: "apply", label: "Application", done: applied },

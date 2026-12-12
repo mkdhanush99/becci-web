@@ -31,6 +31,8 @@ h = S({ status: "APPROVED", offers: offer, order: { status: "CREATED", createdAt
 ok(h.key === "E_payment", "E: stale attempt → pay again allowed");
 h = S({ status: "APPROVED", offers: offer, order: { status: "FAILED", createdAt: now, amount: 999 } });
 ok(h.key === "E_payment" && /nothing was charged/.test(h.body), "E: failed attempt explained");
+h = S({ status: "APPROVED", offers: offer, registered: false });
+ok(h.stepper.find((x) => x.state === "current")?.key === "payment", "E: current step is payment even if registration flag is missing");
 h = S({ status: "APPROVED", offers: offer, paid: true });
 ok(h.key === "F_activating" && !/pay/i.test(h.cta!.label) && /nothing more to pay/.test(h.body), "F: paid → no pay CTA");
 h = S({ status: "APPROVED", offers: offer, order: { status: "PAID", createdAt: now, amount: 999 } });
