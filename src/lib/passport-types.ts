@@ -7,7 +7,7 @@ export type PassportView = {
   slug: string; url: string;                     // e.g. "lakshmi-murthy", "https://passport.becci.in/lakshmi-murthy"
   passportId: string;                            // "BDP-TS-2026-000184"
   generatedAt?: string;                          // ISO; PDF only
-  person: { name: string; headline: string; place: string | null; avatarUrl: string | null; roles: string[]; registeredSince: string };
+  person: { name: string; headline: string; place: string | null; avatarUrl: string | null; roles: string[]; registeredSince: string; verified?: boolean }; // verified = KYC done (DigiLocker)
   qrSvg: string;                                 // server-generated SVG markup encoding only `url`
   sections: PassportSectionKey[];                // display order; only non-empty, permitted sections are present
   about?: { title: string | null; body: string };

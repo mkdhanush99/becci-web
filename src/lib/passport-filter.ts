@@ -22,6 +22,7 @@ export type PassportSource = {
   district: string;
   state: string;
   registeredAt: Date;
+  kyc?: boolean; // KYC (Aadhaar via DigiLocker) done: the verified tick; no KYC data is copied
   roles: string[];
   primaryRole: string;
   profiles: Record<string, Profile>;
@@ -66,7 +67,7 @@ export function sourceOf(m: MemberSourceRow, business?: BusinessRow | null, item
   return {
     name: m.name, passportId: registrationId(m.tempNo, reg.state ?? "", m.submittedAt ?? m.createdAt),
     district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
-    registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
+    registeredAt: m.submittedAt ?? m.createdAt, kyc: !!(reg.kyc?.verified || data.kyc?.verified), roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
     profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [], business: businessSourceOf(business, items),
     links: Array.isArray(bdp.presence) ? bdp.presence : [], credentials: Array.isArray(bdp.credentials) ? bdp.credentials : [], privacy: bdp.privacy && typeof bdp.privacy === "object" ? bdp.privacy : {}, networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
   };
@@ -187,6 +188,7 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
       place: [src.district, src.state].filter(Boolean).join(", ") || null,
       avatarUrl: null, roles: allows(src.privacy?.headline ?? "public", audience) ? uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle) : [],
       registeredSince: src.registeredAt.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
+      verified: !!src.kyc,
     },
   };
   const ab = c.about.filter((x) => allows(x.vis, audience));

@@ -17,6 +17,9 @@ import { ProfilePhoto } from "@/design/PhotoCropper";
 import { ShareButton } from "@/design/ShareButton";
 import { avatarUrl } from "@/lib/avatar";
 import { SETTINGS_DONE, accountGroups } from "../settings/groups";
+import { kycStatus } from "@/lib/kyc";
+import { VerifiedTick } from "@/design/VerifiedTick";
+import { KycKybCard } from "@/app/kyc/KycKybCard";
 
 /** Term dates are stored as the UTC midnight of the IST day; "local" is a real timestamp shown in IST. */
 const termDay = (d: Date, kind: "term" | "local" = "term") => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: kind === "term" ? "UTC" : "Asia/Kolkata" });
@@ -38,7 +41,7 @@ const DESC: Record<TabKey, string> = {
   account: "Sign-in details, devices, privacy, communication preferences and your data.",
 };
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string; done?: string }> }) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string; done?: string; dl?: string; kyc?: string }> }) {
   const me = await requireMember();
   const q = await searchParams;
   const tab: TabKey = q.tab === "profile" || q.tab === "account" ? q.tab : "membership";
@@ -46,22 +49,24 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <main className="flex w-full min-w-0 max-w-[1200px] flex-col gap-8 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8" data-profile-tab={tab}>
       <PageHead crumbs={[{ label: "Account" }, { label: "My Profile & Membership" }]} title="My Profile & Membership" description={DESC[tab]} tabs={TABS} active={tab} />
-      {tab === "membership" && <MembershipTab id={me.id} />}
+      {tab === "membership" && <MembershipTab id={me.id} dl={q.dl} kycDone={q.kyc === "1"} />}
       {tab === "profile" && <ProfileTab me={me} />}
       {tab === "account" && <AccountTab me={me} done={SETTINGS_DONE[q.done ?? ""]} />}
     </main>
   );
 }
 
-async function MembershipTab({ id }: { id: string }) {
-  const [m, docs, payments, waiver] = await Promise.all([
+async function MembershipTab({ id, dl, kycDone }: { id: string; dl?: string; kycDone?: boolean }) {
+  const [m, docs, payments, waiver, bizs] = await Promise.all([
     db.member.findUnique({ where: { id }, include: { community: true, category: true } }),
     // Registration documents only; business logos, gallery and catalogue photos belong to the business pages.
     db.document.findMany({ where: { memberId: id, kind: { notIn: ["profile_photo", "business_logo", "business_document", "gallery_photo", "catalogue_photo"] } }, select: { id: true, kind: true, label: true, status: true }, orderBy: { createdAt: "desc" } }),
     db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }], take: 20 }),
     db.feeWaiver.findUnique({ where: { memberId: id } }),
+    db.business.findMany({ where: { memberId: id, archivedAt: null }, select: { data: true } }),
   ]);
   if (!m) return null;
+  const kyc = kycStatus(m.data, bizs.map((b) => b.data));
   const view = memberView(m);
   const ms = membershipState(m);
   const memberNo = m.memberNo ? `BECCI-${String(m.memberNo).padStart(6, "0")}` : null;
@@ -75,13 +80,15 @@ async function MembershipTab({ id }: { id: string }) {
         <div className="flex items-center gap-4" data-member-identity>
           <Avatar name={m.name} src={avatarUrl(m.id, m.data)} size="m" className="!size-14 !text-[18px]" />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-[19px] font-semibold leading-6 text-text-primary">{m.name}</p>
+            <p className="flex items-center gap-1.5 text-[19px] font-semibold leading-6 text-text-primary">{m.name}{kyc.kyc && <VerifiedTick size={20} />}</p>
             <p className="t-body-s flex flex-wrap items-center gap-x-2 gap-y-1 text-text-secondary">
               <StatusPill tone={view.membership.tone}>{view.membership.label}</StatusPill>
               <span className="font-mono text-[13px]">{memberNo ?? view.registrationId}</span>
             </p>
           </div>
         </div>
+
+        <KycKybCard name={m.name} back="/profile" status={kyc} dl={dl} justVerified={kycDone} />
 
         <Section id="ms-h" title="Membership" description="Category, validity and benefits"
           action={ms.active && ms.memberNo ? <Link href="/certificate" className={textLink}><Icon name="award" size={16} />Membership certificate</Link> : undefined}>

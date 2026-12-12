@@ -11,14 +11,17 @@ import { day } from "@/lib/format";
 import { Card, EmptyState, MemberPage, StatusPill, type Tone } from "@/design/ui";
 import { RequestForm } from "./RequestForm";
 import { cancelVerification } from "./actions";
+import { kycStatus } from "@/lib/kyc";
+import { KycKybCard } from "@/app/kyc/KycKybCard";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Verification" };
 const DOC_LABEL: Record<string, string> = { aadhaar: "Aadhaar document", community_certificate: "Community certificate", business_authorisation: "Business proof or authorisation" };
 const DOC_STATUS: Record<string, [string, Tone]> = { UPLOADED: ["Submitted", "info"], UNDER_REVIEW: ["In review", "info"], VERIFIED: ["Accepted", "success"], REJECTED: ["Not accepted", "error"], REUPLOAD: ["Re-upload needed", "warning"] };
 
-export default async function Verification() {
+export default async function Verification({ searchParams }: { searchParams: Promise<{ dl?: string; kyc?: string }> }) {
   const m = await requireMember();
+  const q = await searchParams;
   const [docs, bizs, reqs] = await Promise.all([
     db.document.findMany({ where: { memberId: m.id, kind: { in: Object.keys(DOC_LABEL) } }, orderBy: { createdAt: "desc" } }),
     db.business.findMany({ where: { memberId: m.id, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }),
@@ -27,8 +30,9 @@ export default async function Verification() {
   const latest = (bid: string, k: string) => reqs.find((r) => r.businessId === bid && r.kind === k && r.status !== "withdrawn");
 
   return (
-    <MemberPage crumb="Verification" title="Verification" lead="Ask BECCI to check a registration on your business. Each check shows on your Passport as its own badge, for example “Udyam verified”. Optional.">
+    <MemberPage crumb="Verification" title="Verification" lead="Verify your identity (KYC) and your business (KYB), or ask BECCI to check a registration on your business. Each check shows on your Passport, for example “Udyam verified”. Optional.">
       <div className="flex flex-col gap-5">
+        <KycKybCard name={m.name} back="/verification" status={kycStatus(m.data, bizs.map((b) => b.data))} dl={q.dl} justVerified={q.kyc === "1"} />
         {bizs.length === 0 && <Card className="p-4 sm:p-5"><EmptyState icon="building" title="Add a business first" action={<Link href="/businesses" className="t-label-m text-text-accent hover:underline">Go to Businesses</Link>}>Verification checks the registrations of a business, such as Udyam or GSTIN.</EmptyState></Card>}
         {bizs.map((b) => {
           const d = parseBiz(b.data);
@@ -66,7 +70,7 @@ export default async function Verification() {
             <li>Upload the certificate. Only authorised BECCI officers can open it, and each viewing is recorded.</li>
             <li>An officer compares it with the number on your business and may look it up in the government register.</li>
             <li>If you change the number later, the badge is removed until it is checked again.</li>
-            <li>Identity and professional credentials cannot be verified yet. Your mobile is confirmed by OTP: that shows the number is yours, not who you are.</li>
+            <li>KYC verifies your identity with DigiLocker and adds the verified tick next to your name. Your mobile is confirmed by OTP: that shows the number is yours, not who you are. Professional credentials cannot be verified yet.</li>
           </ul>
         </Card>
         {docs.length > 0 && (

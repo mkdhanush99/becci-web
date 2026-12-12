@@ -165,7 +165,7 @@ function cover(w: Writer, v: PassportView) {
   const facts: [string, string][] = [["Passport ID", v.passportId || "—"]];
   if (v.person.roles.length) facts.push(["Roles", v.person.roles.join(" · ")]);
   if (v.person.place) facts.push(["Location", v.person.place]);
-  facts.push(["Status", `Registered with BECCI · Mobile confirmed · ${v.person.registeredSince}`]);
+  facts.push(["Status", `Registered with BECCI · ${v.person.verified ? "KYC verified" : "Mobile confirmed"} · ${v.person.registeredSince}`]);
   let fy = 92 + facts.length * 36;
   for (const [k, val] of facts) {
     w.overline(k, 48, fy, C.muted, 6.5, 1.2, p);

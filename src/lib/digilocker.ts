@@ -10,7 +10,12 @@ const COOKIE = "becci_dl";
 export const DIGILOCKER_COOKIE = COOKIE;
 // IDSPay accepts only the return address registered on the account; every flow comes back through it and is routed on.
 const RETURN_PATH = "/register/digilocker/return";
-export const DIGILOCKER_RETURNS: Record<string, string> = { onboard: "/onboarding/verify/digilocker", kyc: "/app/kyc/done", join: "/join/aadhaar" };
+export const DIGILOCKER_RETURNS: Record<string, string> = { onboard: "/onboarding/verify/digilocker", kyc: "/app/kyc/done", join: "/join/aadhaar", member: "/kyc/digilocker" };
+// "member" flow (KYC from My Profile or Verification): where to land afterwards. Only these pages are accepted.
+export const KYC_BACK_COOKIE = "becci_kyc_back";
+const KYC_BACKS = ["/profile", "/verification"];
+export const kycBack = (v: string | undefined) => (v && KYC_BACKS.includes(v) ? v : "/profile");
+export const setKycBack = async (v: string) => (await cookies()).set(KYC_BACK_COOKIE, kycBack(v), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 3600 });
 // The provider's own status message, made safe to log: credentials are masked and long digit runs (IDs) are cut.
 function why(msg: string) {
   let m = String(msg || "").replace(/\s+/g, " ").slice(0, 200);

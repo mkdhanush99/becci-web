@@ -10,13 +10,14 @@ import { cleanVar, sendFast2Sms } from "./sms-fast2sms";
 
 type Send = (mobile: string, code: string) => Promise<void>;
 const env = (k: string) => {
-  const v = process.env[k];
+  const v = (process.env[k] || "").trim().replace(/^["']+|["']+$/g, "").trim();
   if (!v) throw new Error(`${k} is not set`);
   return v;
 };
 // Provider-specific value, else the shared SMS_* one.
 const cred = (provider: string, k: "API_KEY" | "SENDER_ID") => {
-  const v = process.env[`${provider.toUpperCase()}_${k}`] || process.env[`SMS_${k}`];
+  // Trim whitespace and wrapping quotes: a value pasted into hPanel with a stray space or quotes is otherwise rejected (Fast2SMS 412).
+  const v = (process.env[`${provider.toUpperCase()}_${k}`] || process.env[`SMS_${k}`] || "").trim().replace(/^["']+|["']+$/g, "").trim();
   if (!v) throw new Error(`${provider.toUpperCase()}_${k} (or SMS_${k}) is not set`);
   return v;
 };
@@ -59,7 +60,12 @@ export async function sendOtpSms(mobile: string, code: string) {
     let last: Error | undefined;
     for (const n of chain) {
       try { await PROVIDERS[n](mobile, code); if (last) console.warn(`[sms] OTP sent via fallback ${n}`); return; }
-      catch (e) { last = e as Error; console.error(`[sms] ${n} failed:`, last.message); }
+      catch (e) {
+        last = e as Error;
+        // On an auth rejection, log only the key's length (never any of its characters) so a wrong or truncated paste can be spotted.
+        const auth = /HTTP 401|code 412/.test(last.message) ? ` (key length ${(() => { try { return cred(n, "API_KEY").length; } catch { return 0; } })()})` : "";
+        console.error(`[sms] ${n} failed:`, last.message + auth);
+      }
     }
     throw last!;
   }
