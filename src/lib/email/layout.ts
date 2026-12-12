@@ -43,6 +43,17 @@ export function button(label: string, href: string): Block {
     `${label}: ${u}`,
   ];
 }
+/** A greeting card panel: midnight ground, gold rule, a large serif headline and one line beneath. */
+export function card(headline: string, line: string, eyebrow = ""): Block {
+  return [
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 24px"><tr><td align="center" style="background:${C.midnight};border:1px solid ${C.gold};border-radius:12px;padding:36px 24px">
+      ${eyebrow ? `<div style="font:12px/16px ${FONT};letter-spacing:3px;text-transform:uppercase;color:${C.gold}">${esc(eyebrow)}</div>` : ""}
+      <div style="font:400 38px/46px ${SERIF};color:${C.ivory};padding-top:10px">${esc(headline)}</div>
+      <div style="width:56px;height:2px;background:${C.gold};margin:18px auto"></div>
+      <div style="font:16px/26px ${FONT};color:${C.secondary};max-width:420px">${esc(line)}</div></td></tr></table>`,
+    `${eyebrow ? `${eyebrow} — ` : ""}${headline}\n${line}`,
+  ];
+}
 export const image = (src: string, alt: string, size = 180): Block => [`<p style="margin:0 0 20px"><img src="${esc(src)}" alt="${esc(alt)}" width="${size}" height="${size}" style="display:block;border:1px solid ${C.silver};border-radius:8px;background:#fff"></p>`, `${alt}: ${src}`];
 export const list = (items: string[]): Block => [`<ul style="margin:0 0 20px;padding-left:20px;font:15px/24px ${FONT};color:${C.body}">${items.map((i) => `<li style="margin:0 0 6px">${esc(i)}</li>`).join("")}</ul>`, items.map((i) => `• ${i}`).join("\n")];
 export const signature = (from = "Membership Secretariat"): Block => [

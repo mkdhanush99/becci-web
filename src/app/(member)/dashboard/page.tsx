@@ -22,6 +22,7 @@ import { curatedFor } from "@/lib/engine/discover";
 import { displayTitle } from "@/lib/engine/map";
 import { CLASS_LABEL } from "@/lib/engine/curate";
 import { HomeHero } from "@/design/HomeHero";
+import { birthdayLine, firstName, isBirthday, istMonthDay } from "@/lib/birthday-core";
 import { loadHomeState } from "@/lib/home-state-server";
 import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planShort } from "@/lib/plans";
 
@@ -139,6 +140,14 @@ export default async function Dashboard() {
       {/* A. The home state: membership status, the one next action and where to do it (docs/BECCI_HOME_SCREEN_STATES.md). */}
       <header className="flex flex-col gap-3" data-page-header>
         <p className="t-body-m text-text-secondary">{greeting()}, <span className="font-medium text-text-primary">{m.name}</span></p>
+        {isBirthday(m.dob) && (
+          <div className="relative overflow-hidden rounded-ds-lg border border-signature-gold bg-bg-inverse px-5 py-5 text-center sm:px-8" data-birthday-card>
+            <p className="t-overline text-signature-gold">From the BECCI family</p>
+            <p className="reg-serif pt-1 text-[28px] leading-[1.15] text-text-on-inverse sm:text-[34px]">Happy birthday, {firstName(m.name)}!</p>
+            <span aria-hidden className="mx-auto my-3 block h-[2px] w-12 bg-signature-gold" />
+            <p className="t-body-m mx-auto max-w-[520px] text-text-on-inverse-muted">{birthdayLine(m.id, istMonthDay().y)}</p>
+          </div>
+        )}
         <HomeHero s={home} hint={["A_registration", "C_kyc"].includes(home.key) && fromPrice ? `Membership plans ${fromPrice.charAt(0).toLowerCase()}${fromPrice.slice(1)} · you pay only after approval.` : undefined} />
         <Hallmark />
       </header>

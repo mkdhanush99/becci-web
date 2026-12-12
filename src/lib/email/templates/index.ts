@@ -2,7 +2,7 @@
 // Each template declares its category; send.ts applies preferences, suppression and duplicate protection.
 import type { Category, Rendered } from "../types";
 import { portal } from "../brand";
-import { button, code, facts, greet, image, layout, lead, list, note, para, signature, type Block } from "../layout";
+import { button, card, code, facts, greet, image, layout, lead, list, note, para, signature, type Block } from "../layout";
 
 type T<D> = { category: Category; title: string; sample: D; render: (d: D) => Rendered };
 const OPTIONAL: Category[] = ["enquiries", "membership", "passport", "referrals", "networking", "marketplace", "partnerships", "events", "meetings", "digest", "announcements"];
@@ -370,6 +370,22 @@ export const TEMPLATES = {
         para(`With regards, ${d.business}`),
       ]);
     },
+  }),
+  // Birthday greeting (once a year, on the member's birthday, India time). Sent under "announcements" so a member who
+  // turned those off is not emailed; the in-app greeting still shows. No age, date of birth or other details are printed.
+  birthday: def<Named & { line: string; active: boolean }>({
+    category: "announcements", title: "Birthday greeting", sample: { name: "Lakshmi Murthy", line: "Another year of building — may this one bring the best deals, the best people and the best cake.", active: true },
+    render: (d) => mk("announcements", `Happy birthday, ${d.name.split(" ")[0]}!`, "Warm wishes from all of us at BECCI.", "With warm wishes", `Happy birthday, ${d.name.split(" ")[0]}`, [
+      card("Happy Birthday", d.line, "From the BECCI family"),
+      greet(d.name),
+      lead("Everyone at the Bahujan Entrepreneurs Chamber for Commerce & Industry wishes you a joyful birthday and a year of good health, growth and success."),
+      para("BECCI exists to build an economic community where Bahujan entrepreneurs, professionals and aspiring founders grow together — Building Businesses, Building Bharat. You are part of that story, and we are glad to have you with us."),
+      para(d.active ? "A few things your membership opens for you this year:" : "When you are ready, BECCI membership opens:"),
+      list(["Your Digital Business Passport — one link, a QR code and a PDF to share with customers", "Referrals, requirements and partnerships with fellow members", "Tenders, procurement opportunities and government schemes curated for your business", "Chapter meetings, events and 1:1 introductions", "GST invoicing with UPI payment links, and help from the Secretariat"]),
+      button(d.active ? "Open your member portal" : "See where your membership stands", u("/dashboard")),
+      para("Have a wonderful day."),
+      signature("National Secretariat"),
+    ]),
   }),
   adminAlert: def<{ name?: string; what: string; detail: string; path: string }>({
     category: "admin", title: "Admin action notification", sample: { what: "New membership application", detail: "BDP-TS-2026-000184 · submitted 1 Dec 2026", path: "/admin/applications" },
