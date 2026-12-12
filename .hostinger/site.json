@@ -14,12 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "40dbc3e",
+    "commit": "4c2ff91",
     "branch": "claude/design-upgrade",
-    "contents": "Membership certificate system: premium A4 certificate + BECCI seal, issuance only on confirmed payment or approved waiver, Resend email with PDF, admin certificate panel and queue, member /certificate page, public QR verification",
-    "build": "01a266d7-f7c7-7785-b5c0-b6886f81a512",
-    "date": "2026-12-11T20:45:23Z",
-    "at": "2026-12-11T20:45:23Z",
+    "contents": "Registration: instant already-registered mobile check, permanent then correspondence address (optional), Register sends code directly; self-hosted fonts (fixes Google Fonts build failure); member reset token removed",
+    "build": "01a267a1-c9ce-7251-a308-da46da2730d2",
+    "date": "2026-12-12T00:26:00Z",
+    "at": "2026-12-12T00:26:00Z",
     "env_changed": false
   },
   "member_resets": [
