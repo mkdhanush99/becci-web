@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const raw = (await searchParams).next;
-  const next = typeof raw === "string" && /^\/p\/[a-z0-9-]{3,60}$/.test(raw) ? raw : null; // Passport links only
+  const next = typeof raw === "string" && /^(\/p\/[a-z0-9-]{3,60}|\/pay\/membership\/[A-Za-z0-9_-]{20,40})$/.test(raw) ? raw : null; // Passport and payment links only
   const m = await getMember();
   if (m) redirect(m.role === "admin" ? "/admin" : next ?? "/dashboard");
   return (

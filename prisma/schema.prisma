@@ -31,6 +31,7 @@ model Category {
   term     String   @default("annual") // annual | lifetime (lifetime: no end date, never renews)
   payUrl   String   @default("") // Cashfree Payment Form link; when set, members pay there instead of the API checkout
   features String   @default("") // comma list of feature keys
+  upkeepFee Int     @default(0) // lifetime plans: yearly maintenance fee (Associate ₹500); 0 = none
   members  Member[]
 }
 
@@ -81,6 +82,7 @@ model Member {
   memberSince      DateTime?
   validFrom        DateTime?
   validUntil       DateTime?
+  upkeepUntil      DateTime? // lifetime (Associate) members: yearly maintenance paid through this day
   certificateAt    DateTime? // first certificate issue (the PDF is generated on request, never stored)
   // Direct messages: presence and read receipts are reciprocal (turn one off and you stop seeing others').
   lastActiveAt     DateTime?
@@ -272,6 +274,7 @@ model Chapter {
   rhythm      String          @default("") // e.g. "Second Saturday, 10:00 am"
   venue       String          @default("")
   joinMode    String          @default("approval") // open | approval
+  bizSeats    Int             @default(0) // Biz Connect seats in this chapter; 0 = no limit
   status      String          @default("active") // forming | active | closed
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
@@ -664,10 +667,93 @@ model MembershipOrder {
   paymentId   String? // Payment.id once paid
   failReason  String    @default("")
   paidAt      DateTime?
+  createdBy   String    @default("") // staff member who generated the payment link ("" = the member started it)
+  payToken    String?   @unique // official payment link token (/pay/membership/<token>)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   @@index([memberId, createdAt])
+  @@index([createdBy, createdAt])
+}
+
+// Biz Connect: the annual business networking membership. Admission only through the backend (apply → contact →
+// approve with chapter and business category → official payment link → active for 12 months). One row per member.
+model BizConnect {
+  id               String    @id @default(cuid())
+  memberId         String    @unique
+  status           String    @default("applied") // applied | contacted | approved | rejected | withdrawn | active | expired
+  businessId       String    @default("")
+  businessName     String    @default("")
+  businessCategory String    @default("")
+  state            String    @default("")
+  district         String    @default("")
+  city             String    @default("")
+  note             String    @default("") // applicant's note
+  chapterId        Int?
+  officerId        String    @default("") // staff member handling the application
+  decisionNote     String    @default("")
+  decidedBy        String    @default("")
+  decidedAt        DateTime?
+  validFrom        DateTime?
+  validUntil       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([chapterId, businessCategory])
+}
+
+// Membership development: every contact with a member about upgrading or renewing (staff or Chapter Head).
+model MemberContact {
+  id        Int      @id @default(autoincrement())
+  memberId  String
+  staffId   String
+  channel   String // call | whatsapp | sms | email | visit
+  discussed String // affiliate | associate | upkeep | bizconnect | renewal
+  response  String // interested | not_now | not_interested | no_answer | link_sent | paid | do_not_call
+  note      String   @default("")
+  orderId   String   @default("") // MembershipOrder.orderId when a payment link was generated
+  createdAt DateTime @default(now())
+
+  @@index([memberId, createdAt])
+  @@index([staffId, createdAt])
+}
+
+// Biz Connect weekly event charges, collected monthly by the Chapter Head. Never deleted; voided with a reason.
+model EventCharge {
+  id          String    @id @default(cuid())
+  receiptNo   String    @unique // BECCI-EVT-2026-000001
+  chapterId   Int
+  memberId    String
+  month       String // YYYY-MM the charges cover
+  amount      Int // rupees
+  method      String // cash | upi | bank | cheque | other
+  reference   String    @default("")
+  note        String    @default("")
+  collectedBy String
+  voidedAt    DateTime?
+  voidedBy    String    @default("")
+  voidReason  String    @default("")
+  createdAt   DateTime  @default(now())
+
+  @@index([chapterId, month])
+  @@index([memberId, month])
+}
+
+// The complimentary Marketplace listing (Associate and Biz Connect). Shown while the member's entitlement lasts.
+model MarketAd {
+  id          String   @id @default(cuid())
+  memberId    String   @unique
+  businessId  String   @default("")
+  title       String
+  description String
+  status      String   @default("pending") // pending | approved | rejected
+  modNote     String   @default("")
+  decidedBy   String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
 }
 
 // Enquiries (Figma Q1–Q3): messages sent to a member through their Passport. The sender may be a visitor

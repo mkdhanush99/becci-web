@@ -4,7 +4,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/design/ui";
-import { payForPlan } from "./actions";
+import { payExtra, payForPlan, payLink } from "./actions";
 
 type CashfreeFn = (o: { mode: "sandbox" | "production" }) => { checkout: (o: { paymentSessionId: string; redirectTarget: "_self" }) => Promise<{ error?: { message?: string }; redirect?: boolean } | undefined> };
 declare global { interface Window { Cashfree?: CashfreeFn } }
@@ -23,13 +23,13 @@ function loadSdk(): Promise<CashfreeFn> {
   return sdk;
 }
 
-export function PayButton({ categoryId, children, variant = "primary", className }: { categoryId: number; children: React.ReactNode; variant?: "primary" | "secondary"; className?: string }) {
+export function PayButton({ categoryId = 0, extra, token, children, variant = "primary", className }: { categoryId?: number; extra?: "upkeep" | "bizconnect"; token?: string; children: React.ReactNode; variant?: "primary" | "secondary"; className?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const go = () => start(async () => {
     setError("");
-    const r = await payForPlan(categoryId);
+    const r = token ? await payLink(token) : extra ? await payExtra(extra) : await payForPlan(categoryId);
     if ("error" in r) return setError(r.error);
     if ("done" in r) return router.push(`/upgrade/return?order_id=${encodeURIComponent(r.done)}`);
     if ("formUrl" in r) { window.location.href = r.formUrl; return; }
@@ -43,7 +43,7 @@ export function PayButton({ categoryId, children, variant = "primary", className
   });
   return (
     <div className="flex flex-col gap-2">
-      <Button type="button" variant={variant} icon="arrow-right" onClick={go} disabled={pending} className={className} data-pay-plan={categoryId}>{pending ? "Opening secure payment…" : children}</Button>
+      <Button type="button" variant={variant} icon="arrow-right" onClick={go} disabled={pending} className={className} data-pay-plan={extra ?? (token ? "link" : categoryId)}>{pending ? "Opening secure payment…" : children}</Button>
       {error && <p role="alert" className="t-body-s text-status-error">{error}</p>}
     </div>
   );

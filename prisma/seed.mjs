@@ -72,6 +72,19 @@ async function main() {
     { name: "Affiliate Membership", fee: 999, term: "annual", features: all },
     { name: "Associate Membership", fee: 9999, term: "lifetime", features: all },
   ]) await db.category.upsert({ where: { name: c.name }, update: {}, create: c });
+  // Membership policy (fee structure): Biz Connect ₹25,000 a year (admission through the backend only, never
+  // self-service) and the Associate ₹500 yearly maintenance fee. Created / set once; later edits in Admin stay.
+  await db.category.upsert({ where: { name: "Biz Connect Membership" }, update: {}, create: { name: "Biz Connect Membership", fee: 25000, term: "annual", features: all } });
+  {
+    const u0 = process.env.DATABASE_URL || "file:./dev.db";
+    const p0 = u0.startsWith("file:/") ? u0.slice(5) : resolve("prisma", u0.slice(5));
+    const mk = join(dirname(p0), ".fee-policy-v1.done");
+    if (!existsSync(mk)) {
+      await db.category.updateMany({ where: { name: "Associate Membership", upkeepFee: 0 }, data: { upkeepFee: 500 } });
+      writeFileSync(mk, new Date().toISOString());
+      console.log("seed: Associate maintenance fee set");
+    }
+  }
   // Interim Cashfree Payment Forms (while member.becci.in awaits Cashfree domain whitelisting). Set once per
   // database (marker file beside it), and only where no link is set, so a link cleared in Admin → Categories
   // stays cleared on later builds.

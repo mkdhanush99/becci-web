@@ -27,13 +27,14 @@ export default async function PaymentReturn({ searchParams }: { searchParams: Pr
     const life = lifetimePlan(plans);
     const upsell = me && life && !isLifetime(cat) ? await offerFor(me, life) : null;
     const years = breakEvenYears(plans);
-    const title = o.purpose === "upgrade" ? "You are now a lifetime member" : o.purpose === "renewal" ? "Membership renewed" : "Welcome to BECCI";
+    const title = o.purpose === "upkeep" ? "Maintenance fee received" : o.purpose === "bizconnect" ? "Biz Connect is active" : o.purpose === "upgrade" ? "You are now a lifetime member" : o.purpose === "renewal" ? "Membership renewed" : "Welcome to BECCI";
+    const extraLine = o.purpose === "upkeep" ? "Your Associate benefits, including your Marketplace listing, continue for another year." : o.purpose === "bizconnect" ? "Your Biz Connect membership and chapter access are active for 12 months." : null;
     return (
       <main className="mx-auto flex w-full max-w-[600px] flex-col gap-6 px-4 pb-16 pt-10" data-payment-result="paid">
         <header className="flex flex-col items-center gap-3 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-status-success-bg text-status-success"><Icon name="check" size={28} /></span>
           <h1 className="page-title">{title}</h1>
-          <p className="t-body-m text-text-secondary">{o.amount > 0 ? `Payment of ${inr(o.amount)} received.` : "Your fee was waived."} Your {cat?.name ?? "membership"} is active{isLifetime(cat) ? " for life" : ""}. A receipt is on its way by email.</p>
+          <p className="t-body-m text-text-secondary">{o.amount > 0 ? `Payment of ${inr(o.amount)} received.` : "Your fee was waived."} {extraLine ?? <>Your {cat?.name ?? "membership"} is active{isLifetime(cat) ? " for life" : ""}.</>} A receipt is on its way by email.</p>
         </header>
         <Card className="p-5">
           <dl className="grid gap-3 sm:grid-cols-2">

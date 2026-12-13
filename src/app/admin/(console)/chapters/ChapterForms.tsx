@@ -64,6 +64,7 @@ function Fields({ v, field, parents }: { v: ChapterInput; field?: string; parent
         <select id="c-join" name="joinMode" defaultValue={v.joinMode} className={inputClass(false)}>
           <option value="approval">Office-bearers approve each request</option><option value="open">Any active member joins straight away</option>
         </select></div>
+      <div className="flex flex-col gap-1.5"><label htmlFor="c-seats" className={label}>Biz Connect seats <span className="text-text-secondary">(0 = no limit)</span></label><input id="c-seats" name="bizSeats" type="number" min={0} max={500} defaultValue={v.bizSeats ?? "0"} className={inputClass(field === "bizSeats")} /></div>
       <div className="flex flex-col gap-1.5"><label htmlFor="c-status" className={label}>Status</label>
         <select id="c-status" name="status" defaultValue={v.status} className={inputClass(false)}>
           <option value="forming">Forming</option><option value="active">Active</option><option value="closed">Closed (hidden from members)</option>

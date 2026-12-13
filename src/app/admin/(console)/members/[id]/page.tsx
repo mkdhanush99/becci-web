@@ -18,6 +18,10 @@ import { STAGE_LABEL, isStage } from "@/lib/scheme-stages";
 import { RecordActions, RevealRows } from "./RecordClient";
 import { MembershipPanel } from "./MembershipPanel";
 import { CertificatePanel } from "./CertificatePanel";
+import { OutreachPanel } from "./OutreachPanel";
+import { LINK_KINDS, linkOffer, type LinkKind } from "@/lib/membership-pay";
+import { CHANNELS, DISCUSSED, RESPONSES } from "@/lib/outreach";
+import { BIZ_STATUS } from "@/lib/bizconnect";
 import { quoteFor } from "@/lib/fee-waiver-server";
 import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/lib/membership";
 
@@ -57,6 +61,19 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const ops = canSee(a.adminRole, "operations");
   const showTab = (t: string) => (t !== "membership" && t !== "schemes") || ops;
   const sa = tab === "schemes" && ops ? await memberSchemeActivity(id) : null;
+  const outreach = tab === "membership" && ops ? await (async () => {
+    const kinds = await Promise.all((Object.keys(LINK_KINDS) as LinkKind[]).map(async (k) => { const o = await linkOffer(m, k); return "error" in o ? { kind: k, label: LINK_KINDS[k], ok: false, why: o.error, amount: 0 } : { kind: k, label: LINK_KINDS[k], ok: true, why: "", amount: o.amount }; }));
+    const [contacts, links, biz] = await Promise.all([
+      db.memberContact.findMany({ where: { memberId: id }, orderBy: { createdAt: "desc" }, take: 30 }),
+      db.membershipOrder.findMany({ where: { memberId: id, payToken: { not: null } }, orderBy: { createdAt: "desc" }, take: 20 }),
+      db.bizConnect.findUnique({ where: { memberId: id }, select: { id: true, status: true, validUntil: true } }),
+    ]);
+    const who = await people([...contacts.map((c) => c.staffId), ...links.map((l) => l.createdBy)]);
+    const at = (d: Date) => d.toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    return { kinds, biz,
+      contacts: contacts.map((c) => ({ id: c.id, at: at(c.createdAt), by: who[c.staffId]?.name ?? "Staff", channel: CHANNELS[c.channel as keyof typeof CHANNELS] ?? c.channel, discussed: DISCUSSED[c.discussed as keyof typeof DISCUSSED] ?? c.discussed, response: RESPONSES[c.response as keyof typeof RESPONSES] ?? c.response, note: c.note })),
+      links: links.map((l) => ({ orderId: l.orderId, label: l.purpose === "upkeep" ? LINK_KINDS.upkeep : l.purpose === "bizconnect" ? LINK_KINDS.bizconnect : `${l.purpose} · ₹${l.fee}`, amount: l.amount, status: l.status, at: at(l.createdAt), by: who[l.createdBy]?.name ?? "Staff" })) };
+  })() : null;
   const payments = tab === "membership" && ops ? await db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] }) : [];
   const categories = tab === "membership" && ops && m.status === "APPROVED" ? await db.category.findMany({ select: { id: true, name: true, fee: true }, orderBy: { id: "asc" } }) : [];
   const waiver = tab === "membership" && ops ? await db.feeWaiver.findUnique({ where: { memberId: id } }) : null;
@@ -105,6 +122,8 @@ export default async function MemberRecord({ params, searchParams }: { params: P
               <div key={k} className="flex flex-col gap-1 bg-bg-surface px-4 py-3"><dt className="t-caption text-text-secondary">{k}</dt><dd className="t-body-m text-text-primary" data-testid={`ms-${k}`}>{v}</dd></div>))}
           </dl>
           {ms.due && <div className="rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary">Renewal due: the term ends in {ms.daysLeft} days.</div>}
+          {outreach?.biz && <p className="t-body-s rounded-ds-md border border-border-default px-4 py-3 text-text-primary">Biz Connect: {BIZ_STATUS[outreach.biz.status]}{outreach.biz.validUntil ? ` · until ${termDay(outreach.biz.validUntil)}` : ""} · <Link href={`/admin/biz-connect/${outreach.biz.id}`} className="text-text-accent underline">Open application</Link></p>}
+          {outreach && canAct(a.adminRole, "operations") && <OutreachPanel memberId={id} name={m.name} mobile={m.mobile} email={m.email} kinds={outreach.kinds} contacts={outreach.contacts} links={outreach.links} />}
           <CertificatePanel memberId={id} adminRole={a.adminRole} status={m.status} validUntil={m.validUntil} msg={(await searchParams).cert} />
           <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} quotes={quotes} waiver={waiver && { originalFee: waiver.originalFee, waived: waiver.waived, payable: waiver.payable, source: waiver.source, policyVersion: waiver.policyVersion, reason: waiver.reason }} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
             today={istDay(today())} defaultFrom={ms.validFrom ? istDay(ms.validFrom) : istDay(today())} defaultUntil={ms.validUntil ? istDay(ms.validUntil) : istDay(termEnd(today()))}

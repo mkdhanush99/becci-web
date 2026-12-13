@@ -47,9 +47,10 @@ export async function saveCategory(fd: FormData) {
   const term = fd.get("term") === "lifetime" ? "lifetime" : "annual";
   const rawUrl = String(fd.get("payUrl") || "").trim();
   const payUrl = rawUrl && validFormUrl(rawUrl) ? rawUrl : "";
+  const upkeepFee = term === "lifetime" ? Math.max(0, Math.min(100000, Number(fd.get("upkeepFee")) || 0)) : 0;
   if (!name) return;
-  if (id) await db.category.update({ where: { id }, data: { name, fee, term, payUrl, features } });
-  else await db.category.create({ data: { name, fee, term, payUrl, features } });
+  if (id) await db.category.update({ where: { id }, data: { name, fee, term, payUrl, features, upkeepFee } });
+  else await db.category.create({ data: { name, fee, term, payUrl, features, upkeepFee } });
   await audit(admin.id, id ? "category:update" : "category:create", `${name} [${features}] ₹${fee} ${term}`);
   revalidatePath("/admin/categories");
 }

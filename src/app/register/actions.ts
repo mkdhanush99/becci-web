@@ -23,7 +23,7 @@ export type RegValues = Record<string, string>;
 
 // Return-to after sign-in: only a Passport path (/p/{slug}) is accepted, never an arbitrary URL.
 const NEXT_COOKIE = "bdp_next";
-const safeNext = (v: unknown) => (typeof v === "string" && /^\/p\/[a-z0-9-]{3,60}$/.test(v) ? v : null);
+const safeNext = (v: unknown) => (typeof v === "string" && /^(\/p\/[a-z0-9-]{3,60}|\/pay\/membership\/[A-Za-z0-9_-]{20,40})$/.test(v) ? v : null);
 export type FieldErrors = Record<string, string>;
 
 const CONSENT_VERSION = "bdp-terms-v1.0/privacy-v1.0";

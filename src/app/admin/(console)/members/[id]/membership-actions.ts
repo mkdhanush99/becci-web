@@ -11,7 +11,8 @@ import type { Scope } from "@/lib/jurisdiction";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 import { audit } from "@/lib/auth";
-import { METHODS, PURPOSES, activateMembership, correctTerm, fromDay, recordPayment, renewMembership, today, voidPayment, type Method, type Purpose } from "@/lib/membership";
+import { METHODS, PURPOSES, activateMembership, correctTerm, extendUpkeep, fromDay, recordPayment, renewMembership, today, voidPayment, type Method, type Purpose } from "@/lib/membership";
+import { activateBiz } from "@/lib/bizconnect";
 import { formatMemberNo } from "@/lib/member-no";
 
 export type MState = { error?: string; done?: string; values?: Record<string, string> } | null;
@@ -41,14 +42,27 @@ export async function recordPaymentAction(_: MState, fd: FormData): Promise<MSta
   const paidOn = fromDay(values.paidOn);
   if (paidOn > today() || paidOn < fromDay("2020-01-01")) return fail("The payment date cannot be in the future.");
   if (["upi", "bank", "cheque"].includes(values.method) && values.reference.length < 4) return fail("Enter the UTR, transaction or cheque number.");
+  // Associate maintenance and Biz Connect fees take effect when recorded (policy §5.4, §6.5).
+  if (values.purpose === "bizconnect") {
+    const b = await db.bizConnect.findUnique({ where: { memberId }, select: { status: true, chapterId: true } });
+    if (!b || !["approved", "active", "expired"].includes(b.status) || !b.chapterId) return fail("Approve the Biz Connect application and allocate a chapter first (Admin → Biz Connect).");
+  }
+  if (values.purpose === "upkeep") {
+    const mm = await db.member.findUnique({ where: { id: memberId }, select: { status: true, validUntil: true, category: { select: { term: true } } } });
+    if (!mm || mm.status !== "ACTIVE" || mm.validUntil || mm.category?.term !== "lifetime") return fail("The maintenance fee applies to active lifetime (Associate) members only.");
+  }
+  if (values.renew && (values.purpose === "upkeep" || values.purpose === "bizconnect")) return fail("Untick “renew membership” for this payment: it extends its own term.");
   let period: { from: Date; until: Date } | null = null;
   if (values.renew) {
     if (!["ACTIVE", "EXPIRED"].includes(m.status)) return fail("Only an active or expired membership can be renewed. Activate it from Application review first.");
     period = await renewMembership(memberId, a.id, `with payment of ₹${amount.toLocaleString("en-IN")}`);
   }
   const p = await recordPayment(memberId, a.id, { amount, method: values.method as Method, reference: values.reference, paidOn, purpose: values.purpose as Purpose, note: values.note, periodFrom: period?.from, periodTo: period?.until });
+  let extra = "";
+  if (values.purpose === "upkeep") { const u = await extendUpkeep(memberId, a.id); extra = ` and maintenance extended to ${u.until.toISOString().slice(0, 10)}`; }
+  if (values.purpose === "bizconnect") { const u = await activateBiz(memberId, a.id); extra = ` and Biz Connect active until ${u.until.toISOString().slice(0, 10)}`; revalidatePath("/admin/biz-connect"); }
   back(memberId);
-  return { done: `Payment recorded as ${p.receiptNo}${period ? " and the membership renewed" : ""}.` };
+  return { done: `Payment recorded as ${p.receiptNo}${period ? " and the membership renewed" : ""}${extra}.` };
 }
 
 export async function renewAction(_: MState, fd: FormData): Promise<MState> {

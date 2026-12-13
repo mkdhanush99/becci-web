@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { meetingCounts } from "@/lib/one-to-one";
 import { getOff } from "@/lib/visibility-server";
 import { linkOff } from "@/lib/visibility";
+import { BIZ_STATUS, bizFor } from "@/lib/bizconnect";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biz Connect" };
@@ -20,7 +21,7 @@ const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSIT
 export default async function BizConnectHubPage() {
   const me = await requireMember();
   const now = new Date();
-  const [toAck, givenOpen, mc, upcomingEvents, visitors, passport, myReqs, responding, myPartner, wonVerified, off, myBiz] = await Promise.all([
+  const [toAck, givenOpen, mc, upcomingEvents, visitors, passport, myReqs, responding, myPartner, wonVerified, off, myBiz, bc] = await Promise.all([
     db.referral.count({ where: { toId: me.id, status: "SUBMITTED" } }),
     db.referral.count({ where: { fromId: me.id, status: { in: OPEN_REF } } }),
     meetingCounts(me.id),
@@ -33,6 +34,7 @@ export default async function BizConnectHubPage() {
     db.referral.count({ where: { fromId: me.id, status: "WON", verified: true } }),
     getOff(),
     db.business.findFirst({ where: { memberId: me.id, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }], select: { id: true } }),
+    bizFor(me.id),
   ]);
   const requestsToMe = mc.toAnswer;
   const confirmedAhead = mc.ahead;
@@ -137,6 +139,13 @@ export default async function BizConnectHubPage() {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-8" aria-label="Start something and results">
+          <section aria-labelledby="bc-member" className="flex flex-col gap-2 rounded-[10px] border border-border-default p-4" data-biz-membership={bc?.status ?? "none"}>
+            <SectionTitle id="bc-member">Biz Connect membership</SectionTitle>
+            {bc?.status === "active" && bc.validUntil
+              ? <p className="t-body-s text-text-secondary">Active{bc.chapter ? ` · ${bc.chapter.name}` : ""} · valid until {bc.validUntil.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })}</p>
+              : <p className="t-body-s text-text-secondary">{bc && bc.status !== "withdrawn" ? BIZ_STATUS[bc.status] : "Chapter-based business networking for business owners: referrals, gives and asks, 1:1 meetings and presentations."}</p>}
+            <MoreLink href="/biz-connect/apply">{bc && !["withdrawn", "rejected"].includes(bc.status) ? "View status" : "Apply for Biz Connect"}</MoreLink>
+          </section>
           <section aria-labelledby="bc-start" className="flex flex-col gap-2">
             <SectionTitle id="bc-start">Start something</SectionTitle>
             <RuledList>

@@ -5,7 +5,10 @@ import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { membershipState as journeyState } from "@/lib/journey";
-import { memberPlans, offerFor, type Offer } from "@/lib/membership-pay";
+import { extraOffers, memberPlans, offerFor, type Offer } from "@/lib/membership-pay";
+import { bizCategory, bizFor, BIZ_STATUS } from "@/lib/bizconnect";
+import { inr } from "@/lib/plans";
+import { PayButton } from "./PayButton";
 import { cashfreeReady } from "@/lib/cashfree";
 import { isLifetime, planShort } from "@/lib/plans";
 import { ButtonLink, Card, Icon, MemberPage, StatusPill } from "@/design/ui";
@@ -22,6 +25,8 @@ export default async function MembershipPlans({ searchParams }: { searchParams: 
   const current = m.categoryId ? await db.category.findUnique({ where: { id: m.categoryId }, select: { id: true, name: true, term: true } }) : null;
   const lifetimeNow = m.status === "ACTIVE" && !m.validUntil && isLifetime(current);
   const buying = m.status === "APPROVED" || ((m.status === "ACTIVE" || m.status === "EXPIRED") && !lifetimeNow);
+  const [extras, biz, bizCat] = await Promise.all([extraOffers(m), bizFor(m.id), bizCategory()]);
+  const d2 = (d: Date) => d.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
   const offers: Record<number, Offer | null> | undefined = buying ? Object.fromEntries(await Promise.all(plans.map(async (p) => [p.id, await offerFor(m, p)] as const))) : undefined;
 
   const head = lifetimeNow ? { title: "You are a lifetime member", lead: `Your ${current!.name} never needs renewal. Thank you for backing BECCI.` }
@@ -53,6 +58,25 @@ export default async function MembershipPlans({ searchParams }: { searchParams: 
         ) : (
           <Card className="flex items-center gap-3 p-5"><StatusPill tone="success">Lifetime</StatusPill><span className="t-body-m text-text-primary">{planShort(current!.name)} · no renewal dates</span></Card>
         )}
+        {extras.upkeepUntil && (
+          <Card as="section" aria-labelledby="upk-h" className="flex flex-col gap-3 p-5" data-upkeep>
+            <h2 id="upk-h" className="t-h4 text-text-primary">Annual maintenance fee</h2>
+            <p className="t-body-s text-text-secondary">
+              {extras.upkeepWaived ? "Covered by your active Biz Connect membership." : `${inr(extras.upkeepFee)} a year keeps your Associate benefits running, including your complimentary Marketplace listing. Your lifetime membership never lapses.`}
+            </p>
+            <p className="t-label-m text-text-primary" data-upkeep-until>Paid until {d2(extras.upkeepUntil)}</p>
+            {extras.upkeep && <PayButton extra="upkeep" className="w-fit">Pay {inr(extras.upkeep.amount)}</PayButton>}
+          </Card>
+        )}
+        <Card as="section" aria-labelledby="bc-h" className="flex flex-col gap-3 p-5" data-biz-plan>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="bc-h" className="t-h4 text-text-primary">Biz Connect</h2>
+            {biz && <StatusPill tone={biz.status === "active" ? "success" : biz.status === "rejected" || biz.status === "expired" ? "warning" : "neutral"}>{BIZ_STATUS[biz.status]}</StatusPill>}
+          </div>
+          <p className="t-body-s text-text-secondary">{bizCat ? `${inr(bizCat.fee)} a year plus` : "An annual fee plus"} weekly chapter event charges. Chapter-based business networking for BC/OBC business owners: referrals, gives and asks, 1:1 meetings and business presentations, with every Associate benefit. Admission is by application and chapter vacancy.</p>
+          {extras.biz ? <PayButton extra="bizconnect" className="w-fit">Pay {inr(extras.biz.amount)}</PayButton>
+            : <ButtonLink href="/biz-connect/apply" variant="secondary" icon="arrow-right" className="w-fit">{biz && biz.status !== "withdrawn" ? "View your Biz Connect status" : "Apply for Biz Connect"}</ButtonLink>}
+        </Card>
         <section aria-labelledby="inc-h" className="grid gap-6 md:grid-cols-2">
           <Card className="flex flex-col gap-3 p-5">
             <h2 id="inc-h" className="t-h4 text-text-primary">Every plan includes</h2>

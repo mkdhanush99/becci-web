@@ -8,13 +8,15 @@ import { PROFILE_SCHEMAS } from "@/lib/profiles";
 import { roleTitle } from "@/lib/bdp";
 import { db } from "@/lib/db";
 import ConfigClient, { type Section } from "./ConfigClient";
+import LevelsClient from "./LevelsClient";
+import { getLevels } from "@/lib/levels-server";
 
 export const metadata = { title: "System configuration" };
 export const dynamic = "force-dynamic";
 
 export default async function Configuration() {
   const a = await requireAdmin("config", "see");
-  const [off, meta] = await Promise.all([getOff(), offMeta()]);
+  const [off, meta, levels] = await Promise.all([getOff(), offMeta(), getLevels()]);
   const by = meta?.updatedBy ? await db.member.findUnique({ where: { id: meta.updatedBy }, select: { name: true } }) : null;
 
   const sections: Section[] = [
@@ -37,6 +39,7 @@ export default async function Configuration() {
       <AdminHeader title="System configuration" lead="Choose what members can see. Use the eye to switch an item on or off; changes apply straight away and are recorded in the audit log." />
       <ConfigClient sections={sections} initialOff={[...off]} core={CORE_FEATURES} canEdit={canAct(a.adminRole, "config")}
         updated={meta ? { at: meta.updatedAt.toISOString(), by: by?.name ?? "" } : null} />
+      <LevelsClient groups={FEATURE_GROUPS.map((g) => ({ id: g.id, title: g.title, rows: g.items.map((i) => ({ key: i.key, label: i.label })) }))} initial={levels} canEdit={canAct(a.adminRole, "config")} />
     </>
   );
 }

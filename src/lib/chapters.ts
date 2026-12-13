@@ -242,16 +242,19 @@ export async function myChapters(meId: string) {
 
 /* ---------- Secretariat (admin) ---------- */
 
-export type ChapterInput = { name: string; level: string; state: string; district: string; city: string; parentId: string; description: string; rhythm: string; venue: string; joinMode: string; status: string };
+export type ChapterInput = { name: string; level: string; state: string; district: string; city: string; parentId: string; description: string; rhythm: string; venue: string; joinMode: string; status: string; bizSeats?: string };
 
 export async function saveChapter(adminId: string, id: number | null, i: ChapterInput): Promise<{ id: number } | (Fail & { values: ChapterInput })> {
   const v: ChapterInput = {
     name: clean(i.name, 80), level: clean(i.level, 10), state: clean(i.state, 60), district: clean(i.district, 80), city: clean(i.city, 80),
     parentId: clean(i.parentId, 10), description: text(i.description, 800), rhythm: clean(i.rhythm, 80), venue: clean(i.venue, 140),
     joinMode: i.joinMode === "open" ? "open" : "approval", status: ["forming", "active", "closed"].includes(i.status) ? i.status : "active",
+    bizSeats: clean(i.bizSeats ?? "0", 4),
   };
   const fail = (error: string, field?: string) => ({ error, field, values: v });
   if (v.name.length < 4) return fail("Enter the chapter name (at least 4 characters).", "name");
+  const seats = Number(v.bizSeats || "0");
+  if (!Number.isInteger(seats) || seats < 0 || seats > 500) return fail("Biz Connect seats must be a whole number from 0 (no limit) to 500.", "bizSeats");
   if (!(v.level in LEVELS)) return fail("Choose the chapter level.", "level");
   if (v.state.length < 2) return fail("Choose the state.", "state");
   if (v.level !== "state" && v.district.length < 2) return fail("Choose the district.", "district");
@@ -266,7 +269,7 @@ export async function saveChapter(adminId: string, id: number | null, i: Chapter
   const dupe = await db.chapter.findFirst({ where: { name: v.name, ...(id ? { id: { not: id } } : {}) } });
   if (dupe) return fail("A chapter with this name already exists.", "name");
   const data = { name: v.name, level: v.level, state: v.state, district: v.level === "state" ? "" : v.district, city: v.level === "city" ? v.city : "", parentId,
-    description: v.description, rhythm: v.rhythm, venue: v.venue, joinMode: v.joinMode, status: v.status };
+    description: v.description, rhythm: v.rhythm, venue: v.venue, joinMode: v.joinMode, status: v.status, bizSeats: seats };
   if (id) {
     await db.chapter.update({ where: { id }, data });
     await audit(adminId, "chapter.update", `chapter:${id}`, v.name);
