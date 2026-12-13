@@ -1,4 +1,4 @@
-// Test DB only: gives every active test member (except the membership-policy members pm1/pm2) an active
+// Test DB only: gives every test member (except the membership-policy members pm1/pm2) an active
 // Biz Connect row, so suites for Biz Connect sections (referrals, requirements, networking, visitors) reach the pages.
 // Refuses to run against a database outside the repository's prisma folder.
 const { PrismaClient } = require("@prisma/client");
@@ -9,7 +9,7 @@ const q = (u) => "9" + String(parseInt(createHash("sha256").update(`quick:${u}`)
 (async () => {
   const db = new PrismaClient();
   const skip = [q("pm1"), q("pm2")];
-  const ms = await db.member.findMany({ where: { status: "ACTIVE", role: "member", mobile: { notIn: skip } }, select: { id: true } });
+  const ms = await db.member.findMany({ where: { role: "member", mobile: { notIn: skip } }, select: { id: true } });
   const until = new Date(Date.now() + 365 * 864e5);
   let n = 0;
   for (const m of ms) {
