@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Alert, Button, StatusPill, cx, inputClass } from "@/design/ui";
 import { Dialog } from "@/design/interactive";
 import { activateAction, correctTermAction, recordPaymentAction, renewAction, voidPaymentAction, type MState } from "./membership-actions";
+import { DateInput } from "@/design/DateInput";
 
 export type PaymentRow = { id: string; receiptNo: string; amount: number; method: string; reference: string; purpose: string; paidOn: string; period: string | null; voided: string | null };
 
@@ -58,7 +59,7 @@ export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categ
               <label className="flex flex-col gap-1.5"><span className="t-label-m">Amount (₹)</span><input name="amount" inputMode="numeric" required defaultValue={v.amount} className={field} /></label>
               <label className="flex flex-col gap-1.5"><span className="t-label-m">Method</span>
                 <select name="method" required defaultValue={v.method ?? ""} className={field}><option value="" disabled>Choose</option>{Object.entries(methods).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-              <label className="flex flex-col gap-1.5"><span className="t-label-m">Received on</span><input name="paidOn" type="date" required max={today} defaultValue={v.paidOn ?? today} className={field} /></label>
+              <label className="flex flex-col gap-1.5"><span className="t-label-m">Received on</span><DateInput name="paidOn" required max={today} defaultValue={v.paidOn ?? today} className={field} /></label>
               <label className="flex flex-col gap-1.5"><span className="t-label-m">For</span>
                 <select name="purpose" required defaultValue={v.purpose ?? "renewal"} className={field}>{Object.entries(purposes).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
               <label className="flex flex-col gap-1.5 md:col-span-2"><span className="t-label-m">UTR, transaction or cheque number</span><input name="reference" defaultValue={v.reference} className={field} /></label>
@@ -116,8 +117,8 @@ export function MembershipPanel({ memberId, canRenew, canPay, canActivate, categ
             <input type="hidden" name="memberId" value={memberId} />
             <div key={JSON.stringify(cor?.values ?? {})} className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1.5"><span className="t-label-m">Valid from</span><input name="from" type="date" required defaultValue={cor?.values?.from ?? defaultFrom} className={field} /></label>
-              <label className="flex flex-col gap-1.5"><span className="t-label-m">Valid until</span><input name="until" type="date" required defaultValue={cor?.values?.until ?? defaultUntil} className={field} /></label>
+              <label className="flex flex-col gap-1.5"><span className="t-label-m">Valid from</span><DateInput name="from" required defaultValue={cor?.values?.from ?? defaultFrom} className={field} /></label>
+              <label className="flex flex-col gap-1.5"><span className="t-label-m">Valid until</span><DateInput name="until" required defaultValue={cor?.values?.until ?? defaultUntil} className={field} /></label>
             </div>
             <label className="flex flex-col gap-1.5"><span className="t-label-m">Reason</span><input name="reason" required defaultValue={cor?.values?.reason} className={field} /></label>
             </div>

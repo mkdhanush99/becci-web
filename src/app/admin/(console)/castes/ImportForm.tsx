@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button, inputClass } from "@/design/ui";
 import { importDataset } from "./actions";
 import type { ImportResult } from "@/lib/community-dataset";
+import { DateInput } from "@/design/DateInput";
 
 export function ImportForm() {
   const [st, act, pending] = useActionState(importDataset, null as ImportResult | null);
@@ -15,7 +16,7 @@ export function ImportForm() {
       <p className="t-body-s text-text-secondary sm:col-span-2">Download the state-wise Central List from the official NCBC website (ncbc.nic.in) or the state government notification, save the table as CSV with the header <code>state,entry_no,name,aliases</code> (state as TG or AP), then check and import it. Rows missing from the file are reported, never deleted.</p>
       <div className={f}><label htmlFor="ds-title" className="t-label-m">List title (as printed)</label><input id="ds-title" name="title" defaultValue={v.title} required className={inputClass(false)} /></div>
       <div className={f}><label htmlFor="ds-url" className="t-label-m">Official source address</label><input id="ds-url" name="sourceUrl" defaultValue={v.sourceUrl} type="url" required placeholder="https://ncbc.nic.in/…" className={inputClass(false)} /></div>
-      <div className={f}><label htmlFor="ds-date" className="t-label-m">Publication or notification date</label><input id="ds-date" name="publishedOn" defaultValue={v.publishedOn} type="date" required className={inputClass(false)} /></div>
+      <div className={f}><label htmlFor="ds-date" className="t-label-m">Publication or notification date</label><DateInput id="ds-date" name="publishedOn" defaultValue={v.publishedOn} required className={inputClass(false)} /></div>
       <div className={f}><label htmlFor="ds-version" className="t-label-m">Notification number or version</label><input id="ds-version" name="version" defaultValue={v.version} required className={inputClass(false)} /></div>
       <div className={f + " sm:col-span-2"}><label htmlFor="ds-file" className="t-label-m">CSV file {st && <span className="t-caption text-text-secondary">· choose it again for each check or import</span>}</label><input id="ds-file" name="file" type="file" accept=".csv,text/csv" required className="t-body-m" /></div>
       <div className="flex flex-wrap gap-3 sm:col-span-2">

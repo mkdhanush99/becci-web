@@ -11,6 +11,7 @@ import { QueueTabs, TD, TR, Table } from "@/design/admin-list";
 import { btnClass, EmptyState, cx } from "@/design/ui";
 import { BarList, Delta, LineChart } from "@/design/charts";
 import { qs, readParams, type SP } from "./params";
+import { DateInput } from "@/design/DateInput";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Scheme analytics" };
@@ -53,8 +54,8 @@ export default async function SchemeAnalyticsPage({ searchParams }: { searchPara
       {/* Filters: one row, plain GET form so every view has a shareable URL */}
       <form method="get" className="mb-6 grid gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8" data-filters>
         <Sel name="r" label="Period" value={range.key} options={Object.entries(RANGES).map(([v, l]) => [v, l])} />
-        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">From</span><input type="date" name="from" defaultValue={range.fromDay} className="field t-body-s h-10 rounded-ds-sm border border-border-strong bg-bg-surface px-2" /></label>
-        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">To</span><input type="date" name="to" defaultValue={range.toDay} className="field t-body-s h-10 rounded-ds-sm border border-border-strong bg-bg-surface px-2" /></label>
+        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">From</span><DateInput name="from" defaultValue={range.fromDay} className="field t-body-s h-10 rounded-ds-sm border border-border-strong bg-bg-surface px-2" /></label>
+        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">To</span><DateInput name="to" defaultValue={range.toDay} className="field t-body-s h-10 rounded-ds-sm border border-border-strong bg-bg-surface px-2" /></label>
         <Sel name="scheme" label="Scheme" value={sp.scheme ?? ""} options={[["", "All schemes"], ...a.schemeOptions.map((s) => [String(s.id), s.name] as [string, string])]} />
         <Sel name="category" label="Category" value={sp.category ?? ""} options={[["", "All categories"], ...SCHEME_CATEGORIES.map((c) => [c, c] as [string, string])]} />
         <Sel name="member" label="Member" value={sp.member ?? ""} options={[["", "All members"], ...members.map((m) => [m.id, m.name] as [string, string])]} />

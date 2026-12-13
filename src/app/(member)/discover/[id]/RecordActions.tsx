@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { Button, cx } from "@/design/ui";
 import { Dialog, Toast } from "@/design/interactive";
 import { reportRecord, saveNote, setInterest, setReminder, toggleSave } from "../actions";
+import { DateInput } from "@/design/DateInput";
 
 type State = { saved: boolean; interest: string; note: string; remindOn: string };
 
@@ -57,7 +58,7 @@ export function RecordActions({ id, title, applyUrl, deadline, today, initial }:
       <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await setReminder(id, remind); if (!err(r)) { setS((x) => ({ ...x, remindOn: remind })); say(remind ? "Reminder set. We will notify you on that day." : "Reminder removed"); } }); }}>
         <label htmlFor="remind" className="t-label-m text-text-primary">Deadline reminder</label>
         <div className="flex gap-2">
-          <input id="remind" type="date" min={today} max={deadline || undefined} value={remind} onChange={(e) => setRemind(e.target.value)} className="t-body-m h-11 min-w-0 flex-1 rounded-ds-md border border-border-strong bg-bg-surface px-3 outline-none focus:border-2 focus:border-border-focus" />
+          <DateInput id="remind" min={today} max={deadline || undefined} value={remind} onChange={(e) => setRemind(e.target.value)} className="t-body-m h-11 min-w-0 flex-1 rounded-ds-md border border-border-strong bg-bg-surface px-3 outline-none focus:border-2 focus:border-border-focus" />
           <Button type="submit" variant="secondary" className="!min-h-11" disabled={busy || remind === s.remindOn}>{remind || !s.remindOn ? "Set" : "Remove"}</Button>
         </div>
         {deadline && <p className="t-caption text-text-tertiary">The deadline is {deadline}.</p>}

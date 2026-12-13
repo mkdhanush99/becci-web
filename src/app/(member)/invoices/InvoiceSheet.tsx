@@ -2,7 +2,7 @@
 import { accentGold, accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "@/lib/gst";
 import type { InvoiceView } from "@/lib/invoices";
 
-const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 const pct = (v: number) => `${(v / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`;
 const place = (a: { address: string; city: string; stateCode: string; pincode: string }) => [a.address, [a.city, stateName(a.stateCode), a.pincode].filter(Boolean).join(", ")].filter(Boolean).join(", ");
 

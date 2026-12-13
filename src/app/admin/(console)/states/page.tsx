@@ -9,6 +9,7 @@ import { AdminHeader } from "@/design/admin-shell";
 import { FilterSelect, TD, TR, Table } from "@/design/admin-list";
 import { EmptyState, KpiRow, btnClass } from "@/design/ui";
 import { BarList, LineChart } from "@/design/charts";
+import { DateInput } from "@/design/DateInput";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "State dashboard" };
@@ -35,8 +36,8 @@ export default async function StateDashboard({ searchParams }: { searchParams: P
         </div>} />
 
       <form key={qs({})} action="/admin/states" className="mb-6 flex flex-wrap items-end gap-3" data-state-filters>
-        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">From</span><input type="date" name="from" defaultValue={f.from} className={dateInput} /></label>
-        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">To</span><input type="date" name="to" defaultValue={f.to} className={dateInput} /></label>
+        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">From</span><DateInput name="from" defaultValue={f.from} className={dateInput} /></label>
+        <label className="flex flex-col gap-1"><span className="t-caption text-text-secondary">To</span><DateInput name="to" defaultValue={f.to} className={dateInput} /></label>
         <FilterSelect name="state" value={f.state} label="State" anyLabel={a.scope.national ? "State: all" : "State: all in jurisdiction"} options={r.states.map((s) => [s, s])} />
         {f.state && <FilterSelect name="district" value={f.district} label="District" anyLabel="District: all" options={r.districts.map((d) => [d, d])} />}
         <FilterSelect name="category" value={f.category} label="Category" anyLabel="Category: all" options={r.categories.map((c) => [String(c.id), c.name])} />

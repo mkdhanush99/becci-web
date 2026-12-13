@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { ICONS, type IconName } from "./icon-data";
 import { KpiNumber } from "./KpiNumber";
+import { DateInput } from "./DateInput";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -84,7 +85,12 @@ export function TextField({ id, label, required = true, hint, error, className, 
   if (filter) required = false;
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className} filter={filter}>
-      <input id={id} name={id} required={required} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} className={inputClass(!!error)} {...p} />
+      {p.type === "date" ? (
+        // Dates are always DD/MM/YYYY, whatever the device locale.
+        <DateInput id={id} name={id} required={required} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} className={inputClass(!!error)} {...(p as Omit<typeof p, "type" | "value" | "defaultValue" | "onChange">)} value={p.value as string | undefined} defaultValue={p.defaultValue as string | undefined} onChange={p.onChange as never} />
+      ) : (
+        <input id={id} name={id} required={required} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} className={inputClass(!!error)} {...p} />
+      )}
     </FieldShell>
   );
 }
