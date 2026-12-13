@@ -14,12 +14,12 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "189fa9e",
+    "commit": "7ae7da6",
     "branch": "claude/mobile-ux",
-    "contents": "Mobile-first UX: home states A-G, 5-tab bar, Activities, birthday greetings, web push, profile sections, PWA icons, journey funnel",
-    "build": "01a26949-7749-739d-8f00-5d8d528abb93",
+    "contents": "Mobile UX + quotations/admin member edit/system configuration (merged from claude/admin-member-edit-live) + DD/MM/YYYY dates",
+    "build": "01a26e05-1720-70c0-94be-7d5f2cfc2062",
     "date": "2026-12-12",
-    "at": "2026-12-12T08:08:29Z"
+    "at": "2026-12-13T06:11:46Z"
   },
   "member_resets": [
     {
