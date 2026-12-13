@@ -25,6 +25,7 @@ import { HomeHero } from "@/design/HomeHero";
 import { birthdayLine, firstName, isBirthday, istMonthDay } from "@/lib/birthday-core";
 import { loadHomeState } from "@/lib/home-state-server";
 import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planShort } from "@/lib/plans";
+import { getOff } from "@/lib/visibility-server";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function Dashboard() {
   const m = await requireMember();
   const now = new Date();
   const pb = await primaryBusiness(m.id);
-  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null, await getOff());
   const invoicing = canInvoice(m);
   // Each count degrades to empty on its own failure instead of failing the whole page.
   // A failed count is recorded as failed and shown as "Couldn't load", never as a real zero.
@@ -195,7 +196,7 @@ export default async function Dashboard() {
 
           {/* E0. BECCI Engine curation: the three most relevant open records, each with its first reason. */}
           <section aria-labelledby="curated" className="flex flex-col gap-2 max-lg:order-3" data-dashboard-curation>
-            <SectionTitle id="curated" action={<MoreLink href="/discover">All recommendations</MoreLink>}>Curating Opportunities for You</SectionTitle>
+            <SectionTitle id="curated" action={<MoreLink href="/discover">All recommendations</MoreLink>}>Opportunities for you</SectionTitle>
             <p className="t-body-s -mt-1 text-text-secondary">Tenders, procurement opportunities and government schemes that may be relevant to your business, interests and eligibility.</p>
             {curated === null ? (
               <p className="t-body-s border-y border-border-default py-4 text-text-secondary">Couldn&rsquo;t load recommendations. Refresh to try again.</p>

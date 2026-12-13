@@ -156,7 +156,7 @@ export function RequirementsClient({
       await reportRequirement(activeRow.id, reportReason);
       setShowReport(false);
       setReportReason("");
-      setToast("Reported to BECCI moderation");
+      setToast("Reported. BECCI will review it.");
       router.refresh();
     });
   };

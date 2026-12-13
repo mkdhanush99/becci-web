@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, ButtonLink } from "@/design/ui";
 import { Dialog, RoleCard, SelectionGroup } from "@/design/interactive";
 import { FlowActions, FlowTopBar } from "@/design/flow";
-import { ROLES, roleTitle, type RoleKey } from "@/lib/bdp";
+import { ROLES, exclusiveToggle, roleTitle, type RoleKey } from "@/lib/bdp";
 import { saveRoles } from "../../register/actions";
 
 export default function RolePicker({ initial, initialPrimary }: { initial: string[]; initialPrimary: string }) {
@@ -21,7 +21,7 @@ export default function RolePicker({ initial, initialPrimary }: { initial: strin
     if (primary === k) setPrimary(next[0] ?? "");
   };
   const toggle = (k: RoleKey) => {
-    if (!sel.includes(k)) { setSel([...sel, k]); if (!primary) setPrimary(k); return; }
+    if (!sel.includes(k)) { const next = exclusiveToggle(sel, k); setSel(next); if (!primary || !next.includes(primary)) setPrimary(k); return; }
     if (initial.includes(k)) setConfirm(k); else remove(k); // saved role → confirm (data kept)
   };
   const submit = () => start(async () => { setErr(""); const r = await saveRoles(sel, primary); if (r?.error) setErr(r.error); });

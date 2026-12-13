@@ -15,6 +15,10 @@ export const ROLES: { key: RoleKey; title: string; description: string; icon: Ic
   { key: "other", title: "Other", description: "Describe in your own words", icon: "more" },
 ];
 export const roleTitle = (k: string) => ROLES.find((r) => r.key === k)?.title.split(" / ")[0] ?? k;
+/** Homemaker is an "only" role: it cannot be combined with business or any other role (BECCI review, 2026-12-12). */
+export const HOMEMAKER_ONLY = "Homemaker can't be combined with other roles. Choose Homemaker on its own, or remove it.";
+export const exclusiveToggle = (sel: string[], k: string): string[] =>
+  sel.includes(k) ? sel.filter((x) => x !== k) : k === "homemaker" ? ["homemaker"] : [...sel.filter((x) => x !== "homemaker"), k];
 export const isRole = (k: string): k is RoleKey => ROLES.some((r) => r.key === k);
 /** Where the professional profile for a role is filled in (step 4 of the member journey). */
 export const profileHref = (role: string | undefined) => (!role || !isRole(role) ? "/onboarding/profession" : role === "business" ? "/businesses/new" : `/onboarding/${role}`);

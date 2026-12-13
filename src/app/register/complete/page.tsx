@@ -60,7 +60,7 @@ export default async function Complete() {
         {(annual || life) && (
           <section aria-labelledby="member-h" className="flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-5" data-upsell="welcome">
             <p className="t-overline text-text-accent">You are registered. Now become a member.</p>
-            <h2 id="member-h" className="t-h4 text-text-primary">Unlock referrals, invoicing, chapters and the member directory</h2>
+            <h2 id="member-h" className="t-h4 text-text-primary">Get referrals, invoicing, chapters and the member directory</h2>
             <ul className="flex flex-col gap-2">
               {life && <li className="t-body-s flex flex-wrap items-baseline justify-between gap-x-3 text-text-primary"><span><span className="font-semibold">{planShort(life.name)}</span> · lifetime</span><span className="tabular-nums">{inr(life.fee)} once{years ? ` · about ${years} years of ${annual ? planShort(annual.name) : "renewals"}` : ""}</span></li>}
               {annual && <li className="t-body-s flex flex-wrap items-baseline justify-between gap-x-3 text-text-primary"><span><span className="font-semibold">{planShort(annual.name)}</span> · annual</span><span className="tabular-nums">{inr(annual.fee)} a year · about {inr(perMonth(annual))} a month</span></li>}

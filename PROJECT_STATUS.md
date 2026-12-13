@@ -25,6 +25,8 @@ _Last updated: 2026-12-01_
 | Business Networking & Community Phase 2 (`/networking` — discover, connections, communities, discussions, collaborations, referrals) | ✅ Done, tested |
 | Admin: edit member details end to end (`/admin/members/[id]/edit`, permission `members.edit`, reason + audit + member notice) | ✅ Done, tested (branch `claude/admin-member-edit`) |
 | Admin: delete a member account permanently (`/admin/members/[id]/delete`, permission `members.delete`, Super admin only; typed mobile + reason; DB backup first; audited) | ✅ Done, tested (branch `claude/admin-member-edit-live`) |
+| Slack to-dos 2026-12-12 (profile cleanup, homemaker-only, no scheme duplication, certificate business details, non-GST simple bill) | ✅ Done, tsc clean; bill PDF render checked |
+| Admin System configuration: eye on/off for member features, onboarding steps and profile questions (`/admin/configuration`, `config`) | ✅ Done, e2e passed (support denied, hide → menu/search/page/onboarding/questions, audit, reset) |
 | Mobile Experience & PWA Phase 4 (`manifest.ts`, `sw.js`, `/offline`, mobile nav + quick actions, push preferences, mobile `UploadTile`, `ShareButton`) | ✅ Done, tested |
 | External module: Digital Passport presentation | Brief issued (`docs/modules/PASSPORT_BRIEF.md`) — awaiting package |
 | M05–M15 (profile, business, catalogue, presence, privacy, enquiries, Passport, QR, PDF, settings) | ⏳ Todo |
@@ -32,3 +34,10 @@ _Last updated: 2026-12-01_
 | Integrations (IDSpay, Resend, Razorpay, SMS, Opportunity Engine, IndiaSales) | Adapters partly exist (`src/lib/idspay.ts`, `sms.ts`, `email.ts`). Integration Centre Todo |
 
 **Legacy code:** `/join`, `/login`, `/verify` and `/app/*` are the pre-Figma member flow. They still work and share the same DB and auth. They will be retired as each Figma module replaces them; do not extend them.
+
+## Quotations (Dec 2026)
+- `/quotes`: list (tabs All/Drafts/Sent/Accepted/Declined/Expired/Invoiced, open value, won this FY), `/quotes/new`, `/quotes/[id]`, `/quotes/[id]/edit`, `/quotes/[id]/pdf`.
+- Same editor as invoices (`kind="quote"`); own QT/yy-yy/NNNN series; "QUOTATION" sheet and PDF with Valid until, no bank details, pay QR or pay link.
+- Share PDF (phone share sheet, download fallback), WhatsApp message, email (template `invoiceToCustomer` doc "quote"), print.
+- Mark accepted / declined / undo; Make invoice creates a draft invoice (fromQuoteId) and links it back (convertedId).
+- Quotations tab in invoicing, nav item, Create menu entry, on/off key `/quotes` in System configuration. e2e passed (22 checks).

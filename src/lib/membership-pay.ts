@@ -129,7 +129,7 @@ async function applyEffects(o: Order) {
     }
     const u = await activateMembership(o.memberId, "cashfree", { categoryId: cat.id });
     await statusEmail(u, "ACTIVE");
-    await notify(o.memberId, "Welcome to BECCI!", `Your ${cat.name} is active.`, "/dashboard");
+    await notify(o.memberId, "Welcome to BECCI", `Your ${cat.name} is active.`, "/dashboard");
   } else if (o.purpose === "renewal") {
     await db.member.update({ where: { id: o.memberId }, data: { categoryId: cat.id } });
     await renewMembership(o.memberId, "cashfree", `Paid online · ${o.orderId}`);

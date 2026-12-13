@@ -5,19 +5,21 @@ import type { ReactNode } from "react";
 import { Icon, Logo, cx } from "./ui";
 
 // The member journey: registration → OTP → welcome → professional profile → digital presence → KYC/KYB → membership.
-const PHASES = ["Register", "OTP", "Welcome", "Profile", "Presence", "KYC/KYB", "Membership"];
+const PHASES = ["Register", "OTP", "Welcome", "Profile", "Presence", "Verify", "Membership"];
 export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 // Once registration is done (phase 4+), the rail shows only what is left: Profile → Presence → KYC/KYB → Membership.
-const ONBOARDING = ["Profile", "Presence", "KYC/KYB (optional)", "Membership"];
+const ONBOARDING = ["Profile", "Presence", "Verify (optional)", "Membership"];
 
-export function PhaseRail({ current, done: doneList }: { current: Phase; done?: boolean[] }) {
-  const list = current >= 4 ? ONBOARDING : PHASES;
-  const at = current >= 4 ? current - 3 : current;
+// `off`: onboarding steps BECCI has switched off (System configuration); the rail leaves them out and renumbers.
+export function PhaseRail({ current, done: doneList, off = [] }: { current: Phase; done?: boolean[]; off?: string[] }) {
+  const all = (current >= 4 ? ONBOARDING : PHASES).map((p, i) => ({ p, i }));
+  const list = current >= 4 ? all.filter((x) => !off.includes(x.p)) : all;
+  const atIdx = current >= 4 ? current - 4 : current - 1;
   return (
     <ol className="hidden items-center gap-2 lg:flex" aria-label={current >= 4 ? "Steps left" : "Registration progress"}>
-      {list.map((p, i) => {
-        const n = i + 1, active = n === at, done = !active && (doneList && current >= 4 ? !!doneList[i] : n < at);
+      {list.map(({ p, i: orig }, i) => {
+        const n = i + 1, active = orig === atIdx, done = !active && (doneList && current >= 4 ? !!doneList[orig] : orig < atIdx);
         return (
           <li key={p} className="flex items-center gap-2">
             {i > 0 && <span className="h-px w-3 bg-border-strong xl:w-5" aria-hidden />}
@@ -33,13 +35,13 @@ export function PhaseRail({ current, done: doneList }: { current: Phase; done?: 
   );
 }
 
-export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, saveHref = "/dashboard", showSave = true, onSave, done }: { phase: Phase; mobileTitle: string; backHref?: string; onBack?: () => void; progress?: number; saveHref?: string; showSave?: boolean; onSave?: () => void; done?: boolean[] }) {
+export function FlowTopBar({ phase, mobileTitle, backHref, onBack, progress, saveHref = "/dashboard", showSave = true, onSave, done, off }: { off?: string[]; phase: Phase; mobileTitle: string; backHref?: string; onBack?: () => void; progress?: number; saveHref?: string; showSave?: boolean; onSave?: () => void; done?: boolean[] }) {
   return (
     <>
       {/* Desktop / tablet */}
       <div className="hidden items-center border-b border-border-default bg-bg-surface px-6 py-5 md:flex lg:px-12">
         <Link href="/register" aria-label="BECCI Digital Passport"><Logo className="h-[22px] w-[90px]" /></Link>
-        <div className="flex flex-1 justify-center"><PhaseRail current={phase} done={done} /></div>
+        <div className="flex flex-1 justify-center"><PhaseRail current={phase} done={done} off={off} /></div>
         {showSave && (onSave
           ? <button type="button" onClick={onSave} className="t-label-m flex items-center gap-2 text-text-accent hover:underline"><Icon name="clock" size={18} />Save and finish later</button>
           : <Link href={saveHref} className="t-label-m flex items-center gap-2 text-text-accent hover:underline"><Icon name="clock" size={18} />Save and finish later</Link>)}

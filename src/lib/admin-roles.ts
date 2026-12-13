@@ -21,7 +21,7 @@ export const isScopedRole = (r: string) => (SCOPED_ROLES as string[]).includes(r
 export type Level = "full" | "view" | "own" | "public" | "reported" | null;
 export type Capability =
   | "members.view" | "members.reveal" | "members.edit" | "members.delete" | "members.suspend" | "moderation" | "masterdata"
-  | "enquiries" | "audit" | "admins" | "operations" | "system";
+  | "enquiries" | "audit" | "admins" | "operations" | "system" | "config";
 
 export const CAPABILITIES: { key: Capability; label: string }[] = [
   { key: "members.view", label: "View member list" },
@@ -36,6 +36,7 @@ export const CAPABILITIES: { key: Capability; label: string }[] = [
   { key: "admins", label: "Manage admin users" },
   { key: "operations", label: "Membership operations (applications, programmes)" },
   { key: "system", label: "System monitoring (errors, jobs, health)" },
+  { key: "config", label: "System configuration (switch member features, onboarding steps and questions on or off)" },
 ];
 
 const M: Record<Capability, Record<AdminRole, Level>> = {
@@ -51,6 +52,7 @@ const M: Record<Capability, Record<AdminRole, Level>> = {
   admins:            { super_admin: "full", membership_officer: null, moderator: null, data_steward: null, support: null, auditor: "view", state_admin: null, district_admin: null },
   operations:        { super_admin: "full", membership_officer: "full", moderator: null, data_steward: null, support: null, auditor: null, state_admin: "full", district_admin: "full" },
   system:            { super_admin: "full", membership_officer: null, moderator: null, data_steward: null, support: null, auditor: "view", state_admin: null, district_admin: null },
+  config:            { super_admin: "full", membership_officer: null, moderator: null, data_steward: null, support: null, auditor: "view", state_admin: null, district_admin: null },
 };
 
 export const level = (role: string, cap: Capability): Level => (isAdminRole(role) ? M[cap][role] : null);

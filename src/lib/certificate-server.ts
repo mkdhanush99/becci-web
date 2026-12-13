@@ -18,7 +18,7 @@ import { nextNumber } from "./counter";
 import { formatMemberNo, istDay, today } from "./membership";
 import { notify } from "./people";
 import { site } from "./events";
-import { parseBiz } from "./business";
+import { categoryItem, parseBiz } from "./business";
 import { certDate, renderCertificatePdf, type CertificateDoc } from "./pdf/certificate-pdf";
 import type { MembershipCertificate, Payment } from "@prisma/client";
 
@@ -63,10 +63,25 @@ export async function eligibility(memberId: string, opts: { ignoreCurrent?: bool
 }
 
 /** Business name for the certificate: only a business with a registration an officer has verified. */
-async function verifiedBusiness(memberId: string) {
+const ROLE_BY_CONSTITUTION: Record<string, string> = {
+  Proprietorship: "Proprietor", Partnership: "Partner", LLP: "Designated Partner", "One Person Company (OPC)": "Director",
+  "Private limited company": "Director", "Public limited company": "Director", "Producer company": "Director",
+  Cooperative: "Member", "Self-help group (SHG)": "Member", "Society / Trust": "Member",
+};
+/** The business printed on the certificate: the first verified business, else the primary one. Empty when the member has none. */
+async function certBusiness(memberId: string): Promise<{ businessName: string; designation: string; businessDetails: string }> {
   const biz = await db.business.findMany({ where: { memberId, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }], select: { name: true, data: true } });
-  for (const b of biz) if (Object.values(parseBiz(b.data).regs ?? {}).some((r) => r.verified)) return b.name;
-  return "";
+  const pick = biz.find((b) => Object.values(parseBiz(b.data).regs ?? {}).some((r) => r.verified)) ?? biz[0];
+  if (!pick?.name) return { businessName: "", designation: "", businessDetails: "" };
+  const d = parseBiz(pick.data);
+  const cat = d.categories?.[0] ? categoryItem(d.categories[0]) : "";
+  const city = (d.locations ?? []).find((l) => l.city)?.city ?? "";
+  const constitution = d.constitution && d.constitution !== "Other" ? d.constitution : "";
+  return {
+    businessName: pick.name,
+    designation: constitution ? ROLE_BY_CONSTITUTION[constitution] ?? "" : "",
+    businessDetails: [cat, constitution, city].filter(Boolean).join(" · "),
+  };
 }
 
 const token = () => randomBytes(24).toString("base64url"); // 192 bits, 32 characters
@@ -95,7 +110,7 @@ export async function issueCertificate(memberId: string, actorId: string, opts: 
       }
       return tx.membershipCertificate.create({ data: {
         certNo, token: token(), memberId, current: memberId, memberNo: formatMemberNo(m.memberNo)!, name: m.name, category: m.category?.name ?? "Member",
-        term: lifetime ? "lifetime" : "annual", businessName: await verifiedBusiness(memberId), designation: "",
+        term: lifetime ? "lifetime" : "annual", ...(await certBusiness(memberId)),
         issuedOn: now, validFrom: m.validFrom, validUntil: lifetime ? null : m.validUntil, basis: e.basis, paymentId: e.paymentId ?? null, waiverId: e.waiverId ?? null,
         issuedBy: actorId, reissueOf: opts.reissueOf?.id ?? null, reissueReason: opts.reason ?? "",
       } });
@@ -162,7 +177,7 @@ export async function certificateDoc(c: MembershipCertificate, mark?: Certificat
   const cfg = await certConfig();
   return {
     certNo: c.certNo, verifyUrl: verifyUrl(c.token), name: c.name, memberNo: c.memberNo, category: c.category, term: c.term,
-    designation: c.designation, businessName: c.businessName, issuedOn: c.issuedOn, validUntil: c.validUntil,
+    designation: c.designation, businessName: c.businessName, businessDetails: c.businessDetails, issuedOn: c.issuedOn, validUntil: c.validUntil,
     heading: cfg.heading, declaration: cfg.declaration, recognition: cfg.recognition, validityStatement: cfg.validityStatement,
     signatoryName: cfg.signatoryName, signatoryTitle: cfg.signatoryTitle,
     mark: mark ?? (c.status === "REVOKED" ? { word: "REVOKED", note: `Revoked on ${certDate(c.revokedAt ?? new Date())}. This certificate is no longer valid.` }
@@ -180,7 +195,7 @@ export async function specimenPdf(memberId: string) {
   if (!m) return null;
   const fake = {
     certNo: "BECCI-CERT-PREVIEW", token: "preview-not-issued", name: m.name, memberNo: formatMemberNo(m.memberNo) ?? "Not yet issued", category: m.category?.name ?? "Not chosen",
-    term: m.category?.term === "lifetime" && !m.validUntil ? "lifetime" : "annual", designation: "", businessName: await verifiedBusiness(memberId),
+    term: m.category?.term === "lifetime" && !m.validUntil ? "lifetime" : "annual", ...(await certBusiness(memberId)),
     issuedOn: new Date(), validUntil: m.validUntil, status: "ISSUED",
   } as MembershipCertificate;
   return renderCertificatePdf(await certificateDoc(fake, { word: "SPECIMEN", note: "PREVIEW — not issued and not valid. Issue the certificate to create the official document." }));

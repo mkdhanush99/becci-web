@@ -8,7 +8,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { GlobalSearch } from "./search";
 import { HelpLink, NotificationsMenu, ProfileMenu } from "./header-menus";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { linkOff } from "@/lib/visibility";
 import { Avatar, Icon, Logo, cx } from "./ui";
 import { LinkPending } from "./register-client";
 import type { IconName } from "./icon-data";
@@ -29,7 +30,7 @@ export const NAV: NavGroup[] = [
     it("Connections", "/connections", "link"), it("Networking", "/networking", "users"),
   ] },
   { id: "business", section: "My business", items: [
-    it("Businesses", "/businesses", "building"), it("Invoices", "/invoices", "file-text"), it("Meetings & events", "/meetings", "calendar"),
+    it("Businesses", "/businesses", "building"), it("Invoices", "/invoices", "file-text"), it("Quotations", "/quotes", "file-text"), it("Meetings & events", "/meetings", "calendar"),
     it("Visitors", "/visitors", "user"), it("Marketplace", "/marketplace", "package"), it("Financial services", "/financial-services", "briefcase"),
   ] },
   { id: "becci", section: "My BECCI", items: [
@@ -48,7 +49,7 @@ const ALL = NAV.flatMap((g) => g.items);
 const TABS: { label: string; href: string; icon: IconName; also: string[] }[] = [
   { label: "Home", href: "/dashboard", icon: "home", also: [] },
   { label: "Discover", href: "/discover", icon: "search", also: ["/opportunities", "/exchange", "/community"] },
-  { label: "Business", href: "/biz-connect", icon: "briefcase", also: ["/businesses", "/referrals", "/requirements", "/invoices", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking"] },
+  { label: "Business", href: "/biz-connect", icon: "briefcase", also: ["/businesses", "/referrals", "/requirements", "/invoices", "/quotes", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking"] },
   { label: "Activities", href: "/activities", icon: "calendar", also: ["/meetings", "/messages", "/enquiries", "/notifications", "/support", "/visitors"] },
 ];
 const PROFILE_ROUTES = ["/profile", "/passport", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/presence", "/impact", "/growth-tracker", "/chapters"];
@@ -56,6 +57,7 @@ const under = (path: string, base: string) => path === base || path.startsWith(`
 // Quick create: each opens an existing create flow.
 export const QUICK: { label: string; href: string; icon: IconName }[] = [
   { label: "Create an invoice", href: "/invoices/new", icon: "file-text" },
+  { label: "Create a quotation", href: "/quotes/new", icon: "file-text" },
   { label: "Post a requirement", href: "/requirements?new=1", icon: "search" },
   { label: "Give a referral", href: "/referrals?new=1", icon: "share" },
   { label: "Request a 1:1 meeting", href: "/meetings", icon: "calendar" },
@@ -88,6 +90,10 @@ const groupOf = (path: string, sp: URLSearchParams) => NAV.find((g) => g.items.s
 const SIDEBAR = NAV.filter((g) => g.id !== "account");
 const ACCOUNT = NAV.find((g) => g.id === "account")!.items;
 
+// Features BECCI has switched off in System configuration: their links are left out everywhere in the shell.
+const OffCtx = createContext<ReadonlySet<string>>(new Set());
+const useOn = () => { const off = useContext(OffCtx); return (href: string) => !linkOff(href, off); };
+
 const Badge = ({ n, className }: { n: number; className?: string }) => n > 0
   ? <span className={cx("t-caption flex h-5 min-w-5 items-center justify-center rounded-full bg-signature-gold px-1.5 font-semibold text-bg-inverse", className)} aria-label={`${n} unread`} data-unread={n}>{n > 99 ? "99+" : n}</span>
   : null;
@@ -114,7 +120,8 @@ function NavLink({ item, path, sp, badge = 0, rail = false }: { item: NavItem; p
 
 function NavGroups({ path, sp, badge, rail, closed, toggle, filter = "", groups: source = SIDEBAR }: { path: string; sp: URLSearchParams; badge: (h: string) => number; rail: boolean; closed: string[]; toggle: (id: string) => void; filter?: string; groups?: NavGroup[] }) {
   const f = filter.trim().toLowerCase();
-  const groups = source.map((g) => ({ ...g, items: f ? g.items.filter((i) => i.label.toLowerCase().includes(f) || g.section.toLowerCase().includes(f)) : g.items })).filter((g) => g.items.length > 0);
+  const on = useOn();
+  const groups = source.map((g) => ({ ...g, items: g.items.filter((i) => on(i.href)) })).map((g) => ({ ...g, items: f ? g.items.filter((i) => i.label.toLowerCase().includes(f) || g.section.toLowerCase().includes(f)) : g.items })).filter((g) => g.items.length > 0);
   if (f && groups.length === 0) return <p className="t-body-s px-3 py-4 text-text-secondary" role="status">No section matches “{filter.trim()}”.</p>;
   return (
     <>
@@ -156,6 +163,7 @@ function CreateMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
+  const on = useOn();
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
@@ -172,7 +180,7 @@ function CreateMenu() {
       </button>
       {open && (
         <div role="menu" aria-label="Create" className="elev-overlay absolute right-0 top-11 z-40 w-64 rounded-ds-lg border border-border-default bg-bg-surface p-1.5">
-          {QUICK.map((q) => (
+          {QUICK.filter((q) => on(q.href)).map((q) => (
             <Link key={q.href} role="menuitem" href={q.href} className="t-label-m flex h-10 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle focus-visible:bg-bg-subtle">
               <Icon name={q.icon} size={18} className="text-text-secondary" />{q.label}
             </Link>
@@ -183,7 +191,13 @@ function CreateMenu() {
   );
 }
 
-export function MemberShell({ name, subtitle, avatar: initialAvatar = null, children, signOut }: { name: string; subtitle: string; avatar?: string | null; children: ReactNode; signOut: () => void }) {
+export function MemberShell({ name, subtitle, avatar: initialAvatar = null, children, signOut, off = [] }: { name: string; subtitle: string; avatar?: string | null; children: ReactNode; signOut: () => void; off?: string[] }) {
+  const offSet = useMemo(() => new Set(off), [off]);
+  return <OffCtx.Provider value={offSet}><Shell name={name} subtitle={subtitle} avatar={initialAvatar} signOut={signOut}>{children}</Shell></OffCtx.Provider>;
+}
+
+function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut }: { name: string; subtitle: string; avatar?: string | null; children: ReactNode; signOut: () => void }) {
+  const on = useOn();
   // The profile photo; updated live when the member changes it on the profile page.
   const [avatar, setAvatar] = useState<string | null>(initialAvatar);
   useEffect(() => {
@@ -301,7 +315,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
 
       {/* Mobile tab bar — below 1024px */}
       <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom,0px))] border-t border-border-default bg-bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" data-tabbar>
-        {TABS.map((t) => {
+        {TABS.filter((t) => on(t.href)).map((t) => {
           const active = [t.href, ...t.also].some((h) => under(path, h));
           return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tab={t.label} className={cx("t-caption relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}<span className="relative"><Icon name={t.icon} size={22} />{t.label === "Activities" && <Badge n={unread} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" />}</span>{t.label}<LinkPending /></Link>;
         })}
@@ -317,7 +331,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
             <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
             <p className="t-overline px-3 pb-2 text-text-tertiary">Create</p>
             <div className="grid grid-cols-2 gap-2">
-              {QUICK.map((q) => (
+              {QUICK.filter((q) => on(q.href)).map((q) => (
                 <Link key={q.href} href={q.href} className="t-label-m flex min-h-[72px] flex-col justify-center gap-1.5 rounded-ds-md border border-border-default px-3 py-2 text-text-primary hover:bg-bg-subtle">
                   <Icon name={q.icon} size={20} className="text-text-accent" />{q.label}
                 </Link>
@@ -327,7 +341,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
             <div className="flex flex-col gap-1">
               <Link href="/notifications" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="bell" size={20} />Notification centre</Link>
               <Link href="/settings/communication" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="sliders" size={20} />Push &amp; alert settings</Link>
-              <Link href="/verification" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="shield" size={20} />Verification status</Link>
+              {on("/verification") && <Link href="/verification" className="t-label-m flex min-h-12 items-center gap-3 rounded-ds-md px-3 text-text-primary hover:bg-bg-subtle"><Icon name="shield" size={20} />Verification status</Link>}
             </div>
           </div>
         </div>
@@ -341,7 +355,7 @@ export function MemberShell({ name, subtitle, avatar: initialAvatar = null, chil
             <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-border-default" aria-hidden />
             <Link href="/profile?tab=profile" className="mb-2 flex min-h-12 items-center gap-3 rounded-ds-md px-3 py-2 hover:bg-bg-subtle"><Avatar name={name} src={avatar} /><span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m">{name}</span><span className="t-caption truncate text-text-secondary">{subtitle}</span></span><Icon name="chevron-right" size={18} className="text-text-tertiary" /></Link>
             <div className="mb-3 grid grid-cols-3 gap-2" data-profile-shortcuts>
-              {([["Digital ID", "/profile/card", "id-card"], ["Passport", "/passport", "globe"], ["Membership", "/apply", "award"]] as [string, string, IconName][]).map(([l, h, ic]) => (
+              {([["Digital ID", "/profile/card", "id-card"], ["Passport", "/passport", "globe"], ["Membership", "/apply", "award"]] as [string, string, IconName][]).filter(([, h]) => on(h)).map(([l, h, ic]) => (
                 <Link key={h} href={h} className="t-label-s flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-ds-md border border-border-default px-2 text-center text-text-primary hover:bg-bg-subtle"><Icon name={ic} size={20} className="text-text-accent" />{l}</Link>
               ))}
             </div>

@@ -76,3 +76,16 @@ PWA manifest (`display: "standalone"`, `theme_color: "#081A30"`, `background_col
 
 ## Admin: edit member details (`src/app/admin/(console)/members/[id]/edit`)
 `saveMemberEdits` (server action) — permission `members.edit` (Super admin, Membership officer). Edits, in one transaction: `Member` columns (`name`, `mobile`, `email`, `dob`, `memberType`/`type`, `profession`, `communityId`), `Member.data.reg` (name parts, relation name, gender, alternate mobile, address, community), `Member.data.bdp.profiles[role]` (role-profile answers; visibility choices are not editable) and `Business` basics (`name`, `data.brand|established|teamSize|website|email|phone|contact|shortDesc|fullDesc`). Field list, validation and diff: `src/lib/member-edit.ts` (pure). A reason (5+ chars) is required; a listed community must exist for its state; a new mobile must be unused. Audit: `member:edit` with the changed field **labels** and the reason (never values), plus `member:edit_mobile` when the sign-in number changes. The member gets a notification listing what changed.
+
+## 2026-12-12 changes
+- `MembershipCertificate.businessDetails String @default("")` (additive; applied by `prisma db push` at build).
+- `register` / `saveRoles`: `professions` error `HOMEMAKER_ONLY` when Homemaker is combined with another role.
+- `saveInvoice`: when the seller has no valid GSTIN, GST rate is forced to 0, HSN and place of supply are not required, reverse charge is off. `InvoiceView.gst` tells the views and PDF which layout to use.
+- `loadMemberOpportunities` reads only `Post` OPPORTUNITY rows (not `Scheme`).
+- `AppSetting` key `visibility` = `{"off": string[]}` (feature routes like `/messages`, `onb:presence|verify|profile|aspirations`, `ps:<role>.<page>`, `pf:<role>.<page>.<question>`). Server actions `setVisible(keys, on)` / `showEverything()` in `src/app/admin/(console)/configuration/actions.ts`, `requireAdmin("config")`, audit `config:visibility`.
+
+## Quotations
+- Invoice: `kind` adds "quote"; `quoteStatus` ("" | accepted | declined), `convertedId` (invoice made from it), `fromQuoteId` (on the invoice); index (memberId, kind).
+- InvoiceProfile: `quotePrefix` (default "QT"). InvoiceCounter fy key `QT:<fy>`.
+- Server actions: `saveInvoiceAction(..., kind)`, `setQuoteStatusAction`, `convertQuoteAction`; `emailInvoiceAction` handles quotes. Audit: quote.send, quote.accepted, quote.declined, quote.reopen, quote.convert, quote.email.
+- Route: GET `/quotes/[id]/pdf` (owner only).

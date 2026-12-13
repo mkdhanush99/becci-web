@@ -351,10 +351,17 @@ export const TEMPLATES = {
   }),
   // 30 — Admin action notification (role-appropriate recipients; never contains member contact data)
   // Invoice from a member business to its customer (PDF attached). Transactional; sent only when the member asks.
-  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string; doc?: "invoice" | "credit"; against?: string; payUrl?: string; balance?: string }>({
+  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string; doc?: "invoice" | "credit" | "quote"; against?: string; payUrl?: string; balance?: string }>({
     category: "invoices", title: "Invoice or credit note to a member's customer", sample: { name: "Anand Traders", business: "Murthy Textiles", number: "INV/26-27/0001", date: "6 Dec 2026", due: "21 Dec 2026", amount: "₹1,06,200.00", message: "Thank you for your order." },
     render: (d) => {
       const cn = d.doc === "credit";
+      if (d.doc === "quote") return mk("invoices", `Quotation ${d.number} from ${d.business}`, `${d.amount} · prices valid until ${d.due}`, "Quotation", `Quotation ${d.number}`, [
+        greet(d.name), para(`${d.business} has sent you a price quotation. The PDF is attached to this email.`),
+        ...(d.message ? [para(d.message)] : []),
+        facts([["From", d.business], ["Quotation number", d.number], ["Date", d.date], ["Valid until", d.due], ["Total", d.amount]]),
+        para(`This is a price offer, not a bill. To accept it or ask a question, reply to this email to reach ${d.business}.`),
+        para(`With regards, ${d.business}`),
+      ]);
       const label = cn ? "Credit note" : "Invoice";
       return mk("invoices", `${label} ${d.number} from ${d.business}`, cn ? `${d.amount} credited${d.against ? ` against invoice ${d.against}` : ""}` : `${d.amount} due by ${d.due}`, cn ? "Credit note" : "Tax invoice", `${label} ${d.number}`, [
         greet(d.name), para(cn ? `${d.business} has issued a credit note to you. The PDF is attached to this email.` : `${d.business} has sent you a tax invoice. The PDF is attached to this email.`),

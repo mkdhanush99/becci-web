@@ -1,4 +1,6 @@
 "use server";
+import { getOff } from "@/lib/visibility-server";
+import { onboardingAfter } from "@/lib/visibility";
 // Flow (client spec, 7 steps): 1 basic registration (personal, address, caste, profession, contact) → 2 mobile OTP
 // (submits the registration) → 3 welcome → 4 professional profile for the chosen profession → 5 social media & digital
 // presence → 6 KYC/KYB (optional) → 7 upgrade membership. Registration is not membership admission: that is a separate
@@ -11,7 +13,7 @@ import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
-import { ASPIRATION_GROUPS, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
+import { ASPIRATION_GROUPS, HOMEMAKER_ONLY, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
 import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, INDIAN_STATES, ageOf, GENDERS } from "@/lib/regform";
 import { encryptField } from "@/lib/business-server";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
@@ -90,6 +92,7 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
   if (s(4)) {
     const roles = rolesOf(v);
     if (!roles.length) e.professions = "Choose at least one.";
+    else if (roles.includes("homemaker") && roles.length > 1) e.professions = HOMEMAKER_ONLY;
     if (roles.some((r) => MSME_ROLES.includes(r))) {
       if (!["Yes", "No"].includes(v.msme)) e.msme = "Choose Yes or No.";
       else if (v.msme === "Yes") {
@@ -310,12 +313,14 @@ export async function saveRoles(roles: string[], primary: string, finishLater = 
   const m = await requireMember();
   const rs = [...new Set(roles.filter(isRole))];
   if (!rs.length) return { error: "Choose at least one role." };
+  if (rs.includes("homemaker") && rs.length > 1) return { error: HOMEMAKER_ONLY };
   const p = rs.includes(primary as never) ? primary : rs[0];
   const data = JSON.parse(m.data || "{}");
   data.bdp = { ...(data.bdp ?? {}), roles: rs, primaryRole: p };
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data), profession: p } });
   // "Save and finish later" keeps the choice and returns to the dashboard.
-  redirect(finishLater ? "/dashboard" : p === "business" ? "/businesses/new" : `/onboarding/${p}`);
+  // The next onboarding step BECCI has switched on (System configuration).
+  redirect(finishLater ? "/dashboard" : onboardingAfter("roles", await getOff(), p));
 }
 
 /** B2 aspirations (optional; skippable). */
@@ -327,7 +332,7 @@ export async function saveAspirations(fd: FormData) {
   data.bdp = { ...(data.bdp ?? {}), aspirations: [...new Set(picks)], aspirationsOther: clean(fd.get("other"), 200) };
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
   const first = (data.bdp.primaryRole as string) || "";
-  redirect(first ? `/onboarding/${first}` : "/dashboard");
+  redirect(first ? onboardingAfter("aspirations", await getOff(), first) : "/dashboard");
 }
 
 export async function currentRegistration() {

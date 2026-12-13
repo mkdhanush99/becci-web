@@ -8,6 +8,7 @@ import { bizCompletion, parseBiz } from "./business";
 import { memberView } from "./member-view";
 import { STATUS } from "./org";
 import { memberWhere, type Scope } from "./jurisdiction";
+import { getOff } from "./visibility-server";
 
 export type Account = "Active" | "Suspended" | "Cancelled";
 export function accountOf(status: string): Account {
@@ -40,6 +41,7 @@ export async function adminMembers(scope: Scope = { national: true }): Promise<A
     db.catalogueItem.groupBy({ by: ["businessId"], where: { visibility: { not: "private" } }, _count: true }),
   ]);
   const catCount = new Map(cat.map((c) => [c.businessId, c._count]));
+  const off = await getOff();
   const bizBy = new Map<string, typeof businesses>();
   for (const b of businesses) bizBy.set(b.memberId, [...(bizBy.get(b.memberId) ?? []), b]);
   return members.map((m) => {
@@ -47,7 +49,7 @@ export async function adminMembers(scope: Scope = { national: true }): Promise<A
     const own = bizBy.get(m.id) ?? [];
     const pb = own.find((b) => b.primary) ?? own[0];
     const d = pb ? parseBiz(pb.data) : null;
-    const v = memberView(m, pb && d ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, d), catalogue: catCount.get(pb.id) ?? 0, website: !!d.website && d.websiteVis !== "private", photos: (d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!d.hours, locations: (d.locations?.length ?? 0) > 0 } : null);
+    const v = memberView(m, pb && d ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, d), catalogue: catCount.get(pb.id) ?? 0, website: !!d.website && d.websiteVis !== "private", photos: (d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!d.hours, locations: (d.locations?.length ?? 0) > 0 } : null, off);
     const state = reg.state || reg.addrState || "";
     return {
       id: m.id, regId: registrationId(m.tempNo, state, m.submittedAt ?? m.createdAt) || m.appRef || "—", name: m.name,

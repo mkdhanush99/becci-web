@@ -96,7 +96,7 @@ function mockEngine() {
     await db.member.update({ where: { id: gx1.id }, data: { state: "Telangana", data: JSON.stringify({ ...data, reg: { ...(data.reg || {}), industry: "Electrical equipment", nature: "Manufacturing", products: "Distribution transformers and LT cables", hasUdyam: "Yes" } }) } });
     const p = await login("gx1", { width: 1440, height: 960 });
     await p.goto(`${B}/discover`);
-    await p.getByRole("heading", { name: "Curating Opportunities for You" }).waitFor();
+    await p.getByRole("heading", { name: "Opportunities for you" }).waitFor();
     await p.locator("[data-group]").first().waitFor({ timeout: 20000 });
     const t1row = p.locator('[data-group="tenders"] [data-record="e2e-t1"]');
     ok(await t1row.count() === 1, "matching tender not recommended");

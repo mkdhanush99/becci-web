@@ -13,6 +13,8 @@ import { onboardingDone } from "@/lib/journey";
 import { startOnboardingKyc } from "./actions";
 import { CommunityForm } from "./CommunityForm";
 import { CV_STATUS, CV_TONE, latestFor, type CvStatus } from "@/lib/community-verification";
+import { getOff } from "@/lib/visibility-server";
+import { railOff } from "@/lib/visibility";
 
 export const metadata: Metadata = { title: "Verify" };
 export const dynamic = "force-dynamic";
@@ -43,6 +45,8 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
   const r = await currentRegistration();
   if (!r) redirect("/sign-in");
   const sp = await searchParams;
+  const off = await getOff();
+  if (off.has("onb:verify")) redirect("/apply"); // switched off in System configuration
   const reg = r.reg as Record<string, unknown> & { kyc?: { verified?: boolean; at?: string }; communityId?: string; communityName?: string; communityOther?: string; state?: string; docs?: Record<string, string> };
   const roles: string[] = r.bdp.roles ?? [];
   const biz = roles.includes("business");
@@ -61,15 +65,15 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
 
   return (
     <div className="bdp bdp-flow min-h-dvh">
-      <FlowTopBar phase={6} mobileTitle="KYC & KYB" backHref="/onboarding/presence" showSave={false} progress={75} done={railDone} />
-      <FlowColumn overline="Optional" title={biz ? "KYC & KYB" : "KYC"} lead={biz
+      <FlowTopBar off={railOff(off)} phase={6} mobileTitle="Verify identity" backHref="/onboarding/presence" showSave={false} progress={75} done={railDone} />
+      <FlowColumn overline="Optional" title={biz ? "Verify your identity and business" : "Verify your identity"} lead={biz
         ? "Optional until you apply for membership or choose to verify. BECCI asks for these to confirm who you are and that your business is registered, so members and partners can trust your Passport. You can do this now or later."
         : "Optional until you apply for membership or choose to verify. BECCI asks for these to confirm who you are, so members and partners can trust your Passport. You can do this now or later."}>
         {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}
         {sp.community && community && <Alert tone="success" title="Community saved">Recorded as declared. Never shown on your Passport.</Alert>}
 
         {biz && (
-          <Step n={++n} title="Business (KYB)" done={kyb}>
+          <Step n={++n} title="Business check" done={kyb}>
             {businesses.length === 0 ? (
               <div className="flex flex-col gap-3"><p className="t-body-s text-text-secondary">Enter your Udyam, GSTIN or CIN and we fill your business details from the register.</p><ButtonLink href="/businesses/new" variant="secondary" className="self-start">Add business from Udyam, GSTIN or CIN</ButtonLink></div>
             ) : (

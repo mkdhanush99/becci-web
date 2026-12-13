@@ -37,7 +37,7 @@ export const FEATURES: Record<string, string> = {
   dashboard: "Member Dashboard",
   directory: "Members Directory",
   networking: "Business Networking",
-  marketplace: "B2B Marketplace",
+  marketplace: "Marketplace",
   schemes: "Scheme Recommendations",
   support: "Member Support Centre",
   events: "Member Events",

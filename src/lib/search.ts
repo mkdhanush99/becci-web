@@ -102,8 +102,9 @@ export async function searchPortal(me: { id: string; role: string; status: strin
   for (const i of invoices) {
     let buyer = i.customer?.name ?? "";
     if (i.status === "issued") { try { buyer = String(JSON.parse(i.buyer).name ?? buyer); } catch { /* keep draft name */ } }
-    const state = i.cancelledAt ? "cancelled" : i.status === "draft" ? "draft" : i.kind === "credit" ? "credit note" : i.paidAt ? "paid" : "unpaid";
-    hits.push({ group: "invoices", id: i.id, title: i.number ?? "Draft invoice", sub: [buyer, state, `₹${(i.total / 100).toLocaleString("en-IN")}`].filter(Boolean).join(" · "), href: `/invoices/${i.id}` });
+    const q = i.kind === "quote";
+    const state = i.cancelledAt ? "cancelled" : i.status === "draft" ? "draft" : q ? "quotation" : i.kind === "credit" ? "credit note" : i.paidAt ? "paid" : "unpaid";
+    hits.push({ group: "invoices", id: i.id, title: i.number ?? (q ? "Draft quotation" : "Draft invoice"), sub: [buyer, state, `₹${(i.total / 100).toLocaleString("en-IN")}`].filter(Boolean).join(" · "), href: `/${q ? "quotes" : "invoices"}/${i.id}` });
   }
   for (const e of events) {
     const date = e.date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });

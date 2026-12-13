@@ -11,7 +11,7 @@ import { removeLink, saveLink, setBusinessWebsiteVisibility, setLinkVisibility }
 export type Row = { id: string; platform: PlatformKey; display: string; label: string; belongsTo: string; owner: string; vis: Vis; fromBusiness: boolean; value: string };
 type Draft = { id: string | null; platform: string; value: string; belongsTo: string; label: string; vis: Vis };
 
-export function PresenceView({ rows, owners, onboarding = false, backHref }: { rows: Row[]; owners: { value: string; label: string }[]; onboarding?: boolean; backHref?: string }) {
+export function PresenceView({ rows, owners, onboarding = false, backHref, nextHref = "/onboarding/verify" }: { rows: Row[]; owners: { value: string; label: string }[]; onboarding?: boolean; backHref?: string; nextHref?: string }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -99,7 +99,7 @@ export function PresenceView({ rows, owners, onboarding = false, backHref }: { r
         <FlowActions
           back={<Link href={backHref ?? "/onboarding/profession"} className={btnClass("secondary")}>Back</Link>}
           note={rows.length ? undefined : "You can add links later from your profile."}
-          primary={<Link href="/onboarding/verify" className={btnClass("primary")} data-onboarding-next>Continue<Icon name="arrow-right" size={18} /></Link>} />
+          primary={<Link href={nextHref} className={btnClass("primary")} data-onboarding-next>Continue<Icon name="arrow-right" size={18} /></Link>} />
       )}
     </Wrap>
   );

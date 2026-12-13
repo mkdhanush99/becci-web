@@ -74,7 +74,7 @@ export function stepper(i: HomeInput): Stepper {
   const rows: { key: string; label: string; done: boolean; blocked?: string }[] = [
     { key: "register", label: "Registration", done: i.registered || applied },
     { key: "profile", label: "Profile", done: i.profileDone || applied },
-    { key: "kyc", label: "Identity (KYC)", done: i.kyc },
+    { key: "kyc", label: "Identity verified", done: i.kyc },
     { key: "apply", label: "Application", done: applied },
     { key: "review", label: "BECCI review", done: approved, blocked: applied ? undefined : "Starts when you apply" },
     { key: "payment", label: "Payment", done: active || i.paid, blocked: approved ? undefined : "Opens after BECCI approves" },

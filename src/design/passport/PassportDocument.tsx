@@ -52,7 +52,7 @@ export function PassportHeader({ view }: { view: PassportView }) {
               <span className="h-0.5 w-12 bg-signature-gold md:w-16" aria-hidden />
             </div>
             <div className="flex min-w-0 flex-col gap-2 md:-mt-6">
-              <h1 className="t-display-l break-words lg:text-[44px] lg:leading-[52px]">{p.name}{p.verified && <VerifiedTick size={28} className="ml-2 -mt-1 text-signature-gold" title="KYC verified with DigiLocker" />}</h1>
+              <h1 className="t-display-l break-words lg:text-[44px] lg:leading-[52px]">{p.name}{p.verified && <VerifiedTick size={28} className="ml-2 -mt-1 text-signature-gold" title="Identity verified with DigiLocker" />}</h1>
               <p className="t-body-l text-text-on-inverse-muted">{p.headline}</p>
               {p.place && <p className="t-body-s flex items-center gap-2 text-text-on-inverse-muted"><Icon name="map-pin" size={16} />{p.place}</p>}
             </div>
@@ -60,7 +60,7 @@ export function PassportHeader({ view }: { view: PassportView }) {
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-10 md:flex md:flex-wrap">
             {view.passportId && <Fact k="Passport ID" v={view.passportId} />}
             {p.roles.length > 0 && <Fact k="Roles" v={p.roles.join(" · ")} />}
-            <Fact k="Registered with BECCI" v={`${p.verified ? "KYC verified" : "Mobile confirmed"} · ${p.registeredSince}`} />
+            <Fact k="Registered with BECCI" v={`${p.verified ? "Identity verified" : "Mobile confirmed"} · ${p.registeredSince}`} />
           </dl>
         </div>
         <div className="hidden lg:block"><QrCard view={view} /></div>
@@ -290,7 +290,7 @@ export function MiniPassport({ view }: { view: PassportView }) {
         <p className="t-overline tracking-[4px] text-text-on-inverse-muted">BECCI Digital Passport</p>
         <div className="flex items-center gap-4">
           <Avatar name={view.person.name} src={view.person.avatarUrl} size="m" />
-          <div className="min-w-0"><p className="t-display-m flex min-w-0 items-center gap-1.5"><span className="truncate">{view.person.name}</span>{view.person.verified && <VerifiedTick size={18} className="text-signature-gold" title="KYC verified with DigiLocker" />}</p><p className="t-body-s truncate text-text-on-inverse-muted">{view.person.headline}</p></div>
+          <div className="min-w-0"><p className="t-display-m flex min-w-0 items-center gap-1.5"><span className="truncate">{view.person.name}</span>{view.person.verified && <VerifiedTick size={18} className="text-signature-gold" title="Identity verified with DigiLocker" />}</p><p className="t-body-s truncate text-text-on-inverse-muted">{view.person.headline}</p></div>
         </div>
         <span className="h-px w-10 bg-signature-gold" aria-hidden />
       </div>

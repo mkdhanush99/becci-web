@@ -16,6 +16,7 @@ export default async function EditInvoice({ params, searchParams }: { params: Pr
   const m = await requireMember();
   if (!canInvoice(m)) return <NoAccess />;
   const { id } = await params;
+  if (await db.invoice.findFirst({ where: { id, memberId: m.id, kind: "quote" }, select: { id: true } })) redirect(`/quotes/${id}/edit`);
   const d = await draftForEdit(m, id);
   if (!d) {
     if (await db.invoice.findFirst({ where: { id, memberId: m.id }, select: { id: true } })) redirect(`/invoices/${id}`);

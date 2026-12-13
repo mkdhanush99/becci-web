@@ -9,7 +9,7 @@ import { AdminShell, type AdminNavGroup } from "@/design/admin-shell";
 import { adminSignOut } from "../sign-in/actions";
 
 // U1–U7 pages check their own capability; everything else is a membership-operations page.
-const CONSOLE = ["/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring", "/admin/exchange", "/admin/consortiums", "/admin/business-impact", "/admin/engine"];
+const CONSOLE = ["/admin/configuration", "/admin/members", "/admin/moderation", "/admin/master-data", "/admin/audit", "/admin/users", "/admin/enquiries", "/admin/castes", "/admin/categories", "/admin/communications", "/admin/monitoring", "/admin/exchange", "/admin/consortiums", "/admin/business-impact", "/admin/engine"];
 
 // State and district administrators may open only these areas; each one filters or checks every record by jurisdiction.
 const SCOPED = ["/admin/members", "/admin/applications", "/admin/m", "/admin/community-verify", "/admin/audit", "/admin/states", "/admin/business-impact"];
@@ -57,7 +57,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ] },
     { section: "Reports", items: [o(item("State dashboard", "/admin/states", "map-pin")), o(item("Analytics", "/admin/analytics", "dashboard")), o(item("Reports", "/admin/reports", "download"))] },
     { section: "System", items: [
-      item("Admin users", "/admin/users", "shield", "admins"), item("Audit log", "/admin/audit", "history", "audit"), item("Monitoring", "/admin/monitoring", "alert-circle", "system"), item("Master data", "/admin/master-data", "database", "masterdata"),
+      item("Admin users", "/admin/users", "shield", "admins"), item("Audit log", "/admin/audit", "history", "audit"), item("Monitoring", "/admin/monitoring", "alert-circle", "system"), item("Master data", "/admin/master-data", "database", "masterdata"), item("System configuration", "/admin/configuration", "eye", "config"),
     ] },
   ] as { section?: string; items: Row[] }[]).map((g) => ({ ...g, items: g.items.filter((r) => ops || !r.opsOnly).map((r) => { const { opsOnly, ...rest } = r; void opsOnly; return rest; }) })).filter((g) => g.items.length > 0);
   return <AdminShell groups={groups} name={a.name} role={ADMIN_ROLES[a.adminRole]} signOut={adminSignOut}>{unknownPath ? <p className="t-body-m">This page is not available to your role.</p> : children}</AdminShell>;

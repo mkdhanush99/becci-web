@@ -71,14 +71,14 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await uBuyer.p.getByRole('button', { name: 'Submit report' }).click();
   await uBuyer.p.getByText('Listing reported for BECCI review').waitFor();
 
-  // Submit B2B RFQ
+  // Ask for a price quote
   await uBuyer.p.goto(`${B}/marketplace`);
-  await uBuyer.p.getByRole('button', { name: 'Submit B2B RFQ' }).click();
+  await uBuyer.p.getByRole('button', { name: 'Ask for a price quote' }).click();
   await uBuyer.p.fill('#rfq-title', '5000 food-grade glass jars');
   await uBuyer.p.fill('#rfq-qty', '5,000 units');
   await uBuyer.p.fill('#rfq-loc', 'Hyderabad, Telangana');
   await uBuyer.p.fill('#rfq-specs', '500ml amber glass jars with lug caps.');
-  await uBuyer.p.getByRole('button', { name: 'Submit RFQ' }).click();
+  await uBuyer.p.getByRole('button', { name: 'Send request' }).click();
   await uBuyer.p.getByText('5000 food-grade glass jars').waitFor();
   await uBuyer.p.screenshot({ path: `${out}/marketplace-rfq-desktop.png`, fullPage: true });
   console.log('buyer discovery, enquiry, report & RFQ OK');

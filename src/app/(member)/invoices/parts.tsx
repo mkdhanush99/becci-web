@@ -4,11 +4,15 @@ import { ButtonLink, Icon, StatusPill, type Tone } from "@/design/ui";
 import { requireMember } from "@/lib/auth";
 import { membershipLabel } from "@/lib/member-view";
 import { formatMemberNo } from "@/lib/membership";
+import { getOff } from "@/lib/visibility-server";
+import { offFeature } from "@/lib/visibility";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-export function InvoicesFrame({ title, lead, active, actions, children }: { title: string; lead?: string; active: "list" | "customers" | "settings" | null; actions?: React.ReactNode; children: React.ReactNode }) {
-  const tabs = [["list", "Invoices", "/invoices"], ["customers", "Customers", "/invoices/customers"], ["settings", "Business details", "/invoices/settings"]] as const;
+export async function InvoicesFrame({ title, lead, active, actions, children }: { title: string; lead?: string; active: "list" | "quotes" | "customers" | "settings" | null; actions?: React.ReactNode; children: React.ReactNode }) {
+  const off = await getOff();
+  const tabs = ([["list", "Invoices", "/invoices"], ["quotes", "Quotations", "/quotes"], ["customers", "Customers", "/invoices/customers"], ["settings", "Business details", "/invoices/settings"]] as const)
+    .filter(([, , href]) => !offFeature(href, off));
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-12 pt-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4">
@@ -83,7 +87,8 @@ export async function NoAccess() {
   );
 }
 
-const S: Record<string, [Tone, string]> = { draft: ["neutral", "Draft"], unpaid: ["info", "Unpaid"], partial: ["info", "Part paid"], overdue: ["warning", "Overdue"], paid: ["success", "Paid"], credit: ["self", "Credit note"], cancelled: ["error", "Cancelled"] };
+const S: Record<string, [Tone, string]> = { draft: ["neutral", "Draft"], unpaid: ["info", "Unpaid"], partial: ["info", "Part paid"], overdue: ["warning", "Overdue"], paid: ["success", "Paid"], credit: ["self", "Credit note"], cancelled: ["error", "Cancelled"],
+  sent: ["info", "Sent"], accepted: ["success", "Accepted"], declined: ["error", "Declined"], expired: ["warning", "Expired"], invoiced: ["self", "Invoiced"] };
 export function InvoiceStatus({ s }: { s: string }) {
   const [tone, label] = S[s] ?? S.draft;
   return <StatusPill tone={tone}>{label}</StatusPill>;

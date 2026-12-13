@@ -331,13 +331,13 @@ export function NetworkingClient({
                 <Button type="button" iconLeft="plus" onClick={() => { setCollabOpen(true); setErr(""); }}>Post opportunity</Button>
               </div>
               {collaborations.length === 0 ? (
-                <EmptyState icon="briefcase" title="No collaboration posts yet">Post a partnership or RFQ for fellow BECCI members.</EmptyState>
+                <EmptyState icon="briefcase" title="No collaboration posts yet">Post a partnership or a price-quote request for fellow BECCI members.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border-subtle">
                   {collaborations.map((c) => (
                     <li key={c.id} className="flex flex-col gap-2 py-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <StatusPill tone={c.kind === "RFQ" ? "warning" : "info"}>{c.kind}</StatusPill>
+                        <StatusPill tone={c.kind === "RFQ" ? "warning" : "info"}>{c.kind === "RFQ" ? "Quote request" : c.kind === "PARTNERSHIP" ? "Partnership" : c.kind}</StatusPill>
                         <h3 className="t-h4 text-text-primary">{c.title}</h3>
                       </div>
                       <p className="t-body-s text-text-secondary">{c.description}</p>
@@ -447,7 +447,7 @@ export function NetworkingClient({
       </Dialog>
 
       {/* Dialog: Post collaboration */}
-      <Dialog open={collabOpen} onClose={() => setCollabOpen(false)} title="Post collaboration or RFQ"
+      <Dialog open={collabOpen} onClose={() => setCollabOpen(false)} title="Post a partnership or quote request"
         actions={<>
           <Button type="button" variant="secondary" onClick={() => setCollabOpen(false)}>Cancel</Button>
           <Button type="button" disabled={pending} onClick={() => run(() => createCollaboration({ kind: collabKind, title: collabTitle, category: collabCat, location: collabLoc, description: collabDesc }), "Collaboration posted", () => setCollabOpen(false))}>
@@ -455,7 +455,7 @@ export function NetworkingClient({
           </Button>
         </>}>
         <div className="flex flex-col gap-3">
-          <SelectField id="collab-kind" label="Type" options={[{ value: "PARTNERSHIP", label: "Partnership / Joint venture" }, { value: "RFQ", label: "Request for quote (RFQ)" }]}
+          <SelectField id="collab-kind" label="Type" options={[{ value: "PARTNERSHIP", label: "Partnership / Joint venture" }, { value: "RFQ", label: "Request for a price quote" }]}
             value={collabKind} onChange={(e) => setCollabKind(e.target.value as "PARTNERSHIP" | "RFQ")} />
           <TextField id="collab-title" label="Title" value={collabTitle} onChange={(e) => setCollabTitle(e.target.value)} maxLength={120} />
           <div className="grid gap-3 sm:grid-cols-2">

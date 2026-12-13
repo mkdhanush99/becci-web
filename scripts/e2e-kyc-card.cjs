@@ -1,4 +1,4 @@
-// "Finish KYC & KYB" card (My Profile → Membership, and Verification) + the verified tick.
+// "Verify your identity and business" card (My Profile → Membership, and Verification) + the verified tick.
 // KYC: DigiLocker "member" flow → back on /profile?kyc=1#kyc, tick next to the name, registered address/state kept.
 // KYB: Udyam lookup (mock IDSPay) → data.kyb saved. Passport shows the tick. Uses scripts/mock-idspay.cjs.
 // Usage: node scripts/e2e-kyc-card.cjs <outdir>   (signs in as 9876500011, registered by e2e-registration)
@@ -29,13 +29,13 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await card.waitFor();
   assert(await card.getAttribute('data-kyc') === 'todo', 'KYC todo');
   assert(await p.locator('[data-member-identity] [data-verified-tick]').count() === 0, 'no tick before KYC');
-  assert(await card.getByRole('tab', { name: /KYC/ }).getAttribute('aria-selected') === 'true', 'KYC tab selected first');
-  await card.getByText('After KYC your name shows like this').waitFor();
+  assert(await card.getByRole('tab', { name: /^Identity/ }).getAttribute('aria-selected') === 'true', 'KYC tab selected first');
+  await card.getByText('After you verify, your name shows like this').waitFor();
   await p.screenshot({ path: `${out}/kyc-profile-todo.png`, fullPage: true });
   // Toggle to KYB and back
-  await card.getByRole('tab', { name: /KYB/ }).click();
+  await card.getByRole('tab', { name: /^Business/ }).click();
   await card.locator('[data-kyc-panel="kyb"]').waitFor();
-  await card.getByRole('tab', { name: /KYC/ }).click();
+  await card.getByRole('tab', { name: /^Identity/ }).click();
   // Consent is required (browser validation keeps the page)
   await card.getByRole('button', { name: 'Verify with DigiLocker' }).click();
   assert(new URL(p.url()).pathname === '/profile', 'no consent stays');
@@ -55,7 +55,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await p.screenshot({ path: `${out}/kyc-profile-kyc-done.png`, fullPage: true });
 
   // KYB: wrong number → message; right number → verified
-  await card.getByRole('tab', { name: /KYB/ }).click();
+  await card.getByRole('tab', { name: /^Business/ }).click();
   await card.locator('#kyb-udyam').fill('UDYAM-TS-02-0000999');
   await card.getByRole('button', { name: 'Verify Udyam' }).click();
   await card.getByText('Udyam not verified').waitFor({ timeout: 15000 });
@@ -71,7 +71,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
   // Verification page: card, complete
   await p.goto(`${BASE}/verification`);
-  await p.locator('[data-kyc-card]').getByText('KYC & KYB complete').waitFor();
+  await p.locator('[data-kyc-card]').getByText('Identity and business verified').waitFor();
   assert(!(await p.content()).includes('Identity and professional credentials cannot be verified yet'), 'outdated bullet removed');
   await p.screenshot({ path: `${out}/kyc-verification.png`, fullPage: true });
 

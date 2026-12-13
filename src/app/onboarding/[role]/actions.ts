@@ -3,11 +3,16 @@ import { db } from "@/lib/db";
 import { requireMember } from "@/lib/auth";
 import { PROFILE_SCHEMAS, profileQueue, sanitizeProfile, validateProfileStep } from "@/lib/profiles";
 import { isRole } from "@/lib/bdp";
+import { getOff } from "@/lib/visibility-server";
+import { onboardingAfter, schemaFor } from "@/lib/visibility";
+
 
 /** Save one step (save-and-continue). Returns the next URL; data is merged, never deleted. */
 export async function saveProfileStep(role: string, stepIdx: number, values: Record<string, unknown>, draft = false) {
   const m = await requireMember();
-  const schema = isRole(role) ? PROFILE_SCHEMAS[role] : undefined;
+  const off = await getOff();
+  // Only the questions BECCI has switched on; the step index follows the visible steps.
+  const schema = isRole(role) && PROFILE_SCHEMAS[role] ? schemaFor(role, off) : undefined;
   const step = schema?.steps[stepIdx];
   if (!schema || !step) return { error: "Unknown step." };
   if (!draft) {
@@ -27,5 +32,5 @@ export async function saveProfileStep(role: string, stepIdx: number, values: Rec
   // Only the primary role is asked during onboarding; other roles are added later from My profile.
   const primary = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "")[0];
   if (role !== primary) return { next: "/profile?tab=profile" };
-  return { next: "/onboarding/presence" };
+  return { next: onboardingAfter("profile", off, primary) };
 }

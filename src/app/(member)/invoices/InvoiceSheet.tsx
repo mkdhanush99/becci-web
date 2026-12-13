@@ -10,12 +10,18 @@ export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: 
   const accent = accentHex(v.seller.accent);
   const gold = accentGold(v.seller.accent);
   const t = v.totals, inter = t.interState, cn = v.kind === "credit";
-  const title = cn ? "CREDIT NOTE" : v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE";
-  const facts: [string, string][] = cn
+  const gst = v.gst;
+  const qt = v.kind === "quote";
+  const title = qt ? (v.status === "draft" ? "DRAFT QUOTATION" : "QUOTATION") : cn ? "CREDIT NOTE" : v.status === "draft" ? (gst ? "DRAFT INVOICE" : "DRAFT BILL") : gst ? "TAX INVOICE" : "BILL";
+  const facts: [string, string][] = qt
+    ? [["Quotation no.", v.number ?? "Not sent yet"], ["Date", date(v.invoiceDate)], ["Valid until", date(v.dueDate)],
+      ...(gst && v.placeOfSupply ? [["Place of supply", stateLabel(v.placeOfSupply)]] as [string, string][] : [])]
+    : cn
     ? [["Credit note no.", v.number ?? ""], ["Date", date(v.invoiceDate)], ["Against invoice", v.original?.number ?? "—"], ["Invoice date", v.original ? date(v.original.date) : "—"],
-      ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reason", creditReasonLabel(v.reason)]]
-    : [["Invoice no.", v.number ?? "Not issued yet"], ["Invoice date", date(v.invoiceDate)], ["Due date", date(v.dueDate)], ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reverse charge", v.reverseCharge ? "Yes" : "No"]];
-  const bank = ([["Bank", v.seller.bankName], ["Account no.", v.seller.bankAccount], ["IFSC", v.seller.bankIfsc], ["UPI", v.seller.upiId]] as [string, string][]).filter(([, x]) => x && v.kind !== "credit");
+      ...(gst ? [["Place of supply", stateLabel(v.placeOfSupply) || "—"] as [string, string]] : []), ["Reason", creditReasonLabel(v.reason)]]
+    : [[gst ? "Invoice no." : "Bill no.", v.number ?? "Not issued yet"], ["Date", date(v.invoiceDate)], ["Due date", date(v.dueDate)],
+      ...(gst ? [["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reverse charge", v.reverseCharge ? "Yes" : "No"]] as [string, string][] : [])];
+  const bank = ([["Bank", v.seller.bankName], ["Account no.", v.seller.bankAccount], ["IFSC", v.seller.bankIfsc], ["UPI", v.seller.upiId]] as [string, string][]).filter(([, x]) => x && v.kind === "invoice");
   return (
     <article className="invoice-sheet relative overflow-hidden rounded-ds-lg border border-border-default bg-white text-[13px] leading-[1.45] text-[#121826] shadow-sm print:rounded-none print:border-0 print:shadow-none" style={{ ["--inv" as string]: accent }} data-invoice-sheet>
       <div className="h-1.5" style={{ background: accent }} />
@@ -36,7 +42,7 @@ export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: 
           </div>
           <div className="shrink-0 sm:text-right">
             <p className="text-[19px] font-bold tracking-wide" style={{ color: accent }}>{title}</p>
-            <p className="text-[11px] text-[#5E6878]">{v.status === "draft" ? "Not a tax invoice until issued" : cn ? "Issued under section 34 of the CGST Act · Original for recipient" : "Original for recipient"}</p>
+            <p className="text-[11px] text-[#5E6878]">{qt ? `Price offer · not an invoice${gst ? "" : " · no GST charged"}` : !gst ? (v.status === "draft" ? "Draft until issued" : "Seller not registered under GST · no GST charged") : v.status === "draft" ? "Not a tax invoice until issued" : cn ? "Issued under section 34 of the CGST Act · Original for recipient" : "Original for recipient"}</p>
             <dl className="mt-2 grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 sm:justify-end">
               {facts.map(([k, x]) => (
                 <div key={k} className="contents"><dt className="text-[#5E6878]">{k}</dt><dd className="font-semibold" data-fact={k}>{x}</dd></div>
@@ -47,7 +53,7 @@ export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: 
 
         {gold && <hr className="-mt-2 border-0 border-t" style={{ borderColor: gold }} />}
         <section className="rounded-ds-md border-l-[3px] bg-[#F6F7F9] px-4 py-3" style={{ borderColor: gold ?? accent }}>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">Bill to</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">{qt ? "Quotation for" : "Bill to"}</p>
           <p className="mt-1 text-[15px] font-semibold" data-buyer>{v.buyer.name || "Customer"}</p>
           {place(v.buyer) && <p className="text-[#4A5568]">{place(v.buyer)}</p>}
           {v.buyer.gstin && <p className="font-semibold">GSTIN {v.buyer.gstin}</p>}
@@ -57,29 +63,29 @@ export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: 
         <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 print:overflow-visible">
           <table className="w-full min-w-[640px] border-collapse tabular-nums">
             <thead><tr className="text-left text-[11px] text-white" style={{ background: accent }}>
-              {["#", "Description", cn ? "Qty returned" : "Qty", "Rate", "Discount", cn ? "Credited value" : "Taxable value", "GST", "Amount"].map((h, i) => <th key={h} className={`px-2 py-2 font-semibold ${i > 1 ? "text-right" : ""}`}>{h}</th>)}
+              {(gst ? ["#", "Description", cn ? "Qty returned" : "Qty", "Rate", "Discount", cn ? "Credited value" : "Taxable value", "GST", "Amount"] : ["#", "Description", cn ? "Qty returned" : "Qty", "Rate", "Discount", "Amount"]).map((h, i) => <th key={h} className={`px-2 py-2 font-semibold ${i > 1 ? "text-right" : ""}`}>{h}</th>)}
             </tr></thead>
             <tbody>
               {v.items.map((it, i) => (
                 <tr key={i} className="border-b border-[#D9E2EC] align-top" data-line={i}>
                   <td className="px-2 py-2 text-[#4A5568]">{i + 1}</td>
-                  <td className="px-2 py-2"><span className="whitespace-pre-wrap">{it.description || "—"}</span><span className="block text-[11px] text-[#5E6878]">{it.kind === "service" ? "SAC" : "HSN"} {it.hsn || "—"}</span></td>
+                  <td className="px-2 py-2"><span className="whitespace-pre-wrap">{it.description || "—"}</span>{gst && <span className="block text-[11px] text-[#5E6878]">{it.kind === "service" ? "SAC" : "HSN"} {it.hsn || "—"}</span>}</td>
                   <td className="whitespace-nowrap px-2 py-2 text-right">{cn ? (it.creditQtyMilli ? `${fromMilli(it.creditQtyMilli)} ${it.unit}` : "—") : `${fromMilli(it.qtyMilli)} ${it.unit}`}</td>
                   <td className="px-2 py-2 text-right">{cn ? "—" : rupees(it.rate)}</td>
                   <td className="px-2 py-2 text-right">{it.discount ? rupees(it.discount) : "—"}{it.discount > 0 && it.discountType === "pct" && <span className="block text-[11px] text-[#5E6878]">{pct(it.discountVal)}</span>}</td>
-                  <td className="px-2 py-2 text-right">{rupees(it.taxable)}</td>
-                  <td className="px-2 py-2 text-right">{rateLabel(it.gstRate)}<span className="block text-[11px] text-[#5E6878]">{inter ? `IGST ${rupees(it.igst)}` : `CGST ${rupees(it.cgst)} + SGST ${rupees(it.sgst)}`}</span></td>
+                  {gst && <td className="px-2 py-2 text-right">{rupees(it.taxable)}</td>}
+                  {gst && <td className="px-2 py-2 text-right">{rateLabel(it.gstRate)}<span className="block text-[11px] text-[#5E6878]">{inter ? `IGST ${rupees(it.igst)}` : `CGST ${rupees(it.cgst)} + SGST ${rupees(it.sgst)}`}</span></td>}
                   <td className="px-2 py-2 text-right font-semibold">{rupees(it.amount)}</td>
                 </tr>
               ))}
-              {!v.items.length && <tr><td colSpan={8} className="px-2 py-4 text-[#5E6878]">No items yet.</td></tr>}
+              {!v.items.length && <tr><td colSpan={gst ? 8 : 6} className="px-2 py-4 text-[#5E6878]">No items yet.</td></tr>}
             </tbody>
           </table>
         </div>
 
         <div className="flex flex-col-reverse gap-6 sm:flex-row sm:justify-between">
           <div className="flex min-w-0 flex-col gap-4">
-            <div>
+            {gst && <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">Tax summary</p>
               <table className="mt-1 tabular-nums text-[12px]">
                 <thead><tr className="text-[#4A5568]"><th className="pr-4 text-left font-semibold">Rate</th><th className="pr-4 text-right font-semibold">Taxable</th>{inter ? <th className="text-right font-semibold">IGST</th> : <><th className="pr-4 text-right font-semibold">CGST</th><th className="text-right font-semibold">SGST</th></>}</tr></thead>
@@ -87,15 +93,15 @@ export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: 
                   <tr key={r.rate}><td className="pr-4">{inter ? rateLabel(r.rate) : `${rateLabel(r.rate)} (${pct(r.rate / 2)} + ${pct(r.rate / 2)})`}</td><td className="pr-4 text-right">{rupees(r.taxable)}</td>{inter ? <td className="text-right">{rupees(r.igst)}</td> : <><td className="pr-4 text-right">{rupees(r.cgst)}</td><td className="text-right">{rupees(r.sgst)}</td></>}</tr>
                 ))}</tbody>
               </table>
-            </div>
+            </div>}
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E6878]">Amount in words</p>
               <p className="font-serif4 italic" data-words>{amountInWords(t.total)}</p>
             </div>
           </div>
           <dl className="w-full shrink-0 tabular-nums sm:w-[260px]" data-totals>
-            {([["Subtotal", rupees(t.subtotal)], ...(t.discount ? [["Discount", `− ${rupees(t.discount)}`]] : []), ["Taxable value", rupees(t.taxable)],
-              ...(inter ? [["IGST", rupees(t.igst)]] : [["CGST", rupees(t.cgst)], ["SGST", rupees(t.sgst)]]),
+            {([["Subtotal", rupees(t.subtotal)], ...(t.discount ? [["Discount", `− ${rupees(t.discount)}`]] : []), ...(gst ? [["Taxable value", rupees(t.taxable)]] : []),
+              ...(!gst ? [] : inter ? [["IGST", rupees(t.igst)]] : [["CGST", rupees(t.cgst)], ["SGST", rupees(t.sgst)]]),
               ...(t.roundOff ? [["Round off", `${t.roundOff > 0 ? "+" : "−"} ${rupees(Math.abs(t.roundOff))}`]] : [])] as [string, string][]).map(([k, x]) => (
               <div key={k} className="flex justify-between py-0.5" data-total-row={k}><dt className="text-[#4A5568]">{k}</dt><dd>{x}</dd></div>
             ))}
@@ -130,7 +136,7 @@ export function InvoiceSheet({ v, logoUrl, qrPng }: { v: InvoiceView; logoUrl?: 
         )}
 
         <div className="flex items-end justify-between gap-4 pt-4">
-          <p className="text-[11px] text-[#5E6878]">{v.status === "draft" ? "Draft — not valid for GST until issued." : `This is a computer-generated ${cn ? "credit note" : "invoice"}.`}</p>
+          <p className="text-[11px] text-[#5E6878]">{qt ? (v.status === "draft" ? "Draft — not sent yet." : `Prices valid until ${date(v.dueDate)}. This quotation is not an invoice.`) : v.status === "draft" ? (gst ? "Draft — not valid for GST until issued." : "Draft — not valid until issued.") : `This is a computer-generated ${cn ? "credit note" : gst ? "invoice" : "bill"}.`}</p>
           <div className="text-right"><p className="font-semibold">For {v.seller.name}</p><div className="mt-9 border-t border-[#D9E2EC] pt-1 text-[11px] text-[#5E6878]">Authorised signatory</div></div>
         </div>
       </div>

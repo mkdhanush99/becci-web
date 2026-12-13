@@ -41,6 +41,8 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   const tint = rgb(0.965, 0.969, 0.976);
   const img = await logo(doc, memberId, v.seller.logoDoc);
   const inter = v.totals.interState;
+  const qt = v.kind === "quote";
+  const g = v.gst; // false: seller is not GST-registered, so this is a plain bill with no GST
   const pages: PDFPage[] = [];
   let p!: PDFPage, y = 0;
 
@@ -77,11 +79,16 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   if (contact) { T(contact, lx, ly, F.sans, 8, C.secondary); ly -= 11.5; }
 
   const rx = W - M;
-  R(cn ? "CREDIT NOTE" : v.status === "draft" ? "DRAFT INVOICE" : "TAX INVOICE", rx, y - 14, F.sansBold, 15, accent);
-  R(v.status === "draft" ? "Not a tax invoice until issued" : cn ? "Section 34, CGST Act · Original for recipient" : "Original for recipient", rx, y - 27, F.sans, 7.5, C.tertiary);
-  const facts: [string, string][] = cn ? [
+  R(qt ? (v.status === "draft" ? "DRAFT QUOTATION" : "QUOTATION") : cn ? "CREDIT NOTE" : v.status === "draft" ? (g ? "DRAFT INVOICE" : "DRAFT BILL") : g ? "TAX INVOICE" : "BILL", rx, y - 14, F.sansBold, 15, accent);
+  R(qt ? `Price offer · not an invoice${g ? "" : " · no GST charged"}` : !g ? (v.status === "draft" ? "Not issued yet · no GST charged" : "Seller not registered under GST · no GST charged") : v.status === "draft" ? "Not a tax invoice until issued" : cn ? "Section 34, CGST Act · Original for recipient" : "Original for recipient", rx, y - 27, F.sans, 7.5, C.tertiary);
+  const facts: [string, string][] = qt ? [
+    ["Quotation no.", v.number ?? "Not sent yet"], ["Date", date(v.invoiceDate)], ["Valid until", date(v.dueDate)],
+    ...(g && v.placeOfSupply ? [["Place of supply", stateLabel(v.placeOfSupply)] as [string, string]] : []),
+  ] : cn ? [
     ["Credit note no.", v.number ?? ""], ["Date", date(v.invoiceDate)], ["Against invoice", v.original?.number ?? "—"], ["Invoice date", v.original ? date(v.original.date) : "—"],
-    ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reason", creditReasonLabel(v.reason)],
+    ...(g ? [["Place of supply", stateLabel(v.placeOfSupply) || "—"] as [string, string]] : []), ["Reason", creditReasonLabel(v.reason)],
+  ] : !g ? [
+    ["Bill no.", v.number ?? "Not issued yet"], ["Bill date", date(v.invoiceDate)], ["Due date", date(v.dueDate)],
   ] : [
     ["Invoice no.", v.number ?? "Not issued yet"], ["Invoice date", date(v.invoiceDate)], ["Due date", date(v.dueDate)],
     ["Place of supply", stateLabel(v.placeOfSupply) || "—"], ["Reverse charge", v.reverseCharge ? "Yes" : "No"],
@@ -111,7 +118,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   const boxH = 22 + 15 + bLines.length * 11.5 + (b.gstin ? 11.5 : 0) + (b.stateCode ? 11.5 : 0) + 8;
   p.drawRectangle({ x: M, y: y - boxH, width: W - 2 * M, height: boxH, color: tint });
   p.drawRectangle({ x: M, y: y - boxH, width: 3, height: boxH, color: gold ?? accent });
-  w.overline("Bill to", M + 14, y - 16, C.tertiary, 7, 1.2);
+  w.overline(qt ? "Quotation for" : "Bill to", M + 14, y - 16, C.tertiary, 7, 1.2);
   let by = y - 32;
   T(b.name || "Customer", M + 14, by, F.sansBold, 10.5); by -= 14;
   for (const l of bLines) { T(l, M + 14, by, F.sans, 8.5, C.secondary); by -= 11.5; }
@@ -121,10 +128,15 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
 
   /* ---- items table ---- */
   // # | Description + HSN/SAC | Qty | Rate | Discount | Taxable value | GST | Amount
-  const cols = [
+  // Without GST: no Taxable value / GST columns; Description takes their width.
+  const cols = g ? [
     { k: "#", w: 18, r: false }, { k: "Description", w: 172, r: false }, { k: cn ? "Returned" : "Qty", w: 46, r: true }, { k: "Rate", w: 56, r: true },
     { k: "Discount", w: 50, r: true }, { k: cn ? "Credited" : "Taxable value", w: 64, r: true }, { k: "GST", w: 50, r: true }, { k: "Amount", w: 59.28, r: true },
+  ] : [
+    { k: "#", w: 18, r: false }, { k: "Description", w: 286, r: false }, { k: cn ? "Returned" : "Qty", w: 46, r: true }, { k: "Rate", w: 56, r: true },
+    { k: "Discount", w: 50, r: true }, { k: "Amount", w: 59.28, r: true },
   ];
+  const ai = cols.length - 1;
   const xs: number[] = []; cols.reduce((x, c) => (xs.push(x), x + c.w), M);
   const head = () => {
     p.drawRectangle({ x: M, y: y - 18, width: W - 2 * M, height: 18, color: accent });
@@ -137,21 +149,23 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
     const desc = lines(it.description || "—", F.sans, 8.5, cols[1].w - 10);
     const code = `${it.kind === "service" ? "SAC" : "HSN"} ${it.hsn || "—"}`;
     const taxLine = inter ? `IGST ${money(it.igst)}` : `C+S ${money(it.cgst + it.sgst)}`;
-    const h = Math.max(desc.length * 11 + 13, 26) + 8;
+    const h = Math.max(desc.length * 11 + (g ? 13 : 2), g ? 26 : 15) + 8;
     need(h);
     if (i % 2) p.drawRectangle({ x: M, y: y - h, width: W - 2 * M, height: h, color: rgb(0.985, 0.985, 0.99) });
     const ty = y - 13;
     T(String(i + 1), xs[0] + 5, ty, F.sans, 8.5, C.secondary);
     desc.forEach((l, j) => T(l, xs[1] + 5, ty - j * 11, F.sans, 8.5));
-    T(code, xs[1] + 5, ty - desc.length * 11 - 1, F.sans, 7.5, C.tertiary);
+    if (g) T(code, xs[1] + 5, ty - desc.length * 11 - 1, F.sans, 7.5, C.tertiary);
     R(cn ? (it.creditQtyMilli ? `${fromMilli(it.creditQtyMilli)} ${it.unit}` : "—") : `${fromMilli(it.qtyMilli)} ${it.unit}`, xs[2] + cols[2].w - 5, ty, F.sans, 8.5);
     R(cn ? "—" : money(it.rate), xs[3] + cols[3].w - 5, ty, F.sans, 8.5);
     R(it.discount ? money(it.discount) : "—", xs[4] + cols[4].w - 5, ty, F.sans, 8.5);
     if (it.discount && it.discountType === "pct") R(pct(it.discountVal), xs[4] + cols[4].w - 5, ty - 11, F.sans, 7.5, C.tertiary);
-    R(money(it.taxable), xs[5] + cols[5].w - 5, ty, F.sans, 8.5);
-    R(rateLabel(it.gstRate), xs[6] + cols[6].w - 5, ty, F.sans, 8.5);
-    R(taxLine, xs[6] + cols[6].w - 5, ty - 11, F.sans, 6.5, C.tertiary);
-    R(money(it.amount), xs[7] + cols[7].w - 5, ty, F.sansBold, 8.5);
+    if (g) {
+      R(money(it.taxable), xs[5] + cols[5].w - 5, ty, F.sans, 8.5);
+      R(rateLabel(it.gstRate), xs[6] + cols[6].w - 5, ty, F.sans, 8.5);
+      R(taxLine, xs[6] + cols[6].w - 5, ty - 11, F.sans, 6.5, C.tertiary);
+    }
+    R(money(it.amount), xs[ai] + cols[ai].w - 5, ty, F.sansBold, 8.5);
     y -= h;
     p.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.4, color: C.border });
   });
@@ -162,10 +176,12 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   const t = v.totals;
   const rows: [string, string, boolean?][] = [["Subtotal", money(t.subtotal)]];
   if (t.discount) rows.push(["Discount", `− ${money(t.discount)}`]);
-  rows.push(["Taxable value", money(t.taxable)]);
-  if (inter) rows.push(["IGST", money(t.igst)]); else rows.push(["CGST", money(t.cgst)], ["SGST", money(t.sgst)]);
+  if (g) {
+    rows.push(["Taxable value", money(t.taxable)]);
+    if (inter) rows.push(["IGST", money(t.igst)]); else rows.push(["CGST", money(t.cgst)], ["SGST", money(t.sgst)]);
+  }
   if (t.roundOff) rows.push(["Round off", `${t.roundOff > 0 ? "+" : "−"} ${money(Math.abs(t.roundOff))}`]);
-  const sumRows = t.byRate.filter((r) => r.taxable || r.rate);
+  const sumRows = g ? t.byRate.filter((r) => r.taxable || r.rate) : [];
   need(Math.max(rows.length * 14 + 36, sumRows.length * 12 + 70));
   const tx = W - M - 200;
   let ty2 = y;
@@ -182,6 +198,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
 
   // Tax summary by rate
   let sy = y;
+  if (g) {
   w.overline("Tax summary", M, sy - 9, C.tertiary, 7, 1.2); sy -= 22;
   const sc = inter ? [["Rate", M], ["Taxable", M + 120], ["IGST", M + 200]] as const : [["Rate", M], ["Taxable", M + 100], ["CGST", M + 160], ["SGST", M + 220]] as const;
   sc.forEach(([k, x], i) => (i ? R(k, x, sy, F.sansBold, 7.5, C.secondary) : T(k, x, sy, F.sansBold, 7.5, C.secondary)));
@@ -193,6 +210,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
     sy -= 11;
   }
   sy -= 8;
+  }
   w.overline("Amount in words", M, sy - 2, C.tertiary, 7, 1.2); sy -= 14;
   for (const l of lines(amountInWords(t.total), F.serifItalic, 9.5, tx - M - 24)) { T(l, M, sy, F.serifItalic, 9.5); sy -= 12.5; }
   y = Math.min(sy, ty2) - 14;
@@ -201,7 +219,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   const s = v.seller;
   const bank: [string, string][] = ([["Bank", s.bankName], ["Account no.", s.bankAccount], ["IFSC", s.bankIfsc], ["UPI", s.upiId]] as [string, string][]).filter(([, val]) => val);
   const blocks: { title: string; text: string[] }[] = [];
-  if (bank.length && !cn) blocks.push({ title: "Payment details", text: bank.map(([k, val]) => `${k}: ${val}`) });
+  if (bank.length && v.kind === "invoice") blocks.push({ title: "Payment details", text: bank.map(([k, val]) => `${k}: ${val}`) });
   if (v.notes) blocks.push({ title: "Notes", text: [v.notes] });
   if (v.terms) blocks.push({ title: "Terms and conditions", text: [v.terms] });
   // Scan-to-pay: a UPI QR for the exact balance; the money goes straight to the business's UPI ID.
@@ -234,7 +252,7 @@ export async function renderInvoice(v: InvoiceView, memberId: string) {
   /* ---- footer on every page ---- */
   pages.forEach((pg, i) => {
     w.page = pg;
-    const left = v.status === "draft" ? "Draft — not valid for GST until issued." : v.cancelled ? "This document has been cancelled." : `This is a computer-generated ${cn ? "credit note" : "invoice"}.`;
+    const left = qt ? (v.status === "draft" ? "Draft — not sent yet." : `Prices valid until ${date(v.dueDate)}. This quotation is not an invoice.`) : v.status === "draft" ? (g ? "Draft — not valid for GST until issued." : "Draft — not valid until issued.") : v.cancelled ? "This document has been cancelled." : `This is a computer-generated ${cn ? "credit note" : g ? "invoice" : "bill"}.`;
     w.text(left, M, 28, F.sans, 6.5, C.tertiary, pg);
     const right = `Created with the BECCI member portal · Page ${i + 1} of ${pages.length}`;
     w.text(right, W - M - w.width(right, F.sans, 6.5), 28, F.sans, 6.5, C.tertiary, pg);

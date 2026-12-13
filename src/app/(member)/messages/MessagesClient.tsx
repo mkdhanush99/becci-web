@@ -446,7 +446,7 @@ function ReportDialog({ m, onClose, onDone }: { m: Local | null; onClose: () => 
         if ("error" in r) setErr(r.error); else { setWhy(""); setErr(null); onDone(); }
       })}>Report</Button></>}>
       <div className="flex flex-col gap-2">
-        <p>A copy of this message goes to the BECCI moderation team. The sender isn&apos;t told who reported it.</p>
+        <p>A copy of this message goes to the BECCI review team. The sender isn&apos;t told who reported it.</p>
         {m && <blockquote className="t-body-s rounded-ds-md border-l-4 border-[#C6A15B] bg-bg-subtle p-3 text-text-primary">{m.body.slice(0, 300)}</blockquote>}
         <label htmlFor="dm-report" className="t-label-m text-text-primary">What&apos;s wrong?</label>
         <textarea id="dm-report" value={why} onChange={(e) => setWhy(e.target.value)} rows={3} maxLength={500} className="t-body-m rounded-ds-md border border-border-default bg-bg-surface p-3 text-text-primary outline-none focus:border-[#10365C]" />

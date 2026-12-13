@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendNow } from "@/lib/email/send";
-import { cancelDocument, canInvoice, decidePayment, ensurePayToken, payUrl, recordPayment, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
+import { cancelDocument, canInvoice, convertQuote, setQuoteStatus, decidePayment, ensurePayToken, payUrl, recordPayment, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
 import { renderInvoice } from "@/lib/pdf/invoice-pdf";
 import { rupees } from "@/lib/gst";
 
@@ -40,10 +40,10 @@ export async function deleteCustomerAction(id: string) {
   return { ok };
 }
 
-export async function saveInvoiceAction(input: InvoiceInput, id: string | null, doIssue: boolean) {
+export async function saveInvoiceAction(input: InvoiceInput, id: string | null, doIssue: boolean, kind: "invoice" | "quote" = "invoice") {
   const m = await me();
-  const r = await saveInvoice(m, input, { id: id ?? undefined, issue: doIssue });
-  if (r.ok) revalidatePath("/invoices");
+  const r = await saveInvoice(m, input, { id: id ?? undefined, issue: doIssue, kind: kind === "quote" ? "quote" : "invoice" });
+  if (r.ok) { revalidatePath("/invoices"); revalidatePath("/quotes"); }
   return r;
 }
 
@@ -57,7 +57,7 @@ export async function issueAction(id: string) {
 export async function deleteDraftAction(id: string) {
   const m = await me();
   const ok = await deleteDraft(m, String(id));
-  revalidatePath("/invoices");
+  revalidatePath("/invoices"); revalidatePath("/quotes");
   return { ok };
 }
 
@@ -73,8 +73,9 @@ export async function emailInvoiceAction(id: string, to: string, message: string
   const email = String(to || "").trim().toLowerCase().slice(0, 120);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: "Enter a valid email address." };
   const inv = await db.invoice.findFirst({ where: { id: String(id), memberId: m.id } });
+  const qt = inv?.kind === "quote";
   if (!inv) return { ok: false, error: "Invoice not found." };
-  if (inv.status !== "issued") return { ok: false, error: "Issue the invoice before emailing it." };
+  if (inv.status !== "issued") return { ok: false, error: qt ? "Send the quotation before emailing it." : "Issue the invoice before emailing it." };
   if (inv.cancelledAt) return { ok: false, error: "Cancelled documents cannot be emailed." };
   const limit = await emailAllowance(m, inv);
   if (limit) return { ok: false, error: limit };
@@ -86,7 +87,7 @@ export async function emailInvoiceAction(id: string, to: string, message: string
   const n = inv.emailCount + 1;
   const r = await sendNow("invoiceToCustomer", { email, name: v.buyer.name }, {
     name: v.buyer.name, business: v.seller.name, number: v.number!, date: nice(v.invoiceDate), due: nice(v.dueDate), amount: rupees(v.totals.total),
-    ...(v.kind === "credit" ? { doc: "credit" as const, against: v.original ? `${v.original.number} dated ${nice(v.original.date)}` : "" } : {}),
+    ...(v.kind === "credit" ? { doc: "credit" as const, against: v.original ? `${v.original.number} dated ${nice(v.original.date)}` : "" } : qt ? { doc: "quote" as const } : {}),
     ...(payLink ? { payUrl: payLink, balance: rupees(v.balance) } : {}), message: String(message || "").trim().slice(0, 1000) || undefined,
   }, { idem: `inv:${m.id}:${inv.id}:${n}`, entity: `inv:${m.id}:${inv.id}`, attachments: [{ filename: pdfName(v), content: pdf }], fromName: v.seller.name, replyTo: v.seller.email || undefined });
   if (r.status !== "sent") {
@@ -94,8 +95,8 @@ export async function emailInvoiceAction(id: string, to: string, message: string
   }
   await db.invoice.update({ where: { id: inv.id }, data: { emailedAt: new Date(), emailCount: n } });
   if (v.buyer.email !== email && inv.customerId) await db.invoiceCustomer.updateMany({ where: { id: inv.customerId, memberId: m.id, email: "" }, data: { email } });
-  await audit(m.id, "invoice.email", `invoice:${inv.id}`, inv.number ?? "");
-  revalidatePath(`/invoices/${inv.id}`);
+  await audit(m.id, qt ? "quote.email" : "invoice.email", `invoice:${inv.id}`, inv.number ?? "");
+  revalidatePath(qt ? `/quotes/${inv.id}` : `/invoices/${inv.id}`);
   return { ok: true };
 }
 
@@ -134,4 +135,20 @@ export async function payLinkAction(id: string): Promise<{ ok: true; url: string
   if (!t) return { ok: false, error: "Payment links are available for issued invoices only." };
   revalidatePath(`/invoices/${id}`);
   return { ok: true, url: payUrl(t) };
+}
+
+// Quotations: mark the customer's answer, or turn an accepted quotation into a draft invoice.
+export async function setQuoteStatusAction(id: string, status: string) {
+  const m = await me();
+  if (!["accepted", "declined", ""].includes(status)) return { ok: false as const, error: "Unknown status." };
+  const r = await setQuoteStatus(m, String(id), status as "accepted" | "declined" | "");
+  revalidatePath(`/quotes/${id}`); revalidatePath("/quotes");
+  return r;
+}
+
+export async function convertQuoteAction(id: string) {
+  const m = await me();
+  const r = await convertQuote(m, String(id));
+  if (r.ok) { revalidatePath(`/quotes/${id}`); revalidatePath("/quotes"); revalidatePath("/invoices"); }
+  return r;
 }

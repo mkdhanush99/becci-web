@@ -2,7 +2,7 @@
 // A scalloped seal with a check; the colour follows `className` (currentColor), the check is cut out in white.
 import { cx } from "./ui";
 
-export function VerifiedTick({ size = 20, className, title = "KYC verified" }: { size?: number; className?: string; title?: string }) {
+export function VerifiedTick({ size = 20, className, title = "Identity verified" }: { size?: number; className?: string; title?: string }) {
   return (
     <span className={cx("inline-flex shrink-0 align-middle", /(^|\s)text-/.test(className ?? "") ? null : "text-text-accent", className)} title={title} data-verified-tick>
       <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={title}>

@@ -32,22 +32,22 @@ export function KycKybCard({ name, back, status, dl, justVerified }: { name: str
   const done = Number(status.kyc) + Number(kybDone);
   const dlError = dl ? DL_ERROR[dl] : null;
   const tabs = [
-    { key: "kyc" as const, label: "KYC", sub: "Identity", ok: status.kyc },
-    { key: "kyb" as const, label: "KYB", sub: "Business", ok: kybDone },
+    { key: "kyc" as const, label: "Identity", sub: "You", ok: status.kyc },
+    { key: "kyb" as const, label: "Business", sub: "Your business", ok: kybDone },
   ];
 
   return (
     <Card as="section" id="kyc" aria-labelledby="kyc-h" data-kyc-card data-kyc={status.kyc ? "done" : "todo"} data-kyb={kybDone ? "done" : "todo"} className="flex scroll-mt-24 flex-col gap-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="kyc-h" className="t-h3">{done === 2 ? "KYC & KYB complete" : "Finish KYC & KYB"}</h2>
-          <p className="t-body-s text-text-secondary">Verify who you are and your business. KYC adds a verified tick next to your name on your profile and Passport.</p>
+          <h2 id="kyc-h" className="t-h3">{done === 2 ? "Identity and business verified" : "Verify your identity and business"}</h2>
+          <p className="t-body-s text-text-secondary">Verify who you are and your business. Verifying your identity adds a verified tick next to your name on your profile and Passport.</p>
         </div>
         <StatusPill tone={done === 2 ? "success" : done ? "info" : "neutral"}>{done} of 2 done</StatusPill>
       </div>
 
       <div className="flex items-center gap-3 rounded-ds-md border border-border-subtle bg-bg-subtle px-4 py-3" data-kyc-benefit>
-        <span className="t-body-s min-w-0 flex-1 text-text-secondary">{status.kyc ? "Your name shows with the verified tick:" : "After KYC your name shows like this:"}</span>
+        <span className="t-body-s min-w-0 flex-1 text-text-secondary">{status.kyc ? "Your name shows with the verified tick:" : "After you verify, your name shows like this:"}</span>
         <span className="flex min-w-0 items-center gap-1.5 font-semibold text-text-primary"><span className="truncate">{name}</span><VerifiedTick size={18} className={status.kyc ? undefined : "opacity-60"} /></span>
       </div>
 

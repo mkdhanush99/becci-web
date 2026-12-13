@@ -4,6 +4,7 @@ import "server-only";
 import { db } from "./db";
 import { registrationId, roleTitle, type RoleKey } from "./bdp";
 import { PROFILE_SCHEMAS, profileQueue } from "./profiles";
+import { schemaFor } from "./visibility";
 import type { Tone } from "@/design/ui";
 
 type M = { id: string; name: string; status: string; tempNo: number | null; submittedAt: Date | null; createdAt: Date; data: string };
@@ -24,7 +25,8 @@ export type RoleProgress = { role: RoleKey; title: string; primary: boolean; pct
 
 export type BizSummary = { id: string; name: string; pct: number; core: boolean; catalogue?: number; website?: boolean; photos?: number; hours?: boolean; locations?: boolean } | null;
 
-export function memberView(m: M, biz: BizSummary = null) {
+/** `off`: switched-off steps/questions (System configuration) do not count towards completion. */
+export function memberView(m: M, biz: BizSummary = null, off: ReadonlySet<string> = new Set()) {
   const data = JSON.parse(m.data || "{}");
   const reg = data.reg ?? {};
   const bdp = data.bdp ?? {};
@@ -33,7 +35,7 @@ export function memberView(m: M, biz: BizSummary = null) {
   const profiles = (bdp.profiles ?? {}) as Record<string, { done?: string[] }>;
   const queue = profileQueue(roles, primary);
   const roleProgress: RoleProgress[] = [primary, ...roles.filter((r) => r !== primary)].filter(Boolean).map((r) => {
-    const schema = PROFILE_SCHEMAS[r as RoleKey];
+    const schema = PROFILE_SCHEMAS[r as RoleKey] ? schemaFor(r, off) : undefined;
     const steps = schema?.steps ?? [];
     const done = steps.filter((s) => profiles[r]?.done?.includes(s.key)).length;
     const nextIdx = steps.findIndex((s) => !profiles[r]?.done?.includes(s.key));

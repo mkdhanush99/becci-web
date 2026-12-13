@@ -21,7 +21,7 @@ export default async function NewInvoice({ searchParams }: { searchParams: Promi
       <InvoiceEditor id={null} today={today} customers={customers} seller={seller} initial={{
         customer: pick ?? emptyCustomer(), invoiceDate: today, dueDate: istDate(new Date(fromIstDate(today).getTime() + profile.dueDays * 864e5)),
         placeOfSupply: pick?.stateCode ?? "", reverseCharge: false, notes: "", terms: profile.terms,
-        items: [{ description: "", hsn: "", kind: "goods", qty: "1", unit: "NOS", rate: "", discountType: "pct", discount: "", gstRate: 1800 }],
+        items: [{ description: "", hsn: "", kind: "goods", qty: "1", unit: "NOS", rate: "", discountType: "pct", discount: "", gstRate: seller.gst ? 1800 : 0 }],
       }} />
     </InvoicesFrame>
   );

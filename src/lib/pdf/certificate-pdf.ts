@@ -18,7 +18,7 @@ const K = Object.fromEntries(Object.entries(CERT_COLORS).map(([k, v]) => [k, hex
 
 export type CertificateDoc = {
   certNo: string; verifyUrl: string; name: string; memberNo: string; category: string; term: string;
-  designation: string; businessName: string; issuedOn: Date; validUntil: Date | null;
+  designation: string; businessName: string; businessDetails?: string; issuedOn: Date; validUntil: Date | null;
   heading: string; declaration: string; recognition: string; validityStatement: string;
   signatoryName: string; signatoryTitle: string;
   /** Overlay for documents that are not a live issued certificate. */
@@ -152,7 +152,9 @@ export async function renderCertificatePdf(d: CertificateDoc): Promise<Uint8Arra
   p.drawLine({ start: { x: W / 2 - 180, y: H - 262 }, end: { x: W / 2 + 180, y: H - 262 }, thickness: 0.6, color: K.gold });
   let y = H - 280;
   const role = [d.designation, d.businessName].filter(Boolean).join(", ");
-  if (role) { pen.centre(role, y, F.sans, pen.fit(role, F.sans, 9.5, 520, 7.5), K.muted, 0.2); y -= 20; } else y -= 4;
+  if (role) { pen.centre(role, y, F.sansBold, pen.fit(role, F.sansBold, 11, 560, 8), K.navy, 0.2); y -= 15; }
+  if (role && d.businessDetails) { pen.centre(d.businessDetails, y, F.sans, pen.fit(d.businessDetails, F.sans, 9, 560, 7), K.muted, 0.2); y -= 16; }
+  y -= 4;
   pen.centre(d.declaration, y, F.serifItalic, 13.5, K.graphite); y -= 22;
   pen.centre(`${ORG} (BECCI)`, y, F.serifBold, 16, K.navy); y -= 20;
   for (const l of pen.balance(d.recognition, F.serif, 12.5, 620).slice(0, 2)) { pen.centre(l, y, F.serif, 12.5, K.graphite); y -= 15; }

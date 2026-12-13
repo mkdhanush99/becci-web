@@ -5,7 +5,7 @@ import { loadMarketplaceData } from "@/lib/marketplace-server";
 import { parseQuoteReply, parseRfqMeta } from "@/lib/marketplace";
 import { MarketplaceClient, type MarketTab } from "./MarketplaceClient";
 
-export const metadata: Metadata = { title: "Marketplace & B2B Commerce" };
+export const metadata: Metadata = { title: "Marketplace" };
 
 const TABS: MarketTab[] = ["discover", "suppliers", "saved", "enquiries"];
 

@@ -21,6 +21,7 @@ import { kycStatus } from "@/lib/kyc";
 import { VerifiedTick } from "@/design/VerifiedTick";
 import { KycKybCard } from "@/app/kyc/KycKybCard";
 import { formatMemberNo } from "@/lib/member-no";
+import { getOff } from "@/lib/visibility-server";
 
 /** Term dates are stored as the UTC midnight of the IST day; "local" is a real timestamp shown in IST. */
 const termDay = (d: Date, kind: "term" | "local" = "term") => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: kind === "term" ? "UTC" : "Asia/Kolkata" });
@@ -68,7 +69,7 @@ async function MembershipTab({ id, dl, kycDone }: { id: string; dl?: string; kyc
   ]);
   if (!m) return null;
   const kyc = kycStatus(m.data, bizs.map((b) => b.data));
-  const view = memberView(m);
+  const view = memberView(m, null, await getOff());
   const ms = membershipState(m);
   const memberNo = formatMemberNo(m.memberNo);
   const features = m.category?.features ? m.category.features.split(",").map((s) => s.trim()).filter(Boolean) : [];
@@ -196,7 +197,7 @@ async function ProfileTab({ me }: { me: Awaited<ReturnType<typeof requireMember>
   const address = [reg.address1, reg.address2, reg.city, reg.district, reg.state, reg.pincode].filter(Boolean).join(", ");
   const kyb = kycStatus(m.data, (await db.business.findMany({ where: { memberId: me.id }, select: { data: true } })).map((b) => b.data));
   const CV: Record<string, [string, "neutral" | "info" | "warning" | "success" | "error"]> = { pending: ["Submitted", "info"], under_review: ["Under review", "info"], info_required: ["More information needed", "warning"], verified: ["Verified", "success"], rejected: ["Not verified", "error"], withdrawn: ["Withdrawn", "neutral"] };
-  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null);
+  const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null, await getOff());
   const todo = v.sections.filter((s) => !s.done && !s.notCounted && s.href).slice(0, 4);
   const presence = v.sections.find((s) => s.key === "presence");
   const live = passport?.status === "live";
@@ -237,8 +238,8 @@ async function ProfileTab({ me }: { me: Awaited<ReturnType<typeof requireMember>
         <Section id="msme-h" title="MSME and business verification" description="Udyam or business registration checked by BECCI"
           action={<Link href="/verification" className={textLink}><Icon name="check-circle" size={16} />{kyb.kyb ? "View" : "Verify"}</Link>}>
           <Facts rows={[
-            { k: "Identity (KYC)", v: kyb.kyc ? <StatusPill tone="success">Verified</StatusPill> : <span className="text-text-secondary">Not verified</span> },
-            { k: "Business (KYB)", v: kyb.kyb ? <span className="flex flex-col gap-1"><StatusPill tone="success" className="w-fit">Verified{kyb.kybVia === "udyam" ? " · Udyam" : ""}</StatusPill>{kyb.kybNumber && <span className="t-caption text-text-secondary">{kyb.kybNumber}</span>}</span> : <span className="text-text-secondary">Not verified</span> },
+            { k: "Identity", v: kyb.kyc ? <StatusPill tone="success">Verified</StatusPill> : <span className="text-text-secondary">Not verified</span> },
+            { k: "Business", v: kyb.kyb ? <span className="flex flex-col gap-1"><StatusPill tone="success" className="w-fit">Verified{kyb.kybVia === "udyam" ? " · Udyam" : ""}</StatusPill>{kyb.kybNumber && <span className="t-caption text-text-secondary">{kyb.kybNumber}</span>}</span> : <span className="text-text-secondary">Not verified</span> },
           ]} />
         </Section>
 

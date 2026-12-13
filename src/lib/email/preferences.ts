@@ -4,7 +4,7 @@ import type { Category } from "./types";
 export const PREF_CATEGORIES: { key: Category; label: string; help: string; mandatory?: boolean; defaultOn: boolean }[] = [
   { key: "security", label: "Security alerts", help: "Sign-in changes, recovery and access changes", mandatory: true, defaultOn: true },
   { key: "otp", label: "Verification codes", help: "Codes you request by email", mandatory: true, defaultOn: true },
-  { key: "account", label: "Account and application status", help: "Application decisions, suspension, moderation notices", mandatory: true, defaultOn: true },
+  { key: "account", label: "Account and application status", help: "Application decisions, suspension, notices about removed content", mandatory: true, defaultOn: true },
   { key: "support", label: "Support tickets", help: "Replies to tickets you raised", mandatory: true, defaultOn: true },
   { key: "membership", label: "Membership updates", help: "Renewals and certificates", defaultOn: true },
   { key: "passport", label: "Passport updates", help: "Your Passport link, publication and QR code", defaultOn: true },

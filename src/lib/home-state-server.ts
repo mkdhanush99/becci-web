@@ -24,7 +24,7 @@ export async function loadHomeState(m: M): Promise<HomeState> {
   const next = j.next ? { key: j.next.key, title: j.next.title, href: j.next.href ?? "/apply", cta: j.next.cta } : null;
   return homeState({
     status: m.status, statusNote: m.statusNote, registered: j.view.registered,
-    next, profileDone: j.steps[3].done, kyc: !!(data.reg?.kyc?.verified || data.kyc?.verified),
+    next, profileDone: j.steps.find((s) => s.key === "profile")?.done ?? true, kyc: !!(data.reg?.kyc?.verified || data.kyc?.verified),
     appRef: m.appRef, submittedAt: m.submittedAt, order, paid: paid > 0, offers,
     memberNo: formatMemberNo(m.memberNo), validUntil: m.validUntil,
     lifetime: m.status === "ACTIVE" && !m.validUntil && isLifetime(category),

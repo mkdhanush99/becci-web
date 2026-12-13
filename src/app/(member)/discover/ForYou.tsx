@@ -62,7 +62,7 @@ export function ForYou({ initial, used, empty, today, savedIds }: { initial: { i
           <EmptyState icon="search" title={empty ? "Tell us about your business to get recommendations" : "No strong matches right now"}
             action={<ButtonLink href={empty ? "/profile" : "/discover?tab=tenders"} variant="secondary">{empty ? "Complete your profile" : "Browse all tenders"}</ButtonLink>}>
             {empty ? "Add your business category, products or services and state. Curation uses only what you have shared."
-              : "Nothing open matches your profile closely enough. New records arrive with every sync; you can also browse every tender and scheme."}
+              : "Nothing open matches your profile closely enough. New ones are added every few hours. You can also browse every tender and scheme."}
           </EmptyState>
         </div>
       ) : (

@@ -14,7 +14,7 @@ import { JoinShell, pillOutline, pillPrimary } from "@/components/JoinShell";
 import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { DobInput } from "@/components/DobInput";
-import { ROLES } from "@/lib/bdp";
+import { ROLES, exclusiveToggle } from "@/lib/bdp";
 import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, GENDERS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { checkMobile, submitRegistration, type FieldErrors, type RegValues } from "../actions";
 
@@ -153,7 +153,7 @@ export default function RegistrationWizard() {
   const clearErr = (...ks: string[]) => setErrors((e) => { const n = { ...e }; ks.forEach((k) => delete n[k]); return n; });
   const set = (patch: RegValues) => { setV((p) => ({ ...p, ...patch })); clearErr(...Object.keys(patch)); };
   const roles = (v.professions || "").split(",").filter(Boolean);
-  const toggleRole = (k: string) => set({ professions: (roles.includes(k) ? roles.filter((r) => r !== k) : [...roles, k]).join(",") });
+  const toggleRole = (k: string) => set({ professions: exclusiveToggle(roles, k).join(",") });
   const askMsme = roles.some((r) => MSME_ROLES.includes(r));
 
   const goTo = (id: string) => requestAnimationFrame(() => {
@@ -272,7 +272,7 @@ export default function RegistrationWizard() {
           <div className="flex flex-col gap-6">
             <fieldset className="flex flex-col gap-2" aria-describedby={errors.professions ? "professions-err" : "professions-hint"}>
               <legend className="t-label-m mb-1 flex w-full items-center justify-between text-text-primary">Your categories<span className="t-caption font-normal text-text-secondary">Select one or more</span></legend>
-              <p id="professions-hint" className="sr-only">Choose one or more roles. The first role you choose is your main role.</p>
+              <p id="professions-hint" className="t-caption text-text-secondary">Choose one or more. The first one you choose is your main role. Homemaker is chosen on its own.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {ROLES.map((r, i) => {
                   const idx = roles.indexOf(r.key), on = idx >= 0;
