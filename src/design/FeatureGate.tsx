@@ -23,7 +23,9 @@ export async function FeatureGate({ feature, children }: { feature: string; chil
   const m = need ? await getMember() : null;
   if (need && m) {
     const have = await memberLevel(m);
-    if (levelRank(have) < levelRank(need)) return (
+    // Invoices and quotations have their own closed page that explains the membership status and its next step.
+    const ownPage = have === "free" && need === "affiliate" && (feature === "/invoices" || feature === "/quotes");
+    if (!ownPage && levelRank(have) < levelRank(need)) return (
       <div className="mx-auto w-full max-w-[640px] px-4 py-16" data-level-locked={feature} data-need={need}>
         <EmptyState icon="lock" title={`${label} is part of ${LEVEL_LABEL[need]} membership`}
           action={<ButtonLink href={upgradeHref(need)}>{need === "bizconnect" ? "Apply for Biz Connect" : "Upgrade your membership"}</ButtonLink>}>

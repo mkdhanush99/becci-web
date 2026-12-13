@@ -55,8 +55,8 @@ const day = (n) => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDa
   await db.bizConnect.create({ data: { memberId: other.id, status: "active", businessName: "Seat holder", businessCategory: "manufacturing", chapterId: chA.id, validFrom: day(-10), validUntil: day(355) } });
 
   // ── Access by level ──
-  await p2.goto(`${B}/invoices`); await p2.locator("[data-level-locked]").waitFor();
-  ok((await p2.locator("[data-level-locked]").getAttribute("data-need")) === "affiliate", "free member: invoices lock needs affiliate");
+  await p2.goto(`${B}/invoices`); await p2.getByText("Invoicing opens when your membership is active").waitFor(); // its own status page
+  await p2.goto(`${B}/networking`); await p2.locator('[data-level-locked][data-need="bizconnect"]').waitFor();
   await p2.screenshot({ path: `${out}/locked-free-invoices-390.png`, fullPage: true });
   await p1.goto(`${B}/invoices`); ok(await p1.locator("[data-level-locked]").count() === 0, "Associate member locked out of invoices");
   await p1.goto(`${B}/referrals`); await p1.locator('[data-level-locked][data-need="bizconnect"]').waitFor();
