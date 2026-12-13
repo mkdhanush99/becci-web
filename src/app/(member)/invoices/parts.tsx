@@ -9,9 +9,9 @@ import { offFeature } from "@/lib/visibility";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-export async function InvoicesFrame({ title, lead, active, actions, children }: { title: string; lead?: string; active: "list" | "quotes" | "customers" | "settings" | null; actions?: React.ReactNode; children: React.ReactNode }) {
+export async function InvoicesFrame({ title, lead, active, actions, children }: { title: string; lead?: string; active: "list" | "quotes" | "customers" | "reports" | "settings" | null; actions?: React.ReactNode; children: React.ReactNode }) {
   const off = await getOff();
-  const tabs = ([["list", "Invoices", "/invoices"], ["quotes", "Quotations", "/quotes"], ["customers", "Customers", "/invoices/customers"], ["settings", "Business details", "/invoices/settings"]] as const)
+  const tabs = ([["list", "Invoices", "/invoices"], ["quotes", "Quotations", "/quotes"], ["customers", "Customers", "/invoices/customers"], ["reports", "Reports", "/invoices/reports"], ["settings", "Business details", "/invoices/settings"]] as const)
     .filter(([, , href]) => !offFeature(href, off));
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-12 pt-6 lg:px-8 lg:pt-8">

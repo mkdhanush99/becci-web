@@ -9,6 +9,8 @@ import type { IconName } from "@/design/icon-data";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { meetingCounts } from "@/lib/one-to-one";
+import { getOff } from "@/lib/visibility-server";
+import { linkOff } from "@/lib/visibility";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biz Connect" };
@@ -18,7 +20,7 @@ const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSIT
 export default async function BizConnectHubPage() {
   const me = await requireMember();
   const now = new Date();
-  const [toAck, givenOpen, mc, upcomingEvents, visitors, passport, myReqs, responding, myPartner, wonVerified] = await Promise.all([
+  const [toAck, givenOpen, mc, upcomingEvents, visitors, passport, myReqs, responding, myPartner, wonVerified, off, myBiz] = await Promise.all([
     db.referral.count({ where: { toId: me.id, status: "SUBMITTED" } }),
     db.referral.count({ where: { fromId: me.id, status: { in: OPEN_REF } } }),
     meetingCounts(me.id),
@@ -29,6 +31,8 @@ export default async function BizConnectHubPage() {
     db.listing.count({ where: { memberId: { not: me.id }, kind: { in: ["BUY", "RFQ"] }, replies: { some: { fromId: me.id } } } }),
     db.listing.count({ where: { memberId: me.id, kind: "PARTNERSHIP" } }),
     db.referral.count({ where: { fromId: me.id, status: "WON", verified: true } }),
+    getOff(),
+    db.business.findFirst({ where: { memberId: me.id, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }], select: { id: true } }),
   ]);
   const requestsToMe = mc.toAnswer;
   const confirmedAhead = mc.ahead;
@@ -42,6 +46,16 @@ export default async function BizConnectHubPage() {
     { label: "Visitors", href: "/visitors", icon: "user", n: visitors, unit: "guests invited" },
     { label: "Growth Tracker", href: "/growth-tracker", icon: "award", n: wonVerified, unit: "verified wins" },
   ];
+
+  // Business tools: quotations, invoices and the catalogue. Hidden where System configuration switches a section off.
+  const business: { label: string; desc: string; href: string; icon: IconName }[] = ([
+    { label: "Quotations", desc: "Create and share estimates", href: "/quotes", icon: "file-text" },
+    { label: "Invoices", desc: "Generate professional bills", href: "/invoices", icon: "file-text" },
+    { label: "Customers", desc: "Maintain customer records", href: "/invoices/customers", icon: "users" },
+    { label: "Products & Services", desc: "Maintain a reusable catalogue", href: myBiz ? `/businesses/${myBiz.id}/catalogue/manage` : "/businesses", icon: "package" },
+    { label: "Business Reports", desc: "Track quotations and invoices", href: "/invoices/reports", icon: "dashboard" },
+    { label: "Marketplace", desc: "Promote products and services", href: "/marketplace", icon: "briefcase" },
+  ] as const).filter((b) => !linkOff(b.href, off));
 
   // The queue holds only what waits on the member; tool totals live in the strip above, never twice.
   const queue: { icon: IconName; title: string; sub: string; n: number; href: string; act?: boolean; none: string }[] = [
@@ -92,6 +106,24 @@ export default async function BizConnectHubPage() {
               })}
             </RuledList>
             {urgent === 0 && <p className="t-body-s pt-1 text-text-secondary">Nothing is waiting on you. <MoreLink href="/referrals?new=1" className="ml-1">Pass on a referral</MoreLink></p>}
+          </section>
+
+          <section aria-labelledby="bc-business" className="flex flex-col gap-3" data-business-tools>
+            <SectionTitle id="bc-business">Business tools</SectionTitle>
+            <ul role="list" className="grid gap-px overflow-hidden rounded-[10px] border border-border-default bg-border-default sm:grid-cols-2 lg:grid-cols-3">
+              {business.map((b) => (
+                <li key={b.label} className="bg-bg-surface">
+                  <Link href={b.href} className="reg-row group flex h-full min-h-16 items-center gap-3 px-4 py-4" data-business-tool={b.label}>
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-border-default text-text-accent"><Icon name={b.icon} size={18} /></span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="t-body-m font-medium text-text-primary">{b.label}</span>
+                      <span className="t-body-s text-text-secondary">{b.desc}</span>
+                    </span>
+                    <Icon name="chevron-right" size={18} className="shrink-0 text-text-secondary" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
 
           {/* Each tool once, with its own live count. A tool with something waiting says so in its note. */}
