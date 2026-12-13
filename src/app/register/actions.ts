@@ -1,4 +1,5 @@
 "use server";
+import { dobProblem } from "@/lib/dob";
 import { getOff } from "@/lib/visibility-server";
 import { onboardingAfter } from "@/lib/visibility";
 // Flow (client spec, 7 steps): 1 basic registration (personal, address, caste, profession, contact) → 2 mobile OTP
@@ -14,7 +15,7 @@ import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
 import { ASPIRATION_GROUPS, HOMEMAKER_ONLY, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
-import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, INDIAN_STATES, ageOf, GENDERS } from "@/lib/regform";
+import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, INDIAN_STATES, GENDERS } from "@/lib/regform";
 import { encryptField } from "@/lib/business-server";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
@@ -71,9 +72,8 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
     const n = clean(v.fullName, 150);
     if (n.length < 2) e.fullName = "Enter your full name.";
     else if (!/[a-z]/i.test(n)) e.fullName = "Use letters for your name.";
-    const age = /^\d{4}-\d{2}-\d{2}$/.test(v.dob || "") ? ageOf(v.dob) : null;
-    if (age === null) e.dob = "Enter your date of birth.";
-    else if (new Date(v.dob) > new Date() || age > 120) e.dob = "Enter a valid date of birth.";
+    const dobErr = dobProblem(v.dob);
+    if (dobErr) e.dob = dobErr;
     if (!GENDERS.includes(v.gender)) e.gender = "Choose your gender.";
     if (v.disability && !["Yes", "No"].includes(v.disability)) e.disability = "Choose Yes or No, or leave it unanswered.";
     if (v.disability === "Yes" && !DISABILITY_TYPES.includes(v.disabilityType)) e.disabilityType = "Choose the type of disability.";

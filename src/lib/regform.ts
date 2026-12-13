@@ -1,3 +1,4 @@
+import { dobProblem } from "./dob";
 // Registration form definition — single source of truth for the wizard UI, server validation,
 // admin display and document requirements. Follows the client's Master Build Prompt §5–§10.
 
@@ -391,7 +392,8 @@ export function validateFields(fields: Field[], v: V, all: V): string[] {
     if ((f.type === "tel") && !/^[6-9]\d{9}$/.test(s)) miss.push(`${f.label} (10-digit mobile)`);
     if (f.type === "email" && !/^\S+@\S+\.\S+$/.test(s)) miss.push(`${f.label} (valid email)`);
     if (f.type === "pincode" && !/^\d{6}$/.test(s)) miss.push(`${f.label} (6 digits)`);
-    if (f.type === "date" && (isNaN(new Date(s).getTime()) || new Date(s) > new Date())) miss.push(`${f.label} (valid date)`);
+    if (f.type === "date" && f.name === "dob" && dobProblem(s)) miss.push(`${f.label} (${dobProblem(s)})`);
+    else if (f.type === "date" && (isNaN(new Date(s).getTime()) || new Date(s) > new Date())) miss.push(`${f.label} (valid date)`);
   }
   return miss;
 }

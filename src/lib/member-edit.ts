@@ -1,3 +1,4 @@
+import { dobProblem } from "./dob";
 // Admin edit of a member's record (U3 "Edit details"). Pure module: the field list, validation and the diff
 // that the server action applies and audits. The member's own screens write the same places:
 // Member columns, Member.data.reg (registration), Member.data.bdp.profiles[role] (role profiles), Business rows.
@@ -102,10 +103,8 @@ export function validateCore(v: Record<string, string>): Errors {
   if (v.altMobile && v.altMobile === v.mobile) e.altMobile = "Alternate mobile must differ from the sign-in number.";
   if (!EMAIL.test(v.email || "")) e.email = "Enter an email address like name@example.com.";
   if (v.dob) {
-    const d = new Date(`${v.dob}T00:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob) || Number.isNaN(d.getTime())) e.dob = "Enter a valid date.";
-    else if (d.getTime() > Date.now()) e.dob = "Date of birth cannot be in the future.";
-    else if (d.getUTCFullYear() < 1900) e.dob = "Check the year.";
+    const p = dobProblem(v.dob);
+    if (p) e.dob = p;
   }
   if (v.gender && !GENDERS.includes(v.gender)) e.gender = "Choose from the list.";
   if (v.pincode && !PIN.test(v.pincode)) e.pincode = "PIN code is 6 digits.";

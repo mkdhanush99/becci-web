@@ -34,7 +34,7 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     assert(/^register$/i.test((await p.locator('[data-register-button]').innerText()).trim()), 'button reads Register');
     assert(await p.getByRole('button', { name: /review/i }).count() === 0, 'no review step');
     await send();
-    for (const t of ['Enter your full name.', 'Enter your date of birth.', 'Choose your gender.', 'Choose your state for the caste list.', 'Choose at least one.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
+    for (const t of ['Enter your full name.', 'Enter your date of birth as DD/MM/YYYY.', 'Choose your gender.', 'Choose your state for the caste list.', 'Choose at least one.', 'Mobile number must be 10 digits.']) await p.getByText(t, { exact: false }).first().waitFor();
     await p.locator('[data-reg-errors]').waitFor();
     assert(await p.evaluate(() => document.activeElement?.id) === 'mobile', 'first error (mobile) focused');
     for (const t of ['Enter the door or building.', 'Enter the street or locality.', 'Choose the state.']) assert(await p.getByText(t).count() === 0, `address is optional (${t})`);
@@ -57,6 +57,15 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.locator('#dob').fill('31021990');
     assert(await p.locator('#dob').inputValue() === '31/02/1990', 'slashes added');
     await p.getByText('This date does not exist', { exact: false }).waitFor();
+    // strict typing: impossible digits are refused, single digits padded
+    await p.locator('#dob').fill('2041979');
+    assert(await p.locator('#dob').inputValue() === '20/04/1979', 'month 41 cannot be typed');
+    await p.locator('#dob').fill('15052020');
+    await p.getByText('You must be at least 12 years old.').waitFor();
+    await p.locator('#dob').fill('01011900');
+    await p.getByText('Age cannot be more than 100', { exact: false }).waitFor();
+    await p.locator('#dob').fill('01012030');
+    await p.getByText('Date of birth cannot be in the future.').waitFor();
     await p.locator('#dob').fill('05081990');
     assert(await p.locator('#dob').inputValue() === '05/08/1990', 'typed date shown');
     const age = Number(await p.locator('[data-age]').innerText());
