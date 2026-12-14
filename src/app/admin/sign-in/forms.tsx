@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Button, TextField } from "@/design/ui";
-import { checkAdminOtp, checkTotp, sendAdminOtp } from "./actions";
+import { checkAdminOtp, checkTotp, sendAdminOtp, setOwnPassword, staffSignIn } from "./actions";
 
 export function MobileStep() {
   const [st, act, pending] = useActionState(sendAdminOtp, null);
@@ -31,6 +31,28 @@ export function TotpStep({ hint }: { hint: string }) {
       <TextField id="totp" name="code" label="6-digit code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
         hint={hint} error={st?.error} className="[&_input]:text-center [&_input]:tracking-[0.3em]" />
       <Button disabled={pending} icon="arrow-right">Verify and sign in</Button>
+    </form>
+  );
+}
+
+export function StaffIdStep() {
+  const [st, act, pending] = useActionState(staffSignIn, null);
+  return (
+    <form action={act} className="flex flex-col gap-4" data-staff-signin>
+      <TextField id="loginId" name="loginId" label="Staff ID" autoComplete="username" defaultValue={st?.loginId} key={st?.loginId} autoCapitalize="none" spellCheck={false} />
+      <TextField id="password" name="password" label="Password" type="password" autoComplete="current-password" error={st?.error} />
+      <Button disabled={pending} icon="arrow-right">Continue</Button>
+    </form>
+  );
+}
+
+export function NewPasswordStep() {
+  const [st, act, pending] = useActionState(setOwnPassword, null);
+  return (
+    <form action={act} className="flex flex-col gap-4" data-new-password>
+      <TextField id="np" name="password" label="New password" type="password" autoComplete="new-password" hint="At least 10 characters, with letters and a number." />
+      <TextField id="np2" name="again" label="New password again" type="password" autoComplete="new-password" error={st?.error} />
+      <Button disabled={pending} icon="arrow-right">Save and continue</Button>
     </form>
   );
 }

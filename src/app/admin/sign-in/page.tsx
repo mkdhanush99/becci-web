@@ -6,7 +6,9 @@ import { getAdmin, pendingAdmin } from "@/lib/auth";
 import { Logo } from "@/design/ui";
 import { otpauthUrl } from "@/lib/totp";
 import { adminSignOut, ensureSecret } from "./actions";
-import { MobileStep, OtpStep, TotpStep } from "./forms";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { MobileStep, NewPasswordStep, OtpStep, StaffIdStep, TotpStep } from "./forms";
 
 export const metadata: Metadata = { title: "Admin sign-in", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -16,11 +18,15 @@ export default async function AdminSignIn({ searchParams }: { searchParams: Prom
   const { step } = await searchParams;
   const p = await pendingAdmin();
   let title = "Sign in to administration", body: React.ReactNode;
-  if (p) {
+  const temp = p ? (await db.member.findUnique({ where: { id: p.member.id }, select: { passwordTemp: true } }))?.passwordTemp : false;
+  if (p && temp) {
+    title = "Choose your password";
+    body = <><p className="t-body-s mb-4 text-text-secondary">You signed in with a temporary password. Choose your own; only you will know it.</p><NewPasswordStep /></>;
+  } else if (p) {
     const { secret, enrolled } = await ensureSecret(p.member.id);
     if (enrolled) {
       title = "Enter your authenticator code";
-      body = <TotpStep hint={`Step 2 of 2 · mobile verified for ${p.member.name}`} />;
+      body = <TotpStep hint={`Step 2 of 2 · signed in as ${p.member.name}`} />;
     } else {
       title = "Set up your authenticator";
       const qr = await QRCode.toDataURL(otpauthUrl(secret, p.member.name), { margin: 1, width: 176 });
@@ -36,7 +42,9 @@ export default async function AdminSignIn({ searchParams }: { searchParams: Prom
         </div>
       );
     }
-  } else body = step === "otp" ? <OtpStep /> : <MobileStep />;
+  } else if (step === "id") {
+    body = <><StaffIdStep /><Link href="/admin/sign-in" className="t-label-s mt-4 inline-block text-text-accent hover:underline">Sign in with a mobile number instead</Link></>;
+  } else body = step === "otp" ? <OtpStep /> : <><MobileStep /><Link href="/admin/sign-in?step=id" className="t-label-s mt-4 inline-block text-text-accent hover:underline" data-use-staff-id>Sign in with a staff ID instead</Link></>;
 
   return (
     <main className="bdp flex min-h-dvh items-center justify-center !bg-bg-inverse px-4 py-10">

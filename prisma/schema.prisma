@@ -65,6 +65,11 @@ model Member {
   mfaLastStep      Int        @default(0) // last accepted TOTP time-step (replay protection)
   mfaFails         Int        @default(0)
   mfaLockedUntil   DateTime?
+  loginId          String?    @unique // staff ID for admins without a mobile number (not for Super admins)
+  passwordHash     String     @default("") // scrypt; only for staff ID sign-in
+  passwordTemp     Boolean    @default(false) // set by a Super admin: must be changed at the next sign-in
+  pwFails          Int        @default(0)
+  pwLockedUntil    DateTime?
   data             String     @default("{}") // remaining form fields as JSON
   community        Community? @relation(fields: [communityId], references: [id])
   communityId      Int?

@@ -7,8 +7,9 @@ import { audit, endSession, getPendingMobile, issueOtp, pendingAdmin, setPending
 import { testOtpEnabled } from "@/lib/bdp";
 import { decryptField, encryptField } from "@/lib/business-server";
 import { newTotpSecret, verifyTotp } from "@/lib/totp";
+import { LOGIN_ID, checkPassword, hashPassword, passwordProblem } from "@/lib/staff-login";
 
-export type St = { error?: string } | null;
+export type St = { error?: string; loginId?: string } | null;
 const MAX_FAILS = 5, LOCK_MS = 30 * 60_000;
 // Development/testing only (same policy as the 1234 SMS test code): never accepted when APP_ENV=production.
 const TEST_TOTP = "000000";
@@ -35,6 +36,43 @@ export async function checkAdminOtp(_: St, fd: FormData): Promise<St> {
   if (!m || m.role !== "admin" || !m.adminActive) return { error: "This number does not have admin access. Members sign in at the member portal." };
   await startSession(m.id);
   await audit(m.id, "admin:signin_step1", m.id);
+  redirect("/admin/sign-in");
+}
+
+/** Staff ID + password (admins without a mobile number; never Super admins). Same answer for a wrong ID or password. */
+export async function staffSignIn(_: St, fd: FormData): Promise<St> {
+  const loginId = String(fd.get("loginId") || "").trim().toLowerCase();
+  const pw = String(fd.get("password") || "");
+  const wrong = { error: "Wrong staff ID or password.", loginId };
+  if (!LOGIN_ID.test(loginId) || !pw) return wrong;
+  const m = await db.member.findUnique({ where: { loginId } });
+  if (!m || m.role !== "admin" || !m.adminActive || ["super_admin", ""].includes(m.adminRole) || !m.passwordHash) { checkPassword(pw, "scrypt$AAAA$AAAA"); return wrong; }
+  if (m.pwLockedUntil && m.pwLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or contact the Super admin.", loginId };
+  if (!checkPassword(pw, m.passwordHash)) {
+    const fails = m.pwFails + 1;
+    await db.member.update({ where: { id: m.id }, data: fails >= MAX_FAILS ? { pwFails: 0, pwLockedUntil: new Date(Date.now() + LOCK_MS) } : { pwFails: fails } });
+    await audit(m.id, "admin:password_failed", m.id, fails >= MAX_FAILS ? "Locked for 30 minutes" : `${fails} of ${MAX_FAILS}`);
+    return fails >= MAX_FAILS ? { error: "Too many failed attempts. This account is locked for 30 minutes.", loginId } : wrong;
+  }
+  await db.member.update({ where: { id: m.id }, data: { pwFails: 0, pwLockedUntil: null } });
+  await startSession(m.id);
+  await audit(m.id, "admin:signin_step1", m.id, "staff ID");
+  redirect("/admin/sign-in");
+}
+
+/** First sign-in with a temporary password: the admin chooses their own before the authenticator step. */
+export async function setOwnPassword(_: St, fd: FormData): Promise<St> {
+  const p = await pendingAdmin();
+  if (!p) redirect("/admin/sign-in");
+  const m = await db.member.findUniqueOrThrow({ where: { id: p.member.id } });
+  if (!m.passwordTemp) redirect("/admin/sign-in");
+  const pw = String(fd.get("password") || ""), again = String(fd.get("again") || "");
+  const bad = passwordProblem(pw, m.loginId ?? "");
+  if (bad) return { error: bad };
+  if (pw !== again) return { error: "The two passwords do not match." };
+  if (checkPassword(pw, m.passwordHash)) return { error: "Choose a password different from the temporary one." };
+  await db.member.update({ where: { id: m.id }, data: { passwordHash: hashPassword(pw), passwordTemp: false } });
+  await audit(m.id, "admin:password_changed", m.id);
   redirect("/admin/sign-in");
 }
 
