@@ -23,7 +23,7 @@ export const FEATURE_GROUPS: VisGroup[] = [
   ] },
   { id: "becci", title: "My BECCI", items: [
     { key: "/passport", label: "Digital Passport" }, { key: "/presence", label: "Digital presence" }, { key: "/impact", label: "Impact Ledger" },
-    { key: "/growth-tracker", label: "Growth Tracker" }, { key: "/verification", label: "Verification" }, { key: "/certificate", label: "Membership certificate" },
+    { key: "/growth-tracker", label: "Growth Tracker" }, { key: "/refer", label: "Invite to BECCI" }, { key: "/verification", label: "Verification" }, { key: "/certificate", label: "Membership certificate" },
   ] },
   { id: "community", title: "Community", items: [
     { key: "/chapters", label: "Chapters" }, { key: "/community", label: "Community" }, { key: "/opportunities", label: "BECCI opportunities" }, { key: "/innovation-hub", label: "Innovation hub" },

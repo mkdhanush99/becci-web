@@ -220,10 +220,12 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
       await audit(m.id, "member.register", rid);
       await statusEmail({ ...m, tempNo }, "TEMPORARY");
       await claimInvitation(m);
-      await notify(m.id, `Welcome to BECCI · ${rid}`, "Thank you for registering. Complete your profile next.", profileHref(reg.profession));
+      if (m.referredBy) await notify(m.referredBy, `${m.name} joined BECCI through your invite link`, "They registered on the free tier.", "/refer");
+      await notify(m.id, `Welcome to BECCI · ${rid}`, reg._quick ? "You are signed in. Browse the member directory and the Marketplace, and complete your profile when you are ready." : "Thank you for registering. Complete your profile next.", reg._quick ? "/dashboard" : profileHref(reg.profession));
     }
     await startSession(m.id);
-    redirect("/register/complete");
+    // Free registration from an invite link goes straight into the app.
+    redirect(reg._quick ? "/dashboard" : "/register/complete");
   }
   await startSession(m.id);
   const jar = await cookies();

@@ -78,6 +78,8 @@ model Member {
   emailVis         String     @default("masked")
   publicConsent    Boolean    @default(false) // may show name on public achievements
   invitedBy        String     @default("") // Invitation.token used to apply
+  refCode          String?    @unique // the member's own invite link code (/r/{code})
+  referredBy       String     @default("") // Member.id whose invite link this member joined through
   // Membership term (membership management). memberSince = first activation; validFrom/validUntil = current term.
   memberSince      DateTime?
   validFrom        DateTime?
@@ -1620,4 +1622,16 @@ model AppSetting {
   value     String
   updatedBy String   @default("")
   updatedAt DateTime @updatedAt
+}
+
+// Opens of a member's invite link (/r/{code}). One row per visitor per day; the visitor is a salted hash, never an IP.
+model ReferralOpen {
+  id         Int      @id @default(autoincrement())
+  referrerId String
+  visitor    String
+  day        String // YYYY-MM-DD
+  createdAt  DateTime @default(now())
+
+  @@unique([referrerId, visitor, day])
+  @@index([referrerId, createdAt])
 }

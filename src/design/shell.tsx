@@ -36,7 +36,7 @@ export const NAV: NavGroup[] = [
   ] },
   { id: "becci", section: "My BECCI", items: [
     it("Digital Passport", "/passport", "id-card"), it("Digital presence", "/presence", "globe"), it("Impact Ledger", "/impact", "check-circle"),
-    it("Growth Tracker", "/growth-tracker", "award"), it("Profile & membership", "/profile", "user"), it("Membership plans", "/upgrade", "award"), it("Verification", "/verification", "shield"),
+    it("Growth Tracker", "/growth-tracker", "award"), it("Invite to BECCI", "/refer", "share"), it("Profile & membership", "/profile", "user"), it("Membership plans", "/upgrade", "award"), it("Verification", "/verification", "shield"),
   ] },
   // Chamber-wide sections; starts collapsed.
   { id: "community", section: "Community", items: [
@@ -53,7 +53,7 @@ const TABS: { label: string; href: string; icon: IconName; also: string[] }[] = 
   { label: "Business", href: "/biz-connect", icon: "briefcase", also: ["/businesses", "/referrals", "/requirements", "/invoices", "/quotes", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking"] },
   { label: "Activities", href: "/activities", icon: "calendar", also: ["/meetings", "/messages", "/enquiries", "/notifications", "/support", "/visitors"] },
 ];
-const PROFILE_ROUTES = ["/profile", "/passport", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/presence", "/impact", "/growth-tracker", "/chapters"];
+const PROFILE_ROUTES = ["/refer", "/profile", "/passport", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/presence", "/impact", "/growth-tracker", "/chapters"];
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 // Quick create: each opens an existing create flow.
 export const QUICK: { label: string; href: string; icon: IconName }[] = [
@@ -64,6 +64,7 @@ export const QUICK: { label: string; href: string; icon: IconName }[] = [
   { label: "Request a 1:1 meeting", href: "/meetings", icon: "calendar" },
   { label: "Find members to connect", href: "/community", icon: "users" },
   { label: "Add a business", href: "/businesses/new", icon: "building" },
+  { label: "Invite someone to BECCI", href: "/refer", icon: "share" },
 ];
 // Where a URL sits in the menu: profile sub-pages belong to Profile; the Account & privacy tab belongs to Settings.
 const locate = (path: string, sp: URLSearchParams): { p: string; sp: URLSearchParams } => {
