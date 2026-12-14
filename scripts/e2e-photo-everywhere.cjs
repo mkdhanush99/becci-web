@@ -62,6 +62,24 @@ const quickMobile = (u) => "9" + String(parseInt(createHash("sha256").update(`qu
     await V.goto(`${B}/p/${pass.slug}`); await V.locator("h1").first().waitFor();
     ok(await img(V).count() === 0, "public Passport visitor gets no photo");
     const r = await V.request.get(`${B}/api/avatar/${a.id}`); ok(r.status() === 401, "avatar endpoint refuses the public");
+    // Opt in: Privacy → Profile photo → Public, then a visitor sees it; back to members-only hides it again.
+    const setPhoto = async (mode) => {
+      await A.goto(`${B}/settings/privacy`);
+      const row = A.locator("li", { hasText: "Profile photo" });
+      await row.getByRole("button").first().click();
+      await A.getByRole("menuitemradio", { name: mode === "public" ? /Public/ : /members/i }).first().click();
+      await A.getByRole("button", { name: "Save" }).click(); await A.getByText("Saved").waitFor();
+    };
+    await setPhoto("public");
+    await A.screenshot({ path: `${out}/privacy-photo-public.png` });
+    await V.goto(`${B}/p/${pass.slug}`); await img(V).first().waitFor();
+    ok((await V.request.get(`${B}/api/avatar/${a.id}`)).status() === 200, "public visitor sees the photo after opting in");
+    await V.screenshot({ path: `${out}/passport-public-photo.png` });
+    await db.passport.update({ where: { id: pass.id }, data: { audience: "members" } });
+    ok((await V.request.get(`${B}/api/avatar/${a.id}`)).status() === 404, "members-only Passport keeps the photo from the public");
+    await db.passport.update({ where: { id: pass.id }, data: { audience: "public" } });
+    await setPhoto("members");
+    ok((await V.request.get(`${B}/api/avatar/${a.id}`)).status() === 401, "back to members only: public refused again");
   } else console.log("  - A has no Passport row yet; Passport check skipped");
   // B's photo served to B's chat partner works both ways; A sees the card with own photo.
   await A.goto(`${B}/profile/card`); await A.locator("[data-card-photo]").first().waitFor();
