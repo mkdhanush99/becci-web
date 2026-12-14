@@ -67,7 +67,7 @@ export function FieldShell({ id, label, required = true, hint, error, children, 
       </div>
       {children}
       {error ? (
-        <p id={`${id}-err`} className="t-caption flex items-center gap-1 text-status-error"><Icon name="alert-circle" size={16} />{error}</p>
+        <p id={`${id}-err`} role="alert" className="t-caption flex items-center gap-1 text-status-error"><Icon name="alert-circle" size={16} />{error}</p>
       ) : hint ? (
         <p id={`${id}-hint`} className="t-caption text-text-secondary">{hint}</p>
       ) : null}

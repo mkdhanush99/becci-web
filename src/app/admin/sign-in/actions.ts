@@ -9,7 +9,7 @@ import { decryptField, encryptField } from "@/lib/business-server";
 import { newTotpSecret, verifyTotp } from "@/lib/totp";
 import { LOGIN_ID, checkPassword, hashPassword, passwordProblem } from "@/lib/staff-login";
 
-export type St = { error?: string; loginId?: string } | null;
+export type St = { error?: string; loginId?: string; field?: string; done?: string } | null;
 const MAX_FAILS = 5, LOCK_MS = 30 * 60_000;
 // Development/testing only (same policy as the 1234 SMS test code): never accepted when APP_ENV=production.
 const TEST_TOTP = "000000";
@@ -25,6 +25,18 @@ export async function sendAdminOtp(_: St, fd: FormData): Promise<St> {
   // Same response whether or not the number belongs to an admin (no account enumeration).
   await setPendingMobile(mobile);
   redirect("/admin/sign-in?step=otp");
+}
+
+/** Resend the SMS code to the number in progress. Same answer whether or not it is an admin number. */
+export async function resendAdminOtp(_: St, _fd: FormData): Promise<St> {
+  const mobile = await getPendingMobile();
+  if (!mobile) redirect("/admin/sign-in");
+  const m = await db.member.findUnique({ where: { mobile } });
+  if (m && m.role === "admin" && m.adminActive) {
+    const err = await issueOtp(mobile);
+    if (err) return { error: err.startsWith("Please wait") ? "Please wait a minute before asking for another code." : err };
+  }
+  return { done: "If that number has admin access, a new code is on its way." };
 }
 
 export async function checkAdminOtp(_: St, fd: FormData): Promise<St> {
@@ -47,7 +59,7 @@ export async function staffSignIn(_: St, fd: FormData): Promise<St> {
   if (!LOGIN_ID.test(loginId) || !pw) return wrong;
   const m = await db.member.findUnique({ where: { loginId } });
   if (!m || m.role !== "admin" || !m.adminActive || ["super_admin", ""].includes(m.adminRole) || !m.passwordHash) { checkPassword(pw, "scrypt$AAAA$AAAA"); return wrong; }
-  if (m.pwLockedUntil && m.pwLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or contact the Super admin.", loginId };
+  if (m.pwLockedUntil && m.pwLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or ask the Super admin to reset your access.", loginId };
   if (!checkPassword(pw, m.passwordHash)) {
     const fails = m.pwFails + 1;
     await db.member.update({ where: { id: m.id }, data: fails >= MAX_FAILS ? { pwFails: 0, pwLockedUntil: new Date(Date.now() + LOCK_MS) } : { pwFails: fails } });
@@ -68,9 +80,9 @@ export async function setOwnPassword(_: St, fd: FormData): Promise<St> {
   if (!m.passwordTemp) redirect("/admin/sign-in");
   const pw = String(fd.get("password") || ""), again = String(fd.get("again") || "");
   const bad = passwordProblem(pw, m.loginId ?? "");
-  if (bad) return { error: bad };
-  if (pw !== again) return { error: "The two passwords do not match." };
-  if (checkPassword(pw, m.passwordHash)) return { error: "Choose a password different from the temporary one." };
+  if (bad) return { error: bad, field: "np" };
+  if (pw !== again) return { error: "The two passwords do not match.", field: "np2" };
+  if (checkPassword(pw, m.passwordHash)) return { error: "Choose a password different from the temporary one.", field: "np" };
   await db.member.update({ where: { id: m.id }, data: { passwordHash: hashPassword(pw), passwordTemp: false } });
   await audit(m.id, "admin:password_changed", m.id);
   redirect("/admin/sign-in");
@@ -92,7 +104,7 @@ export async function checkTotp(_: St, fd: FormData): Promise<St> {
   const p = await pendingAdmin();
   if (!p) redirect("/admin/sign-in");
   const m = await db.member.findUniqueOrThrow({ where: { id: p.member.id } });
-  if (m.mfaLockedUntil && m.mfaLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or contact the Super admin." };
+  if (m.mfaLockedUntil && m.mfaLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or ask the Super admin to reset your access." };
   const code = String(fd.get("code") || "").replace(/\s/g, "");
   const { secret, enrolled } = await ensureSecret(m.id);
   let step = verifyTotp(secret, code);
