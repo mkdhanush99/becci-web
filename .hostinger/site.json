@@ -14,12 +14,9 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "b87decc",
-    "branch": "claude/mobile-ux",
-    "contents": "Mobile UX + quotations/admin member edit/system configuration (merged from claude/admin-member-edit-live) + DD/MM/YYYY dates",
-    "build": "01a26ffe-b6ad-77ba-afa3-92f26a845632",
-    "date": "2026-12-12",
-    "at": "2026-12-13T15:24:08Z"
+    "commit": "fdcafcd",
+    "build": "01a272c5-c357-775c-9a40-5eeb5de79af8",
+    "at": "2026-12-14T04:20:45Z"
   },
   "member_resets": [
     {
