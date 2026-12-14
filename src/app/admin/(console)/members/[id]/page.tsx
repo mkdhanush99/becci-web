@@ -10,7 +10,8 @@ import { bizCompletion, parseBiz } from "@/lib/business";
 import { people } from "@/lib/people";
 import { humanAction } from "@/lib/audit-view";
 import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
-import { ButtonLink, EmptyState, Icon, StatusPill, cx } from "@/design/ui";
+import { Avatar, ButtonLink, EmptyState, Icon, StatusPill, cx } from "@/design/ui";
+import { avatarUrl } from "@/lib/avatar";
 import { resolveDuplicate } from "./actions";
 import { SchemeTimeline } from "./SchemeTimeline";
 import { memberSchemeActivity } from "@/lib/scheme-analytics";
@@ -83,7 +84,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const openDupes = notes.filter((n) => n.kind === "duplicate" && n.open);
   return (
     <LargeScreenOnly>
-      <AdminHeader title={m.name} lead={`${regId} · registered ${day(m.createdAt)}`}
+      <AdminHeader title={<span className="flex items-center gap-3"><Avatar name={m.name} src={avatarUrl(m.id, m.data)} size="m" className="!size-12 !text-[16px]" />{m.name}</span>} lead={`${regId} · registered ${day(m.createdAt)}`}
         actions={<div className="flex flex-wrap gap-3">
           {canAct(a.adminRole, "members.edit") && <ButtonLink href={`/admin/members/${id}/edit`} variant="secondary" iconLeft="pencil">Edit details</ButtonLink>}
           {canAct(a.adminRole, "members.delete") && <ButtonLink href={`/admin/members/${id}/delete`} variant="ghost" iconLeft="trash">Delete account</ButtonLink>}

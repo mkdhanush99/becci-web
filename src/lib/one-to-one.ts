@@ -4,6 +4,7 @@ import "server-only";
 // → accepted → after the start time either member marks it as met. Either member can cancel an open or accepted
 // meeting with a reason. Only members with an approved connection can meet; times are entered and shown in IST.
 // Every change is audited and the other member is told by notification and email; a reminder goes the day before.
+import { avatarUrl } from "./avatar";
 import { db } from "./db";
 import { audit } from "./auth";
 import { emailMember } from "./email";
@@ -37,11 +38,11 @@ export async function peersFor(meId: string) {
   const ids = await connectedIds(meId);
   if (!ids.length) return [];
   const [members, biz] = await Promise.all([
-    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true, data: true }, orderBy: { name: "asc" } }),
     db.business.findMany({ where: { memberId: { in: ids }, archivedAt: null, primary: true }, select: { memberId: true, name: true } }),
   ]);
   const b = new Map(biz.map((x) => [x.memberId, x.name]));
-  return members.map((m) => ({ id: m.id, name: m.name, business: b.get(m.id) ?? "" }));
+  return members.map((m) => ({ id: m.id, name: m.name, business: b.get(m.id) ?? "", photo: avatarUrl(m.id, m.data) }));
 }
 
 function parseWhen(date: string, time: string, minutes: number, now = new Date()): { at: Date } | Fail {

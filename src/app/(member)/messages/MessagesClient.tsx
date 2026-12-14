@@ -8,7 +8,7 @@ import { Dialog, Toast, Toggle } from "@/design/interactive";
 import type { ChatState, ConvView, MsgView, Tick } from "@/lib/dm";
 import { blockChat, reportMessage, saveChatSettings, sendMessage, startChat } from "./actions";
 
-type Peer = { id: string; name: string; business: string };
+type Peer = { id: string; name: string; business: string; photo?: string | null };
 type Local = MsgView & { pending?: boolean; failed?: string; key: string };
 type Props = {
   meName: string; initialChats: ConvView[]; initialOpen: string | null; peers: Peer[];
@@ -51,10 +51,10 @@ function Presence({ s, className }: { s: Pick<ChatState, "typing" | "presence" |
   return null;
 }
 
-function PersonBadge({ name, online, size = "s" }: { name: string; online: boolean; size?: "s" | "m" }) {
+function PersonBadge({ name, photo, online, size = "s" }: { name: string; photo?: string | null; online: boolean; size?: "s" | "m" }) {
   return (
     <span className="relative inline-flex shrink-0">
-      <Avatar name={name} size={size} />
+      <Avatar name={name} src={photo} size={size} />
       {online && <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-bg-surface bg-status-success" aria-label="Online" />}
     </span>
   );
@@ -145,7 +145,7 @@ export function MessagesClient({ meName, initialChats, initialOpen, peers, setti
                 <li key={c.id}>
                   <button type="button" onClick={() => select(c.id)} aria-current={open === c.id ? "true" : undefined} data-chat={c.peer.name}
                     className={cx("ds-motion flex w-full items-center gap-3 border-b border-border-subtle px-4 py-3 text-left hover:bg-bg-subtle", open === c.id && "bg-bg-accent-soft")}>
-                    <PersonBadge name={c.peer.name} online={c.online} />
+                    <PersonBadge name={c.peer.name} photo={c.peer.photo} online={c.online} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={cx("t-label-m truncate text-text-primary", c.unread > 0 && "font-semibold")}>{c.peer.name}</span>
@@ -333,7 +333,7 @@ function Thread({ id, summary, meName, receipts, onBack, onUpdate, toast }: {
       {/* Header */}
       <header className="flex items-center gap-3 border-b border-border-default bg-bg-surface px-3 py-2.5 lg:px-5">
         <button type="button" onClick={onBack} aria-label="Back to chats" className="flex size-10 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle lg:hidden"><Icon name="arrow-left" size={22} /></button>
-        <PersonBadge name={name} online={!!s?.online} />
+        <PersonBadge name={name} photo={(st?.peer as { photo?: string | null } | undefined)?.photo ?? summary?.peer.photo} online={!!s?.online} />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="t-h4 truncate text-text-primary">{name}</h2>
           <div className="min-h-[18px] truncate" aria-live="polite">{s ? (s.typing || s.presence ? <Presence s={s} /> : <span className="t-caption text-text-secondary">{summary?.peer.business || "BECCI member"}</span>) : null}</div>
@@ -355,7 +355,7 @@ function Thread({ id, summary, meName, receipts, onBack, onUpdate, toast }: {
         {more && <div className="mb-3 flex justify-center"><button type="button" onClick={loadOlder} className="t-caption rounded-full border border-border-default bg-bg-surface px-3 py-1.5 text-text-secondary hover:bg-bg-subtle">Load earlier messages</button></div>}
         {loaded && msgs.length === 0 && (
           <div className="mx-auto mt-10 flex max-w-[300px] flex-col items-center gap-2 text-center">
-            <PersonBadge name={name} online={!!s?.online} />
+            <PersonBadge name={name} photo={(st?.peer as { photo?: string | null } | undefined)?.photo ?? summary?.peer.photo} online={!!s?.online} />
             <p className="t-h4 text-text-primary">Say hello to {name.split(" ")[0]}</p>
             <p className="t-body-s text-text-secondary">Only the two of you can read this chat.</p>
           </div>
@@ -475,7 +475,7 @@ function NewChatDialog({ open, onClose, peers, withChat, onStarted, onError }: {
               <li key={p.id}>
                 <button type="button" disabled={pending} onClick={() => start(async () => { const r = await startChat(p.id); if ("error" in r) onError(r.error); else onStarted(r.id); })}
                   className="flex w-full items-center gap-3 rounded-ds-md px-2 py-2.5 text-left hover:bg-bg-subtle">
-                  <Avatar name={p.name} size="s" />
+                  <Avatar name={p.name} src={p.photo} size="s" />
                   <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m truncate text-text-primary">{p.name}</span>{p.business && <span className="t-caption truncate text-text-secondary">{p.business}</span>}</span>
                   {withChat.has(p.id) && <span className="t-caption text-text-tertiary">Open chat</span>}
                 </button>

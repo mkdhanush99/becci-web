@@ -9,6 +9,7 @@ import { ShareButton } from "@/design/ShareButton";
 export type CardData = {
   active: boolean;
   name: string;
+  photo?: string | null; // members-only profile photo
   memberNo: string | null; // "BECCI-TS-000184", only for an active membership
   registrationId: string; // "BDP-TS-2026-000184"
   category: string | null;
@@ -33,12 +34,18 @@ function Front({ d }: { d: CardData }) {
           {d.active ? "Member" : "Applicant"}
         </p>
       </div>
-      <div className="relative flex flex-col gap-[1.6cqw]">
+      <div className="relative flex items-end gap-[4cqw]">
+      {d.photo && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={d.photo} alt="" className={cx("mc-detail size-[17cqw] shrink-0 rounded-full object-cover ring-[0.5cqw]", d.active ? "ring-signature-gold" : "ring-text-on-inverse-muted/60")} style={{ ["--i" as string]: 1 }} data-card-photo />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-[1.6cqw]">
         <span aria-hidden className={cx("h-[0.35cqw] w-[11cqw]", d.active ? "bg-signature-gold" : "bg-text-on-inverse-muted/50")} />
         <p className="mc-detail font-[family-name:var(--font-serif4)] font-semibold leading-[1.1] text-[7.4cqw]" style={{ ["--i" as string]: 1 }}>{d.name}</p>
         <p className="mc-detail text-text-on-inverse-muted text-[max(11px,3.1cqw)]" style={{ ["--i" as string]: 2 }}>
           {[d.category ? (/membership$/i.test(d.category) ? d.category : `${d.category} membership`) : null, d.validUntil ? `Valid until ${d.validUntil}` : `Registered ${d.registeredSince}`].filter(Boolean).join(" · ")}
         </p>
+      </div>
       </div>
       <div className="mc-detail relative flex items-end justify-between gap-[3cqw]" style={{ ["--i" as string]: 3 }}>
         <div className="min-w-0">

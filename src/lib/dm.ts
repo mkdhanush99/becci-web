@@ -2,6 +2,7 @@ import "server-only";
 // Direct messages between connected members: sent / delivered / seen ticks, typing, online + last seen, push.
 // Presence and read receipts are reciprocal: switch yours off and you stop seeing other people's.
 // Admins have no reader for message text; a reported message is copied into the moderation case only.
+import { avatarUrl } from "./avatar";
 import { db } from "./db";
 import { audit } from "./auth";
 import { notify } from "./people";
@@ -19,12 +20,12 @@ type Person = { id: string; name: string; lastActiveAt: Date | null; dmShowPrese
 export type Tick = "sent" | "delivered" | "seen";
 export type MsgView = { id: number; mine: boolean; body: string; at: string; status: Tick | null };
 export type ChatState = { typing: boolean; online: boolean; presence: string | null; canSend: boolean; blocked: "me" | "them" | null; reason: string | null };
-export type ConvView = ChatState & { id: string; peer: { id: string; name: string; business: string }; last: MsgView | null; unread: number; lastAt: string };
+export type ConvView = ChatState & { id: string; peer: { id: string; name: string; business: string; photo?: string | null }; last: MsgView | null; unread: number; lastAt: string };
 
 const side = (c: Conv, meId: string) => (c.aId === meId ? "a" : "b");
 const peerOf = (c: Conv, meId: string) => (c.aId === meId ? c.bId : c.aId);
 const clean = (v: unknown) => String(v ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").replace(/\n{4,}/g, "\n\n\n").trim();
-const PERSON = { id: true, name: true, lastActiveAt: true, dmShowPresence: true, dmReceipts: true, status: true } as const;
+const PERSON = { id: true, name: true, lastActiveAt: true, dmShowPresence: true, dmReceipts: true, status: true, data: true } as const;
 
 const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const istTime = (d: Date) => d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?(am|pm)$/i, (m) => ` ${m.trim().toLowerCase()}`);
@@ -115,7 +116,7 @@ export async function inbox(meId: string): Promise<ConvView[]> {
     if (!peer) continue;
     const last = lasts[i];
     if (!last && c.blockedBy !== meId && !(await connectedIds(meId)).includes(peer.id)) continue; // empty chat with a former connection
-    out.push({ id: c.id, peer: { id: peer.id, name: peer.name, business: B.get(peer.id) ?? "" }, last: last ? view(last, meId, me.dmReceipts && peer.dmReceipts) : null,
+    out.push({ id: c.id, peer: { id: peer.id, name: peer.name, business: B.get(peer.id) ?? "", photo: avatarUrl(peer.id, peer.data) }, last: last ? view(last, meId, me.dmReceipts && peer.dmReceipts) : null,
       unread: U.get(c.id) ?? 0, lastAt: c.lastAt.toISOString(), ...(await state(me, c, peer, now)) });
   }
   return out;
@@ -153,7 +154,7 @@ export async function sync(meId: string, convId: string, after: number, visible:
     messages: rows.map((m) => view(m, meId, receipts)),
     ticks: mine.map((m) => ({ id: m.id, status: tick(m, receipts) })),
     more: before > 0 ? rows.length === 60 : after === 0 ? rows.length === 60 : undefined,
-    peer: { id: peer.id, name: peer.name },
+    peer: { id: peer.id, name: peer.name, photo: avatarUrl(peer.id, peer.data) },
     ...(await state(me, c, peer, now)),
   };
 }

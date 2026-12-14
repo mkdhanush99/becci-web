@@ -1,4 +1,5 @@
 import "server-only";
+import { avatarUrl } from "./avatar";
 // Digital Passport data service (M11). Pages read data only through these functions.
 // All privacy filtering happens here (via passport-filter) before data reaches any component.
 import { randomBytes } from "node:crypto";
@@ -13,7 +14,7 @@ import { SECTION_ADD, buildView, configFor, sourceOf as sourceOfRow, type Audien
 export async function sourceOf(m: MemberRow) {
   const b = await primaryBusiness(m.id);
   const items = b ? await db.catalogueItem.findMany({ where: { businessId: b.id, visibility: { not: "private" } }, orderBy: { position: "asc" } }) : [];
-  return sourceOfRow(m, b, items);
+  return { ...sourceOfRow(m, b, items), photoUrl: avatarUrl(m.id, m.data) };
 }
 import type { PassportConfig, PassportHub, PassportView } from "./passport-types";
 

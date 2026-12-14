@@ -14,15 +14,15 @@ type ConnReq = { id: number; peerId: string; peerName: string; message: string; 
 type ConnActive = { id: number; peerId: string; peerName: string; headline: string; place: string; expiresAt: string; contact: { mobile?: string; email?: string } | null };
 type Discussion = { id: number; groupId: string; title: string; body: string; authorName: string; createdAt: string };
 type Collab = { id: number; kind: string; title: string; category: string; location: string; description: string; authorName: string; isMine: boolean; createdAt: string; replies: { id: number; authorName: string; body: string; createdAt: string }[] };
-type RefRow = { id: number; direction: "sent" | "received"; peerName: string; prospect: string; details: string; status: string; createdAt: string };
+type RefRow = { id: number; direction: "sent" | "received"; peerId?: string; peerName: string; prospect: string; details: string; status: string; createdAt: string };
 type ActivityRow = { id: number; title: string; body: string; createdAt: string };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 export function NetworkingClient({
-  initialTab, initialGroup, initialQ = "", directory, incoming, sent, connected, myCommunities, discussions, collaborations, referrals, activity,
+  photos = {}, initialTab, initialGroup, initialQ = "", directory, incoming, sent, connected, myCommunities, discussions, collaborations, referrals, activity,
 }: {
-  initialTab: TabKey; initialGroup?: string; initialQ?: string; directory: DirectoryMember[];
+  photos?: Record<string, string>; initialTab: TabKey; initialGroup?: string; initialQ?: string; directory: DirectoryMember[];
   incoming: ConnReq[]; sent: ConnReq[]; connected: ConnActive[];
   myCommunities: string[]; discussions: Discussion[]; collaborations: Collab[];
   referrals: RefRow[]; activity: ActivityRow[];
@@ -134,7 +134,7 @@ export function NetworkingClient({
               {filtered.map((m) => (
                 <Card key={m.id} as="article" className="flex flex-col gap-4 p-5">
                   <div className="flex items-start gap-3">
-                    <Avatar name={m.name} size="s" />
+                    <Avatar name={m.name} src={photos[m.id]} size="s" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="t-h4 text-text-primary">{m.name}</h2>
@@ -195,7 +195,7 @@ export function NetworkingClient({
               <ul className="divide-y divide-border-subtle">
                 {incoming.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-4 py-3">
-                    <Avatar name={r.peerName} size="s" />
+                    <Avatar name={r.peerName} src={photos[r.peerId]} size="s" />
                     <div className="min-w-0 flex-1">
                       <p className="t-body-m-strong text-text-primary">{r.peerName}</p>
                       <p className="t-body-s text-text-secondary">{r.message || "Would like to connect with you on BECCI."}</p>
@@ -219,7 +219,7 @@ export function NetworkingClient({
               <ul className="divide-y divide-border-subtle">
                 {connected.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center gap-4 py-3">
-                    <Avatar name={c.peerName} size="s" />
+                    <Avatar name={c.peerName} src={photos[c.peerId]} size="s" />
                     <div className="min-w-0 flex-1">
                       <p className="t-body-m-strong text-text-primary">{c.peerName}</p>
                       <p className="t-body-s text-text-secondary">{[c.headline, c.place].filter(Boolean).join(" · ")}</p>

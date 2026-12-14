@@ -1,4 +1,5 @@
 import { describeScope, memberWhere } from "@/lib/jurisdiction";
+import { avatarUrl } from "@/lib/avatar";
 import { scopedMemberIds } from "@/lib/jurisdiction-server";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -128,7 +129,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             <div className="flex items-center justify-between"><h2 className="t-h4 text-text-primary">Next in review</h2><span className="t-caption tabular-nums text-text-secondary">{pending} pending</span></div>
             {candidate ? <>
               <div className="mt-4 flex items-center gap-3">
-                <Avatar name={candidate.name} size="m" />
+                <Avatar name={candidate.name} src={avatarUrl(candidate.id, candidate.data)} size="m" />
                 <div className="min-w-0"><p className="t-h4 truncate text-text-primary">{candidate.name}</p><p className="t-body-s truncate text-text-secondary">{candidate.businesses[0]?.name || candidate.profession}</p><p className="t-caption text-text-secondary">{[candidate.district, candidate.reg.addrState].filter(Boolean).join(", ")}</p></div>
               </div>
               <ul className="mt-4 divide-y divide-border-subtle border-y border-border-subtle">

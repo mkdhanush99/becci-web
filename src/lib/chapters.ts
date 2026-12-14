@@ -2,6 +2,7 @@ import "server-only";
 // Chapters (State → District → City). The Secretariat creates chapters and appoints office-bearers;
 // office-bearers approve join requests and post announcements. Member lists show name, business and
 // chapter role only — never contact details, community or documents.
+import { avatarUrl } from "./avatar";
 import { db } from "./db";
 import { audit } from "./auth";
 import { notify } from "./people";
@@ -76,7 +77,7 @@ export async function directory(me: { id: string; data: string }): Promise<{ cha
   };
 }
 
-export type ChapterPerson = { id: string; cmId: number; name: string; business: string; role: ChapterRole; home: boolean; since: string | null };
+export type ChapterPerson = { id: string; cmId: number; name: string; photo: string | null; business: string; role: ChapterRole; home: boolean; since: string | null };
 
 export async function detail(meId: string, slug: string) {
   const c = await db.chapter.findUnique({ where: { slug: String(slug) } });
@@ -87,12 +88,13 @@ export async function detail(meId: string, slug: string) {
   const rows = await db.chapterMember.findMany({ where: { chapterId: c.id, status: { in: lead ? ["active", "pending"] : ["active"] } }, orderBy: { joinedAt: "asc" } });
   const ids = rows.map((r) => r.memberId);
   const [people, biz] = await Promise.all([
-    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true } }),
+    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true, data: true } }),
     businessNames(ids),
   ]);
   const P = new Map(people.map((p) => [p.id, p.name]));
+  const PH = new Map(people.map((p) => [p.id, avatarUrl(p.id, p.data)]));
   const person = (r: (typeof rows)[number]): ChapterPerson | null => P.has(r.memberId)
-    ? { id: r.memberId, cmId: r.id, name: P.get(r.memberId)!, business: biz.get(r.memberId) ?? "", role: (isRole(r.role) ? r.role : "member"), home: r.home, since: r.joinedAt?.toISOString() ?? null }
+    ? { id: r.memberId, cmId: r.id, name: P.get(r.memberId)!, photo: PH.get(r.memberId) ?? null, business: biz.get(r.memberId) ?? "", role: (isRole(r.role) ? r.role : "member"), home: r.home, since: r.joinedAt?.toISOString() ?? null }
     : null;
   const active = rows.filter((r) => r.status === "active").map(person).filter(Boolean) as ChapterPerson[];
   const officers = active.filter((p) => p.role !== "member").sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));

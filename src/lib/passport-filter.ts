@@ -29,6 +29,7 @@ export type PassportSource = {
   aspirations: string[];
   business?: BusinessSource | null;
   links?: StoredLink[]; // N1 digital presence (personal + business-owned)
+  photoUrl?: string | null; // members-only profile photo (served only to signed-in members)
   credentials?: Credential[]; // M1, self-declared
   privacy?: { headline?: ItemVis; education?: ItemVis; skills?: ItemVis }; // P1 section-level choices
   networking?: Networking | null; // O1–O4; null = never configured (fall back to profile-derived lists)
@@ -186,7 +187,7 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
     person: {
       name: src.name, headline: allows(src.privacy?.headline ?? "public", audience) ? headline(src, lead, audience) : "BECCI member",
       place: [src.district, src.state].filter(Boolean).join(", ") || null,
-      avatarUrl: null, roles: allows(src.privacy?.headline ?? "public", audience) ? uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle) : [],
+      avatarUrl: audience === "member" ? src.photoUrl ?? null : null, roles: allows(src.privacy?.headline ?? "public", audience) ? uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle) : [],
       registeredSince: src.registeredAt.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
       verified: !!src.kyc,
     },

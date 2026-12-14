@@ -1,6 +1,7 @@
 // Business Networking & Community — Phase 2 (/networking).
 // Reuses Member, Business, ContactRequest, Listing, Referral, Post and Notification models.
 import type { Metadata } from "next";
+import { avatarUrl } from "@/lib/avatar";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { projectDirectoryMember, type DirectoryMember } from "@/lib/networking";
@@ -69,6 +70,7 @@ export default async function NetworkingPage({ searchParams }: { searchParams: P
   };
 
   const directory = members.map((m) => projectDirectoryMember(m, bizByMember.get(m.id), slugByMember.get(m.id) ?? null, connFor(m.id)));
+  const photos: Record<string, string> = Object.fromEntries([me, ...members].flatMap((m) => { const u = avatarUrl(m.id, m.data); return u ? [[m.id, u]] : []; }));
   const memberNames = new Map([[me.id, me.name], ...members.map((m) => [m.id, m.name] as const)]);
 
   const myCommunities: string[] = (() => {
@@ -108,7 +110,7 @@ export default async function NetworkingPage({ searchParams }: { searchParams: P
   }));
 
   const referralRows = referrals.map((r) => ({
-    id: r.id, direction: (r.fromId === me.id ? "sent" : "received") as "sent" | "received",
+    id: r.id, direction: (r.fromId === me.id ? "sent" : "received") as "sent" | "received", peerId: r.fromId === me.id ? r.toId : r.fromId,
     peerName: memberNames.get(r.fromId === me.id ? r.toId : r.fromId) ?? "BECCI member",
     prospect: r.prospect, details: r.details, status: r.status, createdAt: r.createdAt.toISOString(),
   }));
@@ -117,6 +119,7 @@ export default async function NetworkingPage({ searchParams }: { searchParams: P
 
   return (
     <NetworkingClient
+      photos={photos}
       initialTab={initialTab}
       initialGroup={sp.group}
       initialQ={(sp.q ?? "").slice(0, 60)}

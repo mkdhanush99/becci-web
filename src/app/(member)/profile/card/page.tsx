@@ -10,6 +10,7 @@ import { STATUS } from "@/lib/org";
 import { membershipLabel } from "@/lib/member-view";
 import { passportQrSvg, passportUrl } from "@/lib/passport";
 import { day } from "@/lib/format";
+import { avatarUrl } from "@/lib/avatar";
 import { Icon } from "@/design/ui";
 import { MembershipCard, type CardData } from "./MembershipCard";
 import { formatMemberNo } from "@/lib/member-no";
@@ -33,6 +34,7 @@ export default async function MembershipCardPage() {
   const d: CardData = {
     active,
     name: m.name,
+    photo: avatarUrl(me.id, m.data),
     memberNo: active ? formatMemberNo(m.memberNo) : null,
     registrationId: registrationId(m.tempNo, reg.state ?? "", at) || "Not issued yet",
     category: active ? m.category?.name ?? null : null,
