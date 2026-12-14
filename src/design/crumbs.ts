@@ -15,7 +15,7 @@ const SEG: Record<string, string> = {
   completion: "Profile completion", credentials: "Credentials", configure: "Configure", pdf: "PDF", checkin: "Check-in", check: "Check",
 };
 // Pages outside the menu.
-const ROOT: Record<string, string> = { "/activities": "Activities", "/apply": "Apply for membership", "/certificate": "Membership certificate" };
+const ROOT: Record<string, string> = { "/activities": "Activity", "/apply": "Apply for membership", "/certificate": "Membership certificate" };
 // What a record id under this segment is.
 const ENTITY: Record<string, string> = {
   invoices: "Invoice", quotes: "Quotation", businesses: "Business", chapters: "Chapter", consortiums: "Consortium", exchange: "Opportunity",

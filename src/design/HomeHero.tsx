@@ -23,7 +23,7 @@ export function HomeHero({ s, hint }: { s: HomeState; hint?: string }) {
       className={cx("flex flex-col gap-5 rounded-ds-lg border p-5 sm:p-6", active ? "border-border-default bg-bg-surface" : "border-border-default bg-bg-surface shadow-[0_1px_0_rgba(15,23,42,0.04)]")}>
       <div className="flex flex-col gap-2">
         <StatusPill tone={s.tone} className="w-fit">{s.status}</StatusPill>
-        <h1 id="home-status" className="reg-serif text-[26px] leading-[1.15] text-text-primary sm:text-[32px]">{s.title}</h1>
+        <h2 id="home-status" className="reg-serif text-[26px] leading-[1.15] text-text-primary sm:text-[32px]">{s.title}</h2>
         <p className="t-body-m text-text-secondary">{s.body}</p>
         {hint && <p className="t-body-s text-text-tertiary" data-home-hint>{hint}</p>}
       </div>

@@ -11,8 +11,12 @@ import { EmptyLine, MoreLink, RuledList, SectionTitle } from "@/design/register"
 import type { IconName } from "@/design/icon-data";
 import { PushPrompt } from "@/design/PushPrompt";
 import { pushPublicKey, pushReady } from "@/lib/push";
+import { RecentServices } from "@/design/services-client";
+import { ALL_SERVICES } from "@/lib/services";
+import { getOff } from "@/lib/visibility-server";
+import { linkOff } from "@/lib/visibility";
 
-export const metadata: Metadata = { title: "Activities" };
+export const metadata: Metadata = { title: "Activity" };
 export const dynamic = "force-dynamic";
 
 type Label = "Action required" | "Pending" | "In progress" | "Completed";
@@ -23,6 +27,7 @@ const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : 
 
 export default async function Activities() {
   const m = await requireMember();
+  const off = await getOff();
   const now = new Date();
   const z = <T,>(p: Promise<T>, f: T) => p.catch((e) => { console.error("activities query failed", e instanceof Error ? e.message : e); return f; });
   const [msgs, enq, meetAns, meetUp, refAck, refOpen, refWon, conn, tickets, ticketsDone, notes, events, exResp] = await Promise.all([
@@ -57,12 +62,12 @@ export default async function Activities() {
   const live = rows.filter((r) => r.n > 0);
   const groups: Label[] = ["Action required", "Pending", "In progress", "Completed"];
   const action = live.filter((r) => r.label === "Action required").length;
-  const START: [IconName, string, string][] = [["calendar", "Request a 1:1 meeting", "/meetings"], ["share", "Give a referral", "/referrals?new=1"], ["search", "Post a requirement", "/requirements?new=1"], ["info", "Ask the Secretariat", "/support"]];
+  const START: [IconName, string, string][] = [["calendar", "Request a 1:1 meeting", "/meetings"], ["share", "Give a referral", "/referrals?new=1"], ["search", "Post a requirement", "/requirements?new=1"], ["info", "Ask the Secretariat", "/support"], ["star", "Saved opportunities", "/discover?tab=saved"]];
 
   return (
     <div data-activities className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-      <PageHead title="Activities" description={action ? `${s(action, "thing needs", "things need")} you. Pending items come first.` : "Nothing needs you right now. Everything in motion is below."}
-        actions={<MoreLink href="/notifications">{notes ? `Notifications · ${notes} unread` : "Notifications"}</MoreLink>} />
+      <PageHead title="Activity" description={action ? `${s(action, "thing needs", "things need")} you. Pending items come first.` : "Nothing needs you right now. Everything in motion is below."}
+        actions={<MoreLink href="/notifications">{notes ? `Updates · ${notes} unread` : "Updates"}</MoreLink>} />
       <PushPrompt push={{ ready: pushReady(), key: pushPublicKey() }} />
       {live.length === 0 && <EmptyLine icon="check-circle" title="No activity yet">Meetings, referrals, enquiries and support requests appear here once they start.</EmptyLine>}
       {groups.map((g) => {
@@ -89,9 +94,10 @@ export default async function Activities() {
           </section>
         );
       })}
+      <RecentServices services={ALL_SERVICES.filter((x) => !linkOff(x.href, off))} />
       <section aria-labelledby="start" className="flex flex-col gap-2">
         <SectionTitle id="start">Start something</SectionTitle>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {START.map(([ic, l, h]) => <Link key={h} href={h} className="t-label-m flex min-h-[72px] flex-col justify-center gap-1.5 rounded-ds-md border border-border-default px-3 py-2 text-text-primary hover:bg-bg-subtle"><Icon name={ic} size={20} className="text-text-accent" />{l}</Link>)}
         </div>
       </section>

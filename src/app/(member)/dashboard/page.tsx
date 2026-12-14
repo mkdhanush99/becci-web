@@ -26,6 +26,9 @@ import { birthdayLine, firstName, isBirthday, istMonthDay } from "@/lib/birthday
 import { loadHomeState } from "@/lib/home-state-server";
 import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planShort } from "@/lib/plans";
 import { getOff } from "@/lib/visibility-server";
+import { linkOff } from "@/lib/visibility";
+import { SERVICE_CATEGORIES } from "@/lib/services";
+import { CategoryGrid, RecentServices, SearchTrigger } from "@/design/services-client";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -40,6 +43,8 @@ export default async function Dashboard() {
   const pb = await primaryBusiness(m.id);
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null, await getOff());
   const invoicing = canInvoice(m);
+  const off = await getOff();
+  const cats = SERVICE_CATEGORIES.map((c) => ({ ...c, services: c.services.filter((x) => !linkOff(x.href, off)) })).filter((c) => c.services.length);
   // Each count degrades to empty on its own failure instead of failing the whole page.
   // A failed count is recorded as failed and shown as "Couldn't load", never as a real zero.
   const failed = new Set<string>();
@@ -149,9 +154,21 @@ export default async function Dashboard() {
             <p className="t-body-m mx-auto max-w-[520px] text-text-on-inverse-muted">{birthdayLine(m.id, istMonthDay().y)}</p>
           </div>
         )}
+        <h1 className="t-h1 text-text-primary" data-home-headline>What would you like to do today?</h1>
+        <SearchTrigger />
+      </header>
+
+      {/* B0. Service-first: every BECCI service by what the member wants to do, then the most used and the last viewed. */}
+      <section aria-labelledby="services" className="flex flex-col gap-3" data-home-services>
+        <SectionTitle id="services" action={<MoreLink href="/services">All services</MoreLink>}>Services</SectionTitle>
+        <CategoryGrid categories={cats.map((c) => ({ id: c.id, label: c.label, icon: c.icon, line: c.line, count: c.services.length }))} />
+      </section>
+      <RecentServices services={cats.flatMap((c) => c.services)} title="Continue where you left off" />
+
+      <div className="flex flex-col gap-3" data-home-membership>
         <HomeHero s={home} hint={["A_registration", "C_kyc"].includes(home.key) && fromPrice ? `Membership plans ${fromPrice.charAt(0).toLowerCase()}${fromPrice.slice(1)} · you pay only after approval.` : undefined} />
         <Hallmark />
-      </header>
+      </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
@@ -312,6 +329,12 @@ export default async function Dashboard() {
           </section>
         </aside>
       </div>
+      {/* Help: always one tap away, never a dead end. */}
+      <Link href="/support" className="reg-row flex min-h-16 items-center gap-3 rounded-ds-md border border-border-default px-4 py-3" data-home-help>
+        <Icon name="info" size={22} className="shrink-0 text-text-accent" />
+        <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">Need help?</span><span className="t-body-s text-text-secondary">Ask the BECCI Secretariat through Support.</span></span>
+        <Icon name="arrow-right" size={18} className="shrink-0 text-text-accent" />
+      </Link>
     </div>
   );
 }

@@ -93,7 +93,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }); const m = await c2.newPage();
   await signIn(m, '9876500011');
   const r5 = await api(m, 'INV'); ok(!r5.hits.some(h => h.group === 'invoices'), 'invoices shown to member without invoicing');
-  await m.getByRole('button', { name: 'Search' }).click();
+  await m.getByRole('button', { name: 'Search', exact: true }).click();
   const d2 = m.getByRole('dialog', { name: 'Search the member portal' }); await d2.waitFor();
   await d2.getByRole('combobox').fill(term); await d2.getByRole('listbox').waitFor();
   await m.screenshot({ path: `${out}/search-mobile.png` });

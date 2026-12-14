@@ -91,14 +91,14 @@ const SIZES = [[320, 568], [360, 800], [375, 812], [390, 844], [414, 896], [430,
     // Activities and the five-tab bar
     await p.goto(`${B}/activities`); await p.locator("[data-activities]").waitFor();
     const tabs = await p.locator("nav[aria-label=Member] [data-tab]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tab")));
-    ok(JSON.stringify(tabs) === JSON.stringify(["Home", "Discover", "Business", "Activities", "Profile"]), `tabs ${tabs}`);
-    ok(await p.locator('nav[aria-label=Member] [data-tab="Activities"][aria-current=page]').count() === 1, "Activities tab not current");
+    ok(JSON.stringify(tabs) === JSON.stringify(["Home", "Discover", "Activity", "Updates", "Profile"]), `tabs ${tabs}`);
+    ok(await p.locator('nav[aria-label=Member] [data-tab="Activity"][aria-current=page]').count() === 1, "Activities tab not current");
     for (const t of await p.locator("nav[aria-label=Member] [data-tab]").all()) { const bx = await t.boundingBox(); ok(bx.height >= 44 && bx.width >= 44, "tab target under 44px"); }
     await p.screenshot({ path: `${out}/activities-390.png`, fullPage: true });
     await p.locator('[data-tab="Profile"]').click(); await p.getByRole("dialog", { name: "Profile and more" }).locator("[data-profile-shortcuts]").waitFor();
     await p.screenshot({ path: `${out}/profile-sheet-390.png` });
     await p.keyboard.press("Escape").catch(() => {}); await p.goto(`${B}/meetings`);
-    ok(await p.locator('nav[aria-label=Member] [data-tab="Activities"][aria-current=page]').count() === 1, "Activities tab not lit on /meetings");
+    ok(await p.locator('nav[aria-label=Member] [data-tab="Activity"][aria-current=page]').count() === 1, "Activities tab not lit on /meetings");
 
     // Profile: private sections; Notifications: date groups; Manifest: install icons
     await p.goto(`${B}/profile?tab=profile`); await p.locator("#cv-h").waitFor();

@@ -14,6 +14,7 @@ import { Avatar, Icon, Logo, cx } from "./ui";
 import { LinkPending } from "./register-client";
 import type { IconName } from "./icon-data";
 import { crumbTrail, type Crumb } from "./crumbs";
+import { useRecordService } from "./services-client";
 
 export type NavItem = { label: string; href: string; icon: IconName; ready: boolean };
 export type NavGroup = { id: string; section: string; items: NavItem[] };
@@ -21,9 +22,9 @@ const it = (label: string, href: string, icon: IconName): NavItem => ({ label, h
 // Grouped by what the member is doing. Every existing destination stays reachable; old URLs keep working.
 // "Events" is the Meetings page's calendar tab and "Profile" is a tab of Profile & membership, so neither needs its own entry.
 export const NAV: NavGroup[] = [
-  { id: "home", section: "Home", items: [it("Dashboard", "/dashboard", "home")] },
+  { id: "home", section: "Home", items: [it("Dashboard", "/dashboard", "home"), it("All services", "/services", "search")] },
   { id: "inbox", section: "Inbox", items: [
-    it("Messages", "/messages", "message"), it("Enquiries", "/enquiries", "mail"), it("Notifications", "/notifications", "bell"),
+    it("Messages", "/messages", "message"), it("Enquiries", "/enquiries", "mail"), it("Updates", "/notifications", "bell"),
   ] },
   { id: "grow", section: "Grow", items: [
     it("Opportunities & Schemes", "/discover", "flag"), it("Biz Connect", "/biz-connect", "dashboard"), it("Referrals", "/referrals", "share"), it("Requirements", "/requirements", "search"),
@@ -46,12 +47,13 @@ export const NAV: NavGroup[] = [
 ];
 const ALL = NAV.flatMap((g) => g.items);
 // Bottom tab bar (phones and tablets): five destinations, one job each. Everything else is in the Profile & more sheet.
+// Discover is the service directory, so every service page keeps it lit; Activity is what is in motion; Updates is notifications.
 // `also`: other routes that belong to the tab, so it stays lit on its sub-pages.
 const TABS: { label: string; href: string; icon: IconName; also: string[] }[] = [
   { label: "Home", href: "/dashboard", icon: "home", also: [] },
-  { label: "Discover", href: "/discover", icon: "search", also: ["/opportunities", "/exchange", "/community"] },
-  { label: "Business", href: "/biz-connect", icon: "briefcase", also: ["/businesses", "/referrals", "/requirements", "/invoices", "/quotes", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking"] },
-  { label: "Activities", href: "/activities", icon: "calendar", also: ["/meetings", "/messages", "/enquiries", "/notifications", "/support", "/visitors"] },
+  { label: "Discover", href: "/services", icon: "search", also: ["/discover", "/opportunities", "/exchange", "/community", "/biz-connect", "/businesses", "/referrals", "/requirements", "/invoices", "/quotes", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking", "/financial-services", "/innovation-hub"] },
+  { label: "Activity", href: "/activities", icon: "calendar", also: ["/meetings", "/messages", "/enquiries", "/support", "/visitors"] },
+  { label: "Updates", href: "/notifications", icon: "bell", also: [] },
 ];
 const PROFILE_ROUTES = ["/refer", "/profile", "/passport", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/presence", "/impact", "/growth-tracker", "/chapters"];
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
@@ -223,18 +225,22 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
   // ⌘K / Ctrl+K opens global search from anywhere in the portal.
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); } };
+    const open = () => setSearch(true);
     document.addEventListener("keydown", k);
-    return () => document.removeEventListener("keydown", k);
+    window.addEventListener("becci:search", open);
+    return () => { document.removeEventListener("keydown", k); window.removeEventListener("becci:search", open); };
   }, []);
   // Heartbeat while a portal page is in front: keeps "online / last seen" fresh, marks messages delivered, unread badge.
   const [unread, setUnread] = useState(0);
+  const [notes, setNotes] = useState(0);
+  useRecordService(path);
   useEffect(() => {
     let stop = false, t: ReturnType<typeof setTimeout>;
     const beat = async () => {
       if (document.visibilityState === "visible") {
         try {
           const r = await fetch("/api/presence", { method: "POST", cache: "no-store" });
-          if (r.ok && !stop) setUnread((await r.json()).unread ?? 0);
+          if (r.ok && !stop) { const j = await r.json(); setUnread(j.unread ?? 0); setNotes(j.notes ?? 0); }
         } catch { /* offline */ }
       }
       if (!stop) t = setTimeout(beat, 30_000);
@@ -323,7 +329,7 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
       <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom,0px))] border-t border-border-default bg-bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" data-tabbar>
         {TABS.filter((t) => on(t.href)).map((t) => {
           const active = [t.href, ...t.also].some((h) => under(path, h));
-          return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tab={t.label} className={cx("t-caption relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}<span className="relative"><Icon name={t.icon} size={22} />{t.label === "Activities" && <Badge n={unread} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" />}</span>{t.label}<LinkPending /></Link>;
+          return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tab={t.label} className={cx("t-caption relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}<span className="relative"><Icon name={t.icon} size={22} />{(t.label === "Activity" || t.label === "Updates") && <Badge n={t.label === "Activity" ? unread : notes} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" />}</span>{t.label}<LinkPending /></Link>;
         })}
         <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" aria-label="Profile and more" data-tab="Profile" aria-current={!more && PROFILE_ROUTES.some((h) => under(path, h)) ? "page" : undefined} className={cx("relative t-caption flex min-w-0 flex-1 flex-col items-center justify-center gap-1", more || PROFILE_ROUTES.some((h) => under(path, h)) ? "font-medium text-action-primary" : "text-text-secondary")}>
           {!more && PROFILE_ROUTES.some((h) => under(path, h)) && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}

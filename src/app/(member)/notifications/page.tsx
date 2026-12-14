@@ -55,7 +55,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
   const cats = [["", "All"], ["unread", "Unread"], ["membership", "Membership"], ["enquiries", "Enquiries"], ["account", "Account"]];
 
   return (
-    <MemberPage crumb="Notifications" title="Notifications" lead="Enquiries, privacy changes, PDFs and sign-in activity.">
+    <MemberPage crumb="Updates" title="Updates" lead="Announcements and alerts about your membership, enquiries and account.">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {cats.map(([k, l]) => (
@@ -65,7 +65,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
             </Link>
           ))}
         </div>
-        <Link href="/settings/communication" className="t-label-s text-text-accent hover:underline">Push &amp; alert settings</Link>
+        <Link href="/settings/communication" className="t-label-m inline-flex min-h-12 items-center gap-1.5 text-text-accent hover:underline">Notification preferences</Link>
       </div>
       <Card as="section" className="px-4 py-2 sm:px-5">
         {groups.length === 0 ? <EmptyState icon="bell" title="No notifications yet">Updates about your registration, membership and account appear here.</EmptyState> : groups.map(([g, list]) => (
