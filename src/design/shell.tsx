@@ -13,6 +13,7 @@ import { linkOff } from "@/lib/visibility";
 import { Avatar, Icon, Logo, cx } from "./ui";
 import { LinkPending } from "./register-client";
 import type { IconName } from "./icon-data";
+import { crumbTrail, type Crumb } from "./crumbs";
 
 export type NavItem = { label: string; href: string; icon: IconName; ready: boolean };
 export type NavGroup = { id: string; section: string; items: NavItem[] };
@@ -246,6 +247,8 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
   const badge = (href: string) => (href === "/messages" ? unread : 0);
   const group = groupOf(path, sp);
   const here = ALL.find((i) => isActive(path, i.href, sp));
+  const trail = useTrail(path, here, group && group.id !== "home" ? group.section : undefined);
+  const parent = [...trail].slice(0, -1).reverse().find((c) => c.href);
 
   return (
     <div className="bdp bdp-member flex min-h-dvh">
@@ -274,12 +277,7 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
       <div className="reg-tabbar-pad flex min-w-0 flex-1 flex-col">
         {/* Desktop header: where am I · search · create · notifications · help · account */}
         <header className="sticky top-0 z-30 hidden h-16 items-center gap-4 border-b border-border-default bg-bg-surface/95 px-6 backdrop-blur lg:flex xl:px-8" data-topbar>
-          <nav aria-label="Breadcrumb" className="min-w-0 shrink" data-crumb>
-            <ol className="t-label-m flex min-w-0 items-center gap-1.5">
-              {group && group.id !== "home" && <><li className="truncate text-text-tertiary">{group.section}</li><li aria-hidden className="text-border-strong"><Icon name="chevron-right" size={14} /></li></>}
-              <li className="truncate font-semibold text-text-primary" aria-current="page">{here?.label ?? "Member portal"}</li>
-            </ol>
-          </nav>
+          <Crumbs trail={trail} />
           <button type="button" onClick={() => setSearch(true)} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
             className="t-body-s ds-motion ml-2 flex h-10 w-full min-w-[180px] max-w-[420px] flex-1 items-center gap-2 rounded-ds-md border border-border-default bg-bg-subtle px-3 text-text-tertiary hover:border-border-strong hover:text-text-secondary">
             <Icon name="search" size={16} /><span className="flex-1 truncate text-left">Search members, invoices, events…</span>
@@ -296,7 +294,14 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
         </header>
         {/* Compact header below 1024px: logo and page · search · create · notifications · account */}
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border-default bg-bg-surface/95 px-3 backdrop-blur sm:px-4 lg:hidden">
-          <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2"><Logo className="h-5 w-[82px] shrink-0" />{here && here.href !== "/dashboard" && <span className="t-caption truncate border-l border-border-default pl-2 text-text-secondary">{here.label}</span>}</Link>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <Link href="/dashboard" aria-label="Dashboard" className="shrink-0"><Logo className="h-5 w-[82px]" /></Link>
+            {trail.length > 2 && parent ? (
+              <Link href={parent.href!} className="t-caption flex min-h-11 min-w-0 items-center gap-0.5 border-l border-border-default pl-2 text-text-secondary hover:text-text-primary" data-crumb-up>
+                <Icon name="chevron-left" size={14} className="shrink-0" /><span className="truncate">{parent.label}</span>
+              </Link>
+            ) : here && here.href !== "/dashboard" && <span className="t-caption truncate border-l border-border-default pl-2 text-text-secondary">{here.label}</span>}
+          </div>
           <div className="flex shrink-0 items-center">
             <button type="button" onClick={() => setSearch(true)} aria-label="Search" aria-haspopup="dialog"
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
@@ -368,5 +373,43 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
         </div>
       )}
     </div>
+  );
+}
+
+// The trail for this URL; a record's generic label ("Invoice") becomes the page's own heading once it has rendered.
+function useTrail(path: string, here: NavItem | undefined, section: string | undefined): Crumb[] {
+  const base = useMemo(() => crumbTrail(path, here, section), [path, here, section]);
+  const [title, setTitle] = useState<{ path: string; text: string } | null>(null);
+  useEffect(() => {
+    if (!base[base.length - 1]?.id) return;
+    const read = () => {
+      const h = document.querySelector("#content h1, main h1");
+      const text = h?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+      if (text && text.length <= 60) setTitle({ path, text });
+    };
+    const r = requestAnimationFrame(read); const t = setTimeout(read, 600);
+    return () => { cancelAnimationFrame(r); clearTimeout(t); };
+  }, [base, path]);
+  if (!title || title.path !== path) return base;
+  return base.map((c, i) => (i === base.length - 1 ? { ...c, label: title.text } : c));
+}
+
+function Crumbs({ trail }: { trail: Crumb[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="min-w-0 shrink" data-crumb>
+      <ol className="t-label-m flex min-w-0 items-center gap-1.5">
+        {trail.map((c, i) => {
+          const last = i === trail.length - 1;
+          return (
+            <li key={i} className={cx("flex min-w-0 items-center gap-1.5", !last && i > 0 && i < trail.length - 2 && "max-xl:hidden")}>
+              {i > 0 && <Icon name="chevron-right" size={14} className="shrink-0 text-border-strong" aria-hidden />}
+              {last ? <span className="truncate font-semibold text-text-primary" aria-current="page">{c.label}</span>
+                : c.href ? <Link href={c.href} className="max-w-[220px] truncate text-text-secondary hover:text-text-primary hover:underline">{c.label}</Link>
+                : <span className="truncate text-text-tertiary">{c.label}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }

@@ -230,7 +230,7 @@ export function MemberPage({ crumb, title, lead, back, aside, children, wide }: 
   return (
     <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-8 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex max-w-[860px] flex-col gap-1.5" data-page-header>
-        {back && <Link href={back} className="t-label-s mb-1 flex min-h-8 w-fit items-center gap-1 text-text-tertiary hover:text-text-primary"><Icon name="chevron-left" size={16} />{crumb}</Link>}
+        {back && <Link href={back} className="t-label-s mb-1 flex min-h-8 w-fit items-center gap-1 text-text-tertiary hover:text-text-primary lg:hidden"><Icon name="chevron-left" size={16} />{crumb}</Link>}
         <h1 className="page-title">{title}</h1>
         {lead && <p className="t-body-m max-w-[620px] text-text-secondary">{lead}</p>}
       </header>

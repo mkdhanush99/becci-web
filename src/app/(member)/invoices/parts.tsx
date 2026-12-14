@@ -95,5 +95,5 @@ export function InvoiceStatus({ s }: { s: string }) {
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
-  return <Link href={href} className="t-label-s inline-flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />{label}</Link>;
+  return <Link href={href} className="t-label-s inline-flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />{label}</Link>;
 }
