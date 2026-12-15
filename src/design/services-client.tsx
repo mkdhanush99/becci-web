@@ -34,7 +34,7 @@ export function SearchTrigger({ label = "Search members, businesses and services
 
 const Tile = ({ s }: { s: Service }) => (
   <Link href={s.href} data-service={s.key} className="reg-row group flex min-h-16 items-center gap-3 rounded-ds-md border border-border-default bg-bg-surface px-3 py-3 hover:border-action-primary">
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-ds-md bg-bg-inverse text-signature-gold" aria-hidden><Icon name={s.icon} size={20} /></span>
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-ds-md bg-bg-accent-soft text-action-primary" aria-hidden><Icon name={s.icon} size={20} /></span>
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="t-body-m-strong text-text-primary">{s.label}</span>
       <span className="t-body-s text-text-secondary">{s.line}</span>
@@ -147,7 +147,7 @@ export function CategoryGrid({ categories }: { categories: { id: string; label: 
     <div className="grid grid-cols-2 gap-2 md:grid-cols-3" data-service-grid>
       {categories.map((c) => (
         <Link key={c.id} href={`/services#cat-${c.id}`} data-category={c.id} className={cx("reg-row flex min-h-[120px] flex-col justify-between gap-3 rounded-ds-md border border-border-default bg-bg-surface p-4 hover:border-action-primary")}>
-          <span className="flex size-11 items-center justify-center rounded-ds-md bg-bg-inverse text-signature-gold" aria-hidden><Icon name={c.icon} size={22} /></span>
+          <span className="flex size-11 items-center justify-center rounded-ds-md bg-bg-accent-soft text-action-primary" aria-hidden><Icon name={c.icon} size={22} /></span>
           <span className="flex flex-col gap-0.5">
             <span className="t-body-m-strong text-text-primary">{c.label}</span>
             <span className="t-body-s text-text-secondary">{c.line}</span>
