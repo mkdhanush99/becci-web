@@ -60,7 +60,7 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   ok((await p.locator("[data-home-cta]").innerText()).includes("Complete membership payment"), "approved member has no payment CTA");
   ok((await p.locator("[data-home-amounts]").innerText()).includes("₹999"), "payment amount not shown on home");
   await p.goto(`${B}/upgrade`); await p.locator(`[data-pay-plan="${affiliate.id}"]`).waitFor();
-  ok((await p.locator(`[data-pay-plan="${affiliate.id}"]`).innerText()).includes("Pay ₹999"), "annual pay button wrong");
+  ok((await p.locator(`[data-pay-plan="${affiliate.id}"]`).innerText()).includes("Activate for ₹999"), "annual pay button wrong");
   await p.waitForTimeout(700); await p.screenshot({ path: `${out}/desktop-plans-approved.png`, fullPage: true });
   await p.waitForLoadState("networkidle"); await p.locator(`[data-pay-plan="${affiliate.id}"]`).click();
   await p.waitForURL(/\/upgrade\/return\?order_id=/, { timeout: 30000, waitUntil: "commit" });

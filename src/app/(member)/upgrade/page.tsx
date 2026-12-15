@@ -12,7 +12,8 @@ import { PayButton } from "./PayButton";
 import { cashfreeReady } from "@/lib/cashfree";
 import { isLifetime, planShort } from "@/lib/plans";
 import { ButtonLink, Card, Icon, MemberPage, StatusPill } from "@/design/ui";
-import { BENEFITS, PlanCards } from "./PlanCards";
+import { PlanCards, VALUE } from "./PlanCards";
+import { termEnd, today } from "@/lib/membership";
 
 export const metadata: Metadata = { title: "Membership plans" };
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ export default async function MembershipPlans({ searchParams }: { searchParams: 
   const buying = m.status === "APPROVED" || ((m.status === "ACTIVE" || m.status === "EXPIRED") && !lifetimeNow);
   const [extras, biz, bizCat] = await Promise.all([extraOffers(m), bizFor(m.id), bizCategory()]);
   const d2 = (d: Date) => d.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+  // What an annual payment made today gives: a renewal continues the day after the current end date.
+  const t0 = today();
+  const annualUntil = m.status === "ACTIVE" && m.validUntil && m.validUntil >= t0 ? termEnd(new Date(m.validUntil.getTime() + 864e5)) : termEnd(t0);
   const offers: Record<number, Offer | null> | undefined = buying ? Object.fromEntries(await Promise.all(plans.map(async (p) => [p.id, await offerFor(m, p)] as const))) : undefined;
 
   const head = lifetimeNow ? { title: "You are a lifetime member", lead: `Your ${current!.name} never needs renewal. Thank you for backing BECCI.` }
@@ -54,7 +58,20 @@ export default async function MembershipPlans({ searchParams }: { searchParams: 
         {plans.length === 0 ? (
           <Card className="p-6"><p className="t-body-m text-text-secondary">Membership plans are being set up. Please check back soon.</p></Card>
         ) : !lifetimeNow ? (
-          <PlanCards plans={plans} offers={offers} currentId={m.status === "ACTIVE" ? current?.id ?? null : null} browse={browse} />
+          <>
+            {/* Value first, price second: what membership gives, one line each, before any number. */}
+            <section aria-labelledby="get-h" className="flex flex-col gap-3" data-value-first>
+              <h2 id="get-h" className="t-h3 text-text-primary">What you get as a member</h2>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {VALUE.map((v) => (
+                  <li key={v.t} className="t-body-m flex items-center gap-3 rounded-ds-md border border-border-default bg-bg-surface px-3 py-3 text-text-primary">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-ds-md bg-bg-accent-soft text-action-primary" aria-hidden><Icon name={v.icon} size={20} /></span>{v.t}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <PlanCards plans={plans} offers={offers} currentId={m.status === "ACTIVE" ? current?.id ?? null : null} browse={browse} annualUntil={buying ? annualUntil : null} />
+          </>
         ) : (
           <Card className="flex items-center gap-3 p-5"><StatusPill tone="success">Lifetime</StatusPill><span className="t-body-m text-text-primary">{planShort(current!.name)} · no renewal dates</span></Card>
         )}
@@ -77,15 +94,11 @@ export default async function MembershipPlans({ searchParams }: { searchParams: 
           {extras.biz ? <PayButton extra="bizconnect" className="w-fit">Pay {inr(extras.biz.amount)}</PayButton>
             : <ButtonLink href="/biz-connect/apply" variant="secondary" icon="arrow-right" className="w-fit">{biz && biz.status !== "withdrawn" ? "View your Biz Connect status" : "Apply for Biz Connect"}</ButtonLink>}
         </Card>
-        <section aria-labelledby="inc-h" className="grid gap-6 md:grid-cols-2">
+        <section aria-labelledby="faq-h" className="grid gap-6">
           <Card className="flex flex-col gap-3 p-5">
-            <h2 id="inc-h" className="t-h4 text-text-primary">Every plan includes</h2>
-            <ul className="flex flex-col gap-2">{BENEFITS.map((b) => <li key={b} className="t-body-s flex gap-2 text-text-secondary"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-status-success" />{b}</li>)}</ul>
-          </Card>
-          <Card className="flex flex-col gap-3 p-5">
-            <h2 className="t-h4 text-text-primary">Good to know</h2>
+            <h2 id="faq-h" className="t-h4 text-text-primary">Good to know</h2>
             <dl className="flex flex-col gap-3">
-              {[["When do I pay?", "After BECCI approves your application. Nothing is charged before that."], ["Is it safe?", "Payment runs on Cashfree's secure page. BECCI never sees your card or UPI PIN."], ["If a payment fails", "Nothing changes and you can try again. If money left your account, contact BECCI support with the time of payment."]].map(([q, a]) => (
+              {[["When do I pay?", "After BECCI approves your application. Nothing is charged before that."], ["Will I be charged again automatically?", "No. Every payment is one-time. Annual members get reminders 30 and 7 days before the end date and choose whether to renew."], ["Is it safe?", "Payment runs on Cashfree's secure page. BECCI never sees your card or UPI PIN."], ["If a payment fails", "Nothing changes and you can try again. If money left your account, contact BECCI support with the time of payment."]].map(([q, a]) => (
                 <div key={q}><dt className="t-label-m text-text-primary">{q}</dt><dd className="t-body-s text-text-secondary">{a}</dd></div>
               ))}
             </dl>
