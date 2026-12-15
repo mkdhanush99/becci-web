@@ -33,11 +33,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 const PIN = /^[1-9]\d{5}$/;
-/** Udyam Registration Number format, e.g. UDYAM-TS-02-0012345. Format check only: it is not verified with the government here. */
-const UDYAM = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
-const ENTERPRISE = ["Micro", "Small", "Medium"];
-/** Roles for which an enterprise (and so MSME status) is likely; other roles are not asked about MSME. */
-const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
 // "comm" carries the permanent address under the original field names (the member's state and district follow it);
 // "corr" is the correspondence address, or "same as permanent".
 export type AddrKind = "comm" | "corr";
@@ -93,13 +88,7 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
     const roles = rolesOf(v);
     if (!roles.length) e.professions = "Choose at least one.";
     else if (roles.includes("homemaker") && roles.length > 1) e.professions = HOMEMAKER_ONLY;
-    if (roles.some((r) => MSME_ROLES.includes(r))) {
-      if (!["Yes", "No"].includes(v.msme)) e.msme = "Choose Yes or No.";
-      else if (v.msme === "Yes") {
-        if (!UDYAM.test((v.udyam || "").toUpperCase().replace(/\s/g, ""))) e.udyam = "Enter the Udyam number like UDYAM-TS-02-0012345.";
-        if (!ENTERPRISE.includes(v.enterpriseCategory)) e.enterpriseCategory = "Choose Micro, Small or Medium.";
-      }
-    }
+    // MSME / Udyam is not asked at registration; members add Udyam later under Profile › verification.
   }
   if (s(5)) {
     if (!MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
@@ -157,7 +146,6 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   const roles = rolesOf(v);
   const primary = roles[0];
   const comm = addressOf(v, "comm");
-  const askMsme = roles.some((r) => MSME_ROLES.includes(r));
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
     // The member's state (used for state and district administrators) is the permanent address state, or the state
@@ -171,7 +159,7 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
     },
     profession: primary, professions: roles,
     // MSME is self-declared. "verified" stays false until an authorised check confirms it.
-    msme: askMsme ? (v.msme === "Yes" ? { status: "Yes", udyam: v.udyam.toUpperCase().replace(/\s/g, ""), enterpriseCategory: v.enterpriseCategory, verified: false } : { status: "No" }) : null,
+    msme: null,
     communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
     communityDeclaration: { declaredAt: new Date().toISOString(), basis: "self-declared" },
     consentRecord: { version: CONSENT_VERSION, at: new Date().toISOString(), terms: true, privacy: true, comms: v.consentComms === "on", ip },

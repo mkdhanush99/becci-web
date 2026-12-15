@@ -20,7 +20,6 @@ import { checkMobile, submitRegistration, type FieldErrors, type RegValues } fro
 
 const DRAFT = "bdp-registration-draft-v5";
 const PRIVATE_KEYS = ["disability", "disabilityType", "disabilityCert", "disabilityConsent"]; // never kept in the device draft
-const MSME_ROLES = ["business", "professional", "artisan", "homemaker"];
 const SECTIONS = [
   { key: "mobile", title: "Mobile number", lead: "We’ll send a 6-digit code to this number to confirm it." },
   { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
@@ -39,8 +38,8 @@ const AK: Record<Kind, { state: string; district: string; l1: string; l2: string
 const addrKeys = (k: Kind) => Object.values(AK[k]);
 // Field order on the page, so the first error gets focus.
 const ORDER = ["mobile", "fullName", "dob", "gender", "disability", "disabilityType", "disabilityCert", "disabilityConsent", ...addrKeys("comm"), ...addrKeys("corr"),
-  "casteState", "communityId", "professions", "msme", "udyam", "enterpriseCategory", "email", "consentTerms"];
-const FOCUS: Record<string, string> = { communityId: "community", professions: "professions-first", msme: "msme-Yes", disability: "disability-Yes" };
+  "casteState", "communityId", "professions", "email", "consentTerms"];
+const FOCUS: Record<string, string> = { communityId: "community", professions: "professions-first", disability: "disability-Yes" };
 
 function Section({ n, k, children }: { n: number; k: SecKey; children: ReactNode }) {
   const sx = SECTIONS[n];
@@ -154,7 +153,6 @@ export default function RegistrationWizard() {
   const set = (patch: RegValues) => { setV((p) => ({ ...p, ...patch })); clearErr(...Object.keys(patch)); };
   const roles = (v.professions || "").split(",").filter(Boolean);
   const toggleRole = (k: string) => set({ professions: exclusiveToggle(roles, k).join(",") });
-  const askMsme = roles.some((r) => MSME_ROLES.includes(r));
 
   const goTo = (id: string) => requestAnimationFrame(() => {
     const el = id === "consentTerms" ? document.querySelector<HTMLElement>("input[name=consentTerms]") : document.getElementById(FOCUS[id] ?? id);
@@ -289,20 +287,6 @@ export default function RegistrationWizard() {
               </div>
               <ErrorLine id="professions-err" msg={errors.professions} />
             </fieldset>
-            {askMsme && (
-              <div className="flex flex-col gap-4 rounded-ds-lg border border-border-default p-4" data-msme>
-                <Choice name="msme" legend="Is your enterprise registered as an MSME (Udyam)?" options={["Yes", "No"]} value={v.msme ?? ""} error={errors.msme}
-                  onChange={(m) => set({ msme: m, ...(m === "No" ? { udyam: "", enterpriseCategory: "" } : {}) })} />
-                {v.msme === "Yes" && (
-                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <TextField id="udyam" label="Udyam Registration Number" autoCapitalize="characters" autoComplete="off" maxLength={19} placeholder="UDYAM-TS-02-0012345" value={v.udyam ?? ""} error={errors.udyam}
-                      hint="We check the format only. It is verified separately, later." onChange={(e) => set({ udyam: e.target.value.toUpperCase() })} />
-                    <SelectField id="enterpriseCategory" label="Enterprise category" placeholder="Select category" options={["Micro", "Small", "Medium"]} value={v.enterpriseCategory ?? ""} error={errors.enterpriseCategory}
-                      onChange={(e) => set({ enterpriseCategory: e.target.value })} />
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </Section>
 

@@ -130,15 +130,11 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.locator('[data-community-list]').getByText('Mudiraj', { exact: false }).first().click();
     assert(/Mudiraj/.test(await p.locator('#community').inputValue()), 'caste picked');
 
-    // roles: several may be chosen; the first is the main role. MSME only for enterprise roles.
+    // roles: several may be chosen; the first is the main role. No MSME / Udyam question for any role.
     if (full) {
       await p.locator('[data-profession=professional]').click(); await p.locator('[data-profession=business]').click();
       assert(await p.locator('[data-profession=professional] [data-main-role]').count() === 1, 'first chosen is main role');
-      await p.locator('[data-msme]').waitFor();
-      await p.locator('label:has(#msme-Yes)').click();
-      await p.fill('#udyam', 'UDYAM-12'); await send(); await p.getByText('Enter the Udyam number like', { exact: false }).waitFor();
-      await p.getByText('Choose Micro, Small or Medium.').waitFor();
-      await p.fill('#udyam', 'udyam-ts-02-0012345'); await p.selectOption('#enterpriseCategory', 'Micro');
+      assert(await p.locator('[data-msme], #udyam').count() === 0, 'no MSME / Udyam question at registration');
     } else {
       await p.locator('[data-profession=student]').click();
       assert(await p.locator('[data-msme]').count() === 0, 'no MSME question for a student');
@@ -185,7 +181,7 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     if (full) {
       assert(reg.district === 'Hyderabad' && m.district === 'Hyderabad' && reg.addressLine1 && reg.addressLine2 && reg.addressLine3 && reg.pin === '500020' && reg.addresses.permanent.city === 'Hyderabad', 'permanent address saved');
       assert(reg.addresses.correspondence.city === 'Vijayawada' && reg.addresses.correspondence.pin === '520010', 'correspondence saved');
-      assert(reg.msme.status === 'Yes' && reg.msme.udyam === 'UDYAM-TS-02-0012345' && reg.msme.enterpriseCategory === 'Micro' && reg.msme.verified === false, 'MSME saved as unverified');
+      assert(reg.msme === null, 'no MSME saved at registration');
       assert(data.sensitive.disability && !/Yes/.test(data.sensitive.disability), 'disability stored encrypted');
     } else {
       assert(reg.msme === null && !data.sensitive.disability && !reg.addressLine1 && !reg.pin && reg.district === '' && !reg.addresses.correspondence.city && !reg.addresses.correspondence.sameAs, 'minimal path saved (address skipped)');
