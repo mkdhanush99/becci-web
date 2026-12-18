@@ -6,10 +6,12 @@ import { REVEAL_REASONS, SENSITIVE, sensitiveValue, type SensitiveField } from "
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 import { STATUS } from "@/lib/org";
+import { scopeError } from "@/lib/jurisdiction-server";
 
 /** Figma U3 — reveal one masked field for 5 minutes. The value is only sent after the reason is written to the audit log. */
 export async function revealField(memberId: string, field: string, reason: string): Promise<{ value?: string; error?: string }> {
-  const a = await requireAdmin("members.reveal");
+  const a = await requireAdmin("members.reveal", "act", { scoped: true });
+  if (await scopeError(a, memberId, `reveal:${field}`)) return { error: "Member not found." };
   if (!(field in SENSITIVE)) return { error: "Unknown field." };
   if (!(REVEAL_REASONS as readonly string[]).includes(reason)) return { error: "Choose a reason." };
   const m = await db.member.findUnique({ where: { id: memberId }, select: { id: true, role: true } });
@@ -21,9 +23,10 @@ export async function revealField(memberId: string, field: string, reason: strin
 export type NoteState = { error?: string; done?: boolean } | null;
 
 export async function addNote(_: NoteState, fd: FormData): Promise<NoteState> {
-  const a = await requireAdmin("members.view");
+  const a = await requireAdmin("members.view", "act", { scoped: true });
   const memberId = String(fd.get("memberId") || ""), kind = fd.get("kind") === "duplicate" ? "duplicate" : "note";
   const body = String(fd.get("body") || "").trim().slice(0, 1000);
+  if (await scopeError(a, memberId, "note")) return { error: "Member not found." };
   if (body.length < 3) return { error: kind === "duplicate" ? "Say which registration this may duplicate, and why." : "Write the note." };
   if (!(await db.member.findUnique({ where: { id: memberId }, select: { id: true } }))) return { error: "Member not found." };
   await db.adminNote.create({ data: { memberId, authorId: a.id, kind, body } });
@@ -33,7 +36,8 @@ export async function addNote(_: NoteState, fd: FormData): Promise<NoteState> {
 }
 
 export async function resolveDuplicate(noteId: number, memberId: string) {
-  const a = await requireAdmin("members.suspend");
+  const a = await requireAdmin("members.suspend", "act", { scoped: true });
+  if (await scopeError(a, memberId, "duplicate flag")) return;
   await db.adminNote.updateMany({ where: { id: noteId, memberId, kind: "duplicate" }, data: { open: false } });
   await audit(a.id, "member:duplicate_resolved", memberId, `flag #${noteId}`);
   revalidatePath(`/admin/members/${memberId}`);
@@ -41,10 +45,11 @@ export async function resolveDuplicate(noteId: number, memberId: string) {
 
 /** Suspend (status HOLD) or restore. The previous status is kept so restoring returns the member to where they were. */
 export async function setSuspension(_: NoteState, fd: FormData): Promise<NoteState> {
-  const a = await requireAdmin("members.suspend");
+  const a = await requireAdmin("members.suspend", "act", { scoped: true });
   const memberId = String(fd.get("memberId") || ""), restore = fd.get("restore") === "1";
   const reason = String(fd.get("body") || "").trim().slice(0, 1000);
   if (reason.length < 5) return { error: restore ? "Record why the suspension is lifted." : "Write the reason. The member is told the concern and given time to respond." };
+  if (await scopeError(a, memberId, "suspension")) return { error: "Member not found." };
   const m = await db.member.findUnique({ where: { id: memberId } });
   if (!m || m.role !== "member") return { error: "Member not found." };
   const data = JSON.parse(m.data || "{}");

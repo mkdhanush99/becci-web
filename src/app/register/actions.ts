@@ -1,6 +1,11 @@
 "use server";
-// Flow: name → mobile → email → community + terms → OTP (Passport created, membership application submitted) → profession →
-// details → digital presence → KYC/KYB (DigiLocker, Udyam/GSTIN/CIN; can be done later). OTP only confirms the mobile.
+import { dobProblem } from "@/lib/dob";
+import { getOff } from "@/lib/visibility-server";
+import { onboardingAfter } from "@/lib/visibility";
+// Flow (client spec, 7 steps): 1 basic registration (personal, address, caste, profession, contact) → 2 mobile OTP
+// (submits the registration) → 3 welcome → 4 professional profile for the chosen profession → 5 social media & digital
+// presence → 6 KYC/KYB (optional) → 7 upgrade membership. Registration is not membership admission: that is a separate
+// application made from /apply.
 import { claimInvitation } from "@/lib/invitations";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,52 +14,119 @@ import { adminAlert, sendEmail, statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { ensurePassport } from "@/lib/passport";
-import { ASPIRATION_GROUPS, isRole, registrationId } from "@/lib/bdp";
-import { INDIAN_STATES } from "@/lib/regform";
+import { ASPIRATION_GROUPS, HOMEMAKER_ONLY, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
+import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, INDIAN_STATES, GENDERS } from "@/lib/regform";
+import { encryptField } from "@/lib/business-server";
 import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
 
 // Return-to after sign-in: only a Passport path (/p/{slug}) is accepted, never an arbitrary URL.
 const NEXT_COOKIE = "bdp_next";
-const safeNext = (v: unknown) => (typeof v === "string" && /^\/p\/[a-z0-9-]{3,60}$/.test(v) ? v : null);
+const safeNext = (v: unknown) => (typeof v === "string" && /^(\/p\/[a-z0-9-]{3,60}|\/pay\/membership\/[A-Za-z0-9_-]{20,40})$/.test(v) ? v : null);
 export type FieldErrors = Record<string, string>;
 
 const CONSENT_VERSION = "bdp-terms-v1.0/privacy-v1.0";
+const DISABILITY_PURPOSE = "welfare-scheme eligibility; visible only to authorised BECCI officers";
 const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Registration asks the bare minimum, one question per screen: name → mobile → email → community (+ terms). */
-export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | "all"): Promise<FieldErrors> {
+const PIN = /^[1-9]\d{5}$/;
+// "comm" carries the permanent address under the original field names (the member's state and district follow it);
+// "corr" is the correspondence address, or "same as permanent".
+export type AddrKind = "comm" | "corr";
+const AK: Record<AddrKind, { state: string; district: string; l1: string; l2: string; l3: string; pin: string }> = {
+  comm: { state: "state", district: "district", l1: "addressLine1", l2: "addressLine2", l3: "addressLine3", pin: "pin" },
+  corr: { state: "corrState", district: "corrDistrict", l1: "corrLine1", l2: "corrLine2", l3: "corrLine3", pin: "corrPin" },
+};
+const rolesOf = (v: RegValues) => [...new Set(String(v.professions || v.profession || "").split(",").map((x) => x.trim()).filter(isRole))];
+
+/** Addresses may be skipped. What is entered must still be valid: a listed state and district, a 6-digit PIN. */
+function checkAddress(v: RegValues, k: AddrKind, e: FieldErrors) {
+  const f = AK[k];
+  if (v[f.state] && !INDIAN_STATES.includes(v[f.state])) { e[f.state] = "Choose the state."; return; }
+  const list = DISTRICTS[v[f.state]];
+  const d = clean(v[f.district]);
+  if (d && list && !list.includes(d)) e[f.district] = "Choose the district.";
+  if (v[f.pin] && !PIN.test(v[f.pin])) e[f.pin] = "PIN code must be 6 digits.";
+}
+/** State for the caste list: the permanent address state, or (address skipped) the state chosen in the caste section. */
+const casteStateOf = (v: RegValues) => (INDIAN_STATES.includes(v.state) ? v.state : INDIAN_STATES.includes(v.casteState) ? v.casteState : "");
+const addressOf = (v: RegValues, k: AddrKind) => {
+  const f = AK[k];
+  return { door: clean(v[f.l1], 150), street: clean(v[f.l2], 150), city: clean(v[f.l3], 150), district: clean(v[f.district]), state: INDIAN_STATES.includes(v[f.state]) ? v[f.state] : "", pin: PIN.test(v[f.pin] || "") ? v[f.pin] : "", country: "India" };
+};
+
+/** Basic registration in sections: 1 personal (incl. optional disability status) → 2 addresses → 3 caste → 4 roles and
+ * MSME → 5 mobile and email. Email, addresses and disability status are optional; everything else is required. Age is derived. */
+export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5 | "all"): Promise<FieldErrors> {
   const e: FieldErrors = {};
   const s = (n: number) => step === "all" || step === n;
   if (s(1)) {
     const n = clean(v.fullName, 150);
     if (n.length < 2) e.fullName = "Enter your full name.";
     else if (!/[a-z]/i.test(n)) e.fullName = "Use letters for your name.";
+    const dobErr = dobProblem(v.dob);
+    if (dobErr) e.dob = dobErr;
+    if (!GENDERS.includes(v.gender)) e.gender = "Choose your gender.";
+    if (v.disability && !["Yes", "No"].includes(v.disability)) e.disability = "Choose Yes or No, or leave it unanswered.";
+    if (v.disability === "Yes" && !DISABILITY_TYPES.includes(v.disabilityType)) e.disabilityType = "Choose the type of disability.";
+    if (v.disability === "Yes" && !DISABILITY_CERT_STATUS.includes(v.disabilityCert)) e.disabilityCert = "Choose your certificate status.";
+    if (v.disability === "Yes" && v.disabilityConsent !== "on") e.disabilityConsent = "Give your consent to record this, or leave the question unanswered.";
   }
-  if (s(2) && !MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
-  if (s(3) && !EMAIL.test(v.email || "")) e.email = "Enter an email address like name@example.com.";
+  if (s(2)) {
+    checkAddress(v, "comm", e);
+    if (v.corrSame !== "on") checkAddress(v, "corr", e);
+  }
+  if (s(3)) {
+    if (!casteStateOf(v)) e.casteState = "Choose your state for the caste list.";
+    else if (!v.communityId) e.communityId = "Choose your caste. If yours is not listed, choose Others.";
+    else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your caste as declared.";
+  }
   if (s(4)) {
-    if (!INDIAN_STATES.includes(v.state)) e.state = "Choose your state.";
-    else if (!v.communityId) e.communityId = "Choose your community. If yours is not listed, choose Others.";
-    else if (v.communityId === "other" && !clean(v.communityOther)) e.communityId = "Type your community as declared.";
+    const roles = rolesOf(v);
+    if (!roles.length) e.professions = "Choose at least one.";
+    else if (roles.includes("homemaker") && roles.length > 1) e.professions = HOMEMAKER_ONLY;
+    // MSME / Udyam is not asked at registration; members add Udyam later under Profile › verification.
+  }
+  if (s(5)) {
+    if (!MOBILE.test(v.mobile || "")) e.mobile = "Mobile number must be 10 digits.";
+    if (v.email && !EMAIL.test(v.email)) e.email = "Enter an email address like name@example.com, or leave it empty.";
   }
   return e;
 }
 
-/** "Send code": validates, saves the registration (membership application) and sends the OTP. */
+// Typed-mobile check on the registration form. Limited per connection so the register cannot be read out in bulk.
+const CHECKS = new Map<string, { n: number; at: number }>();
+/** Is this mobile number already registered? Shown on the form as soon as the number is typed. */
+export async function checkMobile(mobile: string): Promise<{ registered: boolean }> {
+  const m = String(mobile || "");
+  if (!MOBILE.test(m)) return { registered: false };
+  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const now = Date.now(), hit = CHECKS.get(ip);
+  const cur = hit && now - hit.at < 600_000 ? hit : { n: 0, at: now };
+  cur.n += 1; CHECKS.set(ip, cur);
+  if (CHECKS.size > 5000) for (const [k, x] of CHECKS) if (now - x.at >= 600_000) CHECKS.delete(k);
+  if (cur.n > 30) return { registered: false }; // over the limit: say nothing; "Register" still stops a duplicate
+  const existing = await db.member.findUnique({ where: { mobile: m }, select: { status: true, role: true } });
+  if (!existing || ["OTP_PENDING", "DRAFT"].includes(existing.status)) return { registered: false };
+  if (existing.role === "member" && isTestMobile(m)) return { registered: false }; // a listed test number may register again
+  return { registered: true };
+}
+
+/** "Register": validates, saves the registration and sends the OTP; the code is asked for on the next screen. */
 export async function submitRegistration(v: RegValues): Promise<{ errors?: FieldErrors; error?: string } | void> {
-  if (JSON.stringify(v).length > 5_000) return { error: "Form data too large." };
+  if (JSON.stringify(v).length > 10_000) return { error: "Form data too large." };
   const errors = await validateRegistration(v, "all");
   if (v.consentTerms !== "on") errors.consentTerms = "Agree to the Terms and Privacy notice to continue.";
   if (Object.keys(errors).length) return { errors };
 
   // A listed community must exist in the master list for the chosen state; anything else is declared as typed.
   let communityId: number | null = null;
+  const casteState = casteStateOf(v);
   if (v.communityId !== "other") {
-    const code = ({ Telangana: "TG", "Andhra Pradesh": "AP" } as Record<string, string>)[v.state];
+    const code = ({ Telangana: "TG", "Andhra Pradesh": "AP" } as Record<string, string>)[casteState];
     const c = code ? await db.community.findFirst({ where: { id: Number(v.communityId), state: code, active: true } }) : null;
     if (!c) return { errors: { communityId: "Selected community is not valid. Please choose again." } };
     communityId = c.id;
@@ -62,24 +134,46 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
 
   const mobile = v.mobile;
   const existing = await db.member.findUnique({ where: { mobile } });
-  if (existing && !["OTP_PENDING", "DRAFT"].includes(existing.status)) {
+  // A listed test number may register again: its member record starts over (admins never).
+  const retest = !!existing && existing.role === "member" && isTestMobile(mobile);
+  if (existing && !retest && !["OTP_PENDING", "DRAFT"].includes(existing.status)) {
     await setPendingMobile(mobile);
     redirect("/register/already-registered");
   }
   const name = clean(v.fullName, 150);
   const parts = name.split(" ");
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const roles = rolesOf(v);
+  const primary = roles[0];
+  const comm = addressOf(v, "comm");
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.length > 1 ? parts.slice(1).join(" ") : "", mobile, email: clean(v.email).toLowerCase(), regType: "INDIVIDUAL",
-    state: v.state, communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
+    // The member's state (used for state and district administrators) is the permanent address state, or the state
+    // chosen for the caste list when the address was skipped.
+    dob: v.dob, gender: v.gender, state: comm.state || casteState, district: comm.state ? comm.district : "", pin: comm.pin, country: "India",
+    addressLine1: comm.door, addressLine2: comm.street, addressLine3: comm.city,
+    addresses: {
+      primary: "permanent",
+      permanent: comm,
+      correspondence: v.corrSame === "on" ? { sameAs: "permanent" } : addressOf(v, "corr"),
+    },
+    profession: primary, professions: roles,
+    // MSME is self-declared. "verified" stays false until an authorised check confirms it.
+    msme: null,
+    communityId: v.communityId, communityName: v.communityId === "other" ? "Others" : clean(v.communityName), communityOther: v.communityId === "other" ? clean(v.communityOther) : "",
+    communityDeclaration: { declaredAt: new Date().toISOString(), basis: "self-declared" },
     consentRecord: { version: CONSENT_VERSION, at: new Date().toISOString(), terms: true, privacy: true, comms: v.consentComms === "on", ip },
     _bdp: true, _unified: true, _minimal: true,
   };
+  // Disability status is sensitive: stored encrypted, outside the general registration record, with its consent.
+  const sensitive = v.disability ? { disability: encryptField(JSON.stringify({ status: v.disability, ...(v.disability === "Yes" ? { type: v.disabilityType, certificate: v.disabilityCert } : {}), consent: v.disability === "Yes" ? { at: new Date().toISOString(), purpose: DISABILITY_PURPOSE } : null })) } : {};
   const fields = {
-    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: "", communityId,
-    data: JSON.stringify({ reg, bdp: { roles: [], primaryRole: "", aspirations: [] } }),
+    memberType: "INDIVIDUAL", type: "INDIVIDUAL", status: "OTP_PENDING", name, email: reg.email, dob: v.dob, communityId, profession: primary,
+    data: JSON.stringify({ reg, sensitive, bdp: { roles, primaryRole: primary, aspirations: [] } }),
   };
-  await db.member.upsert({ where: { mobile }, update: fields, create: { mobile, ...fields } });
+  const reset = retest ? { appRef: null, submittedAt: null, memberNo: null, categoryId: null, memberSince: null, validFrom: null, validUntil: null, statusNote: "" } : {};
+  await db.member.upsert({ where: { mobile }, update: { ...fields, ...reset }, create: { mobile, ...fields } });
+  if (retest) await audit(existing!.id, "member.test_reregister", mobile.slice(-4));
   const err = await issueOtp(mobile);
   if (err && !err.startsWith("Please wait")) return { error: err };
   await setPendingMobile(mobile);
@@ -104,22 +198,22 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
     const reg = data.reg ?? {};
     const docIds = Object.values((reg.docs ?? {}) as Record<string, string>).filter(Boolean);
     if (docIds.length) await db.document.updateMany({ where: { id: { in: docIds }, memberId: null }, data: { memberId: m.id } });
-    // Registration is the membership application: confirming the mobile creates the Digital Passport and sends the
-    // application to BECCI for review. Profession, details, presence and KYC/KYB are added afterwards.
+    // Confirming the mobile submits the registration and creates the Digital Passport. Membership admission is a
+    // separate application (step 7, /apply), so no application reference is issued here.
     const now = new Date();
-    const appRef = `BECCI-APP-${now.getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
-    const moved = await db.member.updateMany({ where: { id: m.id, status: "OTP_PENDING" }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: now } });
+    const moved = await db.member.updateMany({ where: { id: m.id, status: "OTP_PENDING" }, data: { status: "TEMPORARY", tempNo } });
     if (moved.count) {
       const rid = registrationId(tempNo, reg.state ?? "", now);
-      await ensurePassport({ ...m, status: "SUBMITTED", tempNo });
-      await audit(m.id, "membership.apply", appRef);
-      await statusEmail({ ...m, tempNo, appRef }, "SUBMITTED");
-      adminAlert("membership", "New membership application", `${rid} · submitted ${now.toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
+      await ensurePassport({ ...m, status: "TEMPORARY", tempNo });
+      await audit(m.id, "member.register", rid);
+      await statusEmail({ ...m, tempNo }, "TEMPORARY");
       await claimInvitation(m);
-      await notify(m.id, `Your Digital Passport is ready · ${rid}`, `Membership application ${appRef} is with BECCI. Add your profession and details next.`, "/passport");
+      if (m.referredBy) await notify(m.referredBy, `${m.name} joined BECCI through your invite link`, "They registered on the free tier.", "/refer");
+      await notify(m.id, `Welcome to BECCI · ${rid}`, reg._quick ? "You are signed in. Browse the member directory and the Marketplace, and complete your profile when you are ready." : "Thank you for registering. Complete your profile next.", reg._quick ? "/dashboard" : profileHref(reg.profession));
     }
     await startSession(m.id);
-    redirect("/register/complete");
+    // Free registration from an invite link goes straight into the app.
+    redirect(reg._quick ? "/dashboard" : "/register/complete");
   }
   await startSession(m.id);
   const jar = await cookies();
@@ -205,15 +299,18 @@ export async function requestRecovery(_: { errors?: FieldErrors; ok?: boolean } 
 }
 
 /** B1 roles (multi-select + primary). Changing roles never deletes entered role data. */
-export async function saveRoles(roles: string[], primary: string) {
+export async function saveRoles(roles: string[], primary: string, finishLater = false) {
   const m = await requireMember();
   const rs = [...new Set(roles.filter(isRole))];
   if (!rs.length) return { error: "Choose at least one role." };
+  if (rs.includes("homemaker") && rs.length > 1) return { error: HOMEMAKER_ONLY };
   const p = rs.includes(primary as never) ? primary : rs[0];
   const data = JSON.parse(m.data || "{}");
   data.bdp = { ...(data.bdp ?? {}), roles: rs, primaryRole: p };
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data), profession: p } });
-  redirect(p === "business" ? "/businesses/new" : `/onboarding/${p}`);
+  // "Save and finish later" keeps the choice and returns to the dashboard.
+  // The next onboarding step BECCI has switched on (System configuration).
+  redirect(finishLater ? "/dashboard" : onboardingAfter("roles", await getOff(), p));
 }
 
 /** B2 aspirations (optional; skippable). */
@@ -225,7 +322,7 @@ export async function saveAspirations(fd: FormData) {
   data.bdp = { ...(data.bdp ?? {}), aspirations: [...new Set(picks)], aspirationsOther: clean(fd.get("other"), 200) };
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
   const first = (data.bdp.primaryRole as string) || "";
-  redirect(first ? `/onboarding/${first}` : "/dashboard");
+  redirect(first ? onboardingAfter("aspirations", await getOff(), first) : "/dashboard");
 }
 
 export async function currentRegistration() {

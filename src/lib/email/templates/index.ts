@@ -2,7 +2,7 @@
 // Each template declares its category; send.ts applies preferences, suppression and duplicate protection.
 import type { Category, Rendered } from "../types";
 import { portal } from "../brand";
-import { button, code, facts, greet, image, layout, lead, list, note, para, signature, type Block } from "../layout";
+import { button, card, code, facts, greet, image, layout, lead, list, note, para, signature, type Block } from "../layout";
 
 type T<D> = { category: Category; title: string; sample: D; render: (d: D) => Rendered };
 const OPTIONAL: Category[] = ["enquiries", "membership", "passport", "referrals", "networking", "marketplace", "partnerships", "events", "meetings", "digest", "announcements"];
@@ -27,7 +27,7 @@ export const TEMPLATES = {
   }),
   // 2 — Welcome letter (only sent when membership status is ACTIVE)
   welcome: def<Named & { memberNo?: string; category?: string }>({
-    category: "account", title: "Welcome letter", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184", category: "Networking Membership" },
+    category: "account", title: "Welcome letter", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-TS-000184", category: "Networking Membership" },
     render: (d) => mk("account", "Welcome to BECCI — your membership is active", "Your membership is now active. Here is how to make the most of it.", "Letter of welcome", `Welcome to BECCI, ${d.name.split(" ")[0]}`, [
       greet(d.name),
       lead("On behalf of the Bahujan Entrepreneurs Chamber for Commerce & Industry, it is our privilege to welcome you as a member."),
@@ -113,10 +113,10 @@ export const TEMPLATES = {
   // 7 — Membership approved
   approved: def<Named>({
     category: "account", title: "Membership approved", sample: { name: "Lakshmi Murthy" },
-    render: (d) => mk("account", "Your BECCI membership application is approved", "Choose your membership category to activate your membership.", "Membership", "Your application is approved", [
+    render: (d) => mk("account", "Your BECCI membership application is approved", "Choose your plan and pay online to activate your membership.", "Membership", "Your application is approved", [
       greet(d.name), lead("We are pleased to inform you that your membership application has been approved."),
-      para("To activate your membership, choose your membership category in the portal. Your membership becomes active once activation is complete."),
-      button("Choose your category", u("/dashboard")), signature(),
+      para("To activate your membership, choose your plan in the portal and pay online. Your membership number is issued as soon as the payment is confirmed."),
+      button("Choose your plan", u("/upgrade")), signature(),
     ]),
   }),
   // 8 — Membership rejected
@@ -140,15 +140,22 @@ export const TEMPLATES = {
   renewal: def<Named & { expires: string }>({
     category: "account", title: "Membership renewal reminder", sample: { name: "Lakshmi Murthy", expires: "31 Mar 2027" },
     render: (d) => mk("account", `Your BECCI membership expires on ${d.expires}`, "Renew to keep your membership benefits.", "Membership", "Time to renew your membership", [
-      greet(d.name), para(`Your membership is valid until ${d.expires}. Contact the BECCI Secretariat to renew before then and keep your benefits and Passport active.`), button("View your membership", u("/profile")), signature(),
+      greet(d.name), para(`Your membership is valid until ${d.expires}. Renew online before then to keep your benefits and Passport active — or go lifetime and never renew again.`), button("Renew online", u("/upgrade")), signature(),
     ]),
   }),
   // 10 — Certificate issued (first activation)
-  certificate: def<Named & { memberNo: string }>({
-    category: "account", title: "Membership certificate issued", sample: { name: "Lakshmi Murthy", memberNo: "BECCI-000184" },
-    render: (d) => mk("account", "Your BECCI membership certificate is ready", "Download it securely from the member portal.", "Membership", "Your certificate is ready", [
-      greet(d.name), para("Your membership certificate has been issued. For your security it is available only from the member portal, never as an email attachment."),
-      facts([["Membership number", d.memberNo]]), button("Download from the portal", u("/profile")), signature(),
+  // Official membership certificate: sent once, with the PDF attached, after approval, payment confirmation and issue.
+  certificate: def<Named & { certNo: string; memberNo: string; category: string; verifyUrl: string }>({
+    category: "account", title: "Official membership certificate", sample: { name: "Lakshmi Murthy", certNo: "BECCI-CERT-2026-000184", memberNo: "BECCI-TS-000184", category: "Associate Membership", verifyUrl: "https://member.becci.in/verify/certificate/sample-token" },
+    render: (d) => mk("account", "Your Official BECCI Membership Certificate", "Your official BECCI Membership Certificate is attached.", "Membership certificate", "Your Official BECCI Membership Certificate", [
+      greet(d.name), lead("Welcome to BECCI."),
+      para("We are pleased to share your official Membership Certificate confirming your membership with Bahujan Entrepreneurs Chamber for Commerce & Industry."),
+      para("Your certificate is attached to this email. You can also verify its authenticity through the QR code or verification link provided on the certificate."),
+      facts([["Certificate number", d.certNo], ["Membership ID", d.memberNo], ["Membership category", d.category]]),
+      button("Verify your certificate", d.verifyUrl),
+      para(`You can download your certificate again at any time from the member portal: ${u("/certificate")}`),
+      para("We look forward to your participation and contribution to the BECCI community."),
+      signature("BECCI Membership Team"),
     ]),
   }),
   // 11 — Passport published / link generated
@@ -344,10 +351,17 @@ export const TEMPLATES = {
   }),
   // 30 — Admin action notification (role-appropriate recipients; never contains member contact data)
   // Invoice from a member business to its customer (PDF attached). Transactional; sent only when the member asks.
-  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string; doc?: "invoice" | "credit"; against?: string; payUrl?: string; balance?: string }>({
+  invoiceToCustomer: def<{ name: string; business: string; number: string; date: string; due: string; amount: string; message?: string; doc?: "invoice" | "credit" | "quote"; against?: string; payUrl?: string; balance?: string }>({
     category: "invoices", title: "Invoice or credit note to a member's customer", sample: { name: "Anand Traders", business: "Murthy Textiles", number: "INV/26-27/0001", date: "6 Dec 2026", due: "21 Dec 2026", amount: "₹1,06,200.00", message: "Thank you for your order." },
     render: (d) => {
       const cn = d.doc === "credit";
+      if (d.doc === "quote") return mk("invoices", `Quotation ${d.number} from ${d.business}`, `${d.amount} · prices valid until ${d.due}`, "Quotation", `Quotation ${d.number}`, [
+        greet(d.name), para(`${d.business} has sent you a price quotation. The PDF is attached to this email.`),
+        ...(d.message ? [para(d.message)] : []),
+        facts([["From", d.business], ["Quotation number", d.number], ["Date", d.date], ["Valid until", d.due], ["Total", d.amount]]),
+        para(`This is a price offer, not a bill. To accept it or ask a question, reply to this email to reach ${d.business}.`),
+        para(`With regards, ${d.business}`),
+      ]);
       const label = cn ? "Credit note" : "Invoice";
       return mk("invoices", `${label} ${d.number} from ${d.business}`, cn ? `${d.amount} credited${d.against ? ` against invoice ${d.against}` : ""}` : `${d.amount} due by ${d.due}`, cn ? "Credit note" : "Tax invoice", `${label} ${d.number}`, [
         greet(d.name), para(cn ? `${d.business} has issued a credit note to you. The PDF is attached to this email.` : `${d.business} has sent you a tax invoice. The PDF is attached to this email.`),
@@ -363,6 +377,22 @@ export const TEMPLATES = {
         para(`With regards, ${d.business}`),
       ]);
     },
+  }),
+  // Birthday greeting (once a year, on the member's birthday, India time). Sent under "announcements" so a member who
+  // turned those off is not emailed; the in-app greeting still shows. No age, date of birth or other details are printed.
+  birthday: def<Named & { line: string; active: boolean }>({
+    category: "announcements", title: "Birthday greeting", sample: { name: "Lakshmi Murthy", line: "Another year of building — may this one bring the best deals, the best people and the best cake.", active: true },
+    render: (d) => mk("announcements", `Happy birthday, ${d.name.split(" ")[0]}!`, "Warm wishes from all of us at BECCI.", "With warm wishes", `Happy birthday, ${d.name.split(" ")[0]}`, [
+      card("Happy Birthday", d.line, "From the BECCI family"),
+      greet(d.name),
+      lead("Everyone at the Bahujan Entrepreneurs Chamber for Commerce & Industry wishes you a joyful birthday and a year of good health, growth and success."),
+      para("BECCI exists to build an economic community where Bahujan entrepreneurs, professionals and aspiring founders grow together — Building Businesses, Building Bharat. You are part of that story, and we are glad to have you with us."),
+      para(d.active ? "A few things your membership opens for you this year:" : "When you are ready, BECCI membership opens:"),
+      list(["Your Digital Business Passport — one link, a QR code and a PDF to share with customers", "Referrals, requirements and partnerships with fellow members", "Tenders, procurement opportunities and government schemes curated for your business", "Chapter meetings, events and 1:1 introductions", "GST invoicing with UPI payment links, and help from the Secretariat"]),
+      button(d.active ? "Open your member portal" : "See where your membership stands", u("/dashboard")),
+      para("Have a wonderful day."),
+      signature("National Secretariat"),
+    ]),
   }),
   adminAlert: def<{ name?: string; what: string; detail: string; path: string }>({
     category: "admin", title: "Admin action notification", sample: { what: "New membership application", detail: "BDP-TS-2026-000184 · submitted 1 Dec 2026", path: "/admin/applications" },

@@ -9,7 +9,7 @@ import { updateBdp } from "@/lib/member-data";
 import type { Vis } from "@/design/ui";
 
 export type PrivacyInput = {
-  headline: Vis; education: Vis; skills: Vis; mobile: Vis; email: Vis;
+  headline: Vis; education: Vis; skills: Vis; mobile: Vis; email: Vis; photo: Vis;
   businesses: Record<string, { visibility: Vis; contact: Vis }>;
 };
 const pick = (v: unknown, allowed: Vis[], d: Vis): Vis => (allowed.includes(v as Vis) ? (v as Vis) : d);
@@ -22,6 +22,7 @@ export async function savePrivacy(input: PrivacyInput) {
     skills: pick(input?.skills, ["public", "members", "private"], "public"),
     mobile: pick(input?.mobile, ["request", "private"], "request"),
     email: pick(input?.email, ["request", "private"], "private"),
+    photo: pick(input?.photo, ["public", "members"], "members"), // members only unless the member opts in
   };
   await updateBdp(me.id, (b) => ({ ...b, privacy: { ...((b.privacy as object) ?? {}), ...p } }));
   // Keep the legacy contact-request setting in step (approval = on request, masked = private).

@@ -6,6 +6,8 @@ import { STEPS, ageOf, completion, docsFor, isBusinessFlow, type Field, type V }
 import { setDocStatus, setStatus, verifyCommunity } from "../../actions";
 import VerifyCheck from "@/components/VerifyCheck";
 import { when } from "@/lib/format";
+import { requireAdmin } from "@/lib/auth";
+import { assertMemberInScope } from "@/lib/jurisdiction-server";
 
 const ACTIONS: [string, string, boolean][] = [
   ["UNDER_VERIFICATION", "Start verification", false], ["CLARIFICATION", "Ask for clarification", true], ["DOCS_REQUIRED", "Request documents", true],
@@ -27,7 +29,9 @@ function Answers({ fields, v, all }: { fields: Field[]; v: V; all: V }) {
 }
 
 export default async function MemberDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
+  const a = await requireAdmin("operations", "see", { scoped: true });
   const { id } = await params;
+  await assertMemberInScope(a, id, "application");
   const { err } = await searchParams;
   const m = await db.member.findUnique({ where: { id }, include: { community: true, category: true } });
   if (!m) notFound();

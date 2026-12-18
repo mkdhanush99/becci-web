@@ -22,9 +22,10 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
   const cat2 = await db.category.findUnique({ where: { id: 2 } });
   const savedA = pick(A0), savedO = pick(O0);
   const pdfText = (buf) => { const f = `${out}/tmp.pdf`; fs.writeFileSync(f, buf); return execFileSync('pdftotext', [f, '-']).toString(); };
-  await db.payment.deleteMany({ where: { memberId: A0.id } });
+  await db.payment.deleteMany({ where: { memberId: A0.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: A0.id } });
   await db.member.update({ where: { id: A0.id }, data: { status: 'APPROVED', categoryId: null, memberNo: null, memberSince: null, validFrom: null, validUntil: null, certificateAt: null } });
   await db.category.update({ where: { id: 2 }, data: { fee: 1500 } });
+  await db.emailLog.deleteMany({ where: { memberId: O0.id, template: 'renewal' } }); // reminders from an earlier day's run
   await db.otp.deleteMany({ where: { mobile: { in: [APPLICANT, OTHER, ADMIN] } } });
   await db.member.updateMany({ where: { mobile: ADMIN }, data: { mfaSecret: '', mfaAt: null, mfaLastStep: 0, mfaFails: 0, mfaLockedUntil: null } });
   const b = await chromium.launch();
@@ -61,14 +62,14 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     // Activate
     await actForm.locator('select[name=categoryId]').selectOption('2');
     await actForm.getByRole('button', { name: 'Activate membership' }).click();
-    await ap.getByText(/Membership activated: Networking Membership, membership number BECCI-\d{6}/).waitFor();
+    await ap.getByText(/Membership activated: Networking Membership, membership number BECCI-[A-Z]{2}-\d{6}/).waitFor();
     let a1 = await db.member.findUnique({ where: { id: A0.id } });
     ok(a1.status === 'ACTIVE' && a1.memberNo && a1.validUntil && a1.certificateAt, 'activation incomplete');
     ok(a1.validFrom.toISOString().slice(0, 10) === istToday(), 'term does not start today');
     const expectedEnd = new Date(a1.validFrom); expectedEnd.setUTCMonth(expectedEnd.getUTCMonth() + 12); expectedEnd.setUTCDate(expectedEnd.getUTCDate() - 1);
     ok(a1.validUntil.getTime() === expectedEnd.getTime(), 'term is not 12 months');
     await ap.goto(`${B}/admin/members/${A0.id}?tab=membership`);
-    await ap.getByTestId('ms-Membership no.').filter({ hasText: /BECCI-\d{6}/ }).waitFor();
+    await ap.getByTestId('ms-Membership no.').filter({ hasText: /BECCI-[A-Z]{2}-\d{6}/ }).waitFor();
     await ap.screenshot({ path: `${out}/admin-membership.png`, fullPage: true });
     console.log('activation OK', a1.memberNo);
 
@@ -109,7 +110,7 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     const rt = pdfText(await rec.body()); ok(rt.includes(voided.receiptNo) && rt.includes('Voided') && rt.includes('not a tax invoice'), 'receipt content');
     const cert = await actx.request.get(`${B}/api/membership/certificate?member=${A0.id}`);
     ok(cert.status() === 200, 'certificate pdf (admin)');
-    const ct = pdfText(await cert.body()); ok(ct.includes(A0.name) && ct.includes(`BECCI-${String(a1.memberNo).padStart(6, '0')}`) && /valid until/i.test(ct), 'certificate content');
+    const ct = pdfText(await cert.body()); ok(ct.includes(A0.name) && /BECCI-[A-Z]{2}-\d{6}/.test(ct) && ct.includes(`-${String(a1.memberNo % 1e6).padStart(6, "0")}`) && /valid until/i.test(ct), 'certificate content');
     console.log('admin PDFs OK');
 
     // Member side
@@ -122,7 +123,7 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     const me = await sign(APPLICANT, { width: 1440, height: 1000 });
     await me.p.goto(`${B}/profile`);
     await me.p.getByTestId('valid-until').filter({ hasText: /\d{4}/ }).waitFor();
-    await me.p.getByRole('link', { name: 'Membership certificate (PDF)' }).waitFor();
+    await me.p.getByRole('link', { name: 'Membership certificate' }).waitFor();
     await me.p.getByText(voided.receiptNo).waitFor();
     await me.p.screenshot({ path: `${out}/member-profile.png`, fullPage: true });
     ok((await me.ctx.request.get(`${B}/api/membership/certificate`)).status() === 200, 'member certificate');
@@ -167,7 +168,7 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
     ok(!errs.length, 'page errors: ' + errs.join(' | '));
     console.log('MEMBERSHIP PASS');
   } finally {
-    await db.payment.deleteMany({ where: { memberId: A0.id } });
+    await db.payment.deleteMany({ where: { memberId: A0.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: A0.id } });
     await db.member.update({ where: { id: A0.id }, data: savedA });
     await db.member.update({ where: { id: O0.id }, data: savedO });
     await db.category.update({ where: { id: 2 }, data: { fee: cat2.fee } });

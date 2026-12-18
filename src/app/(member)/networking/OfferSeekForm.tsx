@@ -25,10 +25,9 @@ export function OfferSeekForm({ n, availability, scope }: { n: N; availability: 
     </section>
   );
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
-          <p className="t-label-s hidden text-text-tertiary lg:block">Networking</p>
           <h1 className="page-title">Networking preferences</h1>
           <p className="t-body-m text-text-secondary">Shown on your Passport only if you turn them on. Lists come from BECCI master data.</p>
         </div>

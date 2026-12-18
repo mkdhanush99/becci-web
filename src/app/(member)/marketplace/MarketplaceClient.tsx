@@ -101,7 +101,7 @@ export function MarketplaceClient({
     if ("error" in r && r.error) { setErr(r.error); return; }
     setRfqOpen(false);
     setRfqTitle(""); setRfqQty(""); setRfqSpecs(""); setRfqLoc(""); setRfqDate(""); setRfqBudget("");
-    setToast("B2B RFQ submitted");
+    setToast("Price request sent");
     setTab("enquiries");
     router.refresh();
   });
@@ -150,11 +150,11 @@ export function MarketplaceClient({
   );
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Marketplace"
         lead="Products, services and suppliers from BECCI member enterprises. Send enquiries and compare quotations."
-        actions={<Button type="button" iconLeft="plus" onClick={() => { setRfqOpen(true); setErr(""); }}>Submit B2B RFQ</Button>}
+        actions={<Button type="button" iconLeft="plus" onClick={() => { setRfqOpen(true); setErr(""); }}>Ask for a price quote</Button>}
       />
 
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -165,7 +165,7 @@ export function MarketplaceClient({
             { value: "discover", label: `Discover (${items.length})` },
             { value: "suppliers", label: `Suppliers (${suppliers.length})` },
             { value: "saved", label: `Saved (${savedItems.length + savedSuppliers.length})` },
-            { value: "enquiries", label: `Enquiries & RFQs (${enquiries.length})` },
+            { value: "enquiries", label: `Enquiries and quote requests (${enquiries.length})` },
           ]}
         />
       </div>
@@ -277,8 +277,8 @@ export function MarketplaceClient({
         <section className="flex flex-col gap-4">
           {enquiries.length === 0 ? (
             <Card>
-              <EmptyState icon="message" title="No enquiries or RFQs yet"
-                action={<Button type="button" onClick={() => setRfqOpen(true)}>Submit B2B RFQ</Button>}>
+              <EmptyState icon="message" title="No enquiries or quote requests yet"
+                action={<Button type="button" onClick={() => setRfqOpen(true)}>Ask for a price quote</Button>}>
                 Enquire on any product/service or submit a Request for Quotation to receive supplier quotes.
               </EmptyState>
             </Card>
@@ -286,7 +286,7 @@ export function MarketplaceClient({
             enquiries.map((e) => (
               <Card key={e.id} className="flex flex-col gap-3 p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill tone={e.kind === "RFQ" ? "warning" : "info"}>{e.kind}</StatusPill>
+                  <StatusPill tone={e.kind === "RFQ" ? "warning" : "info"}>{e.kind === "RFQ" ? "Quote request" : e.kind}</StatusPill>
                   <StatusPill tone={e.meta.workflowStatus === "ACCEPTED" ? "success" : e.meta.workflowStatus === "QUOTED" ? "info" : "neutral"}>
                     {e.meta.workflowStatus}
                   </StatusPill>
@@ -342,10 +342,10 @@ export function MarketplaceClient({
       )}
 
       {/* Dialog: Submit B2B RFQ */}
-      <Dialog open={rfqOpen} onClose={() => setRfqOpen(false)} title="Submit B2B Request for Quotation (RFQ)"
+      <Dialog open={rfqOpen} onClose={() => setRfqOpen(false)} title="Ask sellers for a price quote"
         actions={<>
           <Button type="button" variant="secondary" onClick={() => setRfqOpen(false)}>Cancel</Button>
-          <Button type="button" disabled={pending} onClick={runRfq}>{pending ? "Submitting…" : "Submit RFQ"}</Button>
+          <Button type="button" disabled={pending} onClick={runRfq}>{pending ? "Sending…" : "Send request"}</Button>
         </>}>
         <div className="flex max-h-[68vh] flex-col gap-3 overflow-y-auto pr-1">
           <TextField id="rfq-title" label="Requirement title" placeholder="e.g. 5,000 food-grade glass jars" value={rfqTitle} onChange={(e) => setRfqTitle(e.target.value)} />

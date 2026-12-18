@@ -15,7 +15,13 @@ export const ROLES: { key: RoleKey; title: string; description: string; icon: Ic
   { key: "other", title: "Other", description: "Describe in your own words", icon: "more" },
 ];
 export const roleTitle = (k: string) => ROLES.find((r) => r.key === k)?.title.split(" / ")[0] ?? k;
+/** Homemaker is an "only" role: it cannot be combined with business or any other role (BECCI review, 2026-12-12). */
+export const HOMEMAKER_ONLY = "Homemaker can't be combined with other roles. Choose Homemaker on its own, or remove it.";
+export const exclusiveToggle = (sel: string[], k: string): string[] =>
+  sel.includes(k) ? sel.filter((x) => x !== k) : k === "homemaker" ? ["homemaker"] : [...sel.filter((x) => x !== "homemaker"), k];
 export const isRole = (k: string): k is RoleKey => ROLES.some((r) => r.key === k);
+/** Where the professional profile for a role is filled in (step 4 of the member journey). */
+export const profileHref = (role: string | undefined) => (!role || !isRole(role) ? "/onboarding/profession" : role === "business" ? "/businesses/new" : `/onboarding/${role}`);
 
 // Figma B2 "What would help you most from BECCI?" — groups shown depend on chosen roles.
 export const ASPIRATION_GROUPS: { title: string; roles: RoleKey[] | "all"; options: string[] }[] = [
@@ -38,6 +44,16 @@ export const fmtMobile = (m: string) => (m.length === 10 ? `+91 ${m.slice(0, 5)}
 
 // Development-only test OTP. Never accepted when APP_ENV=production; requires explicit opt-in outside `next dev`.
 export const TEST_OTP = "1234";
+/** Test numbers (TEST_MOBILES, comma-separated) — only these accept the fixed 6-digit code in TEST_MOBILE_OTP, in
+ * any environment. Every other number always gets a real SMS code. The fixed code is never 1234 and never logged. */
+export function testMobiles(): string[] {
+  return (process.env.TEST_MOBILES || "").split(/[\s,]+/).filter((m) => /^[6-9]\d{9}$/.test(m));
+}
+export const isTestMobile = (mobile: string) => testMobiles().includes(mobile);
+export function testMobileCodeOk(mobile: string, code: string) {
+  const fixed = (process.env.TEST_MOBILE_OTP || "").trim();
+  return /^\d{6}$/.test(fixed) && isTestMobile(mobile) && code.trim() === fixed;
+}
 export function testOtpEnabled() {
   if (process.env.APP_ENV === "production") return false;
   return process.env.NODE_ENV === "development" || process.env.ALLOW_TEST_OTP === "true";

@@ -4,17 +4,21 @@ import { ButtonLink, Icon, StatusPill, type Tone } from "@/design/ui";
 import { requireMember } from "@/lib/auth";
 import { membershipLabel } from "@/lib/member-view";
 import { formatMemberNo } from "@/lib/membership";
+import { getOff } from "@/lib/visibility-server";
+import { offFeature } from "@/lib/visibility";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-export function InvoicesFrame({ title, lead, active, actions, children }: { title: string; lead?: string; active: "list" | "customers" | "settings" | null; actions?: React.ReactNode; children: React.ReactNode }) {
-  const tabs = [["list", "Invoices", "/invoices"], ["customers", "Customers", "/invoices/customers"], ["settings", "Business details", "/invoices/settings"]] as const;
+export async function InvoicesFrame({ title, lead, active, actions, children }: { title: string; lead?: string; active: "list" | "quotes" | "customers" | "reports" | "settings" | null; actions?: React.ReactNode; children: React.ReactNode }) {
+  const off = await getOff();
+  const tabs = ([["list", "Invoices", "/invoices"], ["quotes", "Quotations", "/quotes"], ["customers", "Customers", "/invoices/customers"], ["reports", "Reports", "/invoices/reports"], ["settings", "Business details", "/invoices/settings"]] as const)
+    .filter(([, , href]) => !offFeature(href, off));
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 px-4 pb-12 pt-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex max-w-[680px] flex-col gap-1">
-            <p className="t-label-s text-text-tertiary">GST invoicing</p>
+            <p className="t-label-s text-text-tertiary lg:hidden">GST invoicing</p>
             <h1 className="page-title">{title}</h1>
             {lead && <p className="t-body-m text-text-secondary">{lead}</p>}
           </div>
@@ -45,7 +49,7 @@ export async function NoAccess() {
     : ["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status) ? { why: "BECCI has asked for more information on your application.", step: m.statusNote || "Update your application and resubmit it for review.", href: "/app", cta: "Update application" }
     : m.status === "TEMPORARY" ? { why: "You have a Digital Passport but have not applied for BECCI membership yet.", step: "Apply for membership. Invoicing opens once BECCI approves it.", href: "/apply", cta: "Apply for membership" }
     : ["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(m.status) ? { why: "Your application is with BECCI for review.", step: "There is nothing to do right now. Invoicing opens automatically once BECCI approves your membership.", href: "/profile", cta: "View membership status" }
-    : m.status === "EXPIRED" ? { why: "Your membership term has ended.", step: "Renew your membership to issue invoices again. Invoices you already issued are kept.", href: "/profile", cta: "View membership and renewal" }
+    : m.status === "EXPIRED" ? { why: "Your membership term has ended.", step: "Renew your membership to issue invoices again. Invoices you already issued are kept.", href: "/upgrade", cta: "Renew online" }
     : ["REJECTED", "HOLD"].includes(m.status) ? { why: m.status === "HOLD" ? "Your membership is suspended." : "Your application was not approved.", step: "Contact the BECCI membership desk to understand the next step.", href: "/support", cta: "Contact support" }
     : { why: "Your membership application is not complete.", step: "Complete and submit your application. Invoicing opens once BECCI approves it.", href: "/app", cta: "Continue application" };
   return (
@@ -83,12 +87,13 @@ export async function NoAccess() {
   );
 }
 
-const S: Record<string, [Tone, string]> = { draft: ["neutral", "Draft"], unpaid: ["info", "Unpaid"], partial: ["info", "Part paid"], overdue: ["warning", "Overdue"], paid: ["success", "Paid"], credit: ["self", "Credit note"], cancelled: ["error", "Cancelled"] };
+const S: Record<string, [Tone, string]> = { draft: ["neutral", "Draft"], unpaid: ["info", "Unpaid"], partial: ["info", "Part paid"], overdue: ["warning", "Overdue"], paid: ["success", "Paid"], credit: ["self", "Credit note"], cancelled: ["error", "Cancelled"],
+  sent: ["info", "Sent"], accepted: ["success", "Accepted"], declined: ["error", "Declined"], expired: ["warning", "Expired"], invoiced: ["self", "Invoiced"] };
 export function InvoiceStatus({ s }: { s: string }) {
   const [tone, label] = S[s] ?? S.draft;
   return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
-  return <Link href={href} className="t-label-s inline-flex items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />{label}</Link>;
+  return <Link href={href} className="t-label-s inline-flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />{label}</Link>;
 }

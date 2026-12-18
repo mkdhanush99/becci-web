@@ -22,8 +22,8 @@ export default async function Privacy() {
   const passport = p.status === "hidden" ? "hidden" : p.audience === "members" ? "members" : "public";
   return <PrivacyForm
     passport={passport}
-    person={{ name: me.name, mobile: maskMobile(me.mobile), email: me.email || "Not added", roles: roles.length, education: profiles.student?.institution ? String(profiles.student.institution) : null, skills, asp, networkingSet: !!bdp.networking }}
-    initial={{ headline: pr.headline ?? "public", education: pr.education ?? "public", skills: pr.skills ?? "public", mobile: pr.mobile ?? "request", email: pr.email ?? "private",
+    person={{ name: me.name, mobile: maskMobile(me.mobile), email: me.email || "Not added", roles: roles.length, education: profiles.student?.institution ? String(profiles.student.institution) : null, skills, asp, networkingSet: !!bdp.networking, hasPhoto: !!(bdp.photo as { id?: string } | undefined)?.id }}
+    initial={{ headline: pr.headline ?? "public", education: pr.education ?? "public", skills: pr.skills ?? "public", mobile: pr.mobile ?? "request", email: pr.email ?? "private", photo: pr.photo === "public" ? "public" : "members",
       businesses: Object.fromEntries(biz.map((b) => [b.id, { visibility: (b.visibility === "members" ? "members" : "public") as Vis, contact: ((b.d.emailVis === "private" ? "private" : "request")) as Vis }])) }}
     businesses={biz.map((b) => ({ id: b.id, name: b.name, regs: Object.keys(b.d.regs ?? {}).length, hasPan: !!b.d.regs?.pan }))} />;
 }

@@ -17,6 +17,8 @@ model Community {
   reference  String   @default("")
   active     Boolean  @default(true)
   verifiedAt DateTime @default(now())
+  datasetId  Int? // CommunityDataset this row came from (source, version, import date)
+  entryNo    String   @default("") // entry number in the source list, as printed
   members    Member[]
 
   @@unique([name, state])
@@ -26,7 +28,10 @@ model Category {
   id       Int      @id @default(autoincrement())
   name     String   @unique
   fee      Int      @default(0)
+  term     String   @default("annual") // annual | lifetime (lifetime: no end date, never renews)
+  payUrl   String   @default("") // Cashfree Payment Form link; when set, members pay there instead of the API checkout
   features String   @default("") // comma list of feature keys
+  upkeepFee Int     @default(0) // lifetime plans: yearly maintenance fee (Associate ₹500); 0 = none
   members  Member[]
 }
 
@@ -49,11 +54,22 @@ model Member {
   // Admin console (Figma U0/U7). adminRole only applies when role = "admin".
   adminRole        String     @default("") // super_admin | membership_officer | moderator | data_steward | support | auditor
   adminActive      Boolean    @default(true)
+  // Admin jurisdiction (state_admin / district_admin only). JSON arrays: ["Telangana"] and ["Telangana/Hyderabad"].
+  adminStates      String     @default("[]")
+  adminDistricts   String     @default("[]")
+  // Member location, kept in step with data.reg.state / data.reg.district by the db client (src/lib/db.ts).
+  state            String     @default("")
+  district         String     @default("")
   mfaSecret        String     @default("") // TOTP secret, AES-GCM encrypted; set at enrolment
   mfaAt            DateTime? // enrolment confirmed
   mfaLastStep      Int        @default(0) // last accepted TOTP time-step (replay protection)
   mfaFails         Int        @default(0)
   mfaLockedUntil   DateTime?
+  loginId          String?    @unique // staff ID for admins without a mobile number (not for Super admins)
+  passwordHash     String     @default("") // scrypt; only for staff ID sign-in
+  passwordTemp     Boolean    @default(false) // set by a Super admin: must be changed at the next sign-in
+  pwFails          Int        @default(0)
+  pwLockedUntil    DateTime?
   data             String     @default("{}") // remaining form fields as JSON
   community        Community? @relation(fields: [communityId], references: [id])
   communityId      Int?
@@ -67,10 +83,13 @@ model Member {
   emailVis         String     @default("masked")
   publicConsent    Boolean    @default(false) // may show name on public achievements
   invitedBy        String     @default("") // Invitation.token used to apply
+  refCode          String?    @unique // the member's own invite link code (/r/{code})
+  referredBy       String     @default("") // Member.id whose invite link this member joined through
   // Membership term (membership management). memberSince = first activation; validFrom/validUntil = current term.
   memberSince      DateTime?
   validFrom        DateTime?
   validUntil       DateTime?
+  upkeepUntil      DateTime? // lifetime (Associate) members: yearly maintenance paid through this day
   certificateAt    DateTime? // first certificate issue (the PDF is generated on request, never stored)
   // Direct messages: presence and read receipts are reciprocal (turn one off and you stop seeing others').
   lastActiveAt     DateTime?
@@ -78,6 +97,8 @@ model Member {
   dmReceipts       Boolean    @default(true)
   createdAt        DateTime   @default(now())
   sessions         Session[]
+
+  @@index([state, district])
 }
 
 model Otp {
@@ -260,6 +281,7 @@ model Chapter {
   rhythm      String          @default("") // e.g. "Second Saturday, 10:00 am"
   venue       String          @default("")
   joinMode    String          @default("approval") // open | approval
+  bizSeats    Int             @default(0) // Biz Connect seats in this chapter; 0 = no limit
   status      String          @default("active") // forming | active | closed
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
@@ -610,24 +632,135 @@ model CatalogueItem {
 // Membership management: payments received offline and recorded by the Secretariat (no gateway).
 // Never deleted: a wrong entry is voided with a reason, so receipts stay traceable.
 model Payment {
-  id         String    @id @default(cuid())
-  memberId   String
-  receiptNo  String    @unique // BECCI-RCPT-2026-000001
-  amount     Int // rupees
-  method     String // cash | upi | bank | cheque | other
-  reference  String    @default("") // UTR, cheque number…
-  paidOn     DateTime
-  purpose    String // joining | renewal | other
-  periodFrom DateTime?
-  periodTo   DateTime?
-  note       String    @default("")
-  recordedBy String
-  voidedAt   DateTime?
-  voidedBy   String?
-  voidReason String    @default("")
-  createdAt  DateTime  @default(now())
+  id          String    @id @default(cuid())
+  memberId    String
+  receiptNo   String    @unique // BECCI-RCPT-2026-000001
+  amount      Int // rupees
+  method      String // cash | upi | bank | cheque | other
+  reference   String    @default("") // UTR, cheque number…
+  paidOn      DateTime
+  purpose     String // joining | renewal | other
+  periodFrom  DateTime?
+  periodTo    DateTime?
+  note        String    @default("")
+  recordedBy  String
+  // Payment confirmation for certificate issuance: a payment the Secretariat records is confirmed by that admin;
+  // an online (Cashfree-verified) payment is confirmed when an admin confirms it (or automatically, if the
+  // certificate policy allows). See docs/BECCI_CERTIFICATE_ISSUANCE_WORKFLOW.md.
+  confirmedAt DateTime?
+  confirmedBy String    @default("")
+  voidedAt    DateTime?
+  voidedBy    String?
+  voidReason  String    @default("")
+  createdAt   DateTime  @default(now())
 
   @@index([memberId, paidOn])
+}
+
+// Online membership payments through Cashfree. One row per checkout attempt; the Payment receipt is written only
+// after the order is confirmed PAID by Cashfree's Get Order API (webhook or return page), never from the browser.
+model MembershipOrder {
+  id          String    @id @default(cuid())
+  orderId     String    @unique // sent to Cashfree as order_id
+  memberId    String
+  categoryId  Int
+  purpose     String // joining | renewal | upgrade
+  amount      Int // rupees payable
+  fee         Int // category fee before any waiver
+  status      String    @default("CREATED") // CREATED | PAID | FAILED | USER_DROPPED | EXPIRED
+  cfOrderId   String    @default("")
+  cfPaymentId String    @default("")
+  method      String    @default("") // payment_group reported by Cashfree (upi, credit_card, net_banking…)
+  paymentId   String? // Payment.id once paid
+  failReason  String    @default("")
+  paidAt      DateTime?
+  createdBy   String    @default("") // staff member who generated the payment link ("" = the member started it)
+  payToken    String?   @unique // official payment link token (/pay/membership/<token>)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([memberId, createdAt])
+  @@index([createdBy, createdAt])
+}
+
+// Biz Connect: the annual business networking membership. Admission only through the backend (apply → contact →
+// approve with chapter and business category → official payment link → active for 12 months). One row per member.
+model BizConnect {
+  id               String    @id @default(cuid())
+  memberId         String    @unique
+  status           String    @default("applied") // applied | contacted | approved | rejected | withdrawn | active | expired
+  businessId       String    @default("")
+  businessName     String    @default("")
+  businessCategory String    @default("")
+  state            String    @default("")
+  district         String    @default("")
+  city             String    @default("")
+  note             String    @default("") // applicant's note
+  chapterId        Int?
+  officerId        String    @default("") // staff member handling the application
+  decisionNote     String    @default("")
+  decidedBy        String    @default("")
+  decidedAt        DateTime?
+  validFrom        DateTime?
+  validUntil       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([chapterId, businessCategory])
+}
+
+// Membership development: every contact with a member about upgrading or renewing (staff or Chapter Head).
+model MemberContact {
+  id        Int      @id @default(autoincrement())
+  memberId  String
+  staffId   String
+  channel   String // call | whatsapp | sms | email | visit
+  discussed String // affiliate | associate | upkeep | bizconnect | renewal
+  response  String // interested | not_now | not_interested | no_answer | link_sent | paid | do_not_call
+  note      String   @default("")
+  orderId   String   @default("") // MembershipOrder.orderId when a payment link was generated
+  createdAt DateTime @default(now())
+
+  @@index([memberId, createdAt])
+  @@index([staffId, createdAt])
+}
+
+// Biz Connect weekly event charges, collected monthly by the Chapter Head. Never deleted; voided with a reason.
+model EventCharge {
+  id          String    @id @default(cuid())
+  receiptNo   String    @unique // BECCI-EVT-2026-000001
+  chapterId   Int
+  memberId    String
+  month       String // YYYY-MM the charges cover
+  amount      Int // rupees
+  method      String // cash | upi | bank | cheque | other
+  reference   String    @default("")
+  note        String    @default("")
+  collectedBy String
+  voidedAt    DateTime?
+  voidedBy    String    @default("")
+  voidReason  String    @default("")
+  createdAt   DateTime  @default(now())
+
+  @@index([chapterId, month])
+  @@index([memberId, month])
+}
+
+// The complimentary Marketplace listing (Associate and Biz Connect). Shown while the member's entitlement lasts.
+model MarketAd {
+  id          String   @id @default(cuid())
+  memberId    String   @unique
+  businessId  String   @default("")
+  title       String
+  description String
+  status      String   @default("pending") // pending | approved | rejected
+  modNote     String   @default("")
+  decidedBy   String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
 }
 
 // Enquiries (Figma Q1–Q3): messages sent to a member through their Passport. The sender may be a visitor
@@ -780,6 +913,7 @@ model InvoiceProfile {
   accent       String   @default("navy")
   prefix       String   @default("INV")
   creditPrefix String   @default("CN")
+  quotePrefix  String   @default("QT")
   dueDays      Int      @default(15)
   bankName     String   @default("")
   bankAccount  String   @default("")
@@ -818,7 +952,10 @@ model InvoiceCounter {
 model Invoice {
   id            String           @id @default(cuid())
   memberId      String
-  kind          String           @default("invoice") // invoice | credit (credit note against originalId)
+  kind          String           @default("invoice") // invoice | credit (credit note against originalId) | quote (quotation; never a tax document)
+  quoteStatus   String           @default("") // quotes only: "" (draft/sent) | accepted | declined
+  convertedId   String? // quote → the invoice made from it
+  fromQuoteId   String? // invoice → the quotation it was made from
   status        String           @default("draft") // draft | issued
   number        String? // assigned on issue: PREFIX/26-27/0001 (credit notes: CN/26-27/0001)
   originalId    String? // credit note → the invoice it adjusts
@@ -860,6 +997,7 @@ model Invoice {
   @@index([memberId, status, invoiceDate])
   @@index([originalId])
   @@index([payToken])
+  @@index([memberId, kind])
 }
 
 model InvoiceItem {
@@ -964,4 +1102,541 @@ model SchemeApplicationLog {
   at            DateTime          @default(now())
 
   @@index([applicationId, at])
+}
+
+// No longer written: members apply as customers on BECCI's IndiaSales storefront (see FinanceCategory).
+// Kept so existing databases sync without dropping a table.
+model PartnerLink {
+  id            Int       @id @default(autoincrement())
+  memberId      String
+  provider      String // "gromo"
+  environment   String // staging | production
+  state         String // linked | conflict_409
+  partnerUserId String    @default("")
+  consentAt     DateTime
+  linkedAt      DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([memberId, provider, environment])
+}
+
+// Financial Services: which IndiaSales storefront categories members see, and in what order (admin-chosen).
+model FinanceCategory {
+  slug      String   @id // storefront path, e.g. business-loan
+  enabled   Boolean  @default(true)
+  sort      Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+// Where a community list came from. "official" = imported from a government source (NCBC Central List or a state
+// Government Order) by an authorised officer with the source URL and publication date; "secondary" = BECCI-supplied
+// data that cites official sources but was not re-checked against them on import.
+model CommunityDataset {
+  id          Int      @id @default(autoincrement())
+  title       String
+  sourceKind  String // official | secondary
+  sourceUrl   String   @default("")
+  publishedOn String   @default("") // publication / notification date as printed on the source
+  version     String   @default("") // notification number or version label
+  checksum    String   @default("") // sha256 of the imported file
+  rows        Int      @default(0)
+  notes       String   @default("")
+  importedBy  String   @default("")
+  importedAt  DateTime @default(now())
+}
+
+// Community eligibility verification — separate from the member's declaration (Member.communityId + reg.communityDeclaration)
+// and from business KYB (VerificationRequest). A record exists only once the member submits a supporting document.
+model CommunityVerification {
+  id          String                       @id @default(cuid())
+  ref         String                       @unique // CV-YYYY-NNNNNN
+  memberId    String
+  communityId Int?
+  declared    String // community as declared when submitted
+  state       String // state of the declaration (full name)
+  docId       String // Document (kind community_certificate), private; officers only
+  status      String                       @default("pending") // pending | under_review | info_required | verified | rejected | withdrawn
+  note        String                       @default("") // latest note shown to the member
+  reviewerId  String                       @default("")
+  reviewedAt  DateTime?
+  createdAt   DateTime                     @default(now())
+  updatedAt   DateTime                     @updatedAt
+  events      CommunityVerificationEvent[]
+
+  @@index([memberId])
+  @@index([status])
+}
+
+model CommunityVerificationEvent {
+  id             Int                   @id @default(autoincrement())
+  verificationId String
+  verification   CommunityVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  status         String
+  note           String                @default("")
+  actorId        String // member id, admin id
+  at             DateTime              @default(now())
+
+  @@index([verificationId])
+}
+
+// Initial membership fee waiver (Phase E). Settings are versioned: every save adds a row; the highest version is
+// current. Off by default; enabling needs BECCI's approval reference. No amount or rule is preset.
+model FeeWaiverPolicy {
+  id          Int      @id @default(autoincrement())
+  version     Int      @unique
+  enabled     Boolean  @default(false)
+  title       String   @default("")
+  mode        String   @default("full") // full | percent | amount
+  value       Int      @default(0) // percent (1–100) or rupees, by mode
+  categories  String   @default("[]") // JSON array of Category ids the waiver covers
+  windowFrom  String   @default("") // YYYY-MM-DD: applications submitted on or after (optional)
+  windowTo    String   @default("") // YYYY-MM-DD: applications submitted on or before (optional)
+  cap         Int? // most waivers under this version (optional)
+  approvalRef String   @default("") // committee resolution / approval reference
+  approvedOn  String   @default("")
+  note        String   @default("")
+  createdBy   String
+  createdAt   DateTime @default(now())
+}
+
+// A waiver applied to one member's initial (joining) fee. Never a payment: payments stay in Payment.
+model FeeWaiver {
+  id            String   @id @default(cuid())
+  memberId      String   @unique // at most one initial waiver per member
+  source        String // policy | manual
+  policyVersion Int?
+  categoryId    Int
+  originalFee   Int // rupees
+  waived        Int
+  payable       Int
+  reason        String   @default("")
+  appliedBy     String
+  appliedAt     DateTime @default(now())
+}
+
+// ── Signature growth features (additive). See docs/BECCI_GROWTH_FEATURES_ARCHITECTURE.md ──
+
+// Opportunity Exchange: member-published business opportunities, moderated before publication.
+model Opportunity {
+  id               String    @id @default(cuid())
+  ref              String    @unique // OPP-2026-000001
+  ownerId          String
+  title            String
+  category         String // see OPP_CATEGORIES in src/lib/exchange-opportunity.ts
+  description      String
+  organisation     String
+  state            String
+  district         String    @default("")
+  location         String    @default("")
+  industry         String
+  capability       String
+  estimate         String    @default("") // optional quantity or value, as the owner wrote it
+  eligibility      String    @default("")
+  closesOn         String // YYYY-MM-DD (India)
+  contactPref      String    @default("platform") // platform | message
+  visibility       String    @default("members") // members | active
+  source           String    @default("member") // member | external
+  sourceUrl        String    @default("")
+  officialVerified Boolean   @default(false) // set only by a moderator with a reference
+  verifiedNote     String    @default("")
+  verifiedBy       String    @default("")
+  verifiedAt       DateTime?
+  status           String    @default("draft") // draft | submitted | under_review | info_required | published | responses | closed | expired | withdrawn | rejected | suspended
+  statusNote       String    @default("") // latest note to the owner (clarification, rejection, suspension)
+  version          Int       @default(0)
+  submittedAt      DateTime?
+  publishedAt      DateTime?
+  closedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, closesOn])
+  @@index([ownerId])
+  @@index([state, district])
+}
+
+model OpportunityEvent {
+  id            Int      @id @default(autoincrement())
+  opportunityId String
+  actorId       String
+  from          String
+  to            String
+  note          String   @default("")
+  at            DateTime @default(now())
+
+  @@index([opportunityId, at])
+}
+
+model OpportunityResponse {
+  id            String   @id @default(cuid())
+  opportunityId String
+  memberId      String
+  kind          String // interest | proposal
+  capability    String   @default("")
+  message       String
+  quantity      String   @default("")
+  timeline      String   @default("")
+  status        String   @default("sent") // sent | shortlisted | declined | withdrawn
+  ownerNote     String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([opportunityId, memberId])
+  @@index([memberId])
+}
+
+model OpportunitySave {
+  id            Int      @id @default(autoincrement())
+  memberId      String
+  opportunityId String
+  createdAt     DateTime @default(now())
+
+  @@unique([memberId, opportunityId])
+}
+
+// Supporting documents for opportunities, consortiums and outcomes (file in Document; access checked per scope).
+model GrowthDocument {
+  id         String    @id @default(cuid())
+  scope      String // opportunity | consortium | outcome
+  scopeId    String
+  documentId String    @unique
+  label      String    @default("")
+  uploadedBy String
+  consentAt  DateTime? // explicit consent to share with the scope's audience
+  createdAt  DateTime  @default(now())
+
+  @@index([scope, scopeId])
+}
+
+// Consortium Builder: members join voluntarily to pursue larger business together. No money, contracts or
+// commitments are created here; members execute their own agreements.
+model Consortium {
+  id            String   @id @default(cuid())
+  ref           String   @unique // CON-2026-000001
+  leadId        String
+  name          String
+  purpose       String
+  opportunityId String? // Opportunity Exchange item this consortium pursues (optional)
+  capabilities  String   @default("[]") // JSON array of required capabilities
+  coverage      String   @default("") // geographic coverage
+  timeline      String   @default("")
+  visibility    String   @default("open") // open (listed to members) | invite (invited members only)
+  status        String   @default("draft") // draft | open | forming | formed | completed | cancelled | suspended
+  statusNote    String   @default("")
+  version       Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, visibility])
+  @@index([leadId])
+  @@index([opportunityId])
+}
+
+model ConsortiumMember {
+  id             String    @id @default(cuid())
+  consortiumId   String
+  memberId       String
+  businessId     String? // the participant's business, chosen by them
+  role           String    @default("") // proposed role, set by the lead
+  responsibility String    @default("")
+  contribution   String    @default("") // what the member offers (join requests)
+  status         String // invited | requested | accepted | declined | left | removed
+  invitedBy      String    @default("")
+  message        String    @default("")
+  ackAt          DateTime? // acknowledged: voluntary, no commitment, own agreements
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([consortiumId, memberId])
+  @@index([memberId, status])
+}
+
+model ConsortiumEvent {
+  id           Int      @id @default(autoincrement())
+  consortiumId String
+  actorId      String
+  action       String
+  note         String   @default("")
+  at           DateTime @default(now())
+
+  @@index([consortiumId, at])
+}
+
+// ---- Business Impact Ledger (growth features Phase 4) ----
+// Member-recorded business outcomes. Only status "verified" counts towards verified totals, and only verifiedValue /
+// verifiedJobs (set by the reviewer) are summed. Self-reported figures are never presented as verified.
+model BusinessOutcome {
+  id            String    @id @default(cuid())
+  ref           String    @unique // OUT-2026-000001
+  memberId      String
+  type          String // order | supply | partnership | jv | employment | investment | other
+  title         String
+  details       String    @default("")
+  outcomeDate   String // YYYY-MM-DD (IST)
+  value         Int       @default(0) // ₹, self-reported
+  jobs          Int       @default(0) // self-reported
+  customers     Int       @default(0) // self-reported
+  counterparty  String    @default("") // business name as written by the member
+  source        String    @default("direct") // direct | referral | enquiry | opportunity | consortium
+  parties       String    @default("[]") // JSON member ids involved besides the owner (reviewer conflict check)
+  evidenceNote  String    @default("")
+  status        String    @default("draft") // draft | submitted | under_review | verified | rejected | info_required | withdrawn
+  reviewNote    String    @default("")
+  reviewerId    String    @default("")
+  verifiedValue Int       @default(0)
+  verifiedJobs  Int       @default(0)
+  state         String    @default("") // snapshot of the member's location and sector at submission
+  district      String    @default("")
+  industry      String    @default("")
+  chapterId     Int?
+  version       Int       @default(0)
+  submittedAt   DateTime?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([memberId, status])
+  @@index([status, state, district])
+}
+
+// What an outcome came from. claimKey ("<kind>:<id>:<type>") is unique, so one transaction is claimed once per outcome
+// type; it is cleared when the outcome is rejected or withdrawn so it can be claimed again correctly.
+model OutcomeLink {
+  id        String  @id @default(cuid())
+  outcomeId String
+  kind      String // referral | enquiry | opportunity | consortium
+  ref       String // the linked record's id
+  label     String  @default("")
+  claimKey  String? @unique
+
+  @@index([outcomeId])
+  @@index([kind, ref])
+}
+
+model OutcomeEvent {
+  id        String   @id @default(cuid())
+  outcomeId String
+  actorId   String
+  from      String   @default("")
+  to        String   @default("")
+  note      String   @default("")
+  at        DateTime @default(now())
+
+  @@index([outcomeId, at])
+}
+
+// Membership certificates (docs/BECCI_CERTIFICATE_ISSUANCE_WORKFLOW.md). One row per issued certificate; the PDF is
+// rendered on request from this snapshot, so the same record always produces the same document. The public
+// verification page reads this record (never the PDF), so a revoked certificate stops verifying at once.
+model MembershipCertificate {
+  id             String    @id @default(cuid())
+  certNo         String    @unique // BECCI-CERT-2026-000001
+  token          String    @unique // 32-char random, used in the public verification URL (never a database id)
+  memberId       String
+  current        String?   @unique // = memberId while this is the member's current certificate (one per member)
+  memberNo       String // snapshot: BECCI-001234
+  name           String
+  category       String
+  term           String    @default("annual") // annual | lifetime
+  designation    String    @default("") // member's role in the business, from its constitution (Proprietor, Partner, Director …)
+  businessName   String    @default("") // primary business (a verified one first)
+  businessDetails String   @default("") // category · constitution · city of that business
+  issuedOn       DateTime
+  validFrom      DateTime?
+  validUntil     DateTime? // null: lifetime (no end date) at issue time
+  basis          String // payment | waiver
+  paymentId      String?
+  waiverId       String?
+  status         String    @default("ISSUED") // ISSUED | REVOKED | SUPERSEDED
+  issuedBy       String
+  revokedAt      DateTime?
+  revokedBy      String    @default("")
+  revokeReason   String    @default("")
+  reissueOf      String? // previous certificate id, when this one replaces it
+  reissueReason  String    @default("")
+  deliveryStatus String    @default("pending") // pending | sent | failed | skipped
+  deliveryDetail String    @default("")
+  deliveredAt    DateTime?
+  sendCount      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([memberId, createdAt])
+  @@index([status, createdAt])
+  @@index([deliveryStatus])
+}
+
+// Certificate wording, signatory and issuance policy (one row, id 1), edited in Admin → Certificates → Settings.
+model CertificateConfig {
+  id                Int      @id @default(1)
+  heading           String   @default("Certificate of Membership")
+  declaration       String   @default("has been duly admitted as a member of")
+  recognition       String   @default("in recognition of their membership in the organisation and participation in its business and professional community.")
+  validityStatement String   @default("Valid subject to the current membership status recorded in the official BECCI membership verification system.")
+  signatoryName     String   @default("") // shown only when set by a super admin; no signature image is ever drawn
+  signatoryTitle    String   @default("")
+  autoIssueOnline   Boolean  @default(false) // false: an admin confirms Cashfree payments before a certificate is issued
+  issueOnWaiver     Boolean  @default(true) // an approved full fee waiver can lead to a certificate (basis: waiver)
+  autoEmail         Boolean  @default(true) // email the certificate as soon as it is issued
+  updatedBy         String   @default("")
+  updatedAt         DateTime @updatedAt
+}
+
+// ── BECCI Engine integration (docs/BECCI_ENGINE_INTEGRATION.md) ─────────────────────────────────────────────────────
+// Permanent local copy of tenders, opportunities and schemes from the BECCI Engine (becci-api). The portal reads only
+// these tables, so browsing keeps working when the Engine is down. Rows are never deleted by a sync: a record missing
+// from a complete feed gets missingSince; administrators retire (hide) records explicitly.
+model EngineRecord {
+  id               String    @id // Engine record id
+  kind             String // tender | opportunity | scheme
+  slug             String    @default("")
+  title            String
+  summary          String    @default("")
+  category         String    @default("") // Engine category (tender, job, funding…) or scheme type
+  procurement      String    @default("") // Goods | Services | Works… (tenders)
+  state            String    @default("") // "" = national / central
+  district         String    @default("")
+  scope            String    @default("") // national | state | district
+  industry         String    @default("")
+  authority        String    @default("")
+  department       String    @default("")
+  source           String    @default("") // publisher / portal
+  refNo            String    @default("")
+  publishedOn      String    @default("") // YYYY-MM-DD
+  deadline         String    @default("") // YYYY-MM-DD, "" when not published
+  status           String    @default("") // Engine status: open | closing_soon | upcoming | closed | ongoing | expired…
+  originalUrl      String    @default("")
+  applyUrl         String    @default("")
+  communities      String    @default("") // scheme community eligibility (display; used for ranking only with consent)
+  categories       String    @default("") // scheme categories, " | " separated
+  search           String    @default("") // lower-case search text
+  data             String // full Engine JSON
+  checksum         String
+  version          Int       @default(1)
+  hidden           Boolean   @default(false) // retired / hidden by an administrator
+  hiddenNote       String    @default("")
+  engineVerifiedAt String    @default("")
+  engineUpdatedAt  String    @default("")
+  firstSeenAt      DateTime  @default(now())
+  lastSyncedAt     DateTime  @default(now())
+  missingSince     DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([kind, hidden, deadline])
+  @@index([kind, state])
+  @@index([refNo])
+}
+
+model EngineRecordVersion {
+  id       Int      @id @default(autoincrement())
+  recordId String
+  version  Int
+  checksum String
+  data     String
+  at       DateTime @default(now())
+
+  @@index([recordId, version])
+}
+
+model EngineSyncRun {
+  id         Int       @id @default(autoincrement())
+  feed       String // tenders | opportunities | schemes
+  trigger    String // cron | admin:<id> | test
+  status     String    @default("running") // running | ok | partial | failed
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  fetched    Int       @default(0)
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  unchanged  Int       @default(0)
+  missing    Int       @default(0)
+  failed     Int       @default(0)
+  assets     Int       @default(0)
+  error      String    @default("")
+  log        String    @default("[]") // [{id, error}] for failed records (retried on the next run)
+
+  @@index([feed, startedAt])
+}
+
+model EngineAsset {
+  id           String    @id // Engine asset id
+  recordId     String
+  assetType    String // logo | banner | guideline_pdf
+  title        String    @default("")
+  mime         String    @default("")
+  size         Int       @default(0)
+  sha256       String    @default("")
+  file         String    @default("") // stored file name under UPLOAD_DIR/engine
+  originalUrl  String    @default("")
+  attribution  String    @default("")
+  placeholder  Boolean   @default(false)
+  downloadedAt DateTime?
+  error        String    @default("")
+
+  @@index([recordId])
+}
+
+model EngineInteraction {
+  id         Int       @id @default(autoincrement())
+  memberId   String
+  recordId   String
+  saved      Boolean   @default(false)
+  interest   String    @default("") // interested | not_interested | ""
+  note       String    @default("")
+  remindOn   String    @default("") // YYYY-MM-DD
+  remindedAt DateTime?
+  viewedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([memberId, recordId])
+  @@index([memberId, saved])
+  @@index([remindOn])
+}
+
+model EngineReport {
+  id         Int      @id @default(autoincrement())
+  memberId   String
+  recordId   String
+  message    String
+  status     String   @default("open") // open | resolved | dismissed
+  resolvedBy String   @default("")
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status])
+}
+
+model EngineSavedSearch {
+  id        Int      @id @default(autoincrement())
+  memberId  String
+  name      String
+  query     String // URL query string of /discover
+  notify     Boolean   @default(false)
+  notifiedAt DateTime? // new matches after this time are notified
+  createdAt  DateTime  @default(now())
+
+  @@index([memberId])
+}
+
+// Small key/value settings (curation weights). JSON values.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedBy String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+// Opens of a member's invite link (/r/{code}). One row per visitor per day; the visitor is a salted hash, never an IP.
+model ReferralOpen {
+  id         Int      @id @default(autoincrement())
+  referrerId String
+  visitor    String
+  day        String // YYYY-MM-DD
+  createdAt  DateTime @default(now())
+
+  @@unique([referrerId, visitor, day])
+  @@index([referrerId, createdAt])
 }

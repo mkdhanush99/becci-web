@@ -22,14 +22,16 @@ export type PassportSource = {
   district: string;
   state: string;
   registeredAt: Date;
+  kyc?: boolean; // KYC (Aadhaar via DigiLocker) done: the verified tick; no KYC data is copied
   roles: string[];
   primaryRole: string;
   profiles: Record<string, Profile>;
   aspirations: string[];
   business?: BusinessSource | null;
   links?: StoredLink[]; // N1 digital presence (personal + business-owned)
+  photoUrl?: string | null; // profile photo: members only unless privacy.photo is "public"
   credentials?: Credential[]; // M1, self-declared
-  privacy?: { headline?: ItemVis; education?: ItemVis; skills?: ItemVis }; // P1 section-level choices
+  privacy?: { headline?: ItemVis; education?: ItemVis; skills?: ItemVis; photo?: ItemVis }; // P1 section-level choices
   networking?: Networking | null; // O1–O4; null = never configured (fall back to profile-derived lists)
 };
 /** Primary business (Business builder). Only masked registration values; contact fields are never copied. */
@@ -66,7 +68,7 @@ export function sourceOf(m: MemberSourceRow, business?: BusinessRow | null, item
   return {
     name: m.name, passportId: registrationId(m.tempNo, reg.state ?? "", m.submittedAt ?? m.createdAt),
     district: typeof reg.district === "string" ? reg.district : "", state: typeof reg.state === "string" ? reg.state : "",
-    registeredAt: m.submittedAt ?? m.createdAt, roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
+    registeredAt: m.submittedAt ?? m.createdAt, kyc: !!(reg.kyc?.verified || data.kyc?.verified), roles: Array.isArray(bdp.roles) ? bdp.roles : [], primaryRole: bdp.primaryRole ?? "",
     profiles: bdp.profiles ?? {}, aspirations: Array.isArray(bdp.aspirations) ? bdp.aspirations : [], business: businessSourceOf(business, items),
     links: Array.isArray(bdp.presence) ? bdp.presence : [], credentials: Array.isArray(bdp.credentials) ? bdp.credentials : [], privacy: bdp.privacy && typeof bdp.privacy === "object" ? bdp.privacy : {}, networking: bdp.networking && typeof bdp.networking === "object" ? bdp.networking : null,
   };
@@ -78,6 +80,15 @@ export const SECTION_LABELS: Record<PassportSectionKey, string> = {
   locations: "Locations", networking: "Networking", credentials: "Credentials", presence: "Digital presence", education: "Education", membersOnly: "For BECCI members",
 };
 export const SECTION_KEYS = Object.keys(SECTION_LABELS) as PassportSectionKey[];
+/** Where a member adds content for each section (existing editors only). */
+export const SECTION_ADD: Record<PassportSectionKey, { href: string; cta: string }> = {
+  about: { href: "/onboarding/profession", cta: "Add about you" }, enterprise: { href: "/businesses", cta: "Add your business" },
+  catalogue: { href: "/businesses", cta: "Add products" }, services: { href: "/onboarding/profession", cta: "Add services" },
+  hours: { href: "/businesses", cta: "Add hours" }, locations: { href: "/businesses", cta: "Add locations" },
+  networking: { href: "/networking", cta: "Add what you offer" }, credentials: { href: "/profile/credentials", cta: "Add credentials" },
+  presence: { href: "/presence", cta: "Add links" }, education: { href: "/onboarding/profession", cta: "Add education" },
+  membersOnly: { href: "/settings/privacy", cta: "Choose member-only details" },
+};
 // Sections fed by modules that are not built yet (Business builder, catalogue, credentials, presence).
 const LATER: Partial<Record<PassportSectionKey, string>> = {
   enterprise: "Add a business in My businesses", catalogue: "Add products in your business catalogue",
@@ -176,8 +187,9 @@ export function buildView(src: PassportSource, cfg: StoredConfig, audience: Audi
     person: {
       name: src.name, headline: allows(src.privacy?.headline ?? "public", audience) ? headline(src, lead, audience) : "BECCI member",
       place: [src.district, src.state].filter(Boolean).join(", ") || null,
-      avatarUrl: null, roles: allows(src.privacy?.headline ?? "public", audience) ? uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle) : [],
+      avatarUrl: allows(src.privacy?.photo === "public" ? "public" : "members", audience) ? src.photoUrl ?? null : null, roles: allows(src.privacy?.headline ?? "public", audience) ? uniq([lead, ...src.roles]).filter(Boolean).map(roleTitle) : [],
       registeredSince: src.registeredAt.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }),
+      verified: !!src.kyc,
     },
   };
   const ab = c.about.filter((x) => allows(x.vis, audience));

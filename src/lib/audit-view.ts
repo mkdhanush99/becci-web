@@ -16,6 +16,7 @@ export const ACTION_GROUPS: Record<string, { label: string; prefixes: string[] }
   messages: { label: "Direct messages", prefixes: ["dm.", "push."] },
   chapters: { label: "Chapters", prefixes: ["chapter."] },
   admins: { label: "admin access", prefixes: ["admin:", "adminuser:"] },
+  config: { label: "system configuration", prefixes: ["config:"] },
   export: { label: "export", prefixes: ["members:export", "audit:export", "export"] },
 };
 const RANGES: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
@@ -58,6 +59,7 @@ const HUMAN: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^event\.create$/, () => "Event created"], [/^event\.cancel$/, () => "Event cancelled"], [/^event\.qr_enable$/, () => "Shared check-in QR enabled"],
   [/^event\.checkin_pass$/, () => "Checked a member in (entry pass)"], [/^event\.checkin_admin$/, () => "Checked a member in (register)"],
   [/^event\.qr_checkin$/, () => "Checked in with the shared QR"], [/^event\.rsvp_going$/, () => "Registered for an event"], [/^event\.rsvp_declined$/, () => "Cancelled event registration"], [/^event\.rsvp_maybe$/, () => "Replied maybe to an event"],
+  [/^member:edit$/, () => "Edited member details"], [/^member:edit_mobile$/, () => "Changed a member's mobile"], [/^member:delete$/, () => "Deleted a member account"], [/^config:visibility$/, () => "Changed system configuration"],
   [/^enquiry:reply$/, () => "Replied to an enquiry"], [/^enquiry:closed$/, () => "Enquiry closed"], [/^enquiry:spam$/, () => "Enquiry reported as spam"], [/^enquiry:reopen$/, () => "Enquiry reopened"],
 ];
 export const humanAction = (a: string) => { for (const [re, f] of HUMAN) { const m = a.match(re); if (m) return f(m); } return a; };

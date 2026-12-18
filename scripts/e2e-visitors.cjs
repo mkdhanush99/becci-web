@@ -88,7 +88,7 @@ const SMS = process.env.SMS_CAPTURE_DIR || '/tmp/becci-sms';
 
     // Opt-out stops sending
     await v.goto(`${B}/invite/${me1.token}/stop`); await v.getByRole('button', { name: 'Stop invitations' }).click();
-    await v.getByText('You will not get more invitations').waitFor();
+    await v.getByRole('heading', { name: 'You will not get more invitations' }).waitFor();
     await db.invitation.update({ where: { id: me1.id }, data: { sentAt: new Date(Date.now() - 25 * 36e5) } });
     await m.reload(); await card('Meena Rao').getByRole('button', { name: /Send (again )?by email/ }).click();
     await m.getByText('This person asked BECCI not to send invitations.', { exact: false }).first().waitFor();

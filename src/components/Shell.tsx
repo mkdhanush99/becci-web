@@ -44,7 +44,7 @@ export default function Shell({ links, title, subtitle, logout, helpHref, childr
     </Link>
   );
   return (
-    <div className="bdp-legacy min-h-screen bg-canvas print:bg-white">
+    <div className="bdp-legacy min-h-dvh bg-canvas print:bg-white">
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col justify-between bg-white p-6 shadow-[0_1px_8px_rgba(0,0,0,0.04)] lg:flex print:hidden">
         <div className="flex min-h-0 flex-col gap-6">
           {Brand}

@@ -1,4 +1,5 @@
 import "server-only";
+import { avatarUrl } from "./avatar";
 // Digital Passport data service (M11). Pages read data only through these functions.
 // All privacy filtering happens here (via passport-filter) before data reaches any component.
 import { randomBytes } from "node:crypto";
@@ -8,12 +9,12 @@ import { audit, getMember, requireMember } from "./auth";
 import { emailMember } from "./email";
 import { renderPassportPdf } from "./pdf/passport-pdf";
 import { primaryBusiness } from "./business-server";
-import { buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
+import { SECTION_ADD, buildView, configFor, sourceOf as sourceOfRow, type Audience, type MemberSourceRow, type StoredConfig } from "./passport-filter";
 /** Member + primary business → filter input. */
 export async function sourceOf(m: MemberRow) {
   const b = await primaryBusiness(m.id);
   const items = b ? await db.catalogueItem.findMany({ where: { businessId: b.id, visibility: { not: "private" } }, orderBy: { position: "asc" } }) : [];
-  return sourceOfRow(m, b, items);
+  return { ...sourceOfRow(m, b, items), photoUrl: avatarUrl(m.id, m.data) };
 }
 import type { PassportConfig, PassportHub, PassportView } from "./passport-types";
 
@@ -115,12 +116,27 @@ const countItems = (v: PassportView) =>
 export async function getPassportHub(): Promise<PassportHub> {
   const me = await requireMember();
   const p = await ensurePassport(me);
-  const { view, built } = await assemble(me, p, "public");
+  const { view: publicView, built } = await assemble(me, p, "public");
   const src = await sourceOf(me);
   const members = buildView(src, cfgOf(p), "member").view as PassportView;
   const config = configFor(src, cfgOf(p));
-  const extra = countItems(members) - countItems(view);
+  const extra = countItems(members) - countItems(publicView);
+  // What the current audience actually sees, section by section (same rules as the live page).
+  // The hub previews this same view, so the preview never shows a view nobody gets.
+  const seen = (p.audience === "members" ? (await assemble(me, p, "member")).view : publicView) as PassportView;
+  const view = seen;
+  const off = new Set(cfgOf(p).off ?? []);
+  const visible = config.sections.map((sec) => {
+    const count = sec.count ?? 0;
+    const shown = !off.has(sec.key) && seen[sec.key as keyof PassportView] !== undefined;
+    const state = shown ? "shown" as const : count === 0 ? "empty" as const : off.has(sec.key) ? "hidden" as const : "restricted" as const;
+    const link = state === "hidden" ? { href: "/passport/configure", cta: "Show" }
+      : state === "restricted" ? { href: "/settings/privacy", cta: "Change in Privacy" }
+        : state === "empty" ? SECTION_ADD[sec.key] : { href: "/passport/configure", cta: "Edit" };
+    return { key: sec.key, label: sec.label, state, count, ...link };
+  });
   return {
+    visible,
     view, sharedCount: countItems(view), privateCount: built.privateCount,
     lastChanged: p.updatedAt.toISOString(),
     pdf: { lastGenerated: p.lastPdfAt?.toISOString() ?? null, pages: p.pdfPages, version: p.pdfVersion },

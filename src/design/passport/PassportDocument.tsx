@@ -1,5 +1,6 @@
 // Figma S2 Public Passport (16:2 desktop, 17:340 mobile), S2 student (40:1677 / 17:254), S3 member-only (40:2127 / 17:435).
 // Renders only what is in PassportView — the server has already filtered it for this viewer. Empty sections are omitted.
+import { VerifiedTick } from "@/design/VerifiedTick";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PassportSectionKey, PassportView } from "@/lib/passport-types";
@@ -20,7 +21,7 @@ export function PublicTopBar({ signedIn }: { signedIn: boolean }) {
 /** Page frame for public Passport routes (the Passport, its gates and the enquiry form): skip link, top bar, main. */
 export function PublicShell({ signedIn, children, skipLabel = "Skip to the Passport" }: { signedIn: boolean; children: ReactNode; skipLabel?: string }) {
   return (
-    <div className="bdp flex min-h-screen flex-col bg-bg-page">
+    <div className="bdp flex min-h-dvh flex-col bg-bg-page">
       <a href="#passport-main" className="t-label-m sr-only z-50 rounded-ds-md bg-bg-surface px-4 py-3 text-text-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-2">{skipLabel}</a>
       <PublicTopBar signedIn={signedIn} /><div id="passport-main" tabIndex={-1} className="flex-1 outline-none">{children}</div>
     </div>
@@ -51,7 +52,7 @@ export function PassportHeader({ view }: { view: PassportView }) {
               <span className="h-0.5 w-12 bg-signature-gold md:w-16" aria-hidden />
             </div>
             <div className="flex min-w-0 flex-col gap-2 md:-mt-6">
-              <h1 className="t-display-l break-words lg:text-[44px] lg:leading-[52px]">{p.name}</h1>
+              <h1 className="t-display-l break-words lg:text-[44px] lg:leading-[52px]">{p.name}{p.verified && <VerifiedTick size={28} className="ml-2 -mt-1 text-signature-gold" title="Identity verified with DigiLocker" />}</h1>
               <p className="t-body-l text-text-on-inverse-muted">{p.headline}</p>
               {p.place && <p className="t-body-s flex items-center gap-2 text-text-on-inverse-muted"><Icon name="map-pin" size={16} />{p.place}</p>}
             </div>
@@ -59,7 +60,7 @@ export function PassportHeader({ view }: { view: PassportView }) {
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-10 md:flex md:flex-wrap">
             {view.passportId && <Fact k="Passport ID" v={view.passportId} />}
             {p.roles.length > 0 && <Fact k="Roles" v={p.roles.join(" · ")} />}
-            <Fact k="Registered with BECCI" v={`Mobile confirmed · ${p.registeredSince}`} />
+            <Fact k="Registered with BECCI" v={`${p.verified ? "Identity verified" : "Mobile confirmed"} · ${p.registeredSince}`} />
           </dl>
         </div>
         <div className="hidden lg:block"><QrCard view={view} /></div>
@@ -246,7 +247,7 @@ export function PassportFooter() {
 /** S2-Pr gates (17:535 / 40:2586 members-only; 17:576 / 40:2612 not available). */
 export function MembersOnlyGate({ next }: { next: string }) {
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col items-center bg-bg-inverse px-4 pt-24 text-center text-text-on-inverse md:pt-32">
+    <div className="flex min-h-[calc(100svh-56px)] flex-col items-center bg-bg-inverse px-4 pt-24 text-center text-text-on-inverse md:pt-32">
       <span className="flex size-16 items-center justify-center rounded-full border border-signature-gold"><Icon name="users" size={26} /></span>
       <h1 className="t-display-m mt-6 max-w-[560px]">This Passport is shared with BECCI members only</h1>
       <p className="t-body-m mt-4 max-w-[560px] text-text-on-inverse-muted">Sign in with your registered mobile to view it. Registration is free.</p>
@@ -257,7 +258,7 @@ export function MembersOnlyGate({ next }: { next: string }) {
 }
 export function NotAvailable() {
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col items-center bg-bg-page px-4 pt-24 text-center md:pt-32">
+    <div className="flex min-h-[calc(100svh-56px)] flex-col items-center bg-bg-page px-4 pt-24 text-center md:pt-32">
       <span className="flex size-16 items-center justify-center rounded-full bg-bg-muted text-text-secondary"><Icon name="eye-off" size={26} /></span>
       <h1 className="t-h2 mt-6 text-text-primary">This Passport is not available</h1>
       <p className="t-body-m mt-3 max-w-[460px] text-text-secondary">The link may have changed, or the member has chosen not to share their profile right now. No details are shown.</p>
@@ -289,13 +290,13 @@ export function MiniPassport({ view }: { view: PassportView }) {
         <p className="t-overline tracking-[4px] text-text-on-inverse-muted">BECCI Digital Passport</p>
         <div className="flex items-center gap-4">
           <Avatar name={view.person.name} src={view.person.avatarUrl} size="m" />
-          <div className="min-w-0"><p className="t-display-m truncate">{view.person.name}</p><p className="t-body-s truncate text-text-on-inverse-muted">{view.person.headline}</p></div>
+          <div className="min-w-0"><p className="t-display-m flex min-w-0 items-center gap-1.5"><span className="truncate">{view.person.name}</span>{view.person.verified && <VerifiedTick size={18} className="text-signature-gold" title="Identity verified with DigiLocker" />}</p><p className="t-body-s truncate text-text-on-inverse-muted">{view.person.headline}</p></div>
         </div>
         <span className="h-px w-10 bg-signature-gold" aria-hidden />
       </div>
       {rows.length
         ? <dl className="flex flex-col gap-3 px-6 py-5">{rows.map(([k, val]) => <div key={k} className="flex min-w-0 flex-col gap-0.5"><dt className="t-overline text-text-tertiary">{k}</dt><dd className="t-body-s truncate text-text-primary">{val}</dd></div>)}</dl>
-        : <p className="t-body-s px-6 py-5 text-text-tertiary">No sections shared with this audience yet.</p>}
+        : <p className="t-body-s px-6 py-5 text-text-tertiary">Nothing added yet beyond the name card.</p>}
     </div>
   );
 }

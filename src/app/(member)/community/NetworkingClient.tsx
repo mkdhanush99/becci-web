@@ -14,15 +14,15 @@ type ConnReq = { id: number; peerId: string; peerName: string; message: string; 
 type ConnActive = { id: number; peerId: string; peerName: string; headline: string; place: string; expiresAt: string; contact: { mobile?: string; email?: string } | null };
 type Discussion = { id: number; groupId: string; title: string; body: string; authorName: string; createdAt: string };
 type Collab = { id: number; kind: string; title: string; category: string; location: string; description: string; authorName: string; isMine: boolean; createdAt: string; replies: { id: number; authorName: string; body: string; createdAt: string }[] };
-type RefRow = { id: number; direction: "sent" | "received"; peerName: string; prospect: string; details: string; status: string; createdAt: string };
+type RefRow = { id: number; direction: "sent" | "received"; peerId?: string; peerName: string; prospect: string; details: string; status: string; createdAt: string };
 type ActivityRow = { id: number; title: string; body: string; createdAt: string };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 export function NetworkingClient({
-  initialTab, initialGroup, initialQ = "", directory, incoming, sent, connected, myCommunities, discussions, collaborations, referrals, activity,
+  photos = {}, initialTab, initialGroup, initialQ = "", directory, incoming, sent, connected, myCommunities, discussions, collaborations, referrals, activity,
 }: {
-  initialTab: TabKey; initialGroup?: string; initialQ?: string; directory: DirectoryMember[];
+  photos?: Record<string, string>; initialTab: TabKey; initialGroup?: string; initialQ?: string; directory: DirectoryMember[];
   incoming: ConnReq[]; sent: ConnReq[]; connected: ConnActive[];
   myCommunities: string[]; discussions: Discussion[]; collaborations: Collab[];
   referrals: RefRow[]; activity: ActivityRow[];
@@ -90,7 +90,7 @@ export function NetworkingClient({
   const groupDiscussions = discussions.filter((d) => d.groupId === activeGroup);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Connect with BECCI members"
         lead="Discover fellow entrepreneurs, join sector communities, and collaborate on partnerships and referrals."
@@ -134,7 +134,7 @@ export function NetworkingClient({
               {filtered.map((m) => (
                 <Card key={m.id} as="article" className="flex flex-col gap-4 p-5">
                   <div className="flex items-start gap-3">
-                    <Avatar name={m.name} size="s" />
+                    <Avatar name={m.name} src={photos[m.id]} size="s" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="t-h4 text-text-primary">{m.name}</h2>
@@ -195,7 +195,7 @@ export function NetworkingClient({
               <ul className="divide-y divide-border-subtle">
                 {incoming.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-4 py-3">
-                    <Avatar name={r.peerName} size="s" />
+                    <Avatar name={r.peerName} src={photos[r.peerId]} size="s" />
                     <div className="min-w-0 flex-1">
                       <p className="t-body-m-strong text-text-primary">{r.peerName}</p>
                       <p className="t-body-s text-text-secondary">{r.message || "Would like to connect with you on BECCI."}</p>
@@ -219,7 +219,7 @@ export function NetworkingClient({
               <ul className="divide-y divide-border-subtle">
                 {connected.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center gap-4 py-3">
-                    <Avatar name={c.peerName} size="s" />
+                    <Avatar name={c.peerName} src={photos[c.peerId]} size="s" />
                     <div className="min-w-0 flex-1">
                       <p className="t-body-m-strong text-text-primary">{c.peerName}</p>
                       <p className="t-body-s text-text-secondary">{[c.headline, c.place].filter(Boolean).join(" · ")}</p>
@@ -331,13 +331,13 @@ export function NetworkingClient({
                 <Button type="button" iconLeft="plus" onClick={() => { setCollabOpen(true); setErr(""); }}>Post opportunity</Button>
               </div>
               {collaborations.length === 0 ? (
-                <EmptyState icon="briefcase" title="No collaboration posts yet">Post a partnership or RFQ for fellow BECCI members.</EmptyState>
+                <EmptyState icon="briefcase" title="No collaboration posts yet">Post a partnership or a price-quote request for fellow BECCI members.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border-subtle">
                   {collaborations.map((c) => (
                     <li key={c.id} className="flex flex-col gap-2 py-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <StatusPill tone={c.kind === "RFQ" ? "warning" : "info"}>{c.kind}</StatusPill>
+                        <StatusPill tone={c.kind === "RFQ" ? "warning" : "info"}>{c.kind === "RFQ" ? "Quote request" : c.kind === "PARTNERSHIP" ? "Partnership" : c.kind}</StatusPill>
                         <h3 className="t-h4 text-text-primary">{c.title}</h3>
                       </div>
                       <p className="t-body-s text-text-secondary">{c.description}</p>
@@ -447,7 +447,7 @@ export function NetworkingClient({
       </Dialog>
 
       {/* Dialog: Post collaboration */}
-      <Dialog open={collabOpen} onClose={() => setCollabOpen(false)} title="Post collaboration or RFQ"
+      <Dialog open={collabOpen} onClose={() => setCollabOpen(false)} title="Post a partnership or quote request"
         actions={<>
           <Button type="button" variant="secondary" onClick={() => setCollabOpen(false)}>Cancel</Button>
           <Button type="button" disabled={pending} onClick={() => run(() => createCollaboration({ kind: collabKind, title: collabTitle, category: collabCat, location: collabLoc, description: collabDesc }), "Collaboration posted", () => setCollabOpen(false))}>
@@ -455,7 +455,7 @@ export function NetworkingClient({
           </Button>
         </>}>
         <div className="flex flex-col gap-3">
-          <SelectField id="collab-kind" label="Type" options={[{ value: "PARTNERSHIP", label: "Partnership / Joint venture" }, { value: "RFQ", label: "Request for quote (RFQ)" }]}
+          <SelectField id="collab-kind" label="Type" options={[{ value: "PARTNERSHIP", label: "Partnership / Joint venture" }, { value: "RFQ", label: "Request for a price quote" }]}
             value={collabKind} onChange={(e) => setCollabKind(e.target.value as "PARTNERSHIP" | "RFQ")} />
           <TextField id="collab-title" label="Title" value={collabTitle} onChange={(e) => setCollabTitle(e.target.value)} maxLength={120} />
           <div className="grid gap-3 sm:grid-cols-2">

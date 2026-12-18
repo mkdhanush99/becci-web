@@ -10,31 +10,42 @@ import { bizCompletion, parseBiz } from "@/lib/business";
 import { people } from "@/lib/people";
 import { humanAction } from "@/lib/audit-view";
 import { AdminHeader, LargeScreenOnly } from "@/design/admin-shell";
-import { EmptyState, Icon, StatusPill, cx } from "@/design/ui";
+import { Avatar, ButtonLink, EmptyState, Icon, StatusPill, cx } from "@/design/ui";
+import { avatarUrl } from "@/lib/avatar";
 import { resolveDuplicate } from "./actions";
 import { SchemeTimeline } from "./SchemeTimeline";
 import { memberSchemeActivity } from "@/lib/scheme-analytics";
 import { STAGE_LABEL, isStage } from "@/lib/scheme-stages";
 import { RecordActions, RevealRows } from "./RecordClient";
 import { MembershipPanel } from "./MembershipPanel";
+import { CertificatePanel } from "./CertificatePanel";
+import { OutreachPanel } from "./OutreachPanel";
+import { LINK_KINDS, linkOffer, type LinkKind } from "@/lib/membership-pay";
+import { CHANNELS, DISCUSSED, RESPONSES } from "@/lib/outreach";
+import { BIZ_STATUS } from "@/lib/bizconnect";
+import { quoteFor } from "@/lib/fee-waiver-server";
 import { METHODS, PURPOSES, istDay, membershipState, termEnd, today } from "@/lib/membership";
 
 /** Term dates are stored as the UTC midnight of the IST day; show them as that day. */
 const termDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 import { day, when } from "@/lib/format";
+import { assertMemberInScope } from "@/lib/jurisdiction-server";
+import { CV_STATUS, type CvStatus } from "@/lib/community-verification";
 
 export const metadata = { title: "Member record" };
 const TABS = ["overview", "membership", "profile", "businesses", "schemes", "enquiries", "notes", "audit"] as const;
 
-export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string }> }) {
-  const a = await requireAdmin("members.view", "see");
+export default async function MemberRecord({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; done?: string; cert?: string }> }) {
+  const a = await requireAdmin("members.view", "see", { scoped: true });
   if (level(a.adminRole, "members.view") === "public") notFound();
   const { id } = await params;
+  await assertMemberInScope(a, id, "member record");
   const tab = (TABS as readonly string[]).includes((await searchParams).tab ?? "") ? (await searchParams).tab! : "overview";
-  const m = await db.member.findUnique({ where: { id }, include: { category: { select: { name: true, fee: true } } } });
+  const m = await db.member.findUnique({ where: { id }, include: { category: { select: { name: true, fee: true, term: true } } } });
   if (!m || m.role !== "member") notFound();
   const data = JSON.parse(m.data || "{}");
   const reg = (data.reg ?? {}) as Record<string, string>;
+  const cv = canSee(a.adminRole, "operations") ? await db.communityVerification.findFirst({ where: { memberId: m.id }, orderBy: { createdAt: "desc" }, select: { ref: true, status: true } }) : null;
   const bdp = data.bdp ?? {};
   const [businesses, notes, logs, sent, received, listings] = await Promise.all([
     db.business.findMany({ where: { memberId: id }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }),
@@ -51,15 +62,35 @@ export default async function MemberRecord({ params, searchParams }: { params: P
   const ops = canSee(a.adminRole, "operations");
   const showTab = (t: string) => (t !== "membership" && t !== "schemes") || ops;
   const sa = tab === "schemes" && ops ? await memberSchemeActivity(id) : null;
+  const outreach = tab === "membership" && ops ? await (async () => {
+    const kinds = await Promise.all((Object.keys(LINK_KINDS) as LinkKind[]).map(async (k) => { const o = await linkOffer(m, k); return "error" in o ? { kind: k, label: LINK_KINDS[k], ok: false, why: o.error, amount: 0 } : { kind: k, label: LINK_KINDS[k], ok: true, why: "", amount: o.amount }; }));
+    const [contacts, links, biz] = await Promise.all([
+      db.memberContact.findMany({ where: { memberId: id }, orderBy: { createdAt: "desc" }, take: 30 }),
+      db.membershipOrder.findMany({ where: { memberId: id, payToken: { not: null } }, orderBy: { createdAt: "desc" }, take: 20 }),
+      db.bizConnect.findUnique({ where: { memberId: id }, select: { id: true, status: true, validUntil: true } }),
+    ]);
+    const who = await people([...contacts.map((c) => c.staffId), ...links.map((l) => l.createdBy)]);
+    const at = (d: Date) => d.toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    return { kinds, biz,
+      contacts: contacts.map((c) => ({ id: c.id, at: at(c.createdAt), by: who[c.staffId]?.name ?? "Staff", channel: CHANNELS[c.channel as keyof typeof CHANNELS] ?? c.channel, discussed: DISCUSSED[c.discussed as keyof typeof DISCUSSED] ?? c.discussed, response: RESPONSES[c.response as keyof typeof RESPONSES] ?? c.response, note: c.note })),
+      links: links.map((l) => ({ orderId: l.orderId, label: l.purpose === "upkeep" ? LINK_KINDS.upkeep : l.purpose === "bizconnect" ? LINK_KINDS.bizconnect : `${l.purpose} · ₹${l.fee}`, amount: l.amount, status: l.status, at: at(l.createdAt), by: who[l.createdBy]?.name ?? "Staff" })) };
+  })() : null;
   const payments = tab === "membership" && ops ? await db.payment.findMany({ where: { memberId: id }, orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }] }) : [];
   const categories = tab === "membership" && ops && m.status === "APPROVED" ? await db.category.findMany({ select: { id: true, name: true, fee: true }, orderBy: { id: "asc" } }) : [];
+  const waiver = tab === "membership" && ops ? await db.feeWaiver.findUnique({ where: { memberId: id } }) : null;
+  const quotes = Object.fromEntries(await Promise.all(categories.filter((c) => c.fee > 0).map(async (c) => [c.id, await quoteFor(id, c.id, c.fee)] as const)));
   const ms = membershipState(m);
   const label: Record<string, string> = { membership: "Membership", overview: "Overview", profile: "Profile", businesses: `Businesses (${live.length})`, schemes: "Scheme activity", enquiries: "Enquiries (metadata)", notes: `Notes${notes.length ? ` (${notes.length})` : ""}`, audit: "Audit" };
   const openDupes = notes.filter((n) => n.kind === "duplicate" && n.open);
   return (
     <LargeScreenOnly>
-      <AdminHeader title={m.name} lead={`${regId} · registered ${day(m.createdAt)}`}
-        actions={<RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />} />
+      <AdminHeader title={<span className="flex items-center gap-3"><Avatar name={m.name} src={avatarUrl(m.id, m.data)} size="m" className="!size-12 !text-[16px]" />{m.name}</span>} lead={`${regId} · registered ${day(m.createdAt)}`}
+        actions={<div className="flex flex-wrap gap-3">
+          {canAct(a.adminRole, "members.edit") && <ButtonLink href={`/admin/members/${id}/edit`} variant="secondary" iconLeft="pencil">Edit details</ButtonLink>}
+          {canAct(a.adminRole, "members.delete") && <ButtonLink href={`/admin/members/${id}/delete`} variant="ghost" iconLeft="trash">Delete account</ButtonLink>}
+          <RecordActions memberId={id} suspended={m.status === "HOLD"} canSuspend={canAct(a.adminRole, "members.suspend") && m.status !== "CANCELLED"} canNote={canAct(a.adminRole, "members.view")} />
+        </div>} />
+      {(await searchParams).done === "edited" && <div role="status" className="mb-4 rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Details saved. The change and your reason are in the audit log, and the member has been notified.</div>}
       {openDupes.length > 0 && <div className="mb-4 rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary"><b>Possible duplicate:</b> {openDupes[0].body}</div>}
       <nav aria-label="Record sections" className="mb-5 flex gap-6 overflow-x-auto border-b border-border-default">
         {TABS.filter(showTab).map((t) => <Link key={t} href={`/admin/members/${id}?tab=${t}`} aria-current={t === tab ? "page" : undefined} className={cx("t-label-m -mb-px whitespace-nowrap border-b-2 py-3", t === tab ? "border-action-primary text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary")}>{label[t]}</Link>)}
@@ -74,6 +105,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
           { field: "dob", label: "Date of birth", masked: m.dob ? "•• / •• / ••••" : "—" },
           { field: "address", label: "Residential address", masked: "Hidden" },
           { field: "community", label: "Community", masked: "Hidden — eligibility declaration" },
+          { field: "disability", label: "Disability status", masked: data.sensitive?.disability ? "Hidden — sensitive, consent-based" : "Not answered" },
           { field: "_role", label: "Primary role", masked: bdp.primaryRole ? roleTitle(bdp.primaryRole) : m.profession || "Not chosen yet" },
           { field: "_account", label: "Account status", masked: account },
           { field: "_membership", label: "Membership", masked: `${membership.label}${m.statusNote ? ` — ${m.statusNote}` : ""}` },
@@ -83,16 +115,18 @@ export default async function MemberRecord({ params, searchParams }: { params: P
 
       {tab === "membership" && ops && (
         <div className="flex flex-col gap-8">
-          {(await searchParams).done === "activated" && ms.active && <div role="status" className="rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Membership activated: {ms.category}, membership number {ms.memberNo}. The member has been emailed their welcome letter and certificate notice.</div>}
+          {(await searchParams).done === "activated" && ms.active && <div role="status" className="rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Membership activated: {ms.category}, membership number {ms.memberNo}. The member has been emailed their welcome letter. The certificate is issued and emailed once the payment is confirmed (see Certificate below).</div>}
           <dl className="grid overflow-hidden rounded-ds-md border border-border-default bg-border-default gap-px sm:grid-cols-3 xl:grid-cols-6">
-            {([["Status", membership.label], ["Category", ms.category ? `${ms.category}${ms.fee ? ` · ₹${ms.fee.toLocaleString("en-IN")} a year` : " · no fee"}` : "Not chosen"], ["Membership no.", ms.memberNo ?? "Not issued"],
+            {([["Status", membership.label], ["Category", ms.category ? `${ms.category}${ms.fee ? ` · ₹${ms.fee.toLocaleString("en-IN")}${ms.lifetime ? " once · lifetime" : " a year"}` : " · no fee"}` : "Not chosen"], ["Membership no.", ms.memberNo ?? "Not issued"],
               ["Member since", ms.memberSince ? day(ms.memberSince) : "—"], ["Valid from", ms.validFrom ? termDay(ms.validFrom) : "Not set"],
-              ["Valid until", ms.validUntil ? `${termDay(ms.validUntil)}${ms.daysLeft !== null && ms.active ? ` · ${ms.daysLeft < 0 ? "ended" : `${ms.daysLeft} days left`}` : ""}` : "Not set"]] as [string, string][]).map(([k, v]) => (
+              ["Valid until", ms.lifetime ? "Lifetime" : ms.validUntil ? `${termDay(ms.validUntil)}${ms.daysLeft !== null && ms.active ? ` · ${ms.daysLeft < 0 ? "ended" : `${ms.daysLeft} days left`}` : ""}` : "Not set"]] as [string, string][]).map(([k, v]) => (
               <div key={k} className="flex flex-col gap-1 bg-bg-surface px-4 py-3"><dt className="t-caption text-text-secondary">{k}</dt><dd className="t-body-m text-text-primary" data-testid={`ms-${k}`}>{v}</dd></div>))}
           </dl>
           {ms.due && <div className="rounded-ds-md bg-status-warning-bg px-4 py-3 t-body-s text-text-primary">Renewal due: the term ends in {ms.daysLeft} days.</div>}
-          {ms.active && ms.memberNo && <p className="t-body-s"><a href={`/api/membership/certificate?member=${id}`} className="font-medium text-text-accent hover:underline">Download membership certificate (PDF)</a></p>}
-          <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
+          {outreach?.biz && <p className="t-body-s rounded-ds-md border border-border-default px-4 py-3 text-text-primary">Biz Connect: {BIZ_STATUS[outreach.biz.status]}{outreach.biz.validUntil ? ` · until ${termDay(outreach.biz.validUntil)}` : ""} · <Link href={`/admin/biz-connect/${outreach.biz.id}`} className="text-text-accent underline">Open application</Link></p>}
+          {outreach && canAct(a.adminRole, "operations") && <OutreachPanel memberId={id} name={m.name} mobile={m.mobile} email={m.email} kinds={outreach.kinds} contacts={outreach.contacts} links={outreach.links} />}
+          <CertificatePanel memberId={id} adminRole={a.adminRole} status={m.status} validUntil={m.validUntil} msg={(await searchParams).cert} />
+          <MembershipPanel memberId={id} canActivate={canAct(a.adminRole, "operations") && m.status === "APPROVED"} categories={categories} quotes={quotes} waiver={waiver && { originalFee: waiver.originalFee, waived: waiver.waived, payable: waiver.payable, source: waiver.source, policyVersion: waiver.policyVersion, reason: waiver.reason }} canPay={canAct(a.adminRole, "operations")} canRenew={canAct(a.adminRole, "operations") && ["ACTIVE", "EXPIRED"].includes(m.status)}
             today={istDay(today())} defaultFrom={ms.validFrom ? istDay(ms.validFrom) : istDay(today())} defaultUntil={ms.validUntil ? istDay(ms.validUntil) : istDay(termEnd(today()))}
             methods={METHODS} purposes={PURPOSES}
             payments={payments.map((p) => ({ id: p.id, receiptNo: p.receiptNo, amount: p.amount, method: p.method, reference: p.reference, purpose: p.purpose, paidOn: termDay(p.paidOn),
@@ -102,7 +136,7 @@ export default async function MemberRecord({ params, searchParams }: { params: P
 
       {tab === "profile" && (
         <dl className="overflow-hidden rounded-ds-md border border-border-default bg-bg-surface">
-          {([["Roles", (bdp.roles ?? []).map(roleTitle).join(", ") || "None chosen"], ["Primary role", bdp.primaryRole ? roleTitle(bdp.primaryRole) : "—"], ["Looking for", (bdp.aspirations ?? []).join(", ") || "—"],
+          {([["Roles", (bdp.roles ?? []).map(roleTitle).join(", ") || "None chosen"], ["MSME (self-declared)", reg.msme ? ((reg.msme as unknown as { status: string; udyam?: string; enterpriseCategory?: string }).status === "Yes" ? `Yes · ${(reg.msme as unknown as { udyam: string }).udyam} · ${(reg.msme as unknown as { enterpriseCategory: string }).enterpriseCategory} · not verified` : "No") : "Not asked"], ["Community verification", cv ? `${CV_STATUS[cv.status as CvStatus]} · ${cv.ref}` : "No certificate submitted"], ["Primary role", bdp.primaryRole ? roleTitle(bdp.primaryRole) : "—"], ["Looking for", (bdp.aspirations ?? []).join(", ") || "—"],
             ["State", reg.state || reg.addrState || "—"], ["District", reg.district || "—"], ["Registered as", m.memberType.toLowerCase()],
             ["Networking: offers", (bdp.networking?.offer ?? []).join(", ") || "—"], ["Networking: seeks", (bdp.networking?.seek ?? []).join(", ") || "—"],
             ["Profile visibility", bdp.visibility ?? "default"]] as [string, string][]).map(([k, v]) => (

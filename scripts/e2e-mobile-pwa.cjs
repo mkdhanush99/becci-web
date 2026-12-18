@@ -17,7 +17,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const manRes = await reqCtx.request.get(`${B}/manifest.webmanifest`);
   ok(manRes.status() === 200, 'manifest status ' + manRes.status());
   const man = await manRes.json();
-  ok(man.display === 'standalone' && man.theme_color === '#081A30' && man.background_color === '#F7F5EF', 'manifest values mismatch');
+  ok(man.display === 'standalone' && man.theme_color === '#FFFFFF' && man.background_color === '#F7F5EF', 'manifest values mismatch');
 
   const swRes = await reqCtx.request.get(`${B}/sw.js`);
   ok(swRes.status() === 200, 'sw.js status ' + swRes.status());

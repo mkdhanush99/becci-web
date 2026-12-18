@@ -45,6 +45,8 @@ http.createServer((req, res) => {
       if (mode.auth === 'bad' || b.api_key !== CREDS.api_key) return send(401, err(401, 'Invalid API credentials'));
       if (b.methodName === 'generateToken') {
         if (!b.redirectUrl || !b.logoUrl) return send(400, err(400, 'redirectUrl and logoUrl are required'));
+        // Production refused other return addresses with 422 on 2026-12-08; the mock holds the code to the registered one.
+        if (!/\/register\/digilocker\/return$/.test(b.redirectUrl)) return send(200, err(422, 'redirectUrl not registered'));
         const id = `e6da94f1-0000-4000-8000-${String(Object.keys(sessions).length + 1).padStart(12, '0')}`, token = `tok${Date.now()}`;
         sessions[token] = { id, redirectUrl: b.redirectUrl, done: false }; byClient[id] = sessions[token];
         return send(200, { status: { code: 200, type: 'success', message: 'Digilocker Digital KYC Token generated successfully.' }, message: 'Digilocker Digital KYC Token generated successfully.',

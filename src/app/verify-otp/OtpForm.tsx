@@ -41,7 +41,7 @@ export default function OtpForm({ resendIn, resendsLeft, backHref, testMode, ema
               : "No resends left. Try again in an hour."}
           </p>
         )}
-        <p className="t-caption text-text-secondary">The code works for 10 minutes. Confirming your mobile does not verify your identity or make you a BECCI member.</p>
+        <p className="t-caption text-text-secondary">The code works for 5 minutes. Confirming your mobile does not verify your identity or make you a BECCI member.</p>
         {testMode && <p className="t-caption rounded-ds-sm bg-status-warning-bg px-2 py-1 text-status-warning">Development mode: test code 1234 is accepted. Disabled in production.</p>}
       </section>
       <FlowActions

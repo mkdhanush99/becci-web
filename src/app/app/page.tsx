@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { can, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { EDITABLE_STATUSES, FEATURES, STATES, STATUS, fmtTemp } from "@/lib/org";
+import { EDITABLE_STATUSES, STATES, STATUS, fmtTemp } from "@/lib/org";
 import { completion, docsFor, isBusinessFlow } from "@/lib/regform";
 import { match, type Label, type Profile } from "@/lib/match";
-import { chooseCategory } from "./actions";
 import {
   ArrowRight, BadgeCheck, Bell, Building2, CircleCheck, Clock, Download, ExternalLink, FileText, Handshake, Headset, Infinity as InfinityIcon,
   Landmark, MapPin, ShieldCheck, Stamp, UserRoundCheck,
 } from "lucide-react";
 import Symbol3D from "@/components/Symbol3D";
+import { formatMemberNo } from "@/lib/member-no";
 
 const DOC_STATUS: Record<string, string> = { UPLOADED: "Uploaded", UNDER_REVIEW: "Under review", VERIFIED: "Verified", REJECTED: "Rejected", REUPLOAD: "Re-upload required" };
 const FLOW = ["TEMPORARY", "SUBMITTED", "UNDER_VERIFICATION", "APPROVED", "ACTIVE"];
@@ -33,9 +33,8 @@ export default async function Dashboard() {
   const step = FLOW.indexOf(["CLARIFICATION", "DOCS_REQUIRED", "RECOMMENDED"].includes(m.status) ? "UNDER_VERIFICATION" : m.status);
   const bad = ["REJECTED", "HOLD", "CANCELLED", "EXPIRED"].includes(m.status);
   const net = can(m, "networking");
-  const [docs, cats, unread, schemes, given, received] = await Promise.all([
+  const [docs, unread, schemes, given, received] = await Promise.all([
     db.document.findMany({ where: { memberId: m.id }, orderBy: { createdAt: "desc" } }),
-    m.status === "APPROVED" ? db.category.findMany() : Promise.resolve([]),
     db.notification.count({ where: { memberId: m.id, readAt: null } }),
     db.scheme.findMany({ where: { status: "published" } }),
     net ? db.referral.count({ where: { fromId: m.id } }) : Promise.resolve(0),
@@ -60,7 +59,7 @@ export default async function Dashboard() {
   const strong = matched.filter((x) => x.r.label === "strong").length;
   const schemesHref = can(m, "schemes") ? "/app/schemes" : "/schemes";
   const supportHref = can(m, "support") ? "/app/support" : "/contact";
-  const idLabel = m.memberNo ? `Member #${m.memberNo}` : fmtTemp(m.tempNo);
+  const idLabel = m.memberNo ? formatMemberNo(m.memberNo)! : fmtTemp(m.tempNo);
   const stageNote = (i: number) => i < step ? "Completed" : i === step ? (bad ? st.label : "In progress") : "Pending";
   const docTone = (s?: string) => s === "VERIFIED" ? "pill-gold" : s && ["REJECTED", "REUPLOAD"].includes(s) ? "pill-red" : s ? "pill" : "pill text-slate";
 
@@ -141,17 +140,9 @@ export default async function Dashboard() {
       {m.status === "APPROVED" && (
         <section className="card shadow-pop">
           <p className="kicker">Final step</p>
-          <h2 className="mt-0.5 text-lg">Choose your membership category</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {cats.map((c) => (
-              <form key={c.id} action={chooseCategory} className="flex flex-col rounded-xl border border-line bg-canvas p-4">
-                <input type="hidden" name="categoryId" value={c.id} />
-                <p className="font-display font-bold text-navy">{c.name}</p>
-                <p className="text-sm text-slate">{c.fee ? `₹${c.fee.toLocaleString("en-IN")}` : "Fee to be announced"}</p>
-                <ul className="mt-2 flex-1 space-y-1 text-sm text-slate">{c.features.split(",").filter(Boolean).map((f) => <li key={f} className="flex items-center gap-2"><CircleCheck size={14} className="text-teal" aria-hidden />{FEATURES[f] ?? f}</li>)}</ul>
-                <button className="btn mt-3 w-full">Select</button>
-              </form>))}
-          </div>
+          <h2 className="mt-0.5 text-lg">Choose your plan and pay to activate</h2>
+          <p className="mt-1 text-sm text-slate">Pay online and your membership number is issued as soon as the payment is confirmed.</p>
+          <Link href="/upgrade" className="btn mt-4 w-fit" data-approved-pay>Choose a plan and pay<ArrowRight size={16} aria-hidden /></Link>
         </section>)}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">

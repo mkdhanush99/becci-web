@@ -85,7 +85,8 @@ export function ReferralsClient({
   const totalGiven = given.length;
   const totalReceived = received.length;
   const wonCount = [...given, ...received].filter((r) => r.status === "WON" || r.confirmedValue > 0).length;
-  const verifiedVal = given.filter((r) => r.verified).reduce((a, r) => a + r.confirmedValue, 0);
+  // Same definition as the Dashboard: verified closed business on referrals you gave and received.
+  const verifiedVal = [...given, ...received].filter((r) => r.verified).reduce((a, r) => a + r.confirmedValue, 0);
   const claimedVal = [...given, ...received].reduce((a, r) => a + r.confirmedValue, 0);
   const convRate = totalGiven + totalReceived ? Math.round((wonCount / (totalGiven + totalReceived)) * 100) : 0;
 
@@ -181,7 +182,7 @@ export function ReferralsClient({
   };
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Referrals & measurable outcomes"
         lead="Track every referral from submission to verified business closure."

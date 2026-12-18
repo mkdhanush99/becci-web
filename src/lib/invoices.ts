@@ -19,19 +19,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /* ---------------- business details ---------------- */
 export type ProfileInput = {
   businessName: string; gstin: string; pan: string; address: string; city: string; stateCode: string; pincode: string; email: string; phone: string;
-  logoDoc: string; accent: string; prefix: string; creditPrefix: string; dueDays: number; bankName: string; bankAccount: string; bankIfsc: string; upiId: string; terms: string;
+  logoDoc: string; accent: string; prefix: string; creditPrefix: string; quotePrefix: string; dueDays: number; bankName: string; bankAccount: string; bankIfsc: string; upiId: string; terms: string;
 };
 export type Profile = ProfileInput & { saved: boolean; logoOk: boolean };
+/** Sellers with a valid GSTIN issue tax invoices; everyone else issues a simple bill with no GST (the default). */
+export const sellerHasGst = (gstin: string) => !!gstin && !gstinProblem(gstin);
 
 export async function getProfile(m: M): Promise<Profile> {
   const p = await db.invoiceProfile.findUnique({ where: { memberId: m.id } });
   if (p) return { ...p, saved: true, logoOk: !!p.logoDoc && !!(await db.document.findFirst({ where: { id: p.logoDoc, memberId: m.id, kind: "business_logo" }, select: { id: true } })) };
   // First visit: prefill from the membership application (never saved until the member presses Save).
   const d = JSON.parse(m.data || "{}");
-  const g = normGstin(d.gstin || "");
+  // Not GST-registered by default (BECCI review 2026-12-12); members who are registered add their GSTIN in settings.
   return {
-    businessName: s(d.enterpriseName || ""), gstin: g, pan: g.length === 15 ? g.slice(2, 12) : "", address: "", city: s(d.city || ""),
-    stateCode: g.length === 15 ? gstinState(g) : "", pincode: "", email: s(m.email), phone: s(m.mobile), logoDoc: "", accent: "becci", prefix: "INV", creditPrefix: "CN", dueDays: 15,
+    businessName: s(d.enterpriseName || ""), gstin: "", pan: "", address: "", city: s(d.city || ""),
+    stateCode: "", pincode: "", email: s(m.email), phone: s(m.mobile), logoDoc: "", accent: "becci", prefix: "INV", creditPrefix: "CN", quotePrefix: "QT", dueDays: 15,
     bankName: "", bankAccount: "", bankIfsc: "", upiId: "", terms: "", saved: false, logoOk: false,
   };
 }
@@ -42,7 +44,7 @@ export async function saveProfile(m: M, raw: Record<string, unknown>): Promise<{
   const v: ProfileInput = {
     businessName: s(raw.businessName, 120), gstin: normGstin(s(raw.gstin, 20)), pan: s(raw.pan, 10).toUpperCase(), address: s(raw.address, 300), city: s(raw.city, 60),
     stateCode: s(raw.stateCode, 2), pincode: s(raw.pincode, 6), email: s(raw.email, 120).toLowerCase(), phone: s(raw.phone, 15),
-    logoDoc: s(raw.logoDoc, 40), accent: ACCENTS[s(raw.accent)] ? s(raw.accent) : "becci", prefix: s(raw.prefix, 5).toUpperCase(), creditPrefix: (s(raw.creditPrefix, 5) || "CN").toUpperCase(),
+    logoDoc: s(raw.logoDoc, 40), accent: ACCENTS[s(raw.accent)] ? s(raw.accent) : "becci", prefix: s(raw.prefix, 5).toUpperCase(), creditPrefix: (s(raw.creditPrefix, 5) || "CN").toUpperCase(), quotePrefix: (s(raw.quotePrefix, 5) || "QT").toUpperCase(),
     dueDays: Math.trunc(Number(raw.dueDays)), bankName: s(raw.bankName, 80), bankAccount: s(raw.bankAccount, 20).replace(/\s/g, ""),
     bankIfsc: s(raw.bankIfsc, 11).toUpperCase(), upiId: s(raw.upiId, 60), terms: s(raw.terms, 1000),
   };
@@ -60,6 +62,8 @@ export async function saveProfile(m: M, raw: Record<string, unknown>): Promise<{
   if (!PREFIX_RE.test(v.prefix)) e.prefix = "Use 1 to 5 letters or numbers, like INV.";
   if (!PREFIX_RE.test(v.creditPrefix)) e.creditPrefix = "Use 1 to 5 letters or numbers, like CN.";
   else if (v.creditPrefix === v.prefix) e.creditPrefix = "Use a different prefix from invoices, so the two number series never clash.";
+  if (!PREFIX_RE.test(v.quotePrefix)) e.quotePrefix = "Use 1 to 5 letters or numbers, like QT.";
+  else if (v.quotePrefix === v.prefix || v.quotePrefix === v.creditPrefix) e.quotePrefix = "Use a different prefix from invoices and credit notes.";
   if (!Number.isFinite(v.dueDays) || v.dueDays < 0 || v.dueDays > 365) e.dueDays = "Enter 0 to 365 days.";
   if (v.bankAccount && !/^\d{6,18}$/.test(v.bankAccount)) e.bankAccount = "An account number has 6 to 18 digits.";
   if (v.bankIfsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.bankIfsc)) e.bankIfsc = "An IFSC has 11 characters, like SBIN0001234.";
@@ -78,7 +82,7 @@ export function profileGaps(p: ProfileInput & { saved?: boolean }) {
   const g: string[] = [];
   if (!p.saved) g.push("Save your business details");
   if (!p.businessName) g.push("Business name");
-  if (!p.gstin || gstinProblem(p.gstin)) g.push("A valid GSTIN (only GST-registered businesses can issue tax invoices)");
+  if (p.gstin && gstinProblem(p.gstin)) g.push("A valid GSTIN (or leave it empty to issue bills without GST)");
   if (!p.address) g.push("Business address");
   if (!p.stateCode) g.push("State");
   return g;
@@ -134,7 +138,7 @@ export type InvoiceInput = {
 };
 type CleanItem = LineIn & { description: string; hsn: string; kind: "goods" | "service"; unit: string };
 
-function cleanItems(items: ItemInput[], e: Errors, strict: boolean): CleanItem[] {
+function cleanItems(items: ItemInput[], e: Errors, strict: boolean, gst = true): CleanItem[] {
   const out: CleanItem[] = [];
   (Array.isArray(items) ? items : []).slice(0, 100).forEach((it, i) => {
     const kind = it?.kind === "service" ? "service" : "goods";
@@ -143,7 +147,7 @@ function cleanItems(items: ItemInput[], e: Errors, strict: boolean): CleanItem[]
     const discountType = it?.discountType === "amt" ? "amt" : "pct";
     const dRaw = String(it?.discount ?? "").trim() || "0";
     const discountVal = discountType === "pct" ? parsePaise(dRaw) : parsePaise(dRaw); // pct as hundredths of a percent shares the 2-decimal parser
-    const gstRate = Number(it?.gstRate);
+    const gstRate = gst ? Number(it?.gstRate) : 0;
     const description = s(it?.description, 300), hsn = s(it?.hsn, 8), unit = UNITS.some(([u]) => u === it?.unit) ? String(it.unit) : "NOS";
     const k = (f: string) => `items.${i}.${f}`;
     if (qtyMilli === null) e[k("qty")] = "Enter a quantity (up to 3 decimals).";
@@ -153,7 +157,7 @@ function cleanItems(items: ItemInput[], e: Errors, strict: boolean): CleanItem[]
     if (!GST_RATES.includes(gstRate)) e[k("gstRate")] = "Choose a GST rate.";
     if (strict) {
       if (!description) e[k("description")] = "Describe the product or service.";
-      const h = hsnProblem(hsn, kind); if (h) e[k("hsn")] = h;
+      if (gst) { const h = hsnProblem(hsn, kind); if (h) e[k("hsn")] = h; }
       if (qtyMilli === 0) e[k("qty")] = "Quantity must be more than 0.";
     }
     out.push({ description, hsn, kind, unit, qtyMilli: qtyMilli ?? 0, rate: rate ?? 0, discountType, discountVal: discountVal ?? 0, gstRate: GST_RATES.includes(gstRate) ? gstRate : 1800 });
@@ -164,43 +168,46 @@ function cleanItems(items: ItemInput[], e: Errors, strict: boolean): CleanItem[]
 const validDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(fromIstDate(d).getTime()) && istDate(fromIstDate(d)) === d;
 
 /** Save a draft (create or update). With `issue`, also checks everything a tax invoice needs and issues it. */
-export async function saveInvoice(m: M, raw: InvoiceInput, opts: { id?: string; issue?: boolean }): Promise<{ ok: true; id: string; number?: string } | { ok: false; errors: Errors }> {
+export async function saveInvoice(m: M, raw: InvoiceInput, opts: { id?: string; issue?: boolean; kind?: "invoice" | "quote" }): Promise<{ ok: true; id: string; number?: string } | { ok: false; errors: Errors }> {
   const e: Errors = {};
   const strict = !!opts.issue;
   const existing = opts.id ? await db.invoice.findFirst({ where: { id: opts.id, memberId: m.id } }) : null;
-  if (opts.id && !existing) return { ok: false, errors: { form: "Invoice not found." } };
-  if (existing && existing.status !== "draft") return { ok: false, errors: { form: "Issued invoices cannot be changed." } };
+  const quote = existing ? existing.kind === "quote" : opts.kind === "quote";
+  const docName = quote ? "quotation" : "invoice";
+  if (opts.id && !existing) return { ok: false, errors: { form: `${quote ? "Quotation" : "Invoice"} not found.` } };
+  if (existing && existing.status !== "draft") return { ok: false, errors: { form: quote ? "Sent quotations cannot be changed. Make a new one instead." : "Issued invoices cannot be changed." } };
   if (!existing && (await db.invoice.count({ where: { memberId: m.id, createdAt: { gt: new Date(Date.now() - 864e5) } } })) >= 300) return { ok: false, errors: { form: "Daily limit of 300 new invoices reached." } };
 
   const today = istDate(new Date());
   const invoiceDate = s(raw?.invoiceDate, 10) || today, dueDate = s(raw?.dueDate, 10) || invoiceDate;
   if (!validDate(invoiceDate)) e.invoiceDate = "Enter a valid date.";
-  else if (invoiceDate > today) e.invoiceDate = "The invoice date cannot be in the future.";
+  else if (invoiceDate > today) e.invoiceDate = `The ${docName} date cannot be in the future.`;
   if (!validDate(dueDate)) e.dueDate = "Enter a valid date.";
-  else if (!e.invoiceDate && dueDate < invoiceDate) e.dueDate = "The due date cannot be before the invoice date.";
+  else if (!e.invoiceDate && dueDate < invoiceDate) e.dueDate = quote ? "The valid-until date cannot be before the quotation date." : "The due date cannot be before the invoice date.";
 
   // Customer (saved to the member's customer list).
   const { v: cust, e: ce } = cleanCustomer((raw?.customer ?? {}) as Record<string, unknown>);
   const hasCustomer = !!cust.name || !!cust.id;
   if (hasCustomer || strict) for (const [k, msg] of Object.entries(ce)) e[`customer.${k}`] = msg;
-  if (strict && !cust.stateCode) e["customer.stateCode"] = "Choose the customer's state.";
+  const profile = await getProfile(m);
+  const gst = sellerHasGst(profile.gstin);
+  if (strict && gst && !cust.stateCode) e["customer.stateCode"] = "Choose the customer's state.";
 
   let placeOfSupply = s(raw?.placeOfSupply, 2) || cust.stateCode;
   if (placeOfSupply && !stateName(placeOfSupply)) e.placeOfSupply = "Choose the place of supply.";
-  if (strict && !placeOfSupply) e.placeOfSupply = "Choose the place of supply (the state where the goods or services are delivered).";
+  if (strict && gst && !placeOfSupply) e.placeOfSupply = "Choose the place of supply (the state where the goods or services are delivered).";
   if (!stateName(placeOfSupply)) placeOfSupply = "";
 
-  const items = cleanItems(raw?.items ?? [], e, strict);
+  const items = cleanItems(raw?.items ?? [], e, strict, gst);
   if (strict && !items.length) e.items = "Add at least one product or service.";
-  if (items.length > 100) e.items = "An invoice can have up to 100 lines.";
+  if (items.length > 100) e.items = `A ${docName} can have up to 100 lines.`;
 
-  const profile = await getProfile(m);
   if (strict) {
     const gaps = profileGaps(profile);
     if (gaps.length) e.profile = `Complete your business details first: ${gaps.join(", ")}.`;
   }
   const { lines, totals } = calcInvoice(items, profile.stateCode, placeOfSupply);
-  if (strict && totals.total <= 0) e.items = "The invoice total must be more than ₹0.";
+  if (strict && totals.total <= 0) e.items = `The ${docName} total must be more than ₹0.`;
   if (totals.total > 1e13) e.items = "The total is too large.";
   if (Object.keys(e).length) return { ok: false, errors: e };
 
@@ -212,7 +219,7 @@ export async function saveInvoice(m: M, raw: InvoiceInput, opts: { id?: string; 
   }
 
   const data = {
-    customerId, invoiceDate: fromIstDate(invoiceDate), dueDate: fromIstDate(dueDate), placeOfSupply, reverseCharge: !!raw?.reverseCharge,
+    customerId, invoiceDate: fromIstDate(invoiceDate), dueDate: fromIstDate(dueDate), placeOfSupply, reverseCharge: gst && !!raw?.reverseCharge,
     notes: s(raw?.notes, 1000), terms: s(raw?.terms, 1000),
     subtotal: totals.subtotal, discount: totals.discount, taxable: totals.taxable, cgst: totals.cgst, sgst: totals.sgst, igst: totals.igst, roundOff: totals.roundOff, total: totals.total,
   };
@@ -226,7 +233,7 @@ export async function saveInvoice(m: M, raw: InvoiceInput, opts: { id?: string; 
       await tx.invoice.update({ where: { id: existing.id }, data: { ...data, items: { create: itemRows } } });
       return existing.id;
     }
-    return (await tx.invoice.create({ data: { memberId: m.id, ...data, items: { create: itemRows } } })).id;
+    return (await tx.invoice.create({ data: { memberId: m.id, kind: quote ? "quote" : "invoice", ...data, items: { create: itemRows } } })).id;
   });
   if (!strict) return { ok: true, id };
   const r = await issue(m, id);
@@ -238,6 +245,7 @@ export async function issue(m: M, id: string): Promise<{ ok: true; number: strin
   const inv = await db.invoice.findFirst({ where: { id, memberId: m.id }, include: { customer: true } });
   if (!inv) return { ok: false, error: "Invoice not found." };
   if (inv.status !== "draft") return { ok: true, number: inv.number! };
+  const quote = inv.kind === "quote";
   const p = await getProfile(m);
   if (profileGaps(p).length) return { ok: false, error: "Complete your business details first." };
   if (!inv.customer) return { ok: false, error: "Choose a customer." };
@@ -247,24 +255,29 @@ export async function issue(m: M, id: string): Promise<{ ok: true; number: strin
   const c = inv.customer;
   const buyer = { name: c.name, gstin: c.gstin, address: c.address, city: c.city, stateCode: c.stateCode, pincode: c.pincode, email: c.email, phone: c.phone };
   const number = await db.$transaction(async (tx) => {
-    const ctr = await tx.invoiceCounter.upsert({ where: { memberId_fy: { memberId: m.id, fy } }, create: { memberId: m.id, fy, next: 2 }, update: { next: { increment: 1 } } });
+    // Quotations have their own series (QT/26-27/0001) and never use an invoice number.
+    const key = quote ? `QT:${fy}` : fy;
+    const ctr = await tx.invoiceCounter.upsert({ where: { memberId_fy: { memberId: m.id, fy: key } }, create: { memberId: m.id, fy: key, next: 2 }, update: { next: { increment: 1 } } });
     const seq = ctr.next - 1;
-    const n = invoiceNumber(p.prefix, fy, seq);
-    const done = await tx.invoice.updateMany({ where: { id, status: "draft" }, data: { status: "issued", number: n, fy, seq, seller: JSON.stringify(seller), buyer: JSON.stringify(buyer), issuedAt: new Date(), terms: inv.terms || p.terms, payToken: newToken() } });
+    const n = invoiceNumber(quote ? p.quotePrefix || "QT" : p.prefix, fy, seq);
+    const done = await tx.invoice.updateMany({ where: { id, status: "draft" }, data: { status: "issued", number: n, fy, seq, seller: JSON.stringify(seller), buyer: JSON.stringify(buyer), issuedAt: new Date(), terms: inv.terms || p.terms, payToken: quote ? null : newToken() } });
     if (!done.count) throw new Error("already issued");
     return n;
   }).catch(() => null);
   if (!number) {
     const again = await db.invoice.findUnique({ where: { id } });
-    return again?.number ? { ok: true, number: again.number } : { ok: false, error: "Could not issue the invoice. Try again." };
+    return again?.number ? { ok: true, number: again.number } : { ok: false, error: `Could not ${quote ? "send the quotation" : "issue the invoice"}. Try again.` };
   }
-  await audit(m.id, "invoice.issue", `invoice:${id}`, number);
+  await audit(m.id, quote ? "quote.send" : "invoice.issue", `invoice:${id}`, number);
   return { ok: true, number };
 }
 
 export async function deleteDraft(m: M, id: string) {
   const r = await db.invoice.deleteMany({ where: { id, memberId: m.id, status: "draft" } });
-  if (r.count) await audit(m.id, "invoice.delete_draft", `invoice:${id}`);
+  if (r.count) {
+    await db.invoice.updateMany({ where: { memberId: m.id, kind: "quote", convertedId: id }, data: { convertedId: null } }); // its quotation can be converted again
+    await audit(m.id, "invoice.delete_draft", `invoice:${id}`);
+  }
   return r.count > 0;
 }
 
@@ -292,8 +305,14 @@ export async function setPaid(m: M, id: string, paid: boolean, date: string, not
 export type ListFilter = { q?: string; status?: string };
 export const STATUS_TABS = [["all", "All"], ["draft", "Drafts"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["credit", "Credit notes"], ["cancelled", "Cancelled"]] as const;
 
-export function displayStatus(i: { status: string; paidAt: Date | null; dueDate: Date; kind?: string; cancelledAt?: Date | null }, now = new Date()) {
+export function displayStatus(i: { status: string; paidAt: Date | null; dueDate: Date; kind?: string; cancelledAt?: Date | null; quoteStatus?: string; convertedId?: string | null }, now = new Date()) {
   if (i.cancelledAt) return "cancelled";
+  if (i.kind === "quote") {
+    if (i.status === "draft") return "draft";
+    if (i.convertedId) return "invoiced";
+    if (i.quoteStatus === "accepted" || i.quoteStatus === "declined") return i.quoteStatus;
+    return istDate(i.dueDate) < istDate(now) ? "expired" : "sent";
+  }
   if (i.kind === "credit") return "credit";
   if (i.status === "draft") return "draft";
   if (i.paidAt) return "paid";
@@ -309,7 +328,7 @@ async function creditsByInvoice(memberId: string, ids?: string[]) {
 export async function listInvoices(m: { id: string }, f: ListFilter) {
   const today = fromIstDate(istDate(new Date()));
   const q = s(f.q, 80);
-  const where: Record<string, unknown> = { memberId: m.id };
+  const where: Record<string, unknown> = { memberId: m.id, kind: { not: "quote" } }; // quotations have their own list
   const live = { kind: "invoice", status: "issued", cancelledAt: null };
   const st = f.status;
   if (st === "draft") where.status = "draft";
@@ -347,11 +366,13 @@ export async function listInvoices(m: { id: string }, f: ListFilter) {
 /* ---------------- one invoice, ready to render (HTML and PDF) ---------------- */
 export type Party = { name: string; gstin: string; address: string; city: string; stateCode: string; pincode: string; email: string; phone: string };
 export type InvoiceView = {
-  id: string; status: "draft" | "unpaid" | "overdue" | "paid" | "credit" | "cancelled"; number: string | null; invoiceDate: string; dueDate: string; placeOfSupply: string; reverseCharge: boolean;
+  id: string; status: "draft" | "unpaid" | "overdue" | "paid" | "credit" | "cancelled" | "sent" | "accepted" | "declined" | "expired" | "invoiced"; number: string | null; invoiceDate: string; dueDate: string; placeOfSupply: string; reverseCharge: boolean;
   seller: Party & { pan: string; logoDoc: string; accent: string; bankName: string; bankAccount: string; bankIfsc: string; upiId: string };
   buyer: Party; items: { description: string; hsn: string; kind: string; qtyMilli: number; unit: string; rate: number; discountType: string; discountVal: number; gstRate: number; gross: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; amount: number; creditQtyMilli: number }[];
   totals: Totals; notes: string; terms: string; paidAt: string | null; paidNote: string; emailedAt: string | null; emailCount: number;
-  kind: "invoice" | "credit"; issued: boolean; fy: string;
+  kind: "invoice" | "credit" | "quote"; issued: boolean; fy: string; gst: boolean;
+  /** Quotations: the invoice made from it. Invoices: the quotation it came from. */
+  convertedTo: { id: string; number: string | null } | null; fromQuote: { id: string; number: string | null } | null;
   reason: string; original: { id: string; number: string; date: string } | null;
   cancelled: { at: string; reason: string } | null;
   credits: { id: string; number: string; date: string; total: number; cancelled: boolean }[]; credited: number; balance: number;
@@ -383,14 +404,17 @@ export async function getInvoice(m: M, id: string): Promise<InvoiceView | null> 
   const received = inv.kind === "invoice" ? (await receivedByInvoice([inv.id])).get(inv.id) ?? 0 : 0;
   const due = Math.max(0, totals.total - credited - received);
   const open = inv.kind === "invoice" && inv.status === "issued" && !inv.cancelledAt && !inv.paidAt && due > 0;
+  const link = async (lid: string | null) => lid ? db.invoice.findFirst({ where: { id: lid, memberId: m.id }, select: { id: true, number: true } }) : null;
+  const [convertedTo, fromQuote] = await Promise.all([link(inv.convertedId), link(inv.fromQuoteId)]);
   return {
     id: inv.id, status: displayStatus(inv) as InvoiceView["status"], number: inv.number, invoiceDate: istDate(inv.invoiceDate), dueDate: istDate(inv.dueDate),
-    placeOfSupply: inv.placeOfSupply, reverseCharge: inv.reverseCharge, seller, buyer,
+    placeOfSupply: inv.placeOfSupply, reverseCharge: inv.reverseCharge, seller, buyer, gst: sellerHasGst(seller.gstin),
     items: inv.items.map((i) => ({ description: i.description, hsn: i.hsn, kind: i.kind, qtyMilli: i.qtyMilli, unit: i.unit, rate: i.rate, discountType: i.discountType, discountVal: i.discountVal, gstRate: i.gstRate,
       gross: i.gross, discount: i.discount, taxable: i.taxable, cgst: i.cgst, sgst: i.sgst, igst: i.igst, amount: i.amount, creditQtyMilli: i.creditQtyMilli })),
     totals, notes: inv.notes, terms: inv.terms, paidAt: inv.paidAt ? istDate(inv.paidAt) : null, paidNote: inv.paidNote,
     emailedAt: inv.emailedAt?.toISOString() ?? null, emailCount: inv.emailCount,
-    kind: inv.kind === "credit" ? "credit" : "invoice", issued: inv.status === "issued", fy: inv.fy, reason: inv.reason,
+    kind: inv.kind === "credit" ? "credit" : inv.kind === "quote" ? "quote" : "invoice", issued: inv.status === "issued", fy: inv.fy, reason: inv.reason,
+    convertedTo, fromQuote,
     original: orig ? { id: orig.id, number: orig.number ?? "", date: istDate(orig.invoiceDate) } : null,
     cancelled: inv.cancelledAt ? { at: istDate(inv.cancelledAt), reason: inv.cancelReason } : null,
     credits: cns.map((c) => ({ id: c.id, number: c.number ?? "", date: istDate(c.invoiceDate), total: c.total, cancelled: !!c.cancelledAt })),
@@ -412,6 +436,76 @@ export async function draftForEdit(m: M, id: string) {
     items: inv.items.map((i) => ({ description: i.description, hsn: i.hsn, kind: i.kind as "goods" | "service", qty: (i.qtyMilli / 1000).toString(), unit: i.unit, rate: (i.rate / 100).toString(),
       discountType: i.discountType as "pct" | "amt", discount: i.discountVal ? (i.discountType === "pct" ? pct(i.discountVal) : (i.discountVal / 100).toString()) : "", gstRate: i.gstRate })),
   } satisfies InvoiceInput;
+}
+
+/* ---------------- quotations ---------------- */
+export const QUOTE_TABS = [["all", "All"], ["draft", "Drafts"], ["sent", "Sent"], ["accepted", "Accepted"], ["declined", "Declined"], ["expired", "Expired"], ["invoiced", "Invoiced"]] as const;
+
+export async function listQuotes(m: { id: string }, f: ListFilter) {
+  const today = fromIstDate(istDate(new Date()));
+  const q = s(f.q, 80);
+  const where: Record<string, unknown> = { memberId: m.id, kind: "quote" };
+  const sent = { status: "issued", convertedId: null };
+  const st = f.status;
+  if (st === "draft") where.status = "draft";
+  if (st === "sent") Object.assign(where, sent, { quoteStatus: "", dueDate: { gte: today } });
+  if (st === "expired") Object.assign(where, sent, { quoteStatus: "", dueDate: { lt: today } });
+  if (st === "accepted" || st === "declined") Object.assign(where, sent, { quoteStatus: st });
+  if (st === "invoiced") Object.assign(where, { convertedId: { not: null } });
+  if (q) where.OR = [{ number: { contains: q } }, { buyer: { contains: q } }, { customer: { name: { contains: q } } }, { items: { some: { description: { contains: q } } } }];
+  const rows = await db.invoice.findMany({ where, orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }], take: 200, include: { customer: { select: { name: true } } } });
+  const open = await db.invoice.findMany({ where: { memberId: m.id, kind: "quote", ...sent, quoteStatus: "", dueDate: { gte: today } }, select: { total: true } });
+  const fy = financialYear(new Date());
+  const won = await db.invoice.findMany({ where: { memberId: m.id, kind: "quote", status: "issued", OR: [{ quoteStatus: "accepted" }, { convertedId: { not: null } }] }, select: { total: true, invoiceDate: true } });
+  return {
+    rows: rows.map((r) => ({
+      id: r.id, number: r.number, status: displayStatus(r), customer: r.status === "issued" ? (JSON.parse(r.buyer).name as string) : r.customer?.name ?? "",
+      invoiceDate: istDate(r.invoiceDate), dueDate: istDate(r.dueDate), total: r.total,
+    })),
+    summary: {
+      open: open.reduce((a, i) => a + i.total, 0), openCount: open.length,
+      wonThisYear: won.filter((i) => financialYear(i.invoiceDate) === fy).reduce((a, i) => a + i.total, 0), fy,
+    },
+  };
+}
+
+/** Sent quotation → accepted / declined, or back to open. */
+export async function setQuoteStatus(m: M, id: string, to: "accepted" | "declined" | ""): Promise<{ ok: true } | { ok: false; error: string }> {
+  const inv = await db.invoice.findFirst({ where: { id, memberId: m.id, kind: "quote" } });
+  if (!inv) return { ok: false, error: "Quotation not found." };
+  if (inv.status !== "issued") return { ok: false, error: "Send the quotation first." };
+  if (inv.convertedId) return { ok: false, error: "An invoice has already been made from this quotation." };
+  await db.invoice.update({ where: { id }, data: { quoteStatus: to } });
+  await audit(m.id, to ? `quote.${to}` : "quote.reopen", `invoice:${id}`, inv.number ?? "");
+  return { ok: true };
+}
+
+/** Make a draft invoice from a quotation: same customer, items, notes and terms. The member checks it and issues it. */
+export async function convertQuote(m: M, id: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const qt = await db.invoice.findFirst({ where: { id, memberId: m.id, kind: "quote" }, include: { items: { orderBy: { position: "asc" } } } });
+  if (!qt) return { ok: false, error: "Quotation not found." };
+  if (qt.status !== "issued") return { ok: false, error: "Send the quotation first." };
+  if (qt.convertedId) {
+    const ex = await db.invoice.findFirst({ where: { id: qt.convertedId, memberId: m.id }, select: { id: true } });
+    if (ex) return { ok: true, id: ex.id };
+  }
+  if (qt.quoteStatus === "declined") return { ok: false, error: "This quotation was declined. Mark it accepted first." };
+  const p = await getProfile(m);
+  const today = istDate(new Date());
+  const newId = await db.$transaction(async (tx) => {
+    const inv = await tx.invoice.create({ data: {
+      memberId: m.id, kind: "invoice", customerId: qt.customerId, fromQuoteId: qt.id,
+      invoiceDate: fromIstDate(today), dueDate: new Date(fromIstDate(today).getTime() + p.dueDays * 864e5),
+      placeOfSupply: qt.placeOfSupply, reverseCharge: qt.reverseCharge, notes: qt.notes, terms: qt.terms || p.terms,
+      subtotal: qt.subtotal, discount: qt.discount, taxable: qt.taxable, cgst: qt.cgst, sgst: qt.sgst, igst: qt.igst, roundOff: qt.roundOff, total: qt.total,
+      items: { create: qt.items.map((i) => ({ position: i.position, description: i.description, hsn: i.hsn, kind: i.kind, qtyMilli: i.qtyMilli, unit: i.unit, rate: i.rate,
+        discountType: i.discountType, discountVal: i.discountVal, gstRate: i.gstRate, gross: i.gross, discount: i.discount, taxable: i.taxable, cgst: i.cgst, sgst: i.sgst, igst: i.igst, amount: i.amount })) },
+    } });
+    await tx.invoice.update({ where: { id: qt.id }, data: { convertedId: inv.id, quoteStatus: "accepted" } });
+    return inv.id;
+  });
+  await audit(m.id, "quote.convert", `invoice:${qt.id}`, `${qt.number} → draft invoice ${newId}`);
+  return { ok: true, id: newId };
 }
 
 /** PDF file name: INV-26-27-0001.pdf */
@@ -524,6 +618,7 @@ export async function cancelDocument(m: M, id: string, why: string): Promise<{ o
   if (reason.length < 5) return { ok: false, error: "Give the reason for cancelling (at least 5 characters)." };
   const inv = await db.invoice.findFirst({ where: { id, memberId: m.id } });
   if (!inv || inv.status !== "issued") return { ok: false, error: "Only issued documents can be cancelled. Delete a draft instead." };
+  if (inv.kind === "quote") return { ok: false, error: "Mark the quotation as declined instead." };
   if (inv.cancelledAt) return { ok: true };
   if (inv.kind === "invoice") {
     if (inv.paidAt) return { ok: false, error: "This invoice is marked paid. Mark it unpaid first, or issue a credit note for the refund." };

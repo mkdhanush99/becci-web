@@ -39,7 +39,7 @@ async function save(id: string, me: { id: string }, d: BizData, extra: { name?: 
 }
 function after(id: string, section: SectionKey, setup: boolean) {
   const n = setup ? nextSection(section) : null;
-  redirect(n ? `/businesses/${id}/${n}?setup=1` : setup ? "/presence?from=onboarding" : "/businesses");
+  redirect(n ? `/businesses/${id}/${n}?setup=1` : setup ? "/onboarding/presence" : "/businesses");
 }
 
 export type LookupSource = "udyam" | "gst" | "cin";

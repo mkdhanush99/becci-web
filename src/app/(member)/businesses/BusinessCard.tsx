@@ -18,7 +18,7 @@ export function BusinessCard({ b }: { b: B }) {
   return (
     <div className={cx("flex flex-wrap items-center gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:flex-nowrap md:gap-5 md:p-6", b.archived && "opacity-80")}>
       <span aria-hidden className="t-h3 hidden size-14 shrink-0 items-center justify-center rounded-ds-md bg-bg-inverse text-text-on-inverse sm:flex">{b.initials}</span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-1 basis-[calc(100%-0px)] flex-col gap-1.5 sm:basis-0">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="t-h3 text-text-primary">{b.name}</h2>
           {b.primary && <span className="t-label-s inline-flex items-center gap-1 rounded-ds-sm bg-bg-accent-soft px-2 py-[2px] text-text-accent"><Icon name="star" size={12} />Primary</span>}
@@ -31,7 +31,7 @@ export function BusinessCard({ b }: { b: B }) {
         </div>
       </div>
       {!b.archived && (
-        <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-1 flex-col items-start gap-1.5 md:flex-none md:items-end">
           <span className="t-label-m text-text-primary">{b.pct}% complete</span>
           <span className="h-1.5 w-[120px] overflow-hidden rounded-[3px] bg-border-subtle md:w-[160px]" role="progressbar" aria-valuenow={b.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.name} profile completion`}>
             <span className="block h-full rounded-[3px] bg-action-primary" style={{ width: `${b.pct}%` }} />

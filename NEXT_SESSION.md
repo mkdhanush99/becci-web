@@ -1,4 +1,12 @@
 # NEXT_SESSION
+
+> **Latest (2026-12-12, same branch):** System configuration (2026-12-12): `/admin/configuration`, capability `config` (Super admin acts, Auditor views). Eye toggles switch off member portal features (menu, Create menu, search, page closed via each section's `layout.tsx` → `FeatureGate`), onboarding steps (skipped, removed from the rail and the journey), and each role's profile pages/questions (`visibleSchema`). Stored in `AppSetting` key `visibility` as `{off: [...]}`; audit `config:visibility`. Code: `src/lib/visibility.ts`, `src/lib/visibility-server.ts`.
+>
+> **Also 2026-12-12:** Slack to-dos (2026-12-12): no required fields in role profiles; "How you learned", skills chips (non-student) and homemaker "How ready do you feel?" removed; "Pick any that apply"; Homemaker can only be chosen on its own (`exclusiveToggle`/`HOMEMAKER_ONLY` in `src/lib/bdp.ts`, checked on the server); /opportunities no longer repeats schemes (schemes live in /discover?tab=schemes); certificate shows business name, role (Proprietor/Partner/Director…) and business details (`MembershipCertificate.businessDetails`); invoices default to no GST: without a valid GSTIN the editor, sheet and PDF become a simple "BILL" with no GST columns, HSN, place of supply or tax summary (`sellerHasGst`).
+>
+> **Earlier (2026-12-12, branch `claude/admin-member-edit-live`, built on `claude/mobile-ux` which is what production runs):** Admin "Delete account" on the member record (`/admin/members/[id]/delete`, `members.delete`, Super admin only): type the member's mobile + reason; backup first; everything linked removed; mobile can register again. See `src/lib/member-delete.ts`.
+>
+> **Earlier (2026-12-12):** Admin "Edit details" on the member record (`/admin/members/[id]/edit`): identity, contact (incl. sign-in mobile), address, registration type and profession, community, role-profile answers, business basics. Permission `members.edit` (Super admin, Membership officer), reason required, audited (field names only), member notified. Not merged or deployed. Test: sign in as a Super admin, open a member, Edit details, change a field, save with a reason; check the Audit tab and the member's notifications.
 > **Handover to Antigravity:** read `docs/ANTIGRAVITY_MASTER_HANDOFF.md` first. It is the authoritative state, roadmap and queue.
 _Updated: 2026-12-01 · branch `claude/sleepy-sagan-ns1ovd`_
 
@@ -49,3 +57,6 @@ node scripts/e2e-dashboard.cjs /tmp && node scripts/e2e-account.cjs /tmp && node
 npm run test:passport   # privacy filter unit tests (no server needed)
 ```
 (Repeated sign-ins hit the 5-per-hour OTP limit: the business test clears OTP rows for its two test numbers; for others delete `Otp` rows for 9876500011/13 in the dev DB. The registration test registers 9876500011/12. On a reused DB, delete those members first.)
+
+## Quotations: built, uncommitted
+Awaiting approval to commit to `claude/admin-member-edit-live` and deploy to member.becci.in (schema additive: Invoice.quoteStatus/convertedId/fromQuoteId, InvoiceProfile.quotePrefix).

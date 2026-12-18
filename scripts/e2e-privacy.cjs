@@ -29,9 +29,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const slug = (await (await ctx.request.get(`${B}/api/passport/me`)).json()).hub.view.slug;
   const view = async () => (await anon.get(`${B}/api/passport/${slug}`));
 
-  await p.getByRole('link', { name: 'Privacy' }).first().click(); await p.waitForURL('**/settings/privacy');
-  ok(await p.getByRole('link', { name: 'Privacy', exact: true }).first().getAttribute('aria-current') === 'page', 'Privacy nav not active');
-  ok(await p.getByRole('link', { name: 'Settings', exact: true }).first().getAttribute('aria-current') !== 'page', 'Settings nav wrongly active');
+  // Privacy is reached from Account & privacy (My Profile & Membership) and from Settings; the Settings nav item stays lit.
+  await p.goto(`${B}/profile?tab=account`); await p.getByRole('link', { name: /Privacy controls/ }).click(); await p.waitForURL('**/settings/privacy');
+  ok(await p.getByRole('navigation', { name: 'Member' }).first().getByRole('link', { name: 'Settings', exact: true }).getAttribute('aria-current') === 'page', 'Settings nav not active on Privacy');
   for (const t of ['Date of birth and age', 'Parent’s name', 'Residential address', 'Community']) await p.locator('li', { hasText: t }).getByText('Never shown').waitFor();
   // Roles and headline → BECCI members; business → members only
   await p.locator('li', { hasText: 'Roles and headline' }).getByRole('button', { name: /^Public/ }).click(); await p.getByRole('menuitemradio', { name: /BECCI members/ }).click();

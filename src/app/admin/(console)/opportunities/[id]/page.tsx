@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { OPP_CATEGORIES, parseOppPost } from "@/lib/opportunities";
 import { deleteOpportunity, saveOpportunity } from "../actions";
+import { DateInput } from "@/design/DateInput";
 
 export default async function EditOpportunity({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
   const { id: raw } = await params;
@@ -50,7 +51,7 @@ export default async function EditOpportunity({ params, searchParams }: { params
           </div>
           <div>
             <label className="block text-sm font-semibold">Deadline (optional, YYYY-MM-DD)</label>
-            <input name="deadline" type="date" defaultValue={parsed?.deadline ?? ""} className="field mt-1" />
+            <DateInput name="deadline" defaultValue={parsed?.deadline ?? ""} className="field mt-1" />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

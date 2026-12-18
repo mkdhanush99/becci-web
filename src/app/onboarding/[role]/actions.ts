@@ -3,11 +3,16 @@ import { db } from "@/lib/db";
 import { requireMember } from "@/lib/auth";
 import { PROFILE_SCHEMAS, profileQueue, sanitizeProfile, validateProfileStep } from "@/lib/profiles";
 import { isRole } from "@/lib/bdp";
+import { getOff } from "@/lib/visibility-server";
+import { onboardingAfter, schemaFor } from "@/lib/visibility";
+
 
 /** Save one step (save-and-continue). Returns the next URL; data is merged, never deleted. */
 export async function saveProfileStep(role: string, stepIdx: number, values: Record<string, unknown>, draft = false) {
   const m = await requireMember();
-  const schema = isRole(role) ? PROFILE_SCHEMAS[role] : undefined;
+  const off = await getOff();
+  // Only the questions BECCI has switched on; the step index follows the visible steps.
+  const schema = isRole(role) && PROFILE_SCHEMAS[role] ? schemaFor(role, off) : undefined;
   const step = schema?.steps[stepIdx];
   if (!schema || !step) return { error: "Unknown step." };
   if (!draft) {
@@ -24,8 +29,8 @@ export async function saveProfileStep(role: string, stepIdx: number, values: Rec
   await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
   if (draft) return { saved: true };
   if (stepIdx + 1 < schema.steps.length) return { next: `/onboarding/${role}?step=${stepIdx + 2}` };
-  const queue = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "");
-  const after = queue[queue.indexOf(role as never) + 1];
-  if (after) return { next: `/onboarding/${after}` };
-  return { next: (bdp.roles ?? []).includes("business") ? "/businesses/new" : "/presence?from=onboarding" };
+  // Only the primary role is asked during onboarding; other roles are added later from My profile.
+  const primary = profileQueue(bdp.roles ?? [], bdp.primaryRole ?? "")[0];
+  if (role !== primary) return { next: "/profile?tab=profile" };
+  return { next: onboardingAfter("profile", off, primary) };
 }

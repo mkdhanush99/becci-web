@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { requireAnyAdmin } from "@/lib/auth";
 import { canSee } from "@/lib/admin-roles";
 import { adminMembers } from "@/lib/admin-data";
+import { describeScope, memberWhere } from "@/lib/jurisdiction";
+import { scopedMemberIds } from "@/lib/jurisdiction-server";
 import { moderationCount } from "@/lib/moderation";
 import { ROLES } from "@/lib/bdp";
 import { DUE_DAYS, today } from "@/lib/membership";
@@ -16,16 +18,19 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const a = await requireAnyAdmin();
   const { state = "", denied } = await searchParams;
   const t0 = today(), dueBy = new Date(t0.getTime() + DUE_DAYS * 864e5);
+  // State and district administrators: every count below is limited to their jurisdiction.
+  const national = a.scope.national, mw = memberWhere(a.scope), ids = await scopedMemberIds(a.scope);
+  const own = ids ? { memberId: { in: ids } } : {};
   const [rows, totalStarted, biz, modQ, dupes, recovery, docQ, renewalsDue, expired] = await Promise.all([
-    adminMembers(),
-    db.member.count({ where: { role: "member" } }),
-    db.business.findMany({ where: { archivedAt: null }, select: { primary: true } }),
-    moderationCount(),
-    db.adminNote.count({ where: { kind: "duplicate", open: true } }),
-    db.recoveryRequest.count({ where: { status: "OPEN" } }),
-    db.document.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] }, memberId: { not: null } } }),
-    db.member.count({ where: { role: "member", status: "ACTIVE", validUntil: { gte: t0, lte: dueBy } } }),
-    db.member.count({ where: { role: "member", status: "EXPIRED" } }),
+    adminMembers(a.scope),
+    db.member.count({ where: { role: "member", ...mw } }),
+    db.business.findMany({ where: { archivedAt: null, ...own }, select: { primary: true } }),
+    national ? moderationCount() : Promise.resolve(0),
+    db.adminNote.count({ where: { kind: "duplicate", open: true, ...own } }),
+    national ? db.recoveryRequest.count({ where: { status: "OPEN" } }) : Promise.resolve(0),
+    db.document.count({ where: { status: { in: ["UPLOADED", "UNDER_REVIEW"] }, memberId: ids ? { in: ids } : { not: null } } }),
+    db.member.count({ where: { role: "member", status: "ACTIVE", validUntil: { gte: t0, lte: dueBy }, ...mw } }),
+    db.member.count({ where: { role: "member", status: "EXPIRED", ...mw } }),
   ]);
   const states = [...new Set(rows.map((r) => r.state).filter(Boolean))].sort();
   const scoped = state ? rows.filter((r) => r.state === state) : rows;
@@ -40,7 +45,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const attention: { title: string; sub: string; href: string; n: number; show: boolean }[] = [
     { title: "Moderation", sub: "Reported content and new public items", href: "/admin/moderation", n: modQ, show: canSee(a.adminRole, "moderation") },
     { title: "Duplicate flags", sub: "Possible duplicate registrations", href: "/admin/members?flag=duplicate", n: dupes, show: canSee(a.adminRole, "members.view") },
-    { title: "Recovery requests", sub: "Members who lost access to mobile", href: "/admin/requests", n: recovery, show: canSee(a.adminRole, "operations") },
+    { title: "Recovery requests", sub: "Members who lost access to mobile", href: "/admin/requests", n: recovery, show: national && canSee(a.adminRole, "operations") },
     { title: "Renewals due", sub: `Active memberships ending in the next ${DUE_DAYS} days`, href: "/admin/members?status=due", n: renewalsDue, show: canSee(a.adminRole, "members.view") },
     { title: "Expired memberships", sub: "Term ended; renew from the member's Membership tab", href: "/admin/members?status=expired", n: expired, show: canSee(a.adminRole, "members.view") },
     { title: "Verification queue", sub: "Uploaded documents awaiting review", href: "/admin/applications?status=UNDER_VERIFICATION", n: docQ, show: canSee(a.adminRole, "operations") },
@@ -48,12 +53,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   return (
     <>
       {denied && <Alert tone="warning" title="Your role does not include that area." className="mb-6">Ask a Super admin if you need access. The attempt was not recorded as an action.</Alert>}
-      <AdminHeader title="Operations" lead="Counts are live from the system. No illustrative numbers." />
+      <AdminHeader title="Operations" lead={national ? "Counts are live from the system. No illustrative numbers." : `Your jurisdiction: ${describeScope(a.scope)}. Every count is limited to it.`} />
       <KpiRow items={[
         { label: "Mobile-confirmed registrations", value: rows.length, note: `${totalStarted} started in total`, href: canMembers ? "/admin/members" : undefined },
         { label: "Profiles 80% complete or more", value: rows.filter((r) => r.completion >= 80).length, note: `of ${rows.length} registered` },
         { label: "Business profiles", value: biz.length, note: `${primary} primary, ${biz.length - primary} additional` },
-        { label: "Moderation queue", value: modQ, href: canSee(a.adminRole, "moderation") ? "/admin/moderation" : undefined },
+        ...(national ? [{ label: "Moderation queue", value: modQ, href: canSee(a.adminRole, "moderation") ? "/admin/moderation" : undefined }] : []),
         { label: "Suspended accounts", value: rows.filter((r) => r.account === "Suspended").length, href: canMembers ? "/admin/members?status=suspended" : undefined },
       ]} />
       <div className="mt-8 grid gap-8 lg:grid-cols-[420px_1fr]">

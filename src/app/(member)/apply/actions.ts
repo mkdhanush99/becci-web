@@ -23,5 +23,5 @@ export async function applyForMembership(_: string | null, fd: FormData): Promis
   await statusEmail({ ...m, appRef }, "SUBMITTED");
   adminAlert("membership", "New membership application", `${rid} · submitted ${now.toLocaleDateString("en-IN")}`, `/admin/members/${m.id}`, `application:${m.id}`);
   await notify(m.id, "Membership application submitted", `Application ${appRef} is with BECCI for review.`, "/profile");
-  redirect("/passport?applied=1");
+  redirect("/apply");
 }

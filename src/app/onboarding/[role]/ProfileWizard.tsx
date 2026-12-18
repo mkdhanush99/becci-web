@@ -62,7 +62,7 @@ export default function ProfileWizard({ role, label, stepIdx, total, step, initi
         <section className="grid gap-6 rounded-ds-lg border border-border-default bg-bg-surface p-4 md:grid-cols-2 md:gap-x-4 md:p-6">
           {step.fields.map((f) => <FieldView key={f.k} f={f} v={v} set={set} errors={errors} />)}
         </section>
-        {nextRole && <Alert tone="info" title="You chose more than one role">After this, we will continue with {nextRole}. Your Passport leads with your primary role.</Alert>}
+        {nextRole && <Alert tone="info" title="Your other roles can wait">We start with your primary role. Add {nextRole} later from My profile — nothing is lost.</Alert>}
         <FlowActions back={<ButtonLink href={backHref} variant="secondary">Back</ButtonLink>} note={savedAt || undefined}
           primary={<Button icon={pending ? undefined : "arrow-right"} onClick={submit} disabled={pending}>{pending ? "Saving…" : "Save and continue"}</Button>} />
       </main>
@@ -76,20 +76,12 @@ function FieldView({ f, v, set, errors }: { f: PField; v: Vals; set: (k: string,
   switch (f.type) {
     case "text":
     case "search":
-      return f.type === "text"
-        ? <TextField id={f.k} label={f.label} required={!!f.required} hint={f.hint} error={errors[f.k]} value={String(val ?? "")} onChange={(e) => set(f.k, e.target.value)} className={f.half ? "" : full} placeholder={f.placeholder} />
-        : (
-          <FieldShell id={f.k} label={f.label} required={!!f.required} hint={f.hint} error={errors[f.k]} className={f.half ? "" : full}>
-            <div className={cx(inputClass(!!errors[f.k]), "flex items-center gap-2 focus-within:border-2 focus-within:border-border-focus focus-within:px-[15px]")}>
-              <Icon name="search" size={20} className="text-text-tertiary" />
-              <input id={f.k} value={String(val ?? "")} placeholder={f.placeholder} onChange={(e) => set(f.k, e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-text-tertiary" />
-            </div>
-          </FieldShell>
-        );
+      // No directory lookup exists yet, so these are plain text fields (no search icon promising one).
+      return <TextField id={f.k} label={f.label} filter hint={f.hint} error={errors[f.k]} value={String(val ?? "")} onChange={(e) => set(f.k, e.target.value)} className={f.half ? "" : full} placeholder={f.placeholder} />;
     case "select":
       return (
         <div className={cx("flex items-end gap-3", f.half ? "" : full)}>
-          <SelectField id={f.k} label={f.label} required={!!f.required} hint={f.hint} error={errors[f.k]} placeholder="Select" options={f.options} value={String(val ?? "")} onChange={(e) => set(f.k, e.target.value)} />
+          <SelectField id={f.k} label={f.label} filter hint={f.hint} error={errors[f.k]} placeholder="Select" options={f.options} value={String(val ?? "")} onChange={(e) => set(f.k, e.target.value)} />
           {f.never && <VisibilityPill mode="never" chevron={false} className="mb-7 hidden sm:inline-flex" />}
         </div>
       );
@@ -131,7 +123,7 @@ function FieldView({ f, v, set, errors }: { f: PField; v: Vals; set: (k: string,
           <div className="flex"><label htmlFor={f.k} className="t-label-m flex-1 text-text-primary">{f.label}</label></div>
           <textarea id={f.k} rows={3} maxLength={f.max} value={s} onChange={(e) => set(f.k, e.target.value)} className={cx(inputClass(false), "resize-y")} />
           <div className="flex items-center gap-3">
-            <p className="t-caption flex-1 text-text-secondary">{f.required ? "Required" : "Optional"} · {s.length} / {f.max}{f.hint ? ` · ${f.hint}` : ""}</p>
+            <p className="t-caption flex-1 text-text-secondary">{s.length} / {f.max}{f.hint ? ` · ${f.hint}` : ""}</p>
             {f.vis && <><span className="t-caption text-text-secondary">Who can see this</span><VisibilityMenu name={`${f.k}Vis`} value={(v[`${f.k}Vis`] as Vis) ?? f.vis} onChange={(m) => set(`${f.k}Vis`, m)} /></>}
           </div>
         </div>

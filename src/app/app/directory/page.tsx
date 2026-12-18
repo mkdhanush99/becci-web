@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { can, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { requestContact } from "../contactActions";
+import { formatMemberNo } from "@/lib/member-no";
 
 const mask = (s: string) => (s.length > 4 ? "•".repeat(Math.min(s.length - 4, 6)) + s.slice(-4) : "••••");
 const maskEmail = (s: string) => s.replace(/^(.).*(@.*)$/, "$1•••$2");
@@ -36,7 +37,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {list.map((r) => (
           <div key={r.id} className="card">
-            <p className="text-xs text-stone">#{r.memberNo} · <span className="text-teal">✓ Verified member</span></p>
+            <p className="text-xs text-stone">{formatMemberNo(r.memberNo)} · <span className="text-teal">✓ Verified member</span></p>
             <p className="font-display font-bold text-navy">{r.name}</p>
             <p className="text-sm">{r.business || r.occupation}</p>
             <p className="text-sm text-slate">{[r.sector, r.city].filter(Boolean).join(" · ")}</p>

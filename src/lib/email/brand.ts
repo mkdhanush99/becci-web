@@ -5,7 +5,7 @@ export const C = {
 } as const;
 export const ORG_EMAIL = {
   name: "BAHUJAN ENTREPRENEURS CHAMBER FOR COMMERCE & INDUSTRY",
-  headline: "Where Community Meets Commerce.",
+  headline: "Building Businesses · Building Bharat",
   promise: "Building Businesses • Building Bharat.",
   office: "H No.1-10-176, AltF Green Tower, Main Road, Begumpet-500016, Telangana, India.",
   grievance: "grievance@becci.in",

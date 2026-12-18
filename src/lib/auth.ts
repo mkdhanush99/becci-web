@@ -1,15 +1,16 @@
 import "server-only";
+import { scopeOf } from "./jurisdiction";
 import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { sendOtpSms } from "./sms";
-import { TEST_OTP, testOtpEnabled } from "./bdp";
+import { TEST_OTP, isTestMobile, testMobileCodeOk, testOtpEnabled } from "./bdp";
 import { canAct, canSee, isAdminRole, type AdminRole, type Capability } from "./admin-roles";
 
 const COOKIE = "becci_session";
-// Figma A3: codes work for 10 minutes; limited tries; resend after a cool-down.
-export const OTP_TTL = 10 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
+// Codes work for 5 minutes (matches the approved DLT OTP SMS text); limited tries; resend after a cool-down.
+export const OTP_TTL = 5 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
 const SESSION_DAYS = 365; // "stay logged in" — revocable per device
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -22,6 +23,15 @@ export const OTP_PER_IP_HOUR = 20;
  * accepts the newest code, so issuing a new one invalidates the previous. Codes are hashed (HMAC) at rest,
  * expire in OTP_TTL, allow OTP_MAX_ATTEMPTS tries, and are rate-limited per number and per IP. Never logged.
  */
+/** A listed test number with its fixed code. Never for admin accounts. */
+async function testNumberPass(mobile: string, code: string) {
+  if (!testMobileCodeOk(mobile, code)) return false;
+  const m = await db.member.findUnique({ where: { mobile }, select: { role: true } });
+  if (m?.role === "admin") return false;
+  await db.otp.deleteMany({ where: { mobile } });
+  return true;
+}
+
 export async function issueOtp(mobile: string, channel: "sms" | "email" = "sms"): Promise<string | null> {
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   const since = new Date(Date.now() - 3600_000);
@@ -41,7 +51,7 @@ export async function issueOtp(mobile: string, channel: "sms" | "email" = "sms")
       const { sendNow } = await import("./email/send");
       const r = await sendNow("otp", { email: member.email, name: member.name, memberId: member.id }, { name: member.name, code, minutes: OTP_TTL / 60_000, purpose: "sign in to the BECCI member portal" }, { idem: `otp:${row.id}`, urgent: true });
       if (!["sent", "skipped"].includes(r.status)) throw new Error(`email ${r.status}`);
-    } else await sendOtpSms(mobile, code);
+    } else if (!isTestMobile(mobile)) await sendOtpSms(mobile, code); // test numbers use their fixed code; no SMS is sent
   } catch (e) { console.error(`OTP send failed (${channel}):`, (e as Error).message); return "Could not send OTP right now. Please try again shortly."; }
   return null;
 }
@@ -53,8 +63,9 @@ export async function verifyOtpCode(mobile: string, code: string): Promise<OtpFa
   const c = code.trim();
   // Development/testing only: 1234 is accepted (never in production — see bdp.testOtpEnabled). Not logged.
   if (testOtpEnabled() && c === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
+  if (await testNumberPass(mobile, c)) return null;
   const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
-  if (!otp || otp.expiresAt < new Date()) return { kind: "expired", message: "Codes work for 10 minutes. Request a new one." };
+  if (!otp || otp.expiresAt < new Date()) return { kind: "expired", message: "Codes work for 5 minutes. Request a new one." };
   if (otp.attempts >= OTP_MAX_ATTEMPTS) return { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." };
   if (otp.codeHash !== otpHash(mobile, c)) {
     await db.otp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
@@ -73,6 +84,7 @@ export async function otpMeta(mobile: string) {
 
 export async function checkOtp(mobile: string, code: string): Promise<string | null> {
   if (testOtpEnabled() && code.trim() === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
+  if (await testNumberPass(mobile, code.trim())) return null;
   const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
   if (!otp || otp.expiresAt < new Date()) return "OTP expired. Request a new one.";
   if (otp.attempts >= OTP_MAX_ATTEMPTS) return "Too many wrong attempts. Request a new OTP.";
@@ -84,10 +96,10 @@ export async function checkOtp(mobile: string, code: string): Promise<string | n
   return null;
 }
 
-export async function startSession(memberId: string) {
+export async function startSession(memberId: string, opts: { mfa?: boolean } = {}) {
   const token = randomBytes(32).toString("base64url");
   const device = ((await headers()).get("user-agent") || "").slice(0, 200);
-  await db.session.create({ data: { id: sha(token), memberId, device } });
+  await db.session.create({ data: { id: sha(token), memberId, device, mfaAt: opts.mfa ? new Date() : null } });
   (await cookies()).set(COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400,
   });
@@ -124,14 +136,18 @@ export const roleOf = (m: { adminRole: string }): AdminRole => (isAdminRole(m.ad
 export async function getAdmin() {
   const s = await currentSession();
   if (!s || s.member.role !== "admin" || !s.member.adminActive || !s.mfaAt) return null;
-  return { ...s.member, adminRole: roleOf(s.member) };
+  const adminRole = roleOf(s.member);
+  return { ...s.member, adminRole, scope: scopeOf({ ...s.member, adminRole }) };
 }
 
-/** Server-side guard for every admin page, action and route. `act` (default) needs full access; `see` allows view-level access. */
-export async function requireAdmin(cap: Capability = "operations", mode: "act" | "see" = "act") {
+/** Server-side guard for every admin page, action and route. `act` (default) needs full access; `see` allows view-level access.
+ * State and district administrators are refused everywhere unless the caller passes `{ scoped: true }`, which promises
+ * that the caller filters or checks every member record by `a.scope` (fail closed: unreviewed areas stay national-only). */
+export async function requireAdmin(cap: Capability = "operations", mode: "act" | "see" = "act", opts: { scoped?: boolean } = {}) {
   const a = await getAdmin();
   if (!a) redirect("/admin/sign-in");
   if (!(mode === "act" ? canAct(a.adminRole, cap) : canSee(a.adminRole, cap))) redirect("/admin?denied=1");
+  if (!a.scope.national && !opts.scoped) redirect("/admin?denied=1");
   return a;
 }
 

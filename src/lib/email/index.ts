@@ -3,11 +3,12 @@ import "server-only";
 import { after } from "next/server";
 import { fmtTemp, STATUS } from "../org";
 import { sendEmail, sendNow } from "./send";
+import { formatMemberNo } from "@/lib/member-no";
 
 export { sendEmail, sendNow } from "./send";
 export { adminAlert } from "./admin-alerts";
 
-type M = { id?: string; name: string; email: string; tempNo?: number | null; appRef?: string | null; memberNo?: number | null; category?: { name: string } | null };
+type M = { id?: string; name: string; email: string; mobile?: string | null; tempNo?: number | null; appRef?: string | null; memberNo?: number | null; category?: { name: string } | null };
 const minute = () => new Date().toISOString().slice(0, 16);
 const regIdOf = (m: M) => m.appRef || fmtTemp(m.tempNo) || "—";
 
@@ -17,7 +18,9 @@ export function statusEmail(m: M, status: string, note = "", prev = "") {
   const e = { entity: `status:${status}:${minute()}` };
   switch (status) {
     case "TEMPORARY": return sendEmail("registration", to, { name: m.name, regId: regIdOf(m) }, { entity: "registration" });
-    case "SUBMITTED": return sendEmail("applicationReceived", to, { name: m.name, regId: regIdOf(m) }, e);
+    case "SUBMITTED":
+      after(() => import("../sms").then(({ sendApplicationReceivedSms }) => sendApplicationReceivedSms(m.mobile, regIdOf(m))).catch(() => {}));
+      return sendEmail("applicationReceived", to, { name: m.name, regId: regIdOf(m) }, e);
     case "CLARIFICATION": return sendEmail("actionNeeded", to, { name: m.name, what: "Clarification needed on your application", note: note || undefined }, e);
     case "DOCS_REQUIRED": return sendEmail("actionNeeded", to, { name: m.name, what: "Additional documents are needed", note: note || undefined }, e);
     case "APPROVED": return sendEmail("approved", to, { name: m.name }, e);
@@ -26,7 +29,7 @@ export function statusEmail(m: M, status: string, note = "", prev = "") {
     case "ACTIVE":
       if (prev === "HOLD") return sendEmail("suspended", to, { name: m.name, reason: note || "Your membership is active again.", restored: true }, e);
       // The welcome letter is sent once, and only when the membership status is actually ACTIVE.
-      return sendEmail("welcome", to, { name: m.name, memberNo: m.memberNo ? `BECCI-${String(m.memberNo).padStart(6, "0")}` : undefined, category: m.category?.name }, { entity: "welcome" });
+      return sendEmail("welcome", to, { name: m.name, memberNo: formatMemberNo(m.memberNo) ?? undefined, category: m.category?.name }, { entity: "welcome" });
     default: {
       const s = STATUS[status];
       if (!s) return;

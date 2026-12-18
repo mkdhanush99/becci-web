@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
     "/p/[slug]/opengraph-image": ["./src/lib/pdf/fonts/**", "./public/brand/*.png"],
     "/api/membership/certificate": ["./src/lib/pdf/fonts/**", "./public/brand/*.png"],
     "/api/membership/receipt/[id]": ["./src/lib/pdf/fonts/**", "./public/brand/*.png"],
+    // Membership certificates are rendered (and emailed) from admin actions, the payment webhook and member pages,
+    // so every server route carries the certificate fonts and seal.
+    "/**": ["./src/lib/pdf/fonts/**", "./src/lib/pdf/assets/**", "./public/brand/*.png"],
   },
   async headers() {
     const common = [

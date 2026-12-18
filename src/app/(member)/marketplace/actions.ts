@@ -104,13 +104,13 @@ export async function submitRfq(payload: {
   const expectedDate = clean(payload.expectedDate, 20);
   const budget = clean(payload.budget, 60);
 
-  if (title.length < 4) return { error: "Enter an RFQ title (at least 4 characters)." };
+  if (title.length < 4) return { error: "Enter a title for your request (at least 4 characters)." };
   if (!quantity) return { error: "Enter the required quantity or scope." };
   if (specs.length < 10) return { error: "Provide product or service specifications (at least 10 characters)." };
   if (!deliveryLocation) return { error: "Enter the delivery location." };
 
   const today = await db.listing.count({ where: { memberId: me.id, kind: "RFQ", createdAt: { gt: new Date(Date.now() - DAY) } } });
-  if (today >= 10) return { error: "Daily RFQ limit reached." };
+  if (today >= 10) return { error: "You can send 10 quote requests a day. Try again tomorrow." };
 
   let targetBiz: { id: string; memberId: string; name: string } | null = null;
   if (payload.targetBusinessId) {
@@ -155,7 +155,7 @@ export async function replyMarketEnquiry(listingId: number, payload: { price?: s
   if (notes.length < 4) return { error: "Write a response or quotation note (at least 4 characters)." };
 
   const l = await db.listing.findFirst({ where: { id: listingId, kind: { in: ["ENQUIRY", "RFQ"] }, status: "approved" } });
-  if (!l) return { error: "Enquiry or RFQ not found." };
+  if (!l) return { error: "This enquiry or quote request was not found." };
 
   const { text, meta } = parseRfqMeta(l.description);
   const replyBody = JSON.stringify({

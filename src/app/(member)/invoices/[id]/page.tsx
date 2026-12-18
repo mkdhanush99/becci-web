@@ -1,6 +1,6 @@
 // One invoice: the document, plus download, print, email, paid/unpaid, and edit/delete/issue for drafts.
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import Link from "next/link";
 import { canInvoice, creditBlocker, getInvoice, getProfile, profileGaps } from "@/lib/invoices";
@@ -21,9 +21,11 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   if (!canInvoice(m)) return <NoAccess />;
   const v = await getInvoice(m, (await params).id);
   if (!v) notFound();
+  if (v.kind === "quote") redirect(`/quotes/${v.id}`);
   const gaps = v.status === "draft" ? profileGaps(await getProfile(m)) : [];
   const sp = await searchParams;
-  const qrSvg = v.upi ? await QRCode.toString(v.upi, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
+  // PNG, not SVG: some phone browsers and share previews draw the stroked QR SVG blank.
+  const qrPng = v.upi ? await QRCode.toDataURL(v.upi, { margin: 2, width: 512, errorCorrectionLevel: "M", color: { dark: "#121826", light: "#ffffff" } }) : null;
   const payments = v.kind === "invoice" && v.issued ? await listPayments(m, v.id) : [];
   return (
     <InvoicesFrame title={v.number ?? "Draft invoice"} active={null} actions={<BackLink href="/invoices" label="All invoices" />}>
@@ -31,12 +33,13 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <InvoiceStatus s={v.status} />
         {v.cancelled && v.kind === "credit" && <InvoiceStatus s="credit" />}
         {v.buyer.name && <span className="t-body-m text-text-secondary">{v.buyer.name}</span>}
+        {v.fromQuote && <span className="t-body-m text-text-secondary">· from quotation <Link href={`/quotes/${v.fromQuote.id}`} className="text-text-accent underline">{v.fromQuote.number}</Link></span>}
         {v.original && <span className="t-body-m text-text-secondary">· against <Link href={`/invoices/${v.original.id}`} className="text-text-accent underline">{v.original.number}</Link></span>}
       </div>
       {sp.issued === "1" && <Alert tone="success" title={`${v.kind === "credit" ? "Credit note" : "Invoice"} ${v.number} issued`}>Download it, print it or email it to your customer.</Alert>}
       {v.cancelled && <Alert tone="warning" title={`Cancelled on ${new Date(`${v.cancelled.at}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`}>{v.cancelled.reason}. The number stays used and is not given to another document.</Alert>}
       <InvoiceActions v={{ id: v.id, status: v.status, number: v.number, total: v.totals.total, invoiceDate: v.invoiceDate, buyerEmail: v.buyer.email, buyerName: v.buyer.name,
-        paidAt: v.paidAt, paidNote: v.paidNote, emailedAt: v.emailedAt, emailCount: v.emailCount, kind: v.kind, cancelled: !!v.cancelled,
+        paidAt: v.paidAt, paidNote: v.paidNote, emailedAt: v.emailedAt, emailCount: v.emailCount, kind: v.kind === "credit" ? "credit" : "invoice", cancelled: !!v.cancelled,
         activeCredits: v.credits.filter((c) => !c.cancelled).length, creditBlocked: v.kind === "invoice" && v.issued ? creditBlocker({ kind: v.kind, status: "issued", cancelledAt: v.cancelled ? new Date() : null, fy: v.fy }) : "n/a",
         balance: v.balance }} gaps={gaps} />
       {v.kind === "invoice" && v.issued && (
@@ -60,7 +63,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </ul>
         </section>
       )}
-      <InvoiceSheet v={v} qrSvg={qrSvg} logoUrl={v.seller.logoDoc ? `/api/media/${v.seller.logoDoc}` : null} />
+      <InvoiceSheet v={v} qrPng={qrPng} logoUrl={v.seller.logoDoc ? `/api/media/${v.seller.logoDoc}` : null} />
     </InvoicesFrame>
   );
 }

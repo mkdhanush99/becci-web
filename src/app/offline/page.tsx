@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Offline" };
 
 export default function OfflinePage() {
   return (
-    <div className="bdp flex min-h-screen flex-col bg-bg-page">
+    <div className="bdp flex min-h-dvh flex-col bg-bg-page">
       <section className="flex flex-col gap-4 bg-bg-inverse px-6 py-10 text-text-on-inverse">
         <Logo tone="white" className="h-6 w-[98px]" />
         <h1 className="t-display-m max-w-[520px]">You&apos;re currently offline</h1>

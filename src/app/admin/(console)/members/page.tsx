@@ -4,10 +4,13 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { canAct, level } from "@/lib/admin-roles";
 import { adminMembers } from "@/lib/admin-data";
+import { describeScope } from "@/lib/jurisdiction";
 import { ROLES } from "@/lib/bdp";
 import { DUE_DAYS, today } from "@/lib/membership";
 import { FilterBar, FilterSearch, FilterSelect, Pager } from "@/design/admin-list";
 import { AdminHeader } from "@/design/admin-shell";
+import { birthdaysToday } from "@/lib/birthday";
+import { BirthdayButton } from "./BirthdayButton";
 import { EmptyState, StatusPill, btnClass } from "@/design/ui";
 
 export const metadata = { title: "Members" };
@@ -15,12 +18,12 @@ const PER = 25;
 const COMPLETION: Record<string, [number, number, string]> = { low: [0, 49, "Below 50%"], mid: [50, 79, "50–79%"], high: [80, 100, "80% or more"] };
 
 export default async function Members({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const a = await requireAdmin("members.view", "see");
-  const sp = await searchParams;
+  const a = await requireAdmin("members.view", "see", { scoped: true });
+  const { done, ...sp } = await searchParams;
   const { q = "", state = "", role = "", status = "", completion = "", flag = "", page = "1" } = sp;
   const publicOnly = level(a.adminRole, "members.view") === "public";
   const contactSearch = canAct(a.adminRole, "members.reveal");
-  let rows = await adminMembers();
+  let rows = await adminMembers(a.scope);
   const t0 = today();
   const dueIds = status === "due" ? new Set((await db.member.findMany({ where: { status: "ACTIVE", validUntil: { gte: t0, lte: new Date(t0.getTime() + DUE_DAYS * 864e5) } }, select: { id: true } })).map((x) => x.id)) : null;
   const dupeIds = flag === "duplicate" ? new Set((await db.adminNote.findMany({ where: { kind: "duplicate", open: true }, select: { memberId: true } })).map((n) => n.memberId)) : null;
@@ -42,8 +45,9 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const qs = (patch: Record<string, string>) => `/admin/members?${new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <>
-      <AdminHeader title="Members" lead={`Search by registration ID, name, state, district, profession or status.${contactSearch ? " Mobile and email search is available to your role." : " Contact data is searchable only for roles allowed to see it."}`}
-        actions={!publicOnly && <a href={qs({}).replace("/admin/members?", "/admin/members/export?")} className={btnClass("secondary")}>Export (audited)</a>} />
+      <AdminHeader title="Members" lead={`${a.scope.national ? "" : `Your jurisdiction: ${describeScope(a.scope)}. `}Search by registration ID, name, state, district, profession or status.${contactSearch ? " Mobile and email search is available to your role." : " Contact data is searchable only for roles allowed to see it."}`}
+        actions={<div className="flex flex-wrap items-start gap-2">{canAct(a.adminRole, "operations") && <BirthdayButton today={(await birthdaysToday().catch(() => [])).length} />}{!publicOnly && <a href={qs({}).replace("/admin/members?", "/admin/members/export?")} className={btnClass("secondary")}>Export (audited)</a>}</div>} />
+      {done === "deleted" && <div role="status" className="mb-4 rounded-ds-md bg-status-success-bg px-4 py-3 t-body-s text-text-primary">Account deleted. The mobile number can register again from the start. A database backup was kept on the server and the deletion is in the audit log.</div>}
       <FilterBar action="/admin/members" hidden={flag ? { flag } : undefined}>
         <FilterSearch value={q} placeholder="Search members" />
         <FilterSelect name="state" value={state} label="State" options={states.map((s) => [s, s])} />

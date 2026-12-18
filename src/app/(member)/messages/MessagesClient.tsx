@@ -2,12 +2,13 @@
 // Direct messages: chat list + open chat (two panes from 1024px, one at a time on phones).
 // Live by polling (no always-running worker): the open chat every 2s while in front, the list every 6s.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { usePush, type PushState } from "@/design/usePush";
 import { Avatar, Button, Icon } from "@/design/ui";
 import { Dialog, Toast, Toggle } from "@/design/interactive";
 import type { ChatState, ConvView, MsgView, Tick } from "@/lib/dm";
 import { blockChat, reportMessage, saveChatSettings, sendMessage, startChat } from "./actions";
 
-type Peer = { id: string; name: string; business: string };
+type Peer = { id: string; name: string; business: string; photo?: string | null };
 type Local = MsgView & { pending?: boolean; failed?: string; key: string };
 type Props = {
   meName: string; initialChats: ConvView[]; initialOpen: string | null; peers: Peer[];
@@ -50,10 +51,10 @@ function Presence({ s, className }: { s: Pick<ChatState, "typing" | "presence" |
   return null;
 }
 
-function PersonBadge({ name, online, size = "s" }: { name: string; online: boolean; size?: "s" | "m" }) {
+function PersonBadge({ name, photo, online, size = "s" }: { name: string; photo?: string | null; online: boolean; size?: "s" | "m" }) {
   return (
     <span className="relative inline-flex shrink-0">
-      <Avatar name={name} size={size} />
+      <Avatar name={name} src={photo} size={size} />
       {online && <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-bg-surface bg-status-success" aria-label="Online" />}
     </span>
   );
@@ -112,8 +113,7 @@ export function MessagesClient({ meName, initialChats, initialOpen, peers, setti
     <div className="mx-auto flex w-full max-w-[1200px] flex-col px-0 lg:px-8 lg:py-6">
       <div className={cx("flex flex-wrap items-end justify-between gap-3 px-4 pb-4 pt-5 lg:px-0 lg:pt-0", open && "hidden lg:flex")}>
         <div className="min-w-0">
-          <p className="t-overline text-text-accent">Biz Connect</p>
-          <h1 className="page-title">Messages</h1>
+                    <h1 className="page-title">Messages</h1>
           <p className="t-body-s text-text-secondary">{totalUnread ? `${totalUnread} unread` : "Chat one-to-one with your connections."}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -145,7 +145,7 @@ export function MessagesClient({ meName, initialChats, initialOpen, peers, setti
                 <li key={c.id}>
                   <button type="button" onClick={() => select(c.id)} aria-current={open === c.id ? "true" : undefined} data-chat={c.peer.name}
                     className={cx("ds-motion flex w-full items-center gap-3 border-b border-border-subtle px-4 py-3 text-left hover:bg-bg-subtle", open === c.id && "bg-bg-accent-soft")}>
-                    <PersonBadge name={c.peer.name} online={c.online} />
+                    <PersonBadge name={c.peer.name} photo={c.peer.photo} online={c.online} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={cx("t-label-m truncate text-text-primary", c.unread > 0 && "font-semibold")}>{c.peer.name}</span>
@@ -333,7 +333,7 @@ function Thread({ id, summary, meName, receipts, onBack, onUpdate, toast }: {
       {/* Header */}
       <header className="flex items-center gap-3 border-b border-border-default bg-bg-surface px-3 py-2.5 lg:px-5">
         <button type="button" onClick={onBack} aria-label="Back to chats" className="flex size-10 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle lg:hidden"><Icon name="arrow-left" size={22} /></button>
-        <PersonBadge name={name} online={!!s?.online} />
+        <PersonBadge name={name} photo={(st?.peer as { photo?: string | null } | undefined)?.photo ?? summary?.peer.photo} online={!!s?.online} />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="t-h4 truncate text-text-primary">{name}</h2>
           <div className="min-h-[18px] truncate" aria-live="polite">{s ? (s.typing || s.presence ? <Presence s={s} /> : <span className="t-caption text-text-secondary">{summary?.peer.business || "BECCI member"}</span>) : null}</div>
@@ -355,7 +355,7 @@ function Thread({ id, summary, meName, receipts, onBack, onUpdate, toast }: {
         {more && <div className="mb-3 flex justify-center"><button type="button" onClick={loadOlder} className="t-caption rounded-full border border-border-default bg-bg-surface px-3 py-1.5 text-text-secondary hover:bg-bg-subtle">Load earlier messages</button></div>}
         {loaded && msgs.length === 0 && (
           <div className="mx-auto mt-10 flex max-w-[300px] flex-col items-center gap-2 text-center">
-            <PersonBadge name={name} online={!!s?.online} />
+            <PersonBadge name={name} photo={(st?.peer as { photo?: string | null } | undefined)?.photo ?? summary?.peer.photo} online={!!s?.online} />
             <p className="t-h4 text-text-primary">Say hello to {name.split(" ")[0]}</p>
             <p className="t-body-s text-text-secondary">Only the two of you can read this chat.</p>
           </div>
@@ -446,7 +446,7 @@ function ReportDialog({ m, onClose, onDone }: { m: Local | null; onClose: () => 
         if ("error" in r) setErr(r.error); else { setWhy(""); setErr(null); onDone(); }
       })}>Report</Button></>}>
       <div className="flex flex-col gap-2">
-        <p>A copy of this message goes to the BECCI moderation team. The sender isn&apos;t told who reported it.</p>
+        <p>A copy of this message goes to the BECCI review team. The sender isn&apos;t told who reported it.</p>
         {m && <blockquote className="t-body-s rounded-ds-md border-l-4 border-[#C6A15B] bg-bg-subtle p-3 text-text-primary">{m.body.slice(0, 300)}</blockquote>}
         <label htmlFor="dm-report" className="t-label-m text-text-primary">What&apos;s wrong?</label>
         <textarea id="dm-report" value={why} onChange={(e) => setWhy(e.target.value)} rows={3} maxLength={500} className="t-body-m rounded-ds-md border border-border-default bg-bg-surface p-3 text-text-primary outline-none focus:border-[#10365C]" />
@@ -475,7 +475,7 @@ function NewChatDialog({ open, onClose, peers, withChat, onStarted, onError }: {
               <li key={p.id}>
                 <button type="button" disabled={pending} onClick={() => start(async () => { const r = await startChat(p.id); if ("error" in r) onError(r.error); else onStarted(r.id); })}
                   className="flex w-full items-center gap-3 rounded-ds-md px-2 py-2.5 text-left hover:bg-bg-subtle">
-                  <Avatar name={p.name} size="s" />
+                  <Avatar name={p.name} src={p.photo} size="s" />
                   <span className="flex min-w-0 flex-1 flex-col"><span className="t-label-m truncate text-text-primary">{p.name}</span>{p.business && <span className="t-caption truncate text-text-secondary">{p.business}</span>}</span>
                   {withChat.has(p.id) && <span className="t-caption text-text-tertiary">Open chat</span>}
                 </button>
@@ -487,44 +487,6 @@ function NewChatDialog({ open, onClose, peers, withChat, onStarted, onError }: {
       )}
     </Dialog>
   );
-}
-
-const b64 = (s: string) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
-type PushState = "unsupported" | "off-site" | "denied" | "off" | "on" | "busy";
-
-function usePush(push: { ready: boolean; key: string }) {
-  const [state, setState] = useState<PushState>("busy");
-  useEffect(() => {
-    if (!push.ready || !push.key) { setState("off-site"); return; }
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setState("unsupported"); return; }
-    if (Notification.permission === "denied") { setState("denied"); return; }
-    navigator.serviceWorker.getRegistration().then((reg) => reg?.pushManager.getSubscription()).then((s) => setState(s ? "on" : "off")).catch(() => setState("off"));
-  }, [push.ready, push.key]);
-  const enable = async () => {
-    setState("busy");
-    try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") { setState(perm === "denied" ? "denied" : "off"); return false; }
-      const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
-      await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(push.key) }));
-      const r = await fetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
-      setState(r.ok ? "on" : "off");
-      return r.ok;
-    } catch { setState("off"); return false; }
-  };
-  const disable = async () => {
-    setState("busy");
-    try {
-      const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
-      if (sub) {
-        await fetch("/api/push", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
-        await sub.unsubscribe();
-      }
-    } catch { /* ignore */ }
-    setState("off");
-  };
-  return { state, enable, disable };
 }
 
 function PushBanner({ push }: { push: { ready: boolean; key: string } }) {

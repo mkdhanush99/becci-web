@@ -2,11 +2,13 @@ import "server-only";
 // Chapters (State → District → City). The Secretariat creates chapters and appoints office-bearers;
 // office-bearers approve join requests and post announcements. Member lists show name, business and
 // chapter role only — never contact details, community or documents.
+import { avatarUrl } from "./avatar";
 import { db } from "./db";
 import { audit } from "./auth";
 import { notify } from "./people";
 import { phase } from "./events";
 import { parseEventState } from "./meetings";
+import { parseMemberNos } from "./member-no";
 
 const LIVE = ["ACTIVE", "APPROVED", "SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"];
 export const MAX_CHAPTERS = 3;
@@ -75,7 +77,7 @@ export async function directory(me: { id: string; data: string }): Promise<{ cha
   };
 }
 
-export type ChapterPerson = { id: string; cmId: number; name: string; business: string; role: ChapterRole; home: boolean; since: string | null };
+export type ChapterPerson = { id: string; cmId: number; name: string; photo: string | null; business: string; role: ChapterRole; home: boolean; since: string | null };
 
 export async function detail(meId: string, slug: string) {
   const c = await db.chapter.findUnique({ where: { slug: String(slug) } });
@@ -86,12 +88,13 @@ export async function detail(meId: string, slug: string) {
   const rows = await db.chapterMember.findMany({ where: { chapterId: c.id, status: { in: lead ? ["active", "pending"] : ["active"] } }, orderBy: { joinedAt: "asc" } });
   const ids = rows.map((r) => r.memberId);
   const [people, biz] = await Promise.all([
-    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true } }),
+    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true, data: true } }),
     businessNames(ids),
   ]);
   const P = new Map(people.map((p) => [p.id, p.name]));
+  const PH = new Map(people.map((p) => [p.id, avatarUrl(p.id, p.data)]));
   const person = (r: (typeof rows)[number]): ChapterPerson | null => P.has(r.memberId)
-    ? { id: r.memberId, cmId: r.id, name: P.get(r.memberId)!, business: biz.get(r.memberId) ?? "", role: (isRole(r.role) ? r.role : "member"), home: r.home, since: r.joinedAt?.toISOString() ?? null }
+    ? { id: r.memberId, cmId: r.id, name: P.get(r.memberId)!, photo: PH.get(r.memberId) ?? null, business: biz.get(r.memberId) ?? "", role: (isRole(r.role) ? r.role : "member"), home: r.home, since: r.joinedAt?.toISOString() ?? null }
     : null;
   const active = rows.filter((r) => r.status === "active").map(person).filter(Boolean) as ChapterPerson[];
   const officers = active.filter((p) => p.role !== "member").sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
@@ -241,16 +244,19 @@ export async function myChapters(meId: string) {
 
 /* ---------- Secretariat (admin) ---------- */
 
-export type ChapterInput = { name: string; level: string; state: string; district: string; city: string; parentId: string; description: string; rhythm: string; venue: string; joinMode: string; status: string };
+export type ChapterInput = { name: string; level: string; state: string; district: string; city: string; parentId: string; description: string; rhythm: string; venue: string; joinMode: string; status: string; bizSeats?: string };
 
 export async function saveChapter(adminId: string, id: number | null, i: ChapterInput): Promise<{ id: number } | (Fail & { values: ChapterInput })> {
   const v: ChapterInput = {
     name: clean(i.name, 80), level: clean(i.level, 10), state: clean(i.state, 60), district: clean(i.district, 80), city: clean(i.city, 80),
     parentId: clean(i.parentId, 10), description: text(i.description, 800), rhythm: clean(i.rhythm, 80), venue: clean(i.venue, 140),
     joinMode: i.joinMode === "open" ? "open" : "approval", status: ["forming", "active", "closed"].includes(i.status) ? i.status : "active",
+    bizSeats: clean(i.bizSeats ?? "0", 4),
   };
   const fail = (error: string, field?: string) => ({ error, field, values: v });
   if (v.name.length < 4) return fail("Enter the chapter name (at least 4 characters).", "name");
+  const seats = Number(v.bizSeats || "0");
+  if (!Number.isInteger(seats) || seats < 0 || seats > 500) return fail("Biz Connect seats must be a whole number from 0 (no limit) to 500.", "bizSeats");
   if (!(v.level in LEVELS)) return fail("Choose the chapter level.", "level");
   if (v.state.length < 2) return fail("Choose the state.", "state");
   if (v.level !== "state" && v.district.length < 2) return fail("Choose the district.", "district");
@@ -265,7 +271,7 @@ export async function saveChapter(adminId: string, id: number | null, i: Chapter
   const dupe = await db.chapter.findFirst({ where: { name: v.name, ...(id ? { id: { not: id } } : {}) } });
   if (dupe) return fail("A chapter with this name already exists.", "name");
   const data = { name: v.name, level: v.level, state: v.state, district: v.level === "state" ? "" : v.district, city: v.level === "city" ? v.city : "", parentId,
-    description: v.description, rhythm: v.rhythm, venue: v.venue, joinMode: v.joinMode, status: v.status };
+    description: v.description, rhythm: v.rhythm, venue: v.venue, joinMode: v.joinMode, status: v.status, bizSeats: seats };
   if (id) {
     await db.chapter.update({ where: { id }, data });
     await audit(adminId, "chapter.update", `chapter:${id}`, v.name);
@@ -282,8 +288,9 @@ export async function saveChapter(adminId: string, id: number | null, i: Chapter
 export async function adminAdd(adminId: string, chapterId: number, who: string, role: string): Promise<{ ok: true; name: string } | Fail> {
   const c = await db.chapter.findUnique({ where: { id: chapterId } });
   if (!c) return { error: "Chapter not found." };
-  const q = clean(who, 30).replace(/^BECCI-?/i, "");
-  const m = /^\d{10}$/.test(q) ? await db.member.findUnique({ where: { mobile: q } }) : /^\d{1,9}$/.test(q) ? await db.member.findUnique({ where: { memberNo: Number(q) } }) : null;
+  const q = clean(who, 30);
+  const nos = parseMemberNos(q);
+  const m = /^\d{10}$/.test(q) ? await db.member.findUnique({ where: { mobile: q } }) : nos.length ? await db.member.findFirst({ where: { memberNo: { in: nos } }, orderBy: { memberNo: "desc" } }) : null;
   if (!m || !LIVE.includes(m.status)) return { error: "No active member with that member number or mobile.", field: "who" };
   const r = isRole(role) ? role : "member";
   const existing = await db.chapterMember.findUnique({ where: { chapterId_memberId: { chapterId, memberId: m.id } } });
