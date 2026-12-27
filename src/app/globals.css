@@ -598,3 +598,21 @@
 @media (prefers-reduced-motion: reduce) { .reg-drawer-left { animation: none; } }
 /* Admin: the LinkPending bar reads on the midnight sidebar in champagne. */
 .bdp-admin aside .reg-pending, .bdp-admin [role=dialog] .reg-pending { background: #C6A15B; }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Member app layer (Home, Discover, Business, Network, Membership). Brand values only (src/design/tokens.ts).
+   Entrances: fade and 12px rise, staggered by --i. Press: a 2% squeeze. All of it rests under reduced motion.
+   ─────────────────────────────────────────────────────────────────────────── */
+@keyframes app-in { from { opacity: 0; transform: translateY(12px); } }
+.app-enter { animation: app-in 320ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.app-press { transition: transform 150ms ease-out, box-shadow 200ms ease-out, border-color 150ms ease-out; }
+.app-press:active { transform: scale(0.98); }
+@media (hover: hover) { .app-lift:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -12px rgba(8, 26, 48, 0.22); } }
+.app-hero { position: relative; overflow: hidden; background: #081A30; color: #fff; }
+.app-hero::before, .app-hero::after { content: ""; position: absolute; border-radius: 9999px; border: 1px solid rgba(198, 161, 91, 0.22); pointer-events: none; }
+.app-hero::before { width: 420px; height: 420px; right: -160px; top: -200px; }
+.app-hero::after { width: 260px; height: 260px; right: -60px; top: -110px; border-color: rgba(198, 161, 91, 0.14); }
+.app-hero > * { position: relative; }
+.app-scroll { scrollbar-width: none; }
+.app-scroll::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .app-enter { animation: none; } .app-press, .app-lift { transition: none; } .app-press:active { transform: none; } .app-lift:hover { transform: none; } }

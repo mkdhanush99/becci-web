@@ -63,3 +63,27 @@ export const serviceFor = (path: string): Service | undefined => {
   const p = path.split("?")[0];
   return [...ALL_SERVICES].sort((a, b) => b.href.length - a.href.length).find((x) => p === x.href || p.startsWith(`${x.href}/`));
 };
+
+// Member app tabs (bottom bar): Discover, Business and Network each gather existing services into sections.
+// Profile is the account sheet. Keys refer to services above; a key switched off by the Secretariat is dropped.
+export type TabSection = { id: string; title: string; line: string; keys: string[] };
+export const TAB_SECTIONS: Record<"discover" | "business" | "network", TabSection[]> = {
+  discover: [
+    { id: "find", title: "Find work", line: "Tenders, schemes and open requests", keys: ["opportunities", "exchange", "requirements"] },
+    { id: "together", title: "Grow together", line: "Leads and joint work with members", keys: ["referrals", "biz-connect", "consortiums", "partnerships"] },
+    { id: "programmes", title: "BECCI programmes", line: "Run by the chamber", keys: ["becci-opportunities"] },
+  ],
+  business: [
+    { id: "workspace", title: "Workspace", line: "Your business, catalogue and paperwork", keys: ["businesses", "invoices", "quotes", "marketplace"] },
+    { id: "support", title: "Support for your business", line: "Finance and guests", keys: ["financial-services", "visitors"] },
+    { id: "growth", title: "Growth", line: "Your record and how you show online", keys: ["impact", "growth", "presence", "innovation"] },
+  ],
+  network: [
+    { id: "talk", title: "Conversations", line: "Messages and enquiries", keys: ["messages", "enquiries"] },
+    { id: "meet", title: "Meet", line: "1:1 meetings and chapter events", keys: ["meetings", "chapters"] },
+    { id: "people", title: "People", line: "Find members and grow your network", keys: ["community", "connections", "networking"] },
+    { id: "identity", title: "Your identity", line: "What other members see", keys: ["passport"] },
+  ],
+};
+export const tabSections = (tab: keyof typeof TAB_SECTIONS, isOff: (href: string) => boolean) =>
+  TAB_SECTIONS[tab].map((sec) => ({ ...sec, services: sec.keys.map((k) => ALL_SERVICES.find((x) => x.key === k)).filter((x): x is Service => !!x && !isOff(x.href)) })).filter((sec) => sec.services.length);
