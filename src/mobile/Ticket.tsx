@@ -34,16 +34,23 @@ export function DateBlock({ deadline, today }: { deadline: string; today: string
 }
 
 export function Ticket({ t, today, i = 0, from = "/m" }: { t: TicketData; today: string; i?: number; from?: string }) {
+  const d = t.deadline ? daysTo(t.deadline, today) : null;
+  const rule = d === null ? "#D9E2EC" : d <= 1 ? "#A23B2A" : d <= 7 ? "#C6A15B" : "#174A78";
   return (
-    <Link href={`/discover/${t.id}?from=${from}`} className="mx-card press flex h-full min-h-[212px] flex-col p-4" data-ticket={t.kind} data-i={i}>
+    <Link href={`/discover/${t.id}?from=${from}`} className="ticket mx-card press flex h-full flex-col px-4 pt-4" data-ticket={t.kind} data-i={i}>
+      <span className="urgency" style={{ background: rule }} aria-hidden />
       <span className="flex items-center justify-between gap-2">
         <DeadlinePill deadline={t.deadline} today={today} />
-        <span className="text-[13px] font-medium text-[#5E6878]">{KIND[t.kind] ?? "Record"}</span>
+        <span className="over text-[#5E6878]">{KIND[t.kind] ?? "Record"}</span>
       </span>
       <span className="mt-3 line-clamp-3 text-[16px] font-semibold leading-[22px]">{t.title}</span>
-      <span className="mt-1 line-clamp-1 text-[15px] text-[#4A5568]">{t.buyer || "Buyer not listed"}</span>
+      <span className="mt-1 mb-3 line-clamp-1 text-[15px] text-[#4A5568]">{t.buyer || "Buyer not listed"}</span>
       {t.why && <span className="mt-2 line-clamp-2 text-[14px] leading-5 text-[#7A5C22]">Matches: {t.why}</span>}
-      <span className="mt-auto pt-3 text-[13px] leading-4 text-[#5E6878]"><span className="line-clamp-1">{[t.state || "National", t.source].filter(Boolean).join(" · ")}</span></span>
+      <span className="perf mt-auto" aria-hidden />
+      <span className="flex items-center justify-between gap-3 py-3 text-[13px] leading-4 text-[#5E6878]">
+        <span className="line-clamp-1">{t.source || "Official source"}</span>
+        <span className="shrink-0 font-semibold text-[#121826]">{t.state || "National"}</span>
+      </span>
     </Link>
   );
 }

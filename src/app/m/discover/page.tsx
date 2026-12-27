@@ -1,6 +1,6 @@
 // Mobile Discover: tenders and opportunities as a deadline river (MOBILE-DESIGN.md §12). BECCI Engine data via the
 // same browse/curation functions as the website; save uses the website's server action.
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ChevronDown, Search } from "lucide-react";
 import { requireMember } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { shell } from "@/mobile/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Discover" };
+export const viewport: Viewport = { themeColor: "#0A2352" };
 
 const SEGS = [["tenders", "Tenders"], ["schemes", "Schemes"], ["business", "Business"]] as const;
 type Seg = (typeof SEGS)[number][0];
@@ -54,14 +55,15 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
 
   return (
     <>
-      <TopBar title="Discover" {...sh} />
-      <section className="gutter pt-2" aria-labelledby="dt">
-        <h1 id="dt" className="serif text-[30px] leading-[36px]">Opportunities</h1>
-        <p className="mt-1 text-[15px] text-[#4A5568]"><span className="num font-semibold text-[#121826]">{(counts[0] + counts[1] + counts[2]).toLocaleString("en-IN")}</span> open from official sources{synced ? `, updated ${synced}` : ""}</p>
+      <TopBar title="Discover" tone="dark" {...sh} />
+      <section className="band" aria-labelledby="dt">
+        <p className="over text-[#C6A15B]">Tenders and schemes</p>
+        <h1 id="dt" className="serif mt-1 text-[32px] leading-[38px]">Opportunities</h1>
+        <p className="mt-1 text-[15px] text-[#AAB8C8]"><span className="num font-semibold text-white">{(counts[0] + counts[1] + counts[2]).toLocaleString("en-IN")}</span> open from official sources{synced ? `, updated ${synced}` : ""}</p>
         <form action="/m/discover" role="search" className="mt-4">
           <input type="hidden" name="seg" value={seg} />
           {chip && <input type="hidden" name="chip" value={chip} />}
-          <label className="flex h-14 items-center gap-3 rounded-[16px] bg-white px-4 shadow-[0_1px_2px_rgba(8,26,48,.06),0_8px_24px_rgba(8,26,48,.06)]">
+          <label className="flex h-14 items-center gap-3 rounded-[16px] bg-white px-4 text-[#121826] shadow-[0_16px_32px_-16px_rgba(0,0,0,.6)]">
             <Search size={22} strokeWidth={1.75} className="shrink-0 text-[#174A78]" aria-hidden />
             <span className="sr-only">Search tenders, schemes and opportunities</span>
             <input name="q" defaultValue={f.q} type="search" enterKeyHint="search" placeholder="Product, service, buyer or place" className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#5E6878]" />
@@ -69,7 +71,8 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
         </form>
       </section>
 
-      <nav aria-label="Type" className="gutter mt-4">
+      <div className="rise-sheet">
+      <nav aria-label="Type" className="gutter">
         <div className="seg" data-discover-seg>
           {SEGS.map(([k, label], i) => (
             <Link key={k} href={href({ seg: k, page: "" })} aria-current={seg === k ? "page" : undefined} className="press">
@@ -84,7 +87,7 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
 
       {matched.length > 0 && (
         <section className="mt-8" aria-labelledby="mt" data-discover-matched>
-          <div className="gutter"><p className="over text-[#7A5C22]">Matched to your business</p><h2 id="mt" className="mt-1 text-[22px] font-semibold leading-7">Worth a look first</h2>
+          <div className="gutter"><p className="over text-[#7A5C22]">Matched to your business</p><h2 id="mt" className="serif mt-1 text-[24px] leading-[30px]">Worth a look first</h2>
             <p className="mt-1 text-[14px] text-[#5E6878]">Relevance is a guide, not a decision on eligibility.</p></div>
           <ul className="rail mt-4" aria-label="Matched opportunities">
             {matched.map((c, i) => <li key={c.id} style={{ width: 280 }}><Ticket i={i} today={today} from="/m/discover" t={{ id: c.row.id, kind: c.row.kind, title: displayTitle(c.row.title, c.row.department, c.row.authority), buyer: c.row.authority || c.row.department, state: c.row.state, deadline: c.row.deadline, source: c.row.source, why: c.reasons[0] }} /></li>)}
@@ -126,6 +129,7 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
           <div className="gutter"><Link href={href({ page: String(f.page + 1) })} className="mx-btn mx-btn-ghost press w-full">Show more<ChevronDown size={18} aria-hidden /></Link></div>
         )}
         <p className="gutter text-[13px] leading-5 text-[#5E6878]">BECCI collects these from official and public sources. Always confirm the details and eligibility on the source before you apply.</p>
+      </div>
       </div>
     </>
   );

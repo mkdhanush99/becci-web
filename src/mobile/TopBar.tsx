@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bell, ChevronLeft } from "lucide-react";
 
-export function TopBar({ title, back, unread = 0, initials, avatar, right }: { title: string; back?: string; unread?: number; initials: string; avatar: string | null; right?: ReactNode }) {
+export function TopBar({ title, back, unread = 0, initials, avatar, right, tone }: { title: string; back?: string; unread?: number; initials: string; avatar: string | null; right?: ReactNode; tone?: "dark" }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 48);
@@ -13,12 +13,16 @@ export function TopBar({ title, back, unread = 0, initials, avatar, right }: { t
     return () => window.removeEventListener("scroll", on);
   }, []);
   return (
-    <header className="topbar" data-scrolled={scrolled}>
+    <header className="topbar" data-scrolled={scrolled} data-tone={tone}>
       {back ? (
         <Link href={back} className="iconbtn press -ml-3" aria-label="Back"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src="/logo.svg" alt="BECCI" width={92} height={24} className="h-6 w-auto" />
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="BECCI" width={92} height={24} className="logo-light h-6 w-auto" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {tone && <img src="/logo-white.svg" alt="BECCI" width={92} height={24} className="logo-dark h-6 w-auto" />}
+        </>
       )}
       <span className="t-title min-w-0 flex-1 truncate pl-2" aria-hidden>{title}</span>
       {right}

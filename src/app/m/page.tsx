@@ -1,7 +1,7 @@
 // Mobile Home: the member's business headquarters (MOBILE-DESIGN.md §12).
 // Order: identity strip → one primary action + three shortcuts → money → closing soon → Biz Connect → coming up.
 // Real data only; every query degrades on its own and never turns a failure into a fake zero.
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ChevronRight, FilePlus2, Flag, MessageSquareText, Search, UsersRound } from "lucide-react";
 import { requireMember } from "@/lib/auth";
@@ -23,6 +23,7 @@ import { inrPaise, passFor, shell } from "@/mobile/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Home" };
+export const viewport: Viewport = { themeColor: "#0A2352" };
 
 const OPEN = { hidden: false, status: { notIn: ["closed", "expired", "cancelled"] } };
 const ago = (d: Date) => { const h = Math.round((Date.now() - d.getTime()) / 36e5); return h < 1 ? "just now" : h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`; };
@@ -68,45 +69,46 @@ export default async function MobileHome() {
   const primary = invoicing ? { href: "/m/business/invoice/new", label: "Create invoice", sub: "GST invoice in four steps", Icon: FilePlus2 }
     : { href: "/m/discover", label: "Find tenders", sub: "Open tenders and schemes", Icon: Flag };
   const shortcuts = [
-    ...(invoicing ? [{ href: "/m/discover", label: "Tenders", Icon: Flag }] : []),
-    { href: "/m/network", label: "Biz Connect", Icon: UsersRound },
-    { href: "/requirements", label: "Requirements", Icon: MessageSquareText },
-    ...(invoicing ? [] : [{ href: "/community", label: "Members", Icon: Search }]),
+    ...(invoicing ? [{ href: "/m/discover", label: "Tenders", Icon: Flag, well: "well-gold" }] : []),
+    { href: "/m/network", label: "Biz Connect", Icon: UsersRound, well: "well-blue" },
+    { href: "/requirements", label: "Requirements", Icon: MessageSquareText, well: "well-sand" },
+    ...(invoicing ? [] : [{ href: "/community", label: "Members", Icon: Search, well: "well-blue" }]),
   ];
 
   return (
     <>
-      <TopBar title="Home" {...sh} />
+      <TopBar title="Home" tone="dark" {...sh} />
 
-      <header className="gutter pt-1">
-        <p className="text-[15px] text-[#4A5568]">{dateLine}</p>
-        <h1 className="serif mt-0.5 text-[28px] leading-[34px]" data-home-greeting>{greeting()}, {firstName(m.name)}</h1>
-      </header>
-
-      <div className="gutter mt-4">
-        {home.key === "G_active" || home.key === "G_renew" ? <Pass d={pass} compact /> : (
-          <Link href={home.cta?.href ?? "/m/profile"} className="pass-strip press rise" data-home-state={home.key}>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="over text-[#C6A15B]">{home.status}</span>
-              <span className="mt-1 text-[17px] font-semibold leading-6">{home.title}</span>
-              <span className="mt-0.5 line-clamp-2 text-[14px] leading-5 text-[#AAB8C8]">{home.body}</span>
-            </span>
-            {home.cta && <span className="shrink-0 rounded-full bg-[#C6A15B] px-3 py-2 text-[14px] font-semibold text-[#081A30]">{home.cta.label}</span>}
-          </Link>
-        )}
-      </div>
-
-      {/* Actions: the most valuable task is one large target; shortcuts stay a single tap away. */}
-      <nav aria-label="Quick actions" className="gutter mt-4 flex flex-col gap-3" data-quick-actions>
-        <Link href={primary.href} className="press flex min-h-[72px] items-center gap-4 rounded-[20px] bg-[#10365C] px-4 text-white shadow-[0_10px_24px_-12px_rgba(16,54,92,.7)]" data-primary-action>
-          <span className="tile-icon bg-white/10"><primary.Icon size={24} strokeWidth={1.75} className="text-[#C6A15B]" aria-hidden /></span>
-          <span className="flex min-w-0 flex-1 flex-col"><span className="text-[17px] font-semibold leading-6">{primary.label}</span><span className="text-[14px] text-[#C9D4E0]">{primary.sub}</span></span>
-          <ChevronRight size={22} className="text-[#C9D4E0]" aria-hidden />
+      {/* Brand band: greeting, identity and the one primary action, on navy. */}
+      <section className="band" aria-labelledby="hello">
+        <p className="text-[15px] text-[#AAB8C8]">{dateLine}</p>
+        <h1 id="hello" className="serif mt-0.5 text-[30px] leading-[36px]" data-home-greeting>{greeting()}, {firstName(m.name)}</h1>
+        <div className="mt-5">
+          {home.key === "G_active" || home.key === "G_renew" ? <Pass d={pass} compact /> : (
+            <Link href={home.cta?.href ?? "/m/profile"} className="pass-strip press rise" data-home-state={home.key}>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="over text-[#C6A15B]">{home.status}</span>
+                <span className="mt-1 text-[17px] font-semibold leading-6">{home.title}</span>
+                <span className="mt-0.5 line-clamp-2 text-[14px] leading-5 text-[#AAB8C8]">{home.body}</span>
+              </span>
+              {home.cta && <span className="shrink-0 rounded-full bg-[#C6A15B] px-3 py-2 text-[14px] font-semibold text-[#081A30]">{home.cta.label}</span>}
+            </Link>
+          )}
+        </div>
+        <Link href={primary.href} className="press mt-4 flex min-h-[64px] items-center gap-4 rounded-[18px] bg-[#C6A15B] px-4 text-[#081A30] shadow-[0_14px_30px_-14px_rgba(198,161,91,.8)]" data-primary-action>
+          <span className="tile-icon bg-[#081A30]/10"><primary.Icon size={24} strokeWidth={1.9} aria-hidden /></span>
+          <span className="flex min-w-0 flex-1 flex-col"><span className="text-[17px] font-semibold leading-6">{primary.label}</span><span className="text-[14px] text-[#081A30]/75">{primary.sub}</span></span>
+          <ChevronRight size={22} aria-hidden />
         </Link>
+      </section>
+
+      {/* The content sheet rises over the band. */}
+      <div className="rise-sheet stagger">
+      <nav aria-label="Shortcuts" className="gutter" data-quick-actions>
         <ul className="grid grid-cols-3 gap-3">
-          {shortcuts.map(({ href, label, Icon }) => (
-            <li key={label}><Link href={href} className="mx-card press flex h-[84px] flex-col items-center justify-center gap-1.5 px-1 text-center text-[14px] font-semibold leading-5">
-              <Icon size={24} strokeWidth={1.75} className="text-[#174A78]" aria-hidden />{label}
+          {shortcuts.map(({ href, label, Icon, well }) => (
+            <li key={label}><Link href={href} className="mx-card press flex h-[96px] flex-col items-center justify-center gap-2 px-1 text-center text-[14px] font-semibold leading-5">
+              <span className={`grid size-11 place-items-center rounded-[14px] ${well}`}><Icon size={22} strokeWidth={1.9} aria-hidden /></span>{label}
             </Link></li>
           ))}
         </ul>
@@ -119,12 +121,12 @@ export default async function MobileHome() {
           <div className="mx-card mt-2 grid grid-cols-2 divide-x divide-[#E6ECF2]">
             <Link href="/invoices" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Waiting to be paid</span>
-              <span className="serif num mt-1 text-[24px] leading-8" data-unpaid>{unpaid ? inrPaise(unpaid._sum.total ?? 0) : "—"}</span>
+              <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]" data-unpaid>{unpaid ? inrPaise(unpaid._sum.total ?? 0) : "—"}</span>
               <span className="text-[14px] text-[#5E6878]">{!unpaid ? "Could not load" : unpaid._count ? `${unpaid._count} unpaid ${unpaid._count === 1 ? "invoice" : "invoices"}` : "Nothing outstanding"}</span>
             </Link>
             <Link href="/quotes" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Quotations</span>
-              <span className="serif num mt-1 text-[24px] leading-8">{quotes ?? "—"}</span>
+              <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]">{quotes ?? "—"}</span>
               <span className="text-[14px] text-[#5E6878]">{quotes === null ? "Could not load" : "awaiting a reply"}</span>
             </Link>
           </div>
@@ -167,7 +169,7 @@ export default async function MobileHome() {
                   <span className="text-[12px] font-semibold uppercase text-[#C6A15B]">{fmtDay(chEvent.date, { month: "short" })}</span>
                   <span className="serif num text-[24px] leading-7">{fmtDay(chEvent.date, { day: "numeric" })}</span>
                 </span>
-              ) : <span className="tile-icon bg-[#E6EDF5]"><UsersRound size={22} className="text-[#174A78]" aria-hidden /></span>}
+              ) : <span className="tile-icon well-blue"><UsersRound size={22} aria-hidden /></span>}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-semibold">{ch.name}</span>
                 <span className="truncate text-[14px] text-[#4A5568]">{chEvent ? `Next: ${chEvent.title}` : ch.rhythm ? `Meets ${ch.rhythm}` : "Meeting dates to be shared"}</span>
@@ -176,7 +178,7 @@ export default async function MobileHome() {
             </Link>
           ) : (
             <Link href="/m/network" className="press flex items-center gap-4 px-4 py-4">
-              <span className="tile-icon bg-[#E6EDF5]"><UsersRound size={22} className="text-[#174A78]" aria-hidden /></span>
+              <span className="tile-icon well-blue"><UsersRound size={22} aria-hidden /></span>
               <span className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">Join a chapter</span><span className="text-[14px] text-[#4A5568]">Meet members monthly and pass referrals</span></span>
               <ChevronRight size={18} className="text-[#5E6878]" aria-hidden />
             </Link>
@@ -216,6 +218,7 @@ export default async function MobileHome() {
           </ul>
         </section>
       )}
+      </div>
     </>
   );
 }

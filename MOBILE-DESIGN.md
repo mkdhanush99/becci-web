@@ -234,3 +234,18 @@ Decisions that replace the earlier ones where they conflict.
   (`mx-btn`, `mx-card`, `mx-pill`, `mx-field`).
 - **Numbers:** lining figures, not tabular (tabular figures render slashed zeros in both fonts).
 - **Type floor:** body 16px, secondary 14–15px, captions 13px; nothing below 12px (tab labels, overlines).
+
+## Revision 3 (overall look)
+
+- **Brand band:** Home, Discover and Biz Connect open on a navy band (navy gradient, soft gold glow, faint gold
+  arcs from the membership pass). The top bar is transparent over it with the white logo, and turns cream once
+  the page scrolls. Status-bar colour is navy on these screens.
+- **Rising sheet:** the cream content area rises over the band with 28px rounded top corners and a soft shadow.
+- **Gold primary action:** the one main action on the band is gold on navy (Create invoice, Apply for Biz Connect).
+- **Glass identity strip:** the membership strip on the band is translucent with a gold hairline.
+- **Serif section titles** (Source Serif 4, 22px navy) across all sections.
+- **Tinted icon wells:** gold, blue and sand wells behind shortcut icons, so the three shortcuts are told apart.
+- **Opportunity ticket:** a perforated tear line with edge notches, source and state on the stub, and a thin
+  urgency rule on the left edge (red ≤1 day, gold ≤7 days, blue later).
+- **Motion:** sections rise in sequence once on load (60ms steps); the tab indicator grows in. Both are off
+  under reduced motion.

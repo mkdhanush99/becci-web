@@ -1,7 +1,7 @@
 // Mobile Network: Biz Connect as an active business network (MOBILE-DESIGN.md §12).
 // Short header with the member's real status → three networking actions → requirements feed → people → referrals → chapters.
 // Member cards use the website's directory projection, so nothing private is shown. No fabricated counts or activity.
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ArrowRightLeft, CalendarDays, ChevronRight, MapPin, Megaphone, MessageSquareText, Search } from "lucide-react";
 import { requireMember } from "@/lib/auth";
@@ -15,6 +15,7 @@ import { shell } from "@/mobile/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biz Connect" };
+export const viewport: Viewport = { themeColor: "#0A2352" };
 
 const LIVE = ["ACTIVE", "APPROVED", "SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"];
 const ago = (d: Date) => { const h = Math.round((Date.now() - d.getTime()) / 36e5); return h < 1 ? "just now" : h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`; };
@@ -51,29 +52,29 @@ export default async function MobileNetwork() {
   const slugBy = new Map(slugs.map((s) => [s.memberId, s.slug]));
   const peers = raw.map((r) => ({ ...projectDirectoryMember(r, bizBy.get(r.id), slugBy.get(r.id) ?? null, { state: "none" }), avatar: avatarUrl(r.id, r.data) }));
   const status = biz ? BIZ_STATUS[biz.status] ?? biz.status : ch ? "Chapter member" : "Not in a chapter yet";
-  const statusTone = biz?.status === "active" || ch ? "mx-pill-ok" : biz && ["applied", "contacted", "approved"].includes(biz.status) ? "mx-pill-warn" : "mx-pill-muted";
 
   const actions = [
-    { href: "/referrals", label: "Pass a referral", Icon: ArrowRightLeft },
-    { href: "/requirements", label: "Post a need", Icon: Megaphone },
-    { href: "/community", label: "Find members", Icon: Search },
+    { href: "/referrals", label: "Pass a referral", Icon: ArrowRightLeft, well: "well-gold" },
+    { href: "/requirements", label: "Post a need", Icon: Megaphone, well: "well-blue" },
+    { href: "/community", label: "Find members", Icon: Search, well: "well-sand" },
   ];
 
   return (
     <>
-      <TopBar title="Biz Connect" {...sh} />
+      <TopBar title="Biz Connect" tone="dark" {...sh} />
 
-      {/* Header: who I am in the network, in three lines. */}
-      <header className="gutter pt-1" data-network-stage>
-        <h1 className="serif text-[30px] leading-[36px]">Biz Connect</h1>
-        <div className="mt-2 flex flex-wrap items-center gap-2"><span className={`mx-pill ${statusTone}`} data-biz-status>{status}</span>
-          {ch && chCount !== null && <span className="text-[15px] text-[#4A5568]"><span className="num font-semibold text-[#121826]">{chCount}</span> in {ch.name}</span>}
+      {/* Brand band: the member's place in the network. */}
+      <section className="band" aria-labelledby="bc-h" data-network-stage>
+        <p className="over text-[#C6A15B]">Business network</p>
+        <h1 id="bc-h" className="serif mt-1 text-[32px] leading-[38px]">Biz Connect</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="mx-pill mx-pill-glass" data-biz-status>
+            <span className={`size-2 rounded-full ${ch || biz?.status === "active" ? "bg-[#4FBF8A]" : biz ? "bg-[#C6A15B]" : "bg-[#AAB8C8]"}`} aria-hidden />{status}
+          </span>
+          {ch && chCount !== null && <span className="text-[15px] text-[#AAB8C8]"><span className="num font-semibold text-white">{chCount}</span> in {ch.name}</span>}
         </div>
-      </header>
-
-      {ch ? (
-        <section className="gutter mt-4" aria-label="Your chapter">
-          <Link href="/meetings?tab=calendar" className="stage press flex items-center gap-4 rounded-[20px] p-4" data-next-meeting>
+        {ch ? (
+          <Link href="/meetings?tab=calendar" className="press mt-5 flex items-center gap-4 rounded-[18px] bg-white/[.07] p-4 ring-1 ring-inset ring-[#C6A15B]/35" data-next-meeting>
             {nextEvent ? (
               <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[#C6A15B] py-1.5 text-[#081A30]">
                 <span className="text-[12px] font-semibold uppercase">{fmt(nextEvent.date, { month: "short" })}</span>
@@ -87,25 +88,21 @@ export default async function MobileNetwork() {
             </span>
             <ChevronRight size={20} className="text-[#AAB8C8]" aria-hidden />
           </Link>
-        </section>
-      ) : (
-        <section className="gutter mt-4" aria-label="Join Biz Connect">
-          <div className="mx-card flex items-center gap-4 p-4">
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold">{biz ? "Your application" : "Join a chapter near you"}</span>
-              <span className="text-[14px] leading-5 text-[#4A5568]">{biz ? status : "Members meet monthly, pass referrals and meet one to one."}</span>
-            </span>
-            <Link href="/biz-connect/apply" className="mx-btn mx-btn-primary press h-11 shrink-0 px-4 text-[15px]">{biz ? "View" : "Apply"}</Link>
-          </div>
-        </section>
-      )}
+        ) : (
+          <>
+            <p className="mt-3 max-w-[34ch] text-[16px] leading-6 text-[#C9D4E0]">{biz ? "Your application is with the BECCI team." : "Join a chapter near you. Members meet monthly, pass referrals and meet one to one."}</p>
+            <Link href="/biz-connect/apply" className="mx-btn mx-btn-gold press mt-5 w-full">{biz ? "View my application" : "Apply for Biz Connect"}<ChevronRight size={20} aria-hidden /></Link>
+          </>
+        )}
+      </section>
 
+      <div className="rise-sheet stagger">
       {/* Networking actions: verbs, one tap each. */}
-      <nav aria-label="Networking actions" className="gutter mt-4">
+      <nav aria-label="Networking actions" className="gutter">
         <ul className="grid grid-cols-3 gap-3">
-          {actions.map(({ href, label, Icon }) => (
-            <li key={label}><Link href={href} className="mx-card press flex h-[84px] flex-col items-center justify-center gap-1.5 px-1 text-center text-[14px] font-semibold leading-5">
-              <Icon size={24} strokeWidth={1.75} className="text-[#174A78]" aria-hidden />{label}
+          {actions.map(({ href, label, Icon, well }) => (
+            <li key={label}><Link href={href} className="mx-card press flex h-[96px] flex-col items-center justify-center gap-2 px-1 text-center text-[14px] font-semibold leading-5">
+              <span className={`grid size-11 place-items-center rounded-[14px] ${well}`}><Icon size={22} strokeWidth={1.9} aria-hidden /></span>{label}
             </Link></li>
           ))}
         </ul>
@@ -162,7 +159,7 @@ export default async function MobileNetwork() {
         {given === null || received === null ? <p className="text-[15px] text-[#4A5568]">Referral counts could not be loaded.</p> : (
           <dl className="mx-card mt-2 grid grid-cols-3 divide-x divide-[#E6ECF2] text-center">
             {[["Given", given], ["Received", received], ["Won", won ?? "—"]].map(([k, v]) => (
-              <div key={k as string} className="px-2 py-3"><dt className="text-[14px] text-[#4A5568]">{k}</dt><dd className="serif num text-[26px] leading-8">{v}</dd></div>
+              <div key={k as string} className="px-2 py-3"><dt className="text-[14px] text-[#4A5568]">{k}</dt><dd className="serif num text-[28px] leading-9 text-[#0A2352]">{v}</dd></div>
             ))}
           </dl>
         )}
@@ -182,6 +179,7 @@ export default async function MobileNetwork() {
           <p className="mt-2 text-[14px] text-[#5E6878]">Seat limits per chapter: Pending.</p>
         </section>
       )}
+      </div>
     </>
   );
 }

@@ -162,3 +162,63 @@
 .mx :is(h1, h2, h3).serif { font-family: var(--font-serif4); letter-spacing: -0.01em; }
 .mx h1.serif, .mx h2.serif:not(.stage *) { color: var(--mx-navy); }
 .mx .stage :is(h1, h2, h3) { color: #fff; }
+
+/* ---------- Revision 3: brand depth ---------- */
+
+/* Navy brand band: runs under the top bar to the top edge, with a gold glow and the pass's concentric arcs.
+   The cream content sheet then rises over it with rounded corners (two layers of depth). */
+.mx .band { position: relative; overflow: hidden; color: #fff; margin-top: calc(-56px - env(safe-area-inset-top));
+  padding: calc(56px + env(safe-area-inset-top) + 4px) var(--mx-gutter) 52px;
+  background: radial-gradient(70% 60% at 100% 0%, rgba(198, 161, 91, .26) 0%, rgba(198, 161, 91, 0) 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(23, 74, 120, .55) 0%, rgba(23, 74, 120, 0) 70%),
+    linear-gradient(170deg, #0C2A5E 0%, var(--mx-navy) 45%, var(--mx-inverse) 100%); }
+.mx .band::before { content: ""; position: absolute; right: -120px; top: -150px; width: 340px; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid rgba(198, 161, 91, .22); box-shadow: 0 0 0 36px rgba(255, 255, 255, .012), 0 0 0 37px rgba(198, 161, 91, .12), 0 0 0 80px rgba(255, 255, 255, .01), 0 0 0 81px rgba(198, 161, 91, .07);
+  pointer-events: none; }
+.mx .band > * { position: relative; }
+.mx .band :is(h1, h2).serif { color: #fff; }
+.mx .rise-sheet { position: relative; z-index: 1; margin-top: -28px; padding-top: 24px; border-radius: 28px 28px 0 0; background: var(--mx-page);
+  box-shadow: 0 -10px 30px -12px rgba(8, 26, 48, .35); }
+
+/* Top bar over the band: transparent with white logo and icons until the page scrolls. */
+.mx .topbar .logo-dark { display: none; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .logo-light { display: none; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .logo-dark { display: block; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .iconbtn { color: #fff; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .badge { box-shadow: 0 0 0 2px var(--mx-navy); }
+.mx .topbar[data-tone="dark"] { transition: background-color 200ms ease-out; }
+
+/* Glass strip: the membership strip when it sits on the band. */
+.mx .band .pass-strip { background: linear-gradient(135deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 0 0 1px rgba(198, 161, 91, .40), 0 18px 36px -18px rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.mx .mx-pill-glass { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+
+/* Serif section titles: the brand voice in every section. */
+.mx .sec-h h2 { font-family: var(--font-serif4); font-weight: 600; font-size: 22px; line-height: 28px; color: var(--mx-navy); letter-spacing: -0.01em; }
+
+/* Tinted icon wells. */
+.mx .well-gold { background: #F6EEDB; color: #7A5C22; }
+.mx .well-blue { background: #E6EDF5; color: #174A78; }
+.mx .well-sand { background: #EFEBE1; color: #0A2352; }
+.mx .well-navy { background: var(--mx-navy); color: var(--mx-gold); }
+
+/* Opportunity ticket: a perforated tear line with notches cut from both edges (signature element). */
+.mx .ticket { position: relative; overflow: hidden; }
+.mx .ticket .perf { position: relative; margin: 0 -16px; border-top: 2px dashed #E3E7EC; }
+.mx .ticket .perf::before, .mx .ticket .perf::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--mx-page); box-shadow: inset 0 1px 2px rgba(8, 26, 48, .08); }
+.mx .ticket .perf::before { left: -9px; }
+.mx .ticket .perf::after { right: -9px; }
+.mx .ticket .urgency { position: absolute; left: 0; top: 16px; width: 4px; height: 28px; border-radius: 0 4px 4px 0; }
+
+/* Entrance: sections rise in sequence once; reduced motion turns this off below. */
+.mx .stagger > * { animation: mx-rise 560ms var(--mx-ease) both; }
+.mx .stagger > *:nth-child(2) { animation-delay: 60ms; }
+.mx .stagger > *:nth-child(3) { animation-delay: 120ms; }
+.mx .stagger > *:nth-child(4) { animation-delay: 180ms; }
+.mx .stagger > *:nth-child(5) { animation-delay: 240ms; }
+.mx .stagger > *:nth-child(n+6) { animation-delay: 300ms; }
+.mx .dock a[aria-current="page"] .ind { animation: mx-ind 260ms var(--mx-ease); }
+@keyframes mx-ind { from { transform: scaleX(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mx .stagger > *, .mx .dock .ind { animation: none !important; } }
