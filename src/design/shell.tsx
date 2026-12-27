@@ -22,7 +22,7 @@ const it = (label: string, href: string, icon: IconName): NavItem => ({ label, h
 // Grouped by what the member is doing. Every existing destination stays reachable; old URLs keep working.
 // "Events" is the Meetings page's calendar tab and "Profile" is a tab of Profile & membership, so neither needs its own entry.
 export const NAV: NavGroup[] = [
-  { id: "home", section: "Home", items: [it("Dashboard", "/dashboard", "home"), it("Discover", "/services", "search"), it("Business", "/business", "briefcase"), it("Network", "/network", "users")] },
+  { id: "home", section: "Home", items: [it("Dashboard", "/dashboard", "home"), it("All services", "/services", "search")] },
   { id: "inbox", section: "Inbox", items: [
     it("Messages", "/messages", "message"), it("Enquiries", "/enquiries", "mail"), it("Updates", "/notifications", "bell"),
   ] },
@@ -46,16 +46,16 @@ export const NAV: NavGroup[] = [
   { id: "account", section: "Account", items: [it("Settings", "/settings", "sliders"), it("Support", "/support", "info")] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
-// Bottom tab bar (phones and tablets): five destinations. Discover = finding work and leads, Business = the member's
-// workspace, Network = people and conversations, Profile = the account sheet. Updates sit behind the header bell.
+// Bottom tab bar (phones and tablets): five destinations, one job each. Everything else is in the Profile & more sheet.
+// Discover is the service directory, so every service page keeps it lit; Activity is what is in motion; Updates is notifications.
 // `also`: other routes that belong to the tab, so it stays lit on its sub-pages.
 const TABS: { label: string; href: string; icon: IconName; also: string[] }[] = [
   { label: "Home", href: "/dashboard", icon: "home", also: [] },
-  { label: "Discover", href: "/services", icon: "search", also: ["/discover", "/opportunities", "/exchange", "/biz-connect", "/referrals", "/requirements", "/consortiums", "/partnerships"] },
-  { label: "Business", href: "/business", icon: "briefcase", also: ["/businesses", "/invoices", "/quotes", "/marketplace", "/financial-services", "/visitors", "/impact", "/growth-tracker", "/presence", "/innovation-hub"] },
-  { label: "Network", href: "/network", icon: "users", also: ["/messages", "/enquiries", "/meetings", "/chapters", "/community", "/connections", "/networking", "/passport"] },
+  { label: "Discover", href: "/services", icon: "search", also: ["/discover", "/opportunities", "/exchange", "/community", "/biz-connect", "/businesses", "/referrals", "/requirements", "/invoices", "/quotes", "/consortiums", "/partnerships", "/marketplace", "/connections", "/networking", "/financial-services", "/innovation-hub"] },
+  { label: "Activity", href: "/activities", icon: "calendar", also: ["/meetings", "/messages", "/enquiries", "/support", "/visitors"] },
+  { label: "Updates", href: "/notifications", icon: "bell", also: [] },
 ];
-const PROFILE_ROUTES = ["/refer", "/profile", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/notifications", "/support", "/activities"];
+const PROFILE_ROUTES = ["/refer", "/profile", "/passport", "/settings", "/certificate", "/verification", "/upgrade", "/apply", "/presence", "/impact", "/growth-tracker", "/chapters"];
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 // Quick create: each opens an existing create flow.
 export const QUICK: { label: string; href: string; icon: IconName }[] = [
@@ -329,11 +329,11 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
       <nav aria-label="Member" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom,0px))] border-t border-border-default bg-bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" data-tabbar>
         {TABS.filter((t) => on(t.href)).map((t) => {
           const active = [t.href, ...t.also].some((h) => under(path, h));
-          return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tab={t.label} className={cx("t-caption relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}<span className="relative"><Icon name={t.icon} size={22} />{t.label === "Network" && <Badge n={unread} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" />}</span>{t.label}<LinkPending /></Link>;
+          return <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} data-tab={t.label} className={cx("t-caption relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1", active ? "font-medium text-action-primary" : "text-text-secondary")}>{active && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}<span className="relative"><Icon name={t.icon} size={22} />{(t.label === "Activity" || t.label === "Updates") && <Badge n={t.label === "Activity" ? unread : notes} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" />}</span>{t.label}<LinkPending /></Link>;
         })}
         <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" aria-label="Profile and more" data-tab="Profile" aria-current={!more && PROFILE_ROUTES.some((h) => under(path, h)) ? "page" : undefined} className={cx("relative t-caption flex min-w-0 flex-1 flex-col items-center justify-center gap-1", more || PROFILE_ROUTES.some((h) => under(path, h)) ? "font-medium text-action-primary" : "text-text-secondary")}>
           {!more && PROFILE_ROUTES.some((h) => under(path, h)) && <span aria-hidden className="absolute inset-x-4 top-0 h-[2px] rounded-b bg-action-primary" />}
-          <span className="relative"><Avatar name={name} src={avatar} className="!size-[24px] !text-[10px]" /><Badge n={notes} className="absolute -right-2.5 -top-1.5 h-[18px] min-w-[18px] px-1 text-[10px] ring-2 ring-bg-surface" /></span>Profile
+          <Avatar name={name} src={avatar} className="!size-[24px] !text-[10px]" />Profile
         </button>
       </nav>
 

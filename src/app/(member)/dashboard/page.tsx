@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
-import { ago, greeting, memberView, membershipLabel, recentActivity } from "@/lib/member-view";
+import { ago, greeting, memberView, recentActivity } from "@/lib/member-view";
 import { primaryBusiness } from "@/lib/business-server";
 import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
@@ -29,9 +29,6 @@ import { getOff } from "@/lib/visibility-server";
 import { linkOff } from "@/lib/visibility";
 import { SERVICE_CATEGORIES } from "@/lib/services";
 import { CategoryGrid, RecentServices, SearchTrigger } from "@/design/services-client";
-import { ActionDial, AppHero, MemberCardPreview, type CardPreview } from "@/design/app";
-import { kycStatus } from "@/lib/kyc";
-import { avatarUrl } from "@/lib/avatar";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -144,42 +141,22 @@ export default async function Dashboard() {
     note: !k.failed && k.value > 0 ? k.sub : undefined,
   });
 
-  // Card preview: the verified mark only from the backend's KYC record; the number is the issued one or the registration ID.
-  const kyc = kycStatus(m.data).kyc;
-  const card: CardPreview = {
-    name: m.name, photo: avatarUrl(m.id, m.data), active: m.status === "ACTIVE", statusLabel: membershipLabel(m.status).label,
-    number: memberNo ?? v.registrationId, numberLabel: memberNo ? "Membership no." : "Registration ID",
-    validUntil: m.status === "ACTIVE" ? (lifetimeNow ? "Lifetime" : m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null) : null,
-    plan: m.status === "ACTIVE" ? category?.name ?? null : null, kyc,
-  };
-  const dials = ([
-    { href: "/profile/card", label: "Digital ID", icon: "id-card", gold: true },
-    { href: "/passport", label: "Passport", icon: "globe" },
-    { href: "/messages", label: "Messages", icon: "message", badge: unreadMsgs },
-    { href: "/referrals?new=1", label: "Refer", icon: "share" },
-    { href: "/meetings", label: "Meet", icon: "calendar", badge: meetToAnswer },
-  ] as { href: string; label: string; icon: IconName; gold?: boolean; badge?: number }[]).filter((d) => !linkOff(d.href, off)).slice(0, 4);
-
   return (
-    <div data-dashboard className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-8">
-      {/* A. Greeting, search, the membership card in miniature and the quick actions (navy band). */}
-      <AppHero kicker={`${greeting()}, ${firstName(m.name)}`} title={<span data-home-headline>What would you like to do today?</span>} data-page-header>
-        <div className="flex flex-col gap-5">
-          <SearchTrigger />
-          <div className="max-w-[420px]"><MemberCardPreview c={card} /></div>
-        </div>
-      </AppHero>
-      {isBirthday(m.dob) && (
-        <div className="relative overflow-hidden rounded-ds-lg border border-signature-gold bg-bg-inverse px-5 py-5 text-center sm:px-8" data-birthday-card>
-          <p className="t-overline text-signature-gold">From the BECCI family</p>
-          <p className="reg-serif pt-1 text-[28px] leading-[1.15] text-text-on-inverse sm:text-[34px]">Happy birthday, {firstName(m.name)}!</p>
-          <span aria-hidden className="mx-auto my-3 block h-[2px] w-12 bg-signature-gold" />
-          <p className="t-body-m mx-auto max-w-[520px] text-text-on-inverse-muted">{birthdayLine(m.id, istMonthDay().y)}</p>
-        </div>
-      )}
-      <nav aria-label="Quick actions" className="grid grid-cols-4 gap-1 sm:flex sm:gap-6" data-quick-actions>
-        {dials.map((d, i) => <ActionDial key={d.href} {...d} i={i} />)}
-      </nav>
+    <div data-dashboard className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      {/* A. The home state: membership status, the one next action and where to do it (docs/BECCI_HOME_SCREEN_STATES.md). */}
+      <header className="flex flex-col gap-3" data-page-header>
+        <p className="t-body-m text-text-secondary">{greeting()}, <span className="font-medium text-text-primary">{m.name}</span></p>
+        {isBirthday(m.dob) && (
+          <div className="relative overflow-hidden rounded-ds-lg border border-signature-gold bg-bg-inverse px-5 py-5 text-center sm:px-8" data-birthday-card>
+            <p className="t-overline text-signature-gold">From the BECCI family</p>
+            <p className="reg-serif pt-1 text-[28px] leading-[1.15] text-text-on-inverse sm:text-[34px]">Happy birthday, {firstName(m.name)}!</p>
+            <span aria-hidden className="mx-auto my-3 block h-[2px] w-12 bg-signature-gold" />
+            <p className="t-body-m mx-auto max-w-[520px] text-text-on-inverse-muted">{birthdayLine(m.id, istMonthDay().y)}</p>
+          </div>
+        )}
+        <h1 className="t-h1 text-text-primary" data-home-headline>What would you like to do today?</h1>
+        <SearchTrigger />
+      </header>
 
       {/* B0. Service-first: every BECCI service by what the member wants to do, then the most used and the last viewed. */}
       <section aria-labelledby="services" className="flex flex-col gap-3" data-home-services>

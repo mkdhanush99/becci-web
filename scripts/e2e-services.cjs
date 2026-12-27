@@ -1,5 +1,5 @@
 // Service-first member app: Home headline, search trigger, service categories, recently viewed, help; Services directory
-// (search, categories, popular, A to Z); five-tab bar (Home, Discover, Business, Network, Profile).
+// (search, categories, popular, A to Z); five-tab bar (Home, Discover, Activity, Updates, Profile) with Updates badge.
 // Needs the app on :3000 with QUICK_LOGIN containing pm1|ppass1|member. Test data on dev.db only.
 const { chromium } = require("playwright");
 const B = "http://localhost:3000";
@@ -46,13 +46,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); console.log("  ✓ " + m); };
 
     if (tag === 390) {
       const tabs = await p.locator("nav[aria-label=Member] [data-tab]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tab")));
-      ok(JSON.stringify(tabs) === JSON.stringify(["Home", "Discover", "Business", "Network", "Profile"]), `tabs ${tabs}`);
-      await p.goto(`${B}/exchange`); ok(await p.locator('[data-tab="Discover"][aria-current=page]').count() === 1, "Discover lit on a service page");
-      await p.goto(`${B}/messages`); ok(await p.locator('[data-tab="Network"][aria-current=page]').count() === 1, "Network lit on messages");
-      await p.goto(`${B}/business`); await p.locator("[data-business-tab] [data-tab-hub]").waitFor(); ok(await p.locator('[data-tab="Business"][aria-current=page]').count() === 1, "Business lit on its hub");
-      await p.goto(`${B}/network`); await p.locator("[data-network-tab] [data-tab-hub]").waitFor(); ok(await p.locator("[data-network-tab] [data-service]").count() >= 4, "Network hub lists its services");
-      await p.goto(`${B}/profile/card`); await p.locator("[data-membership-record]").waitFor(); ok(await p.locator("[data-mrow]").count() === 5, "membership record rows");
-      await p.goto(`${B}/notifications`);
+      ok(JSON.stringify(tabs) === JSON.stringify(["Home", "Discover", "Activity", "Updates", "Profile"]), `tabs ${tabs}`);
+      await p.goto(`${B}/invoices`); ok(await p.locator('[data-tab="Discover"][aria-current=page]').count() === 1, "Discover lit on a service page");
+      await p.goto(`${B}/notifications`); ok(await p.locator('[data-tab="Updates"][aria-current=page]').count() === 1, "Updates lit on notifications");
       ok(await p.getByRole("link", { name: "Notification preferences" }).count() === 1, "Updates links to preferences");
       await p.screenshot({ path: `${out}/updates-390.png`, fullPage: true });
     }
