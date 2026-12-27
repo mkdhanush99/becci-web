@@ -58,8 +58,8 @@ export function RecordActions({ id, title, applyUrl, deadline, today, initial }:
       <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await setReminder(id, remind); if (!err(r)) { setS((x) => ({ ...x, remindOn: remind })); say(remind ? "Reminder set. We will notify you on that day." : "Reminder removed"); } }); }}>
         <label htmlFor="remind" className="t-label-m text-text-primary">Deadline reminder</label>
         <div className="flex gap-2">
-          <DateInput id="remind" min={today} max={deadline || undefined} value={remind} onChange={(e) => setRemind(e.target.value)} className="t-body-m h-11 min-w-0 flex-1 rounded-ds-md border border-border-strong bg-bg-surface px-3 outline-none focus:border-2 focus:border-border-focus" />
-          <Button type="submit" variant="secondary" className="!min-h-11" disabled={busy || remind === s.remindOn}>{remind || !s.remindOn ? "Set" : "Remove"}</Button>
+          <div className="min-w-0 flex-1"><DateInput id="remind" min={today} max={deadline || undefined} value={remind} onChange={(e) => setRemind(e.target.value)} className="t-body-m h-11 w-full min-w-0 rounded-ds-md border border-border-strong bg-bg-surface px-3 outline-none focus:border-2 focus:border-border-focus" /></div>
+          <Button type="submit" variant="secondary" className="!min-h-11 shrink-0" disabled={busy || remind === s.remindOn}>{remind || !s.remindOn ? "Set" : "Remove"}</Button>
         </div>
         {deadline && <p className="t-caption text-text-tertiary">The deadline is {deadline}.</p>}
       </form>

@@ -113,27 +113,95 @@ export type CardPreview = {
   number: string; numberLabel: string; validUntil: string | null; plan: string | null; kyc: boolean;
 };
 
-/** Home: the membership card in miniature, linking to the full card. The verified mark shows only for a backend-verified KYC. */
+/** Home: the membership card at true card proportions (ID-1), linking to Membership. The verified mark shows only for a backend-verified KYC. */
 export function MemberCardPreview({ c }: { c: CardPreview }) {
   return (
-    <Link href="/profile/card" aria-label={`Open your membership card. ${c.statusLabel}. ${c.numberLabel} ${c.number}`} data-card-preview
-      className="app-press app-lift relative block overflow-hidden rounded-[20px] border border-signature-gold/40 bg-gradient-to-br from-action-primary to-bg-inverse-raised p-5 text-text-on-inverse shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)]">
-      <span aria-hidden className="absolute -right-10 -top-16 size-48 rounded-full border border-signature-gold/25" />
-      <span className="relative flex items-start justify-between gap-3">
-        <Logo tone="white" className="h-5 w-auto" />
-        <span className={cx("t-overline", c.active ? "text-signature-gold" : "text-text-on-inverse-muted")}>{c.active ? "Member" : "Applicant"}</span>
-      </span>
-      <span className="relative mt-6 flex items-center gap-3">
-        <Avatar name={c.name} src={c.photo} className="!size-12 ring-2 ring-signature-gold" />
-        <span className="flex min-w-0 flex-col">
-          <span className="t-h4 flex items-center gap-1.5 truncate text-text-on-inverse">{c.name}{c.kyc && <span className="inline-flex shrink-0 items-center text-signature-gold" data-card-verified><Icon name="check-circle" size={16} label="KYC verified" /></span>}</span>
-          <span className="t-body-s truncate text-text-on-inverse-muted">{[c.plan, c.validUntil ? `Valid until ${c.validUntil}` : null].filter(Boolean).join(" · ") || c.statusLabel}</span>
+    <Link href="/profile/card" aria-label={`Open your membership. ${c.statusLabel}. ${c.numberLabel} ${c.number}`} data-card-preview
+      className="app-press group relative block aspect-[1.586] w-full overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,#10365C_0%,#0A2352_48%,#081A30_100%)] text-text-on-inverse shadow-[0_24px_48px_-20px_rgba(8,26,48,0.55),0_2px_6px_-2px_rgba(8,26,48,0.3)] [container-type:inline-size]">
+      <span aria-hidden className="absolute inset-0 rounded-[20px] ring-1 ring-inset ring-signature-gold/35" />
+      <span aria-hidden className="absolute -right-[18cqw] -top-[30cqw] size-[78cqw] rounded-full border border-signature-gold/20" />
+      <span aria-hidden className="absolute -right-[4cqw] -top-[16cqw] size-[50cqw] rounded-full border border-signature-gold/12" />
+      <span aria-hidden className="app-card-sheen absolute inset-0" />
+      <span className="absolute inset-0 flex flex-col justify-between p-[6cqw]">
+        <span className="flex items-start justify-between gap-3">
+          <Logo tone="white" className="h-[5.4cqw] w-auto" />
+          <span className={cx("text-[max(10px,2.7cqw)] font-semibold uppercase tracking-[0.24em]", c.active ? "text-signature-gold" : "text-text-on-inverse-muted")}>{c.active ? "Member" : "Applicant"}</span>
+        </span>
+        <span className="flex items-center gap-[3.5cqw]">
+          <Avatar name={c.name} src={c.photo} className="!size-[13cqw] shrink-0 !text-[4cqw] ring-2 ring-signature-gold/80" />
+          <span className="flex min-w-0 flex-col gap-[0.6cqw]">
+            <span className="flex items-center gap-1.5 truncate font-[family-name:var(--font-serif4)] text-[max(18px,6.2cqw)] font-semibold leading-[1.1]">{c.name}{c.kyc && <span className="inline-flex shrink-0 text-signature-gold" data-card-verified><Icon name="check-circle" size={16} label="KYC verified" /></span>}</span>
+            <span className="truncate text-[max(12px,3.3cqw)] text-text-on-inverse-muted">{[c.plan, c.validUntil === "Lifetime" ? "Lifetime" : c.validUntil ? `Valid until ${c.validUntil}` : null].filter(Boolean).join(" · ") || c.statusLabel}</span>
+          </span>
+        </span>
+        <span className="flex items-end justify-between gap-3">
+          <span className="flex min-w-0 flex-col"><span className="text-[max(9px,2.3cqw)] uppercase tracking-[0.16em] text-text-on-inverse-muted">{c.numberLabel}</span><span className="whitespace-nowrap text-[max(14px,4.4cqw)] font-medium tabular-nums tracking-[0.05em]">{c.number}</span></span>
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[max(11px,3cqw)]"><span aria-hidden className={cx("size-[1.8cqw] min-h-1.5 min-w-1.5 rounded-full", c.active ? "bg-signature-gold" : "bg-text-on-inverse-muted")} />{c.active ? "Active" : c.statusLabel}</span>
         </span>
       </span>
-      <span className="relative mt-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-text-on-inverse/10 pt-3">
-        <span className="flex flex-col"><span className="t-label-s uppercase tracking-[0.14em] text-text-on-inverse-muted">{c.numberLabel}</span><span className="t-body-m-strong whitespace-nowrap tabular-nums tracking-[0.02em]">{c.number}</span></span>
-        <span className="t-label-m flex shrink-0 items-center gap-1.5 whitespace-nowrap"><span aria-hidden className={cx("size-2 rounded-full", c.active ? "bg-signature-gold" : "bg-text-on-inverse-muted")} />{c.statusLabel}</span>
-      </span>
     </Link>
+  );
+}
+
+/** Native large title: small context line, a big title, an optional line and trailing control. No banner box. */
+export function LargeTitle({ eyebrow, title, line, trailing, serif = false, ...rest }: { eyebrow?: ReactNode; title: ReactNode; line?: ReactNode; trailing?: ReactNode; serif?: boolean } & Record<`data-${string}`, string | boolean | undefined>) {
+  return (
+    <header className="flex items-end justify-between gap-4 pt-1" {...rest}>
+      <div className="flex min-w-0 flex-col gap-1">
+        {eyebrow && <p className="app-enter t-label-m text-text-secondary">{eyebrow}</p>}
+        <h1 className={cx("app-enter text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-text-primary sm:text-[36px] sm:leading-[42px]", serif && "font-[family-name:var(--font-serif4)] tracking-[-0.01em]")} style={{ ["--i" as string]: 1 }}>{title}</h1>
+        {line && <p className="app-enter t-body-m text-text-secondary" style={{ ["--i" as string]: 2 }}>{line}</p>}
+      </div>
+      {trailing}
+    </header>
+  );
+}
+
+/** Horizontal, snapping row that bleeds to the screen edge on phones (cards peek to show there is more). */
+export function Rail({ label, children, ...rest }: { label: string; children: ReactNode } & Record<`data-${string}`, string | boolean | undefined>) {
+  return (
+    <ul role="list" aria-label={label} className="app-scroll -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:px-0" {...rest}>{children}</ul>
+  );
+}
+
+export type Opp = { id: string; kind: string; title: string; authority: string; source: string; state: string; deadline: string; reason?: string };
+const KIND: Record<string, { label: string; icon: IconName; tone: string }> = {
+  tender: { label: "Tender", icon: "file-text", tone: "bg-bg-accent-soft text-action-primary" },
+  scheme: { label: "Scheme", icon: "award", tone: "bg-status-success-bg text-status-success" },
+  opportunity: { label: "Opportunity", icon: "briefcase", tone: "bg-status-warning-bg text-status-warning" },
+};
+/** Days from today (IST, yyyy-mm-dd) to a deadline; null when there is none. */
+export const daysTo = (deadline: string, today: string) => deadline ? Math.round((Date.parse(`${deadline}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 864e5) : null;
+const dueLabel = (d: number | null) => d === null ? "No deadline listed" : d < 0 ? "Closed" : d === 0 ? "Closes today" : d === 1 ? "Closes tomorrow" : `${d} days left`;
+
+/** Opportunity card: kind, deadline, what it is, who published it and where it came from. Nothing inferred. */
+export function OppCard({ o, today, from, i = 0 }: { o: Opp; today: string; from: string; i?: number }) {
+  const k = KIND[o.kind] ?? KIND.opportunity;
+  const d = daysTo(o.deadline, today);
+  const urgent = d !== null && d >= 0 && d <= 7;
+  const due = d !== null && d > 30 ? `Closes ${new Date(`${o.deadline}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}` : dueLabel(d);
+  return (
+    <li className="w-[min(78vw,300px)] shrink-0 snap-start">
+      <Link href={`/discover/${o.id}?from=${from}`} data-opp={o.kind} className="app-press app-lift flex h-full min-h-[200px] flex-col gap-3 rounded-[16px] border border-border-subtle bg-bg-surface p-4" data-i={i}>
+        <span className="flex items-center justify-between gap-2">
+          <span className={cx("t-label-s inline-flex items-center gap-1.5 rounded-full px-2.5 py-1", k.tone)}><Icon name={k.icon} size={14} />{k.label}</span>
+          <span className={cx("t-label-s inline-flex items-center gap-1", urgent ? "text-status-error" : "text-text-secondary")}><Icon name="clock" size={14} />{due}</span>
+        </span>
+        <span className="t-body-m-strong line-clamp-3 text-text-primary">{o.title}</span>
+        <span className="t-body-s line-clamp-1 text-text-secondary">{o.authority || "Publisher not listed"}</span>
+        {o.reason && <span className="t-body-s line-clamp-2 rounded-ds-md bg-bg-subtle px-2.5 py-1.5 text-text-secondary"><span className="font-medium text-text-accent">Why you: </span>{o.reason}</span>}
+        <span className="t-caption mt-auto flex items-center gap-1.5 border-t border-border-subtle pt-2.5 text-text-tertiary"><Icon name="globe" size={13} /><span className="truncate">{o.source}{o.state ? ` · ${o.state}` : ""}</span></span>
+      </Link>
+    </li>
+  );
+}
+
+/** Section header for app screens: title, optional count and a trailing "See all". */
+export function Head({ id, title, line, href, more = "See all" }: { id: string; title: ReactNode; line?: ReactNode; href?: string; more?: string }) {
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5"><h2 id={id} className="text-[20px] font-semibold leading-[26px] tracking-[-0.01em] text-text-primary">{title}</h2>{line && <p className="t-body-s text-text-secondary">{line}</p>}</div>
+      {href && <Link href={href} className="t-label-m inline-flex min-h-12 shrink-0 items-center gap-0.5 text-text-accent">{more}<Icon name="chevron-right" size={16} /></Link>}
+    </div>
   );
 }

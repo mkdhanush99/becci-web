@@ -616,3 +616,15 @@
 .app-scroll { scrollbar-width: none; }
 .app-scroll::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { .app-enter { animation: none; } .app-press, .app-lift { transition: none; } .app-press:active { transform: none; } .app-lift:hover { transform: none; } }
+/* Card sheen: one slow pass of light across the membership card on first paint. */
+@keyframes app-sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+.app-card-sheen { background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 214, 0.14) 50%, transparent 65%); animation: app-sheen 1400ms cubic-bezier(.45,0,.2,1) 300ms both; }
+/* Bottom sheet (native <dialog>): slides up from the bottom edge on phones, centred on wider screens. */
+.app-sheet { margin: auto auto 0; width: 100%; max-width: 560px; border: 0; padding: 0; border-radius: 28px 28px 0 0; background: #fff; color: inherit; max-height: 92svh; }
+.app-sheet::backdrop { background: rgba(8, 26, 48, 0.55); }
+.app-sheet[open] { animation: app-sheet-in 320ms cubic-bezier(.2,.8,.2,1) both; }
+.app-sheet[open]::backdrop { animation: app-fade 240ms ease-out both; }
+@keyframes app-sheet-in { from { transform: translateY(100%); } }
+@keyframes app-fade { from { opacity: 0; } }
+@media (min-width: 640px) { .app-sheet { margin: auto; border-radius: 28px; } }
+@media (prefers-reduced-motion: reduce) { .app-card-sheen { animation: none; opacity: 0; } .app-sheet[open], .app-sheet[open]::backdrop { animation: none; } }

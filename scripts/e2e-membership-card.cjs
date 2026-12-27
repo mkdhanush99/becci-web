@@ -58,11 +58,11 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
       ok(code && code.data.endsWith(`/p/${slug}`), 'QR did not decode to the Passport link: ' + (code && code.data));
       console.log('QR decodes at 1440:', code.data);
     }
-    await p.getByRole('button', { name: 'Show front' }).click(); await p.waitForTimeout(700);
+    await p.getByRole('button', { name: 'Front', exact: true }).click(); await p.waitForTimeout(700);
     ok((await btn.getAttribute('data-flipped')) === 'false', 'card did not flip back');
     // Print: only the card prints
     await p.evaluate(() => { window.print = () => {}; });
-    await p.getByRole('button', { name: 'Print card' }).click();
+    await p.getByRole('button', { name: 'Print', exact: true }).click();
     await p.evaluate(() => document.documentElement.classList.add('mc-printing'));
     await p.emulateMedia({ media: 'print' });
     await p.pdf({ path: `${out}/card-print.pdf`, format: 'A4', printBackground: true });
@@ -73,7 +73,11 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     ok(await p.evaluate(() => getComputedStyle(document.querySelector('.mc-rise')).opacity) < 1, 'replay did not restart the reveal');
     await p.waitForTimeout(2400);
     // Share button exists (Passport live)
-    await p.getByRole('button', { name: 'Share Passport' }).waitFor();
+    await p.getByRole('button', { name: 'Share', exact: true }).waitFor();
+    // QR sheet opens and closes
+    await p.getByRole('button', { name: 'Show QR' }).click(); await p.locator('[data-qr-sheet][open]').waitFor();
+    await p.getByRole('dialog').getByRole('button', { name: 'Close' }).click(); await p.waitForTimeout(300);
+    ok(!(await p.locator('[data-qr-sheet][open]').count()), 'QR sheet did not close');
     // Widths
     for (const [w, h] of [[1920, 1080], [1280, 800], [768, 1024], [390, 844], [360, 740]]) {
       await p.setViewportSize({ width: w, height: h }); await p.goto(`${B}/profile/card`); await p.waitForTimeout(2600);
@@ -103,7 +107,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const ptxt = await pm.p.locator('section[aria-labelledby="mc-title"]').innerText();
     ok(/Applicant/i.test(ptxt) && /Pending BECCI approval/.test(ptxt) && !/BECCI-(TS-)?\d{6}/.test(ptxt), 'pending card not honest');
     ok(!(await pm.p.locator('.mc-back svg').count()), 'pending card shows a QR');
-    ok(!(await pm.p.getByRole('button', { name: 'Share Passport' }).count()), 'pending card offers Passport share');
+    ok(await pm.p.locator('[data-card-action="Share"]').isDisabled() && await pm.p.locator('[data-card-action="Show QR"]').isDisabled() && !(await pm.p.locator('[data-qr-sheet]').count()), 'pending card offers Passport share or QR');
     await pm.p.screenshot({ path: `${out}/card-pending-1440.png` });
     ok(!errs.length, 'page errors: ' + errs.join(' | '));
     console.log('MEMBERSHIP CARD PASS');
