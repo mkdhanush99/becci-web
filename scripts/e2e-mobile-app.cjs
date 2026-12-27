@@ -1,0 +1,109 @@
+// Mobile app (/m) end to end: five tabs, membership pass sheet, Discover save (server-confirmed), the four-step
+// invoice flow issued against the real server action (success only after an invoice number comes back),
+// reduced motion, and no horizontal overflow at 360/390/430. Also checks the website routes are untouched.
+// Needs a server started with ALLOW_TEST_OTP=true and QUICK_LOGIN containing pm1|ppass1.
+const { chromium, devices } = require('playwright');
+const { PrismaClient } = require('@prisma/client');
+const B = 'http://localhost:3000';
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Business'], ['/m/network', 'Network'], ['/m/profile', 'Profile']];
+
+(async () => {
+  if (process.env.APP_ENV === 'production') throw new Error('refusing to run against production');
+  const db = new PrismaClient();
+  const b = await chromium.launch();
+  const errs = [];
+  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${B}/quick`); await p.fill('#username', 'pm1'); await p.fill('#password', 'ppass1');
+  await p.getByRole('button', { name: 'Sign in' }).click(); await p.waitForURL(/dashboard/);
+
+  // 1. Tabs: each loads, marks itself current, and has no public header/footer.
+  for (const [u, label] of TABS) {
+    const r = await p.goto(`${B}${u}`); ok(r.status() === 200, `${u} ${r.status()}`);
+    ok(await p.locator(`.dock a[data-tab="${label}"][aria-current="page"]`).count() === 1, `${u}: ${label} not current`);
+    ok(await p.locator('[data-mobile-app]').count() === 1, `${u}: not inside the mobile app`);
+    ok(await p.locator('footer:not(.mx footer)').count() === 0, `${u}: website footer rendered`);
+  }
+  console.log('PASS tabs');
+
+  // 2. Pass sheet opens and closes.
+  await p.goto(`${B}/m`);
+  await p.locator('[data-pass]').click(); await p.getByRole('dialog').waitFor();
+  ok(await p.getByRole('dialog').getByText('Membership no.').count() > 0, 'pass sheet content');
+  await p.getByRole('button', { name: 'Close' }).click(); await p.waitForTimeout(400);
+  ok(!(await p.getByRole('dialog').isVisible().catch(() => false)), 'sheet did not close');
+  console.log('PASS pass sheet');
+
+  // 3. Discover: save toggles from the server response and persists in the DB.
+  await p.goto(`${B}/m/discover`);
+  const save = p.locator('[data-save]').first(); const id = await save.getAttribute('data-save');
+  const before = await save.getAttribute('aria-pressed');
+  await save.click(); await p.waitForFunction(([i, v]) => document.querySelector(`[data-save="${i}"]`)?.getAttribute('aria-pressed') !== v, [id, before]);
+  const me = await db.member.findFirst({ where: { email: 'pm1@quick.local' } });
+  const row = await db.engineInteraction.findFirst({ where: { memberId: me.id, recordId: id, saved: true } });
+  ok((before === 'true') === !row, 'saved state not persisted');
+  await save.click(); await p.waitForTimeout(600);
+  console.log('PASS discover save');
+
+  // 4. Invoice flow: needs saved business details; the test sets them for the signed-in member if missing.
+  const pm = me;
+  ok(pm, 'test member');
+  const hadProfile = await db.invoiceProfile.findUnique({ where: { memberId: pm.id } });
+  if (!hadProfile) await db.invoiceProfile.create({ data: { memberId: pm.id, businessName: 'Mobile E2E Traders', address: '1 Test Road', city: 'Hyderabad', stateCode: '36', pincode: '500001' } });
+  await p.goto(`${B}/m/business/invoice/new`);
+  ok(await p.locator('.dock').count() === 0, 'dock should hide in the invoice flow');
+  ok(await p.locator('[data-profile-gaps]').count() === 0, 'profile gaps still shown');
+  if (await p.getByRole('tab', { name: 'New customer' }).count()) await p.getByRole('tab', { name: 'New customer' }).click();
+  await p.getByLabel('Customer or business name').fill('Mobile E2E Customer');
+  await p.getByLabel('Address').fill('2 Buyer Street'); await p.getByLabel('City').fill('Hyderabad');
+  await p.getByLabel('Pincode').fill('500002'); await p.getByLabel('State').selectOption('36');
+  await p.locator('[data-next]').click(); await p.locator('[data-step-items]').waitFor();
+  await p.locator('[data-add-item]').click(); await p.locator('[data-item-sheet]').waitFor();
+  await p.getByLabel('Description').fill('Consulting'); await p.getByRole('tab', { name: 'Service' }).click();
+  await p.getByLabel('Increase quantity').click();
+  await p.getByLabel('Price per unit (₹)').fill('1000');
+  if (await p.getByLabel('SAC code').count()) await p.getByLabel('SAC code').fill('998311');
+  await p.getByRole('button', { name: 'Add to invoice' }).click();
+  await p.locator('[data-paper]').getByText('Consulting').waitFor();
+  await p.locator('[data-next]').click(); await p.locator('[data-step-dates]').waitFor();
+  await p.locator('[data-next]').click(); await p.locator('[data-step-review]').waitFor();
+  ok(await p.locator('[data-invoice-done]').count() === 0, 'success shown before issue');
+  await p.locator('[data-issue]').click();
+  await p.locator('[data-invoice-done]').waitFor({ timeout: 15000 });
+  const number = await p.locator('[data-invoice-done]').getAttribute('data-invoice-done');
+  const inv = await db.invoice.findFirst({ where: { memberId: pm.id, number }, include: { items: true } });
+  ok(inv && inv.status === 'issued' && inv.total === 200000, `issued invoice in DB (${number}, ${inv?.total})`);
+  console.log(`PASS invoice issued ${number}`);
+  await db.invoice.delete({ where: { id: inv.id } }).catch(() => {});
+  await db.invoiceItem.deleteMany({ where: { invoiceId: inv.id } }).catch(() => {});
+  await db.invoiceCustomer.deleteMany({ where: { memberId: pm.id, name: 'Mobile E2E Customer' } }).catch(() => {});
+  if (!hadProfile) await db.invoiceProfile.delete({ where: { memberId: pm.id } });
+
+  // 5. Reduced motion: animations are off.
+  const rctx = await b.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', storageState: await ctx.storageState() });
+  const rp = await rctx.newPage(); await rp.goto(`${B}/m`);
+  const anim = await rp.locator('[data-pass]').evaluate((e) => getComputedStyle(e).animationName + '|' + getComputedStyle(e, '::after').animationName);
+  ok(!/mx-/.test(anim) || /none\|none/.test(anim), `reduced motion still animates: ${anim}`);
+  console.log('PASS reduced motion');
+
+  // 6. Overflow at three phone widths.
+  for (const w of [360, 390, 430]) {
+    const c = await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });
+    const q = await c.newPage();
+    for (const [u] of [...TABS, ['/m/business/invoice/new']]) {
+      await q.goto(`${B}${u}`); const o = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      ok(o <= 0, `${u} overflows ${o}px at ${w}`);
+    }
+    await c.close();
+  }
+  console.log('PASS no overflow 360/390/430');
+
+  // 7. Website untouched: legacy /app and the member dashboard still render their own shells.
+  for (const u of ['/dashboard', '/discover', '/app']) { const r = await p.goto(`${B}${u}`); ok(r.status() === 200, `${u} ${r.status()}`); ok(await p.locator('[data-mobile-app]').count() === 0, `${u} wrapped by mobile app`); }
+  console.log('PASS website routes unchanged');
+
+  ok(!errs.length, `page errors: ${errs.join(' | ')}`);
+  await b.close(); await db.$disconnect(); console.log('ALL PASS');
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });
