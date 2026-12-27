@@ -1,6 +1,7 @@
 // Member dashboard: the business command centre. Real data only — every number links to the page that owns it,
 // and nothing is shown that the application does not record (no invented metrics, enquiries or Passport state).
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { ago, greeting, memberView, membershipLabel, recentActivity } from "@/lib/member-view";
@@ -9,13 +10,17 @@ import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
 import { formatMemberNo, daysLeft } from "@/lib/membership";
 import { canInvoice } from "@/lib/invoices";
-import { Icon, cx } from "@/design/ui";
+import { Icon, Progress, cx } from "@/design/ui";
+import { DateBlock, EmptyLine, Hallmark, Ledger, MoreLink, RuledList, SectionTitle, TaskRow } from "@/design/register";
+import { ShareButton } from "@/design/ShareButton";
 import type { IconName } from "@/design/icon-data";
+import { MiniPassport } from "@/design/passport/PassportDocument";
 import { getPassportHub } from "@/lib/passport";
 import { unreadTotal } from "@/lib/dm";
 import { memberPlans } from "@/lib/membership-pay";
 import { curatedFor } from "@/lib/engine/discover";
 import { displayTitle } from "@/lib/engine/map";
+import { CLASS_LABEL } from "@/lib/engine/curate";
 import { HomeHero } from "@/design/HomeHero";
 import { birthdayLine, firstName, isBirthday, istMonthDay } from "@/lib/birthday-core";
 import { loadHomeState } from "@/lib/home-state-server";
@@ -23,10 +28,8 @@ import { annualPlan, breakEvenYears, isLifetime, lifetimePlan, perMonth, planSho
 import { getOff } from "@/lib/visibility-server";
 import { linkOff } from "@/lib/visibility";
 import { SERVICE_CATEGORIES } from "@/lib/services";
-import { RecentServices, SearchTrigger } from "@/design/services-client";
-import { ActionDial, Head, LargeTitle, MemberCardPreview, OppCard, Rail, type CardPreview, type Opp } from "@/design/app";
-import { dataFreshness } from "@/lib/engine/discover";
-import { istDate } from "@/lib/growth-policy";
+import { CategoryGrid, RecentServices, SearchTrigger } from "@/design/services-client";
+import { ActionDial, AppHero, MemberCardPreview, type CardPreview } from "@/design/app";
 import { kycStatus } from "@/lib/kyc";
 import { avatarUrl } from "@/lib/avatar";
 
@@ -34,6 +37,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 type Step = { icon: IconName; title: string; sub: string; href: string; cta: string; tone?: "warning"; profile?: boolean; action?: string };
+const OPEN_REF = ["SUBMITTED", "ACKNOWLEDGED", "CONTACTED", "DISCUSSION", "POSITIVE"];
 const inr = (rupees: number) => `₹${Math.round(rupees).toLocaleString("en-IN")}`;
 
 export default async function Dashboard() {
@@ -48,8 +52,9 @@ export default async function Dashboard() {
   // A failed count is recorded as failed and shown as "Couldn't load", never as a real zero.
   const failed = new Set<string>();
   const safe = <T,>(p: Promise<T>, fallback: T, key: string): Promise<T> => p.catch((e) => { console.error("dashboard query failed", key, e instanceof Error ? e.message : e); failed.add(key); return fallback; });
-  const [activity, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries, unreadMsgs, unreadNotes] = await Promise.all([
+  const [activity, refs, pendingConn, meetings, events, refToAck, meetToAnswer, passport, category, payReports, unpaidInv, newEnquiries, connections, unreadMsgs, unreadNotes] = await Promise.all([
     safe(recentActivity(m.id), [], "activity"),
+    safe(db.referral.findMany({ where: { OR: [{ fromId: m.id }, { toId: m.id }] }, select: { fromId: true, toId: true, status: true, confirmedValue: true, verified: true } }), [], "refs"),
     safe(db.contactRequest.count({ where: { toId: m.id, status: "pending", expiresAt: { gt: now } } }), 0, "pendingConn"),
     safe(db.meeting.findMany({ where: { status: "accepted", startsAt: { gte: now }, OR: [{ requesterId: m.id }, { inviteeId: m.id }] }, orderBy: { startsAt: "asc" }, take: 5, select: { id: true, topic: true, startsAt: true, mode: true, requesterId: true, inviteeId: true } }), [], "meetings"),
     safe(db.event.findMany({ where: { date: { gte: now }, cancelledAt: null }, orderBy: { date: "asc" }, take: 5, select: { id: true, title: true, date: true, location: true } }), [], "events"),
@@ -60,6 +65,7 @@ export default async function Dashboard() {
     invoicing ? safe(db.invoicePayment.count({ where: { status: "pending", invoice: { memberId: m.id } } }), 0, "payReports") : 0,
     invoicing ? safe(db.invoice.count({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null } }), 0, "unpaidInv") : 0,
     safe(db.passportEnquiry.count({ where: { toId: m.id, status: "new" } }), 0, "newEnquiries"),
+    safe(db.contactRequest.count({ where: { status: "approved", expiresAt: { gt: now }, OR: [{ fromId: m.id }, { toId: m.id }] } }), 0, "connections"),
     safe(unreadTotal(m.id), 0, "unreadMsgs"),
     // Same count as the header bell, so the two never disagree.
     safe(db.notification.count({ where: { memberId: m.id, readAt: null } }), 0, "unreadNotes"),
@@ -71,6 +77,9 @@ export default async function Dashboard() {
   const annual = annualPlan(plans), life = lifetimePlan(plans), years = breakEvenYears(plans);
   const lifetimeNow = m.status === "ACTIVE" && !m.validUntil && isLifetime(category);
   const fromPrice = annual ? `From ${inr(perMonth(annual))} a month` : life ? `${inr(life.fee)} once, for life` : "";
+  const given = refs.filter((r) => r.fromId === m.id), received = refs.filter((r) => r.toId === m.id);
+  const verifiedWon = refs.filter((r) => r.status === "WON" && r.verified).reduce((s, r) => s + r.confirmedValue, 0);
+  const openGiven = given.filter((r) => OPEN_REF.includes(r.status)).length;
   const others = await db.member.findMany({ where: { id: { in: meetings.map((x) => (x.requesterId === m.id ? x.inviteeId : x.requesterId)) } }, select: { id: true, name: true } });
   const nameOf = new Map(others.map((o) => [o.id, o.name]));
   const schedule = [
@@ -87,6 +96,8 @@ export default async function Dashboard() {
   const pEmpty = !!mini && mini.sections.length === 0;
   const pState = !passport ? null : !pActive ? "Not active" : passport.status === "hidden" ? "Hidden" : passport.audience === "members" ? "BECCI members only" : "Live";
   const pLive = pState === "Live" || pState === "BECCI members only";
+  // Waiting on BECCI: a submitted application under review is a state, not "nothing to do".
+  const inReview = ["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(m.status);
 
   // Needs your attention: one list of genuine pending items (existing counts only), most urgent first,
   // each with one verb, and at most one profile step.
@@ -106,199 +117,247 @@ export default async function Dashboard() {
   if (!passport) profileSteps.push({ icon: "lock", title: "Review privacy and share your Passport", sub: "You decide what is public · link, QR and PDF", href: "/passport", cta: "Review", profile: true });
   if (profileSteps[0]) steps.push(profileSteps[0]);
 
+  // Lead metrics first (business won, referrals received); the rest stay quiet. Requirements live in the exchange, never twice.
+  const kpis: { label: string; value: number; money?: boolean; sub: string; zero: string; href: string; lead?: boolean; failed?: boolean }[] = [
+    { label: "Verified referral value", value: verifiedWon, money: true, sub: "Won referrals, given and received, confirmed by BECCI", zero: "Close a referral to see it here", href: "/growth-tracker", lead: true, failed: failed.has("refs") },
+    { label: "Referrals received", value: received.length, sub: refToAck ? `${refToAck} to acknowledge` : "All acknowledged", zero: "Share your Passport to get referred", href: "/referrals", lead: true, failed: failed.has("refs") },
+    { label: "Connections", value: connections, sub: pendingConn ? `${pendingConn} request${pendingConn === 1 ? "" : "s"} waiting` : "No requests waiting", zero: "Find members to connect", href: "/community", failed: failed.has("connections") },
+    { label: "Referrals given", value: given.length, sub: `${openGiven} still open`, zero: "Give your first referral", href: "/referrals?tab=given", failed: failed.has("refs") },
+    { label: "Meetings & events ahead", value: meetings.length + events.length, sub: [meetings.length ? `${meetings.length} 1:1` : "", events.length ? `${events.length} chapter event${events.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "), zero: "Book a 1:1 meeting", href: "/meetings", failed: failed.has("meetings") || failed.has("events") },
+  ];
+  if (invoicing) kpis.push({ label: "Unpaid invoices", value: unpaidInv, sub: payReports ? `${payReports} payment${payReports === 1 ? "" : "s"} reported` : "Issued and not yet paid", zero: "Nothing outstanding", href: "/invoices?status=unpaid", failed: failed.has("unpaidInv") });
+  const leadKpis = kpis.filter((k) => k.lead), restKpis = kpis.filter((k) => !k.lead);
+
+  const facts: [string, ReactNode][] = [
+    ["Membership no.", <span key="n" data-member-no className="flex flex-col">{memberNo ?? (m.status === "ACTIVE" ? <>Not issued yet<span className="t-caption font-normal text-text-secondary">The Secretariat adds it</span><Link href="/support" className="t-caption inline-flex min-h-11 w-fit items-center font-normal text-text-accent underline-offset-2 hover:underline lg:min-h-0">Ask Support</Link></> : "Issued on approval")}</span>],
+    ["Registration", v.registrationId],
+    ...(m.status === "ACTIVE" ? [["Valid until", lifetimeNow ? "Lifetime" : m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : <span key="vu" className="flex flex-col">Not recorded yet<span className="t-caption font-normal text-text-secondary">Renewals are recorded by the Secretariat</span></span>] as [string, ReactNode]] : []),
+    ["Business", v.business ? <Link key="b" href="/businesses" className="hover:underline">{v.business.name}</Link> : <Link key="b" href={v.hasBusinessRole ? "/businesses/new" : "/onboarding/profession"} className="inline-flex min-h-11 items-center lg:min-h-0 text-text-accent hover:underline">Not added yet</Link>],
+  ];
+
   // The first step is the page's main action; the rest follow as the same kind of row.
   const tasks = steps;
+  const ledger = (k: (typeof kpis)[number]) => ({
+    key: k.label, label: k.label, href: k.href, serif: !!k.money, verified: !!k.money && !k.failed && k.value > 0,
+    value: k.failed ? "—" : k.money ? inr(k.value) : k.value.toLocaleString("en-IN"),
+    empty: k.failed ? <span className="text-text-secondary">Couldn&rsquo;t load · refresh to try again</span> : k.value === 0 ? <span className="inline-flex items-center gap-1 text-text-accent">{k.zero}<Icon name="arrow-right" size={12} /></span> : undefined,
+    note: !k.failed && k.value > 0 ? k.sub : undefined,
+  });
+
   // Card preview: the verified mark only from the backend's KYC record; the number is the issued one or the registration ID.
+  const kyc = kycStatus(m.data).kyc;
   const card: CardPreview = {
     name: m.name, photo: avatarUrl(m.id, m.data), active: m.status === "ACTIVE", statusLabel: membershipLabel(m.status).label,
     number: memberNo ?? v.registrationId, numberLabel: memberNo ? "Membership no." : "Registration ID",
     validUntil: m.status === "ACTIVE" ? (lifetimeNow ? "Lifetime" : m.validUntil ? m.validUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null) : null,
-    plan: m.status === "ACTIVE" ? category?.name ?? null : null, kyc: kycStatus(m.data).kyc,
+    plan: m.status === "ACTIVE" ? category?.name ?? null : null, kyc,
   };
-  // The four reasons to open BECCI, always in the same place.
-  const primary = ([
-    { href: "/discover", label: "Tenders", icon: "flag", gold: true },
-    { href: "/biz-connect", label: "Biz Connect", icon: "users" },
-    { href: invoicing ? "/invoices/new" : "/invoices", label: invoicing ? "New invoice" : "Invoices", icon: "file-text" },
-    { href: "/community", label: "Find members", icon: "search" },
-  ] as { href: string; label: string; icon: IconName; gold?: boolean }[]).filter((d) => !linkOff(d.href, off));
-
-  // Opportunity feed: Engine curation for this member; if none qualify, the open tenders closing soonest. Real records only.
-  const today = istDate();
-  const opps: Opp[] = curated?.length
-    ? curated.map((c) => ({ id: c.id, kind: c.row.kind, title: displayTitle(c.row.title, c.row.department, c.row.authority), authority: c.row.authority || c.row.department, source: c.row.source, state: c.row.state, deadline: c.row.deadline, reason: c.reasons[0] }))
-    : (await db.engineRecord.findMany({ where: { hidden: false, status: { notIn: ["closed", "expired", "cancelled"] }, deadline: { gte: today } }, orderBy: { deadline: "asc" }, take: 6, select: { id: true, kind: true, title: true, department: true, authority: true, source: true, state: true, deadline: true } }).catch(() => []))
-        .map((r) => ({ id: r.id, kind: r.kind, title: displayTitle(r.title, r.department, r.authority), authority: r.authority || r.department, source: r.source, state: r.state, deadline: r.deadline }));
-  const fresh = await dataFreshness().catch(() => ({ lastSync: null }));
-
-  // Biz Connect: the member's home (or first active) chapter, with its real member count.
-  const myChapter = await db.chapterMember.findFirst({ where: { memberId: m.id, status: "active" }, orderBy: [{ home: "desc" }, { joinedAt: "asc" }], select: { role: true, chapter: { select: { id: true, name: true, city: true, district: true, state: true, rhythm: true, _count: { select: { members: { where: { status: "active" } } } } } } } }).catch(() => null);
-  const quotes = invoicing ? await db.invoice.count({ where: { memberId: m.id, kind: "quote", cancelledAt: null } }).catch(() => 0) : 0;
+  const dials = ([
+    { href: "/profile/card", label: "Digital ID", icon: "id-card", gold: true },
+    { href: "/passport", label: "Passport", icon: "globe" },
+    { href: "/messages", label: "Messages", icon: "message", badge: unreadMsgs },
+    { href: "/referrals?new=1", label: "Refer", icon: "share" },
+    { href: "/meetings", label: "Meet", icon: "calendar", badge: meetToAnswer },
+  ] as { href: string; label: string; icon: IconName; gold?: boolean; badge?: number }[]).filter((d) => !linkOff(d.href, off)).slice(0, 4);
 
   return (
-    <div data-dashboard className="mx-auto flex w-full max-w-[1100px] flex-col gap-7 px-4 pb-14 pt-4 sm:px-6 lg:px-8 lg:pt-8">
-      {/* 1. Who and where: greeting, then search. */}
-      <LargeTitle serif eyebrow={greeting()} title={<span data-home-headline>{firstName(m.name)}</span>} line={myChapter ? myChapter.chapter.name : undefined} data-page-header />
-      <SearchTrigger label="Search tenders, members, services" />
-
+    <div data-dashboard className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-12 pt-4 sm:px-6 lg:px-8 lg:pt-8">
+      {/* A. Greeting, search, the membership card in miniature and the quick actions (navy band). */}
+      <AppHero kicker={`${greeting()}, ${firstName(m.name)}`} title={<span data-home-headline>What would you like to do today?</span>} data-page-header>
+        <div className="flex flex-col gap-5">
+          <SearchTrigger />
+          <div className="max-w-[420px]"><MemberCardPreview c={card} /></div>
+        </div>
+      </AppHero>
       {isBirthday(m.dob) && (
-        <div className="relative overflow-hidden rounded-[20px] border border-signature-gold bg-bg-inverse px-5 py-5 text-center" data-birthday-card>
+        <div className="relative overflow-hidden rounded-ds-lg border border-signature-gold bg-bg-inverse px-5 py-5 text-center sm:px-8" data-birthday-card>
           <p className="t-overline text-signature-gold">From the BECCI family</p>
-          <p className="reg-serif pt-1 text-[26px] leading-[1.15] text-text-on-inverse">Happy birthday, {firstName(m.name)}!</p>
-          <p className="t-body-m mx-auto max-w-[520px] pt-2 text-text-on-inverse-muted">{birthdayLine(m.id, istMonthDay().y)}</p>
+          <p className="reg-serif pt-1 text-[28px] leading-[1.15] text-text-on-inverse sm:text-[34px]">Happy birthday, {firstName(m.name)}!</p>
+          <span aria-hidden className="mx-auto my-3 block h-[2px] w-12 bg-signature-gold" />
+          <p className="t-body-m mx-auto max-w-[520px] text-text-on-inverse-muted">{birthdayLine(m.id, istMonthDay().y)}</p>
         </div>
       )}
+      <nav aria-label="Quick actions" className="grid grid-cols-4 gap-1 sm:flex sm:gap-6" data-quick-actions>
+        {dials.map((d, i) => <ActionDial key={d.href} {...d} i={i} />)}
+      </nav>
 
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-7 lg:order-2">
-          {/* 2. Identity: the membership card, or the step the member is on. */}
-          {home.key === "G_active"
-            ? <div className="app-enter mx-auto w-full max-w-[420px]" data-home-membership data-home-state={home.key} style={{ ["--i" as string]: 2 }}><MemberCardPreview c={card} /></div>
-            : <div className="flex flex-col gap-3" data-home-membership><HomeHero s={home} hint={["A_registration", "C_kyc"].includes(home.key) && fromPrice ? `Membership plans ${fromPrice.charAt(0).toLowerCase()}${fromPrice.slice(1)} · you pay only after approval.` : undefined} /></div>}
+      {/* B0. Service-first: every BECCI service by what the member wants to do, then the most used and the last viewed. */}
+      <section aria-labelledby="services" className="flex flex-col gap-3" data-home-services>
+        <SectionTitle id="services" action={<MoreLink href="/services">All services</MoreLink>}>Services</SectionTitle>
+        <CategoryGrid categories={cats.map((c) => ({ id: c.id, label: c.label, icon: c.icon, line: c.line, count: c.services.length }))} />
+      </section>
+      <RecentServices services={cats.flatMap((c) => c.services)} title="Continue where you left off" />
 
-          {/* 3. The four primary actions. */}
-          <nav aria-label="Quick actions" className="grid grid-cols-4 gap-1" data-quick-actions>
-            {primary.map((d, i) => <ActionDial key={d.href} {...d} i={i + 3} />)}
-          </nav>
+      <div className="flex flex-col gap-3" data-home-membership>
+        <HomeHero s={home} hint={["A_registration", "C_kyc"].includes(home.key) && fromPrice ? `Membership plans ${fromPrice.charAt(0).toLowerCase()}${fromPrice.slice(1)} · you pay only after approval.` : undefined} />
+        <Hallmark />
+      </div>
 
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
+          {/* Lifetime upgrade: a quiet offer for annual members whose renewal is not yet due (the due case is a task above). */}
           {m.status === "ACTIVE" && !lifetimeNow && life && !(left !== null && left <= 30) && (
-            <Link href="/upgrade" className="app-press flex min-h-14 items-center gap-3 rounded-[16px] bg-status-warning-bg/60 px-4 py-3" data-upsell="lifetime">
-              <Icon name="award" size={20} className="shrink-0 text-signature-gold-deep" />
-              <span className="t-body-s min-w-0 flex-1 text-text-primary">Go lifetime with {planShort(life.name)}: {inr(life.fee)} once{years ? `, about ${years} years of renewals` : ""}.</span>
-              <Icon name="chevron-right" size={18} className="shrink-0 text-text-secondary" />
+            <Link href="/upgrade" className="reg-row flex items-center gap-4 rounded-ds-md border border-border-default px-4 py-3 max-lg:order-1" data-upsell="lifetime">
+              <Icon name="award" size={20} className="shrink-0 text-text-accent" />
+              <span className="t-body-s min-w-0 flex-1 text-text-primary">Go lifetime with {planShort(life.name)} — {inr(life.fee)} once{years ? `, about ${years} years of renewals` : ""}.<span className="block text-text-secondary">Never renew again.</span></span>
+              <Icon name="arrow-right" size={16} className="shrink-0 text-text-accent" />
             </Link>
           )}
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-8 lg:order-1">
-          {/* 4. What needs the member now. */}
-          {tasks.length > 0 && (
-            <section aria-labelledby="next-steps" className="flex flex-col gap-3" data-needs>
-              <Head id="next-steps" title={<>Needs you <span className="t-label-m ml-1 rounded-full bg-status-warning-bg px-2 py-0.5 align-middle text-status-warning">{tasks.length}</span></>} />
-              <ul role="list" className="flex flex-col overflow-hidden rounded-[16px] border border-border-subtle bg-bg-surface">
-                {tasks.slice(0, 4).map((t, i) => (
-                  <li key={t.title} className={cx(i > 0 && "border-t border-border-subtle")}>
-                    <Link href={t.href} className="app-press flex min-h-[68px] items-center gap-3 px-4 py-3" data-task>
-                      <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-full", t.tone === "warning" ? "bg-status-warning-bg text-status-warning" : "bg-bg-accent-soft text-action-primary")} aria-hidden><Icon name={t.icon} size={20} /></span>
-                      <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">{t.action ?? t.title}</span><span className="t-body-s truncate text-text-secondary">{t.action ? t.title : t.sub}</span></span>
-                      <span className="t-label-m shrink-0 text-text-accent">{t.cta}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {tasks[0] && <Link href={tasks[0].href} className="sr-only" data-hero-next>{tasks[0].action ?? tasks[0].title}</Link>}
-            </section>
-          )}
-
-          {/* 5. Opportunity feed (BECCI Engine). */}
-          <section aria-labelledby="curated" className="flex flex-col gap-3" data-dashboard-curation>
-            <Head id="curated" title={curated?.length ? "Opportunities for you" : "Closing soon"} line={fresh.lastSync ? `Tenders and schemes from official sources · updated ${ago(fresh.lastSync)}` : "Tenders and schemes from official sources"} href="/discover" />
-            {opps.length ? (
-              <Rail label="Opportunities">{opps.map((o, i) => <OppCard key={o.id} o={o} today={today} from="home" i={i} />)}</Rail>
-            ) : (
-              <Link href="/discover?tab=schemes" className="app-press flex min-h-16 items-center gap-3 rounded-[16px] border border-dashed border-border-default bg-bg-surface px-4 py-4">
-                <Icon name="search" size={22} className="shrink-0 text-text-accent" />
-                <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">No open matches right now</span><span className="t-body-s text-text-secondary">Browse government schemes, or add your products and state to your profile for better matches.</span></span>
-              </Link>
-            )}
+          {/* C. Everything that needs the member, most urgent first. The first row carries the main button. */}
+          <section aria-labelledby="next-steps" className="flex flex-col gap-2 max-lg:order-1" data-needs>
+            <SectionTitle id="next-steps" count={tasks.length || undefined}>Needs you</SectionTitle>
+            {tasks.length ? (
+              <RuledList label="Things that need you">
+                {tasks.map((t, i) => <TaskRow key={t.title} icon={t.icon} title={t.action ?? t.title} sub={t.action ? t.title : t.sub} href={t.href} cta={t.cta} primary={i === 0} tone={t.tone} />)}
+              </RuledList>
+            ) : !inReview ? (
+              <EmptyLine icon="check-circle" title="Nothing is waiting on you" action={<MoreLink href="/referrals?new=1">Give a referral</MoreLink>}>A good moment to pass on a referral to another member.</EmptyLine>
+            ) : null}
+            {tasks[0] && <Link href={tasks[0].href} className="sr-only" data-hero-next>{tasks[0].action ?? tasks[0].title}</Link>}
           </section>
 
-          {/* 6. Biz Connect: the member's chapter, or the way in. */}
-          {!linkOff("/biz-connect", off) && (
-            <section aria-labelledby="bizc" className="flex flex-col gap-3" data-home-bizconnect>
-              <Head id="bizc" title="Biz Connect" href="/biz-connect" more="Open" />
-              <Link href={myChapter ? `/chapters/${myChapter.chapter.id}` : "/biz-connect"} className="app-press app-hero flex flex-col gap-4 rounded-[20px] p-5">
-                <span className="flex items-center gap-3">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-signature-gold/15 text-signature-gold" aria-hidden><Icon name="users" size={24} /></span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="t-overline text-signature-gold">{myChapter ? (myChapter.role === "member" ? "Your chapter" : `Your chapter · ${myChapter.role.replace("_", " ")}`) : "Business network"}</span>
-                    <span className="text-[19px] font-semibold leading-[24px] text-text-on-inverse">{myChapter ? myChapter.chapter.name : "Meet members who do business together"}</span>
-                  </span>
-                </span>
-                {myChapter ? (
-                  <span className="grid grid-cols-2 gap-2">
-                    <span className="flex flex-col rounded-[14px] bg-text-on-inverse/8 px-3 py-2.5"><span className="text-[22px] font-semibold tabular-nums leading-7 text-text-on-inverse">{myChapter.chapter._count.members}</span><span className="t-caption text-text-on-inverse-muted">active members</span></span>
-                    <span className="flex flex-col rounded-[14px] bg-text-on-inverse/8 px-3 py-2.5"><span className="t-body-m-strong line-clamp-1 text-text-on-inverse">{myChapter.chapter.rhythm || "Not scheduled"}</span><span className="t-caption text-text-on-inverse-muted">{[myChapter.chapter.city || myChapter.chapter.district, myChapter.chapter.state].filter(Boolean).join(", ") || "Meets"}</span></span>
-                  </span>
-                ) : <span className="t-body-s text-text-on-inverse-muted">Join a chapter to pass referrals, share requirements and meet one to one.</span>}
-                <span className="t-label-m inline-flex items-center gap-1 text-signature-gold">{myChapter ? "Open chapter" : "Find a chapter"}<Icon name="arrow-right" size={16} /></span>
-              </Link>
-            </section>
-          )}
-
-          {/* 7. Business workspace. */}
-          <section aria-labelledby="ws" className="flex flex-col gap-3" data-home-workspace>
-            <Head id="ws" title="Your business" href="/business" />
-            <ul role="list" className="flex flex-col overflow-hidden rounded-[16px] border border-border-subtle bg-bg-surface">
-              {([
-                invoicing ? { href: "/invoices", label: "Invoices", value: unpaidInv ? `${unpaidInv} unpaid` : "None unpaid", warn: unpaidInv > 0 } : null,
-                invoicing ? { href: "/quotes", label: "Quotations", value: quotes ? `${quotes} prepared` : "None yet", warn: false } : null,
-                { href: v.business ? "/businesses" : "/businesses/new", label: v.business ? v.business.name : "My business", value: v.business ? `${v.business.pct}% complete` : "Add it", warn: !v.business },
-                { href: "/passport", label: "Digital Passport", value: pState ?? "Not set up", warn: false },
-              ].filter(Boolean) as { href: string; label: string; value: string; warn: boolean }[]).filter((x) => !linkOff(x.href, off)).map((x, i) => (
-                <li key={x.href} className={cx(i > 0 && "border-t border-border-subtle")}>
-                  <Link href={x.href} className="app-press flex min-h-14 items-center gap-3 px-4 py-3" data-ws={x.label}>
-                    <span className="t-body-m min-w-0 flex-1 truncate text-text-primary">{x.label}</span>
-                    <span className={cx("t-body-s shrink-0 tabular-nums", x.warn ? "font-medium text-status-warning" : "text-text-secondary")}>{x.value}</span>
-                    <Icon name="chevron-right" size={16} className="shrink-0 text-text-tertiary" />
+          {/* D. The member's record with BECCI, set as a ledger. Verified money carries the BECCI seal. */}
+          <section aria-labelledby="overview" className="flex flex-col gap-3 max-lg:order-3">
+            <SectionTitle id="overview" action={<MoreLink href="/growth-tracker">Growth Tracker</MoreLink>}>Your record</SectionTitle>
+            <Ledger label="Your record" items={[...leadKpis, ...restKpis.slice(0, 1)].map(ledger)} />
+            <ul role="list" className="divide-y divide-border-subtle border-b border-border-subtle" aria-label="More activity">
+              {restKpis.slice(1).map((k) => (
+                <li key={k.label}>
+                  <Link href={k.href} className="reg-row flex items-center gap-4 px-1 py-3 sm:px-3" data-kpi={k.label}>
+                    <span className="t-body-s min-w-0 flex-1 text-text-primary">{k.label}<span className="block text-text-secondary">{k.failed ? "Couldn’t load · refresh to try again" : k.value === 0 ? k.zero : k.sub}</span></span>
+                    <span className="text-[18px] font-medium tabular-nums text-text-primary">{k.failed ? "—" : k.value.toLocaleString("en-IN")}</span>
+                    <Icon name="chevron-right" size={16} className="text-text-secondary" />
                   </Link>
                 </li>
               ))}
             </ul>
-            {invoicing && !linkOff("/invoices/new", off) && (
-              <div className="grid grid-cols-2 gap-2">
-                <Link href="/invoices/new" className="app-press t-label-m flex min-h-12 items-center justify-center gap-2 rounded-full bg-action-primary px-4 text-text-on-inverse"><Icon name="plus" size={18} />New invoice</Link>
-                <Link href="/quotes/new" className="app-press t-label-m flex min-h-12 items-center justify-center gap-2 rounded-full border border-border-default bg-bg-surface px-4 text-text-primary"><Icon name="plus" size={18} />New quotation</Link>
+          </section>
+
+          {/* E0. BECCI Engine curation: the three most relevant open records, each with its first reason. */}
+          <section aria-labelledby="curated" className="flex flex-col gap-2 max-lg:order-3" data-dashboard-curation>
+            <SectionTitle id="curated" action={<MoreLink href="/discover">All recommendations</MoreLink>}>Opportunities for you</SectionTitle>
+            <p className="t-body-s -mt-1 text-text-secondary">Tenders, procurement opportunities and government schemes that may be relevant to your business, interests and eligibility.</p>
+            {curated === null ? (
+              <p className="t-body-s border-y border-border-default py-4 text-text-secondary">Couldn&rsquo;t load recommendations. Refresh to try again.</p>
+            ) : curated.length ? (
+              <RuledList label="Recommended opportunities">
+                {curated.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/discover/${c.id}?from=for-you`} className="reg-row flex items-center gap-4 px-1 py-3 sm:px-3">
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-body-m truncate font-medium text-text-primary">{displayTitle(c.row.title, c.row.department, c.row.authority)}</span>
+                        <span className="t-body-s line-clamp-1 text-text-secondary">{CLASS_LABEL[c.cls]} · {c.reasons[0]}</span>
+                      </span>
+                      <Icon name="chevron-right" size={16} className="text-text-secondary" />
+                    </Link>
+                  </li>
+                ))}
+              </RuledList>
+            ) : (
+              <EmptyLine icon="search" title="No strong matches yet" action={<MoreLink href="/discover?tab=tenders">Browse tenders and schemes</MoreLink>}>Add your products, services and state to your profile for better recommendations.</EmptyLine>
+            )}
+          </section>
+
+          {/* E. Upcoming meetings and chapter events */}
+          <section aria-labelledby="schedule" className="flex flex-col gap-2 max-lg:order-4">
+            <SectionTitle id="schedule" action={<MoreLink href="/meetings?tab=calendar">Calendar</MoreLink>}>Upcoming</SectionTitle>
+            {failed.has("meetings") || failed.has("events") ? (
+              <p className="t-body-s border-y border-border-default py-4 text-text-secondary">Couldn&rsquo;t load your calendar. Refresh to try again.</p>
+            ) : schedule.length ? (
+              <RuledList label="Upcoming">
+                {schedule.map((s) => (
+                  <li key={s.key}>
+                    <Link href={s.href} className="reg-row flex items-center gap-4 px-1 py-3 sm:px-3">
+                      <DateBlock at={s.at} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-body-m truncate font-medium text-text-primary">{s.title}</span>
+                        <span className="t-body-s truncate text-text-secondary">{s.at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", hour: "numeric", minute: "2-digit" })} · {s.kind} · {s.sub}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </RuledList>
+            ) : (
+              <EmptyLine icon="calendar" title="Your calendar is clear" action={<MoreLink href="/meetings">Request a 1:1 meeting</MoreLink>}>Meetings you accept and chapter events appear here.</EmptyLine>
+            )}
+          </section>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-8 max-lg:contents" aria-label="Membership and Passport">
+          {/* F. The Passport itself, as the document it is */}
+          <section aria-labelledby="passport" className="flex flex-col gap-3 max-lg:order-2">
+            <SectionTitle id="passport" action={<MoreLink href="/passport">{passport ? "Open" : "Set up"}</MoreLink>}>Digital Business Passport</SectionTitle>
+            {mini ? (
+              <>
+                <Link href="/passport" aria-label="Open your Digital Business Passport" className="block transition-transform duration-200 ease-out hover:-translate-y-0.5 [&_dl>div:nth-child(n+4)]:hidden">
+                  <MiniPassport view={mini} />
+                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="t-caption flex-1 text-text-secondary">{pLive && pEmpty ? "Live · nothing shown yet" : `${pState} · link, QR and PDF`}</span>
+                  {passport?.status === "live" && pActive && mini.sections.length > 0 && <ShareButton title={`${m.name} — BECCI Digital Passport`} text="View my BECCI Digital Passport" url={`/p/${passport.slug}`} label="Share link" />}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-2 rounded-[10px] border border-dashed border-border-strong/50 p-5">
+                <p className="t-body-m text-text-primary">Your Passport replaces the visiting card: one link, a QR code and a PDF.</p>
+                <p className="t-body-s text-text-secondary">You decide which details are public before anything is shared.</p>
+                <MoreLink href="/passport" className="self-start">Review privacy and set it up</MoreLink>
               </div>
             )}
           </section>
 
-          {/* 8. Upcoming meetings and chapter events. */}
-          <section aria-labelledby="schedule" className="flex flex-col gap-3">
-            <Head id="schedule" title="Coming up" href="/meetings?tab=calendar" more="Calendar" />
-            {failed.has("meetings") || failed.has("events") ? (
-              <p className="t-body-s text-text-secondary">Couldn&rsquo;t load your calendar. Refresh to try again.</p>
-            ) : schedule.length ? (
-              <ul role="list" className="flex flex-col gap-2">
-                {schedule.slice(0, 3).map((x) => (
-                  <li key={x.key}>
-                    <Link href={x.href} className="app-press flex min-h-[72px] items-center gap-3 rounded-[16px] border border-border-subtle bg-bg-surface px-3 py-3">
-                      <span className="flex w-14 shrink-0 flex-col items-center rounded-[12px] bg-bg-accent-soft py-1.5 text-action-primary"><span className="t-label-s uppercase">{x.at.toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span><span className="text-[20px] font-semibold leading-6 tabular-nums">{x.at.toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" })}</span></span>
-                      <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong truncate text-text-primary">{x.title}</span><span className="t-body-s truncate text-text-secondary">{x.at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", hour: "numeric", minute: "2-digit" })} · {x.kind}</span></span>
-                    </Link>
-                  </li>
+          {/* G. Membership facts and profile completion */}
+          <section aria-labelledby="membership" className="flex flex-col gap-3 max-lg:order-5">
+            <SectionTitle id="membership" action={<MoreLink href="/profile">Details</MoreLink>}>Membership</SectionTitle>
+            <div className="rounded-[10px] border border-border-default">
+              {v.completion >= 100 ? (
+                <p className="t-label-m flex items-center gap-2 border-b border-border-subtle px-4 py-3 text-text-primary" data-profile-complete><Icon name="check-circle" size={18} className="text-status-success" />Profile complete</p>
+              ) : (
+                <Link href="/profile/completion" className="reg-row group flex flex-col gap-2 border-b border-border-subtle px-4 py-3" aria-label={`Profile ${v.completion}% complete. See what is missing`}>
+                  <span className="flex items-baseline justify-between gap-3"><span className="t-body-s text-text-secondary">Profile completion</span><span className="t-label-m tabular-nums text-text-primary">{v.completion}%</span></span>
+                  <Progress bare label="Profile completion" value={v.completion} />
+                  {!steps[0]?.profile && <span className="t-caption text-text-accent group-hover:underline">See what is missing</span>}
+                </Link>
+              )}
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-4">
+                {facts.map(([k, val], i) => (
+                  <div key={k} className={cx("flex min-w-0 flex-col gap-0.5", i === facts.length - 1 && facts.length % 2 === 1 && "col-span-2")}>
+                    <dt className="t-caption text-text-secondary">{k}</dt>
+                    <dd className="t-label-m min-w-0 break-words text-text-primary">{val}</dd>
+                  </div>
                 ))}
-              </ul>
-            ) : (
-              <Link href="/meetings" className="app-press flex min-h-16 items-center gap-3 rounded-[16px] border border-dashed border-border-default bg-bg-surface px-4 py-3"><Icon name="calendar" size={22} className="text-text-accent" /><span className="flex flex-col"><span className="t-body-m-strong text-text-primary">Your calendar is clear</span><span className="t-body-s text-text-secondary">Request a 1:1 meeting with a member</span></span></Link>
-            )}
+              </dl>
+            </div>
           </section>
 
-          {/* 9. Pick up where you left off. */}
-          <RecentServices services={cats.flatMap((c) => c.services)} title="Continue where you left off" />
-
-          <section aria-labelledby="activity" className="flex flex-col gap-3">
-            <Head id="activity" title="Recent activity" href="/notifications" more={unreadNotes ? `${unreadNotes} unread` : "All"} />
-            {failed.has("activity") ? <p className="t-body-s text-text-secondary">Couldn&rsquo;t load recent activity. Refresh to try again.</p> : activity.length ? (
-              <ol role="list" className="flex flex-col">
-                {activity.slice(0, 4).map((a, i) => (
+          {/* H. Recent activity, as a timeline */}
+          <section aria-labelledby="activity" className="flex flex-col gap-3 max-lg:order-6">
+            <SectionTitle id="activity" action={<MoreLink href="/notifications" data-unread={unreadNotes || undefined}>{unreadNotes ? <>All · {unreadNotes} unread</> : "All"}</MoreLink>}>Recent activity</SectionTitle>
+            {failed.has("activity") ? (
+              <p className="t-body-s text-text-secondary">Couldn&rsquo;t load recent activity. Refresh to try again.</p>
+            ) : activity.length ? (
+              <ol className="flex flex-col" role="list">
+                {activity.map((a, i) => (
                   <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
-                    {i < Math.min(activity.length, 4) - 1 && <span className="absolute bottom-0 left-[3.5px] top-3 w-px bg-border-default" aria-hidden />}
+                    {i < activity.length - 1 && <span className="absolute bottom-0 left-[3.5px] top-3 w-px bg-border-default" aria-hidden />}
                     <span className={cx("relative mt-1.5 size-2 shrink-0 rounded-full", a.unread ? "bg-signature-gold" : "bg-border-default")} aria-hidden />
-                    <span className="flex min-w-0 flex-col"><span className={cx("t-body-s text-text-primary", a.unread && "font-medium")}>{a.unread && <span className="sr-only">New: </span>}{a.href ? <Link href={a.href} className="inline-flex min-h-11 items-center hover:underline lg:min-h-0">{a.text}</Link> : a.text}</span><span className="t-caption text-text-secondary">{ago(a.at)}</span></span>
+                    <span className="flex min-w-0 flex-col"><span className={cx("t-body-s text-text-primary", a.unread && "font-medium")}>{a.unread && <span className="sr-only">New: </span>}{a.href ? <Link href={a.href} className="inline-flex min-h-11 items-center hover:underline lg:min-h-0">{a.text}</Link> : a.text}{a.n > 1 && <span className="text-text-secondary"> ×{a.n}</span>}</span><span className="t-caption text-text-secondary">{ago(a.at)}</span></span>
                   </li>
                 ))}
               </ol>
-            ) : <p className="t-body-s text-text-secondary">Updates about your membership will appear here.</p>}
+            ) : (
+              <p className="t-body-s text-text-secondary">Updates about your registration and membership will appear here. <Link href="/profile/completion" className="text-text-accent hover:underline">Complete your profile</Link></p>
+            )}
           </section>
-
-          <Link href="/support" className="app-press flex min-h-16 items-center gap-3 rounded-[16px] bg-bg-muted/60 px-4 py-3" data-home-help>
-            <Icon name="info" size={22} className="shrink-0 text-text-accent" />
-            <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">Need help?</span><span className="t-body-s text-text-secondary">Ask the BECCI Secretariat through Support.</span></span>
-            <Icon name="chevron-right" size={18} className="shrink-0 text-text-secondary" />
-          </Link>
-        </div>
+        </aside>
       </div>
+      {/* Help: always one tap away, never a dead end. */}
+      <Link href="/support" className="reg-row flex min-h-16 items-center gap-3 rounded-ds-md border border-border-default px-4 py-3" data-home-help>
+        <Icon name="info" size={22} className="shrink-0 text-text-accent" />
+        <span className="flex min-w-0 flex-1 flex-col"><span className="t-body-m-strong text-text-primary">Need help?</span><span className="t-body-s text-text-secondary">Ask the BECCI Secretariat through Support.</span></span>
+        <Icon name="arrow-right" size={18} className="shrink-0 text-text-accent" />
+      </Link>
     </div>
   );
 }

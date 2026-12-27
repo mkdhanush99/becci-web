@@ -21,6 +21,7 @@ import { cx } from "@/design/ui";
 import type { IconName } from "@/design/icon-data";
 
 type Row = { icon: IconName; title: string; value: string; state: "done" | "todo" | "wait" | "none"; href: string; cta: string };
+const TONE = { done: "bg-status-success-bg text-status-success", todo: "bg-status-warning-bg text-status-warning", wait: "bg-status-info-bg text-status-info", none: "bg-bg-muted text-text-secondary" } as const;
 const WORD = { done: "Done", todo: "To do", wait: "In progress", none: "Not yet" } as const;
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export const metadata: Metadata = { title: "Membership card · BECCI Digital Pas
 export default async function MembershipCardPage() {
   const me = await requireMember();
   const [m, passport, cert, bizs] = await Promise.all([
-    db.member.findUnique({ where: { id: me.id }, select: { name: true, status: true, memberNo: true, tempNo: true, submittedAt: true, createdAt: true, data: true, validUntil: true, validFrom: true, category: { select: { name: true, term: true } } } }),
+    db.member.findUnique({ where: { id: me.id }, select: { name: true, status: true, memberNo: true, tempNo: true, submittedAt: true, createdAt: true, data: true, validUntil: true, category: { select: { name: true, term: true } } } }),
     db.passport.findUnique({ where: { memberId: me.id }, select: { slug: true, status: true } }),
     db.membershipCertificate.findUnique({ where: { current: me.id }, select: { status: true } }).catch(() => null),
     db.business.findMany({ where: { memberId: me.id }, select: { data: true } }).catch(() => []),
@@ -60,62 +61,38 @@ export default async function MembershipCardPage() {
   // Membership record, straight from the backend: nothing shows as done unless the record says so.
   const k = kycStatus(m.data, bizs.map((b) => b.data));
   const left = active ? daysLeft(m.validUntil) : null;
-  const lifetime = active && !m.validUntil && isLifetime(m.category);
-  const renewSoon = left !== null && left <= 30;
-  const termDays = m.validUntil && m.validFrom ? Math.max(1, (m.validUntil.getTime() - m.validFrom.getTime()) / 864e5) : 365;
-  const termPct = left === null ? 0 : Math.max(0, Math.min(100, Math.round((left / termDays) * 100)));
+  const plan: Row = active
+    ? { icon: "award", title: "Plan", value: m.validUntil ? `${d.category ?? "Membership"} · ${left !== null && left >= 0 ? `${left} day${left === 1 ? "" : "s"} left` : "expired"}` : isLifetime(m.category) ? `${d.category ?? "Membership"} · lifetime` : `${d.category ?? "Membership"} · no end date recorded`, state: left !== null && left <= 30 ? "todo" : "done", href: "/upgrade", cta: left !== null && left <= 30 ? "Renew" : "Plans" }
+    : m.status === "APPROVED" ? { icon: "award", title: "Plan", value: "Approved · choose a plan and pay", state: "todo", href: "/upgrade", cta: "Choose" }
+    : { icon: "award", title: "Plan", value: status.label, state: "wait", href: "/apply", cta: "Open" };
   const rows: Row[] = [
+    plan,
     { icon: "shield", title: "Identity (KYC)", value: k.kyc ? "Verified with DigiLocker" : "Not verified yet", state: k.kyc ? "done" : "todo", href: "/verification", cta: k.kyc ? "View" : "Verify" },
     { icon: "building", title: "Business (KYB)", value: k.kyb ? `Verified${k.kybVia === "udyam" ? " with Udyam" : ""}` : "Not verified yet", state: k.kyb ? "done" : "todo", href: "/verification", cta: k.kyb ? "View" : "Verify" },
     { icon: "file-text", title: "Certificate", value: cert?.status === "ISSUED" ? "Issued" : active ? "Waiting for payment confirmation" : "Issued to active members", state: cert?.status === "ISSUED" ? "done" : active ? "wait" : "none", href: "/certificate", cta: cert?.status === "ISSUED" ? "Open" : "Details" },
     { icon: "qr-code", title: "Passport QR", value: d.passport ? "On the back of your card" : passport ? "Shown once your Passport is live" : "Set up your Passport first", state: d.passport ? "done" : "none", href: "/passport", cta: d.passport ? "Share" : "Set up" },
   ];
   return (
-    <main className="flex w-full min-w-0 flex-col gap-4 px-4 pb-14 pt-4 sm:px-6 lg:px-8 lg:pt-8">
-      <MembershipCard d={d}>
-        {/* Standing: status, plan and how much of the term is left, straight from the record. */}
-        <section aria-labelledby="mstand" className="flex flex-col gap-4 rounded-[16px] border border-border-subtle bg-bg-surface p-5" data-membership-standing>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h2 id="mstand" className="t-label-m text-text-secondary">Status</h2>
-              <p className="flex items-center gap-2 text-[22px] font-semibold leading-7 text-text-primary"><span aria-hidden className={cx("size-2.5 rounded-full", active ? "bg-status-success" : "bg-status-warning")} />{active ? "Active" : status.label}</p>
-            </div>
-            {active && !lifetime && <Link href="/upgrade" className="t-label-m inline-flex min-h-11 items-center rounded-full border border-border-default px-4 text-text-primary">{renewSoon ? "Renew" : "Plans"}</Link>}
-          </div>
-          {active ? (
-            lifetime ? <p className="t-body-m text-text-secondary">{d.category ?? "Membership"} · Lifetime membership, no renewal needed.</p>
-            : m.validUntil ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-3"><span className="t-body-m text-text-primary">{d.category ?? "Membership"}</span><span className={cx("t-label-m tabular-nums", renewSoon ? "text-status-warning" : "text-text-secondary")}>{left !== null && left >= 0 ? `${left} day${left === 1 ? "" : "s"} left` : "Expired"}</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-bg-muted" role="progressbar" aria-label="Membership term remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={termPct}><div className={cx("h-full rounded-full", renewSoon ? "bg-status-warning" : "bg-action-primary")} style={{ width: `${termPct}%` }} /></div>
-                <p className="t-body-s text-text-secondary">Valid until {d.validUntil}</p>
-              </div>
-            ) : <p className="t-body-s text-text-secondary">No end date is recorded yet. The Secretariat records renewals.</p>
-          ) : <p className="t-body-m text-text-secondary">{d.statusMsg}</p>}
-          <dl className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-4">
-            <div className="flex min-w-0 flex-col"><dt className="t-caption text-text-secondary">Membership no.</dt><dd className="t-label-m tabular-nums text-text-primary">{d.memberNo ?? "Issued on approval"}</dd></div>
-            <div className="flex min-w-0 flex-col"><dt className="t-caption text-text-secondary">Registration ID</dt><dd className="t-label-m break-all tabular-nums text-text-primary">{d.registrationId}</dd></div>
-          </dl>
-        </section>
-
-        <section aria-labelledby="mrec" className="flex flex-col gap-3" data-membership-record>
-          <div className="flex flex-col gap-0.5"><h2 id="mrec" className="text-[20px] font-semibold leading-[26px] text-text-primary">Your membership record</h2><p className="t-body-s text-text-secondary">As recorded by BECCI on {d.asOf}.</p></div>
-          <ul role="list" className="flex flex-col overflow-hidden rounded-[16px] border border-border-subtle bg-bg-surface">
-            {rows.map((r, i) => (
-              <li key={r.title} className={cx(i > 0 && "border-t border-border-subtle")}>
-                <Link href={r.href} className="app-press flex min-h-[72px] items-center gap-3 px-4 py-3" data-mrow={r.title} data-mstate={r.state}>
-                  <span className={cx("flex size-6 shrink-0 items-center justify-center rounded-full", r.state === "done" ? "bg-status-success text-white" : r.state === "todo" ? "border-2 border-status-warning" : "border-2 border-border-default")} aria-hidden>{r.state === "done" && <Icon name="check" size={14} />}</span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="t-body-m-strong text-text-primary">{r.title}<span className="sr-only">: {WORD[r.state]}</span></span>
-                    <span className={cx("t-body-s", r.state === "todo" ? "text-status-warning" : "text-text-secondary")}>{r.value}</span>
-                  </span>
-                  <span className="t-label-m inline-flex shrink-0 items-center gap-0.5 text-text-accent">{r.cta}<Icon name="chevron-right" size={16} /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </MembershipCard>
+    <main className="flex w-full min-w-0 flex-col gap-4 px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+      <Link href="/profile" className="t-label-s flex min-h-11 w-fit items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />My Profile &amp; Membership</Link>
+      <MembershipCard d={d} />
+      <section aria-labelledby="mrec" className="mx-auto flex w-full max-w-[1320px] flex-col gap-3" data-membership-record>
+        <div className="flex flex-col gap-0.5"><h2 id="mrec" className="t-h3 text-text-primary">Your membership record</h2><p className="t-body-s text-text-secondary">As recorded by BECCI on {d.asOf}.</p></div>
+        <ul role="list" className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          {rows.map((r, i) => (
+            <li key={r.title}>
+              <Link href={r.href} className="app-enter app-press app-lift flex min-h-[76px] items-center gap-3 rounded-[18px] border border-border-subtle bg-bg-surface px-4 py-3" style={{ ["--i" as string]: i }} data-mrow={r.title} data-mstate={r.state}>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-ds-lg bg-bg-accent-soft text-action-primary" aria-hidden><Icon name={r.icon} size={22} /></span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-center gap-2"><span className="t-body-m-strong text-text-primary">{r.title}</span><span className={cx("t-label-s rounded-full px-2 py-0.5", TONE[r.state])}>{WORD[r.state]}</span></span>
+                  <span className="t-body-s text-text-secondary">{r.value}</span>
+                </span>
+                <span className="t-label-m inline-flex shrink-0 items-center gap-1 text-text-accent">{r.cta}<Icon name="chevron-right" size={16} /></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

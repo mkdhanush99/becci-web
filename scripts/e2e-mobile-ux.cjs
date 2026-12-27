@@ -54,8 +54,8 @@ const SIZES = [[320, 568], [360, 800], [375, 812], [390, 844], [414, 896], [430,
     await cleanOrders();
     // G — active member
     await set({ status: "ACTIVE", memberNo: 36000901, validFrom: new Date(), validUntil: new Date(Date.now() + 200 * 864e5), categoryId: affiliate.id, memberSince: new Date() });
-    s = await state(); ok(s === "G_active", `G: got ${s}`); ok((await p.locator("[data-card-preview]").innerText()).includes("BECCI-TS-000901"), "G: member no.");
-    ok(await p.locator('a[data-card-preview][href="/profile/card"]').count() === 1, "G: card opens Membership");
+    s = await state(); ok(s === "G_active", `G: got ${s}`); ok((await p.locator("#home-status").innerText()).includes("BECCI-TS-000901"), "G: member no.");
+    ok((await cta()).includes("Digital ID"), "G: Digital ID CTA");
     await p.screenshot({ path: `${out}/state-G-390.png`, fullPage: true });
     await set({ validUntil: new Date(Date.now() + 5 * 864e5) });
     s = await state(); ok(s === "G_renew", `G renew: got ${s}`);

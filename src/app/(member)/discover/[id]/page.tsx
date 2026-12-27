@@ -105,7 +105,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
       {r.missingSince && <Alert tone="warning" title="No longer listed by the source">This record was not in the source&apos;s latest list (since {when(r.missingSince)}). It may have been withdrawn or closed. Check the official notice.</Alert>}
       {r.status === "cancelled" && <Alert tone="error" title="Cancelled">The source marks this tender as cancelled.</Alert>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-8">
           {why && why.reasons.length > 0 && (
             <section aria-labelledby="why" className="flex flex-col gap-2 rounded-ds-lg border border-border-default bg-bg-surface p-5" data-why>
