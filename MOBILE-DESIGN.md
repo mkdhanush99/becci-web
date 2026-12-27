@@ -210,3 +210,27 @@ A guided invoicing app where the document itself is the interface.
 ## Changelog
 - 2026-12-27: first version. The previous attempt restyled website pages (commits ec3c295, 06653b7); both were
   reverted so the website is unchanged, and the mobile app moved to its own route tree.
+
+## Revision 2 (after design critique)
+
+Decisions that replace the earlier ones where they conflict.
+
+- **Tab bar:** a solid full-width bar (white, hairline, 64px + safe area) instead of a floating pill, so it never
+  floats over content. Active tab: navy label and a soft-blue indicator behind the icon. Labels 12px.
+- **Membership on Home:** a compact identity strip (photo, name, number, status, "Card"). The full ID-1 card
+  opens in the sheet with the details. The full card stays on Profile.
+- **Home order:** identity → one primary action (Create invoice, or Find tenders for members who cannot
+  invoice) + three shortcuts → Your business (unpaid total, open quotations, profile completion) → Matched /
+  Closing soon rail → Biz Connect summary (chapter or join, referrals, latest requirement) → Coming up.
+- **Deadlines:** words in toned pills ("Closes today", "3 days left", "Closes 18 Jan"); a month/day block in lists.
+  No oversized "Today" numerals.
+- **Biz Connect:** title + status pill instead of a tall hero. Then chapter card (next meeting) or a join card,
+  three networking actions, the requirements feed, people rail, referral counts, chapters.
+- **Invoice:** business details are checked before the flow starts (gate screen listing the real gaps). The live
+  preview is a one-line summary under the header (customer, items, total) that opens the full invoice in a sheet;
+  the full invoice shows inline on Review. Items have inline quantity steppers; edit and remove are in the item
+  sheet. The sheet shows the line amount with the same calculation the server stores.
+- **Class names:** every mobile utility class that could collide with a website global is prefixed `mx-`
+  (`mx-btn`, `mx-card`, `mx-pill`, `mx-field`).
+- **Numbers:** lining figures, not tabular (tabular figures render slashed zeros in both fonts).
+- **Type floor:** body 16px, secondary 14–15px, captions 13px; nothing below 12px (tab labels, overlines).

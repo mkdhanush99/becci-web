@@ -51,25 +51,39 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   const pm = me;
   ok(pm, 'test member');
   const hadProfile = await db.invoiceProfile.findUnique({ where: { memberId: pm.id } });
+  if (!hadProfile) {
+    // Without business details the flow is gated up front, before any data entry.
+    await p.goto(`${B}/m/business/invoice/new`);
+    ok(await p.locator('[data-invoice-gate]').count() === 1, 'gate not shown without business details');
+    ok(await p.locator('[data-step-customer]').count() === 0, 'flow shown without business details');
+    console.log('PASS business-details gate');
+  }
   if (!hadProfile) await db.invoiceProfile.create({ data: { memberId: pm.id, businessName: 'Mobile E2E Traders', address: '1 Test Road', city: 'Hyderabad', stateCode: '36', pincode: '500001' } });
   await p.goto(`${B}/m/business/invoice/new`);
   ok(await p.locator('.dock').count() === 0, 'dock should hide in the invoice flow');
-  ok(await p.locator('[data-profile-gaps]').count() === 0, 'profile gaps still shown');
+  ok(await p.locator('[data-invoice-gate]').count() === 0, 'gate shown with business details');
   if (await p.getByRole('tab', { name: 'New customer' }).count()) await p.getByRole('tab', { name: 'New customer' }).click();
   await p.getByLabel('Customer or business name').fill('Mobile E2E Customer');
   await p.getByLabel('Address').fill('2 Buyer Street'); await p.getByLabel('City').fill('Hyderabad');
   await p.getByLabel('Pincode').fill('500002'); await p.getByLabel('State').selectOption('36');
   await p.locator('[data-next]').click(); await p.locator('[data-step-items]').waitFor();
   await p.locator('[data-add-item]').click(); await p.locator('[data-item-sheet]').waitFor();
-  await p.getByLabel('Description').fill('Consulting'); await p.getByRole('tab', { name: 'Service' }).click();
+  await p.getByLabel('What are you selling?').fill('Consulting'); await p.getByRole('tab', { name: 'Service' }).click();
   await p.getByLabel('Increase quantity').click();
-  await p.getByLabel('Price per unit (₹)').fill('1000');
+  await p.getByLabel('Price per unit').fill('1000');
+  ok((await p.locator('[data-line-total]').textContent()).includes('2,000.00'), 'line total');
   if (await p.getByLabel('SAC code').count()) await p.getByLabel('SAC code').fill('998311');
   await p.getByRole('button', { name: 'Add to invoice' }).click();
-  await p.locator('[data-paper]').getByText('Consulting').waitFor();
+  await p.locator('[data-item-row="0"]').getByText('Consulting').waitFor();
+  ok((await p.locator('[data-summary]').getAttribute('aria-label')).includes('2,000.00'), 'summary total');
+  await p.locator('[data-item-row="0"]').getByLabel('Increase quantity').click();
+  await p.waitForFunction(() => document.querySelector('[data-summary]')?.getAttribute('aria-label')?.includes('3,000.00'));
+  await p.locator('[data-item-row="0"]').getByLabel('Decrease quantity').click();
+  await p.waitForFunction(() => document.querySelector('[data-summary]')?.getAttribute('aria-label')?.includes('2,000.00'));
   await p.locator('[data-next]').click(); await p.locator('[data-step-dates]').waitFor();
   await p.locator('[data-next]').click(); await p.locator('[data-step-review]').waitFor();
   ok(await p.locator('[data-invoice-done]').count() === 0, 'success shown before issue');
+  ok(await p.locator('[data-step-review] [data-paper]').count() === 1, 'full invoice on review');
   await p.locator('[data-issue]').click();
   await p.locator('[data-invoice-done]').waitFor({ timeout: 15000 });
   const number = await p.locator('[data-invoice-done]').getAttribute('data-invoice-done');

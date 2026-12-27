@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { browse, curatedFor, dataFreshness, parseFilters, PER_PAGE, type TabKey } from "@/lib/engine/discover";
 import { displayTitle } from "@/lib/engine/map";
 import { TopBar } from "@/mobile/TopBar";
-import { Countdown, Ticket, daysTo } from "@/mobile/Ticket";
+import { DateBlock, DeadlinePill, Ticket, daysTo } from "@/mobile/Ticket";
 import { SaveToggle } from "@/mobile/SaveToggle";
 import { shell } from "@/mobile/data";
 
@@ -87,7 +87,7 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
           <div className="gutter"><p className="over text-[#7A5C22]">Matched to your business</p><h2 id="mt" className="mt-1 text-[22px] font-semibold leading-7">Worth a look first</h2>
             <p className="mt-1 text-[14px] text-[#5E6878]">Relevance is a guide, not a decision on eligibility.</p></div>
           <ul className="rail mt-4" aria-label="Matched opportunities">
-            {matched.map((c, i) => <li key={c.id} style={{ width: 280 }}><Ticket i={i} today={today} t={{ id: c.row.id, kind: c.row.kind, title: displayTitle(c.row.title, c.row.department, c.row.authority), buyer: c.row.authority || c.row.department, state: c.row.state, deadline: c.row.deadline, source: c.row.source, why: c.reasons[0] }} /></li>)}
+            {matched.map((c, i) => <li key={c.id} style={{ width: 280 }}><Ticket i={i} today={today} from="/m/discover" t={{ id: c.row.id, kind: c.row.kind, title: displayTitle(c.row.title, c.row.department, c.row.authority), buyer: c.row.authority || c.row.department, state: c.row.state, deadline: c.row.deadline, source: c.row.source, why: c.reasons[0] }} /></li>)}
           </ul>
         </section>
       )}
@@ -103,11 +103,11 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
                 const title = displayTitle(r.title, r.department, r.authority);
                 return (
                   <li key={r.id} className="flex items-start gap-3 py-4 pl-4 pr-2" data-river-row={r.kind}>
-                    <span className="w-[72px] shrink-0 pt-0.5"><Countdown deadline={r.deadline} today={today} size={30} /></span>
+                    <DateBlock deadline={r.deadline} today={today} />
                     <Link href={`/discover/${r.id}?from=/m/discover`} className="press min-w-0 flex-1">
                       <span className="line-clamp-2 text-[16px] font-semibold leading-[22px]">{title}</span>
-                      <span className="mt-1 line-clamp-1 text-[14px] text-[#4A5568]">{r.authority || r.department || "Buyer not listed"}</span>
-                      <span className="mt-1 line-clamp-1 text-[12px] text-[#5E6878]">{[r.state || "National", r.source].filter(Boolean).join(" · ")}</span>
+                      <span className="mt-0.5 line-clamp-1 text-[15px] text-[#4A5568]">{r.authority || r.department || "Buyer not listed"}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><DeadlinePill deadline={r.deadline} today={today} /><span className="line-clamp-1 text-[13px] text-[#5E6878]">{r.state || "National"}</span></span>
                     </Link>
                     <SaveToggle id={r.id} saved={savedIds.has(r.id)} title={title} />
                   </li>

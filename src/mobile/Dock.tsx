@@ -20,7 +20,7 @@ export function Dock() {
     <nav className="dock" aria-label="Main">
       {TABS.map(({ href, label, Icon }) => (
         <Link key={href} href={href} className="press" aria-current={active(href) ? "page" : undefined} data-tab={label}>
-          <Icon size={22} strokeWidth={1.75} aria-hidden />
+          <span className="ind" aria-hidden><Icon size={22} strokeWidth={1.75} aria-hidden /></span>
           {label}
         </Link>
       ))}

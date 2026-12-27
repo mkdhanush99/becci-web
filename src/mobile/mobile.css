@@ -15,7 +15,7 @@
   font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   min-height: 100dvh; max-width: 480px; margin: 0 auto; position: relative;
-  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 .mx:has([data-flow]) { padding-bottom: 0; }
 .mx h1, .mx h2, .mx h3, .mx button, .mx label, .mx input, .mx select, .mx textarea { font-family: var(--font-onest); letter-spacing: normal; }
@@ -24,7 +24,8 @@
 .mx :focus-visible { outline: 2px solid var(--mx-accent); outline-offset: 2px; border-radius: 8px; }
 
 .mx .serif { font-family: var(--font-serif4); font-weight: 600; letter-spacing: -0.01em; }
-.mx .num { font-variant-numeric: tabular-nums; }
+.mx .num { font-variant-numeric: lining-nums; }
+.mx .bare:focus-visible { outline: none; }
 .mx .over { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .mx .gutter { padding-left: var(--mx-gutter); padding-right: var(--mx-gutter); }
 .mx .rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--mx-gutter);
@@ -46,18 +47,43 @@
 .mx .topbar[data-scrolled="true"] .t-title { opacity: 1; transform: none; }
 .mx .iconbtn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; color: var(--mx-ink); position: relative; }
 .mx .iconbtn:active { background: rgba(10, 35, 82, .06); }
-.mx .badge { position: absolute; top: 8px; right: 7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+.mx .badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
   background: var(--mx-gold); color: var(--mx-inverse); font-size: 11px; line-height: 18px; font-weight: 600; text-align: center; box-shadow: 0 0 0 2px var(--mx-page); }
 
-/* Floating dock (bottom navigation). */
-.mx .dock { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom));
-  width: calc(min(480px, 100vw) - 24px); height: 68px; border-radius: 34px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 6px; background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
-  box-shadow: var(--mx-float-shadow); }
-.mx .dock a { flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border-radius: 28px; color: var(--mx-ink-3); font-size: 11px; line-height: 14px; font-weight: 500; transition: color 160ms, background-color 200ms var(--mx-ease); }
-.mx .dock a[aria-current="page"] { background: var(--mx-navy); color: #fff; font-weight: 600; }
-.mx .dock a[aria-current="page"] svg { color: var(--mx-gold); }
+/* Bottom tab bar: a solid, full-width bar with its own surface and a hairline, so it never floats over content.
+   Active tab: navy label and a soft-blue indicator behind the icon (one pattern on iOS and Android). */
+.mx .dock { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: 0; width: min(480px, 100vw);
+  height: calc(64px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom); box-sizing: border-box;
+  display: flex; align-items: stretch; background: rgba(255, 255, 255, .97);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 -1px 0 var(--mx-line); }
+.mx .dock a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--mx-ink-3); font-size: 12px; line-height: 16px; font-weight: 500; }
+.mx .dock a .ind { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; transition: background-color 200ms var(--mx-ease); }
+.mx .dock a[aria-current="page"] { color: var(--mx-navy); font-weight: 600; }
+.mx .dock a[aria-current="page"] .ind { background: var(--mx-accent-soft); }
+
+/* Compact membership pass (Home): identity in one row; the full card opens in a sheet. */
+.mx .pass-strip { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 14px 16px; border-radius: 20px;
+  overflow: hidden; color: #fff; text-align: left;
+  background: radial-gradient(120% 140% at 100% 0%, #16386E 0%, rgba(22, 56, 110, 0) 60%), linear-gradient(155deg, var(--mx-navy) 0%, var(--mx-inverse) 100%);
+  box-shadow: 0 12px 28px -14px rgba(8, 26, 48, .6), inset 0 0 0 1px rgba(198, 161, 91, .35); }
+.mx .pass-strip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .10) 50%, transparent 65%);
+  transform: translateX(-100%); animation: mx-sheen 1.6s 400ms var(--mx-ease) 1 both; pointer-events: none; }
+
+/* Status pill (deadlines, states). */
+.mx .mx-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.mx .mx-pill-err { background: var(--mx-err-bg); color: var(--mx-err); }
+.mx .mx-pill-warn { background: var(--mx-warn-bg); color: var(--mx-warn); }
+.mx .mx-pill-info { background: var(--mx-accent-soft); color: var(--mx-accent); }
+.mx .mx-pill-ok { background: var(--mx-ok-bg); color: var(--mx-ok); }
+.mx .mx-pill-muted { background: var(--mx-muted); color: var(--mx-ink-2); }
+
+/* Raised card. */
+.mx .mx-card { background: var(--mx-surface); border-radius: 20px; box-shadow: var(--mx-raised-shadow); }
+.mx .tile-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+.mx .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mx .sec-h h2 { font-size: 20px; line-height: 28px; font-weight: 600; }
+.mx .sec-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--mx-accent); }
 
 /* Membership pass. */
 .mx .pass { position: relative; display: block; width: 100%; aspect-ratio: 1.586; border-radius: 24px; overflow: hidden; color: #fff; text-align: left;
@@ -126,6 +152,7 @@
 @keyframes mx-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .mx .pass-strip::after { display: none; }
   .mx *, .mx *::before, .mx *::after, .mx-sheet, .mx-sheet::backdrop { animation: none !important; transition: none !important; }
   .mx .press:active { transform: none; }
 }

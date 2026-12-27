@@ -34,6 +34,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
   const [done, setDone] = useState<{ id: string; number: string } | null>(null);
   const [busy, start] = useTransition();
   const [shareMsg, setShareMsg] = useState("");
+  const [preview, setPreview] = useState(false);
 
   const pos = dates.placeOfSupply || customer.stateCode;
   const calc = useMemo(() => calcInvoice(items.map((it) => ({ qtyMilli: parseMilli(it.qty) ?? 0, rate: parsePaise(it.rate) ?? 0, discountType: it.discountType, discountVal: parsePaise(it.discount || "0") ?? 0, gstRate: seller.gst ? Number(it.gstRate) : 0 })), seller.stateCode, pos), [items, pos, seller]);
@@ -90,61 +91,32 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
 
   return (
     <div className="flex min-h-dvh flex-col" data-flow data-invoice-step={STEPS[step]}>
-      {/* Header: close, title, step. */}
+      {/* Header: close or back, title, progress. */}
       <header className="sticky top-0 z-30 bg-[#F7F5EF]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="flex h-14 items-center gap-1 px-2">
           {step > 0
             ? <button type="button" className="iconbtn press" onClick={() => go(step - 1)} aria-label={`Back to ${STEPS[step - 1]}`}><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></button>
             : <Link href="/m/business" className="iconbtn press" aria-label="Close" onClick={(e) => { if (dirty && !window.confirm("Discard this invoice?")) e.preventDefault(); }}><X size={24} strokeWidth={1.75} aria-hidden /></Link>}
-          <h1 className="flex-1 text-center text-[17px] font-semibold">New invoice</h1>
-          <span className="num w-12 text-center text-[14px] text-[#5E6878]" aria-label={`Step ${step + 1} of 4`}>{step + 1}/4</span>
+          <div className="flex flex-1 flex-col items-center"><h1 className="text-[17px] font-semibold leading-6">New invoice</h1><p className="text-[13px] text-[#5E6878]" aria-live="polite">Step {step + 1} of 4 · {STEPS[step]}</p></div>
+          <span className="w-12" aria-hidden />
         </div>
-        <ol className="flex gap-1.5 px-5 pb-3" aria-label="Steps">
-          {STEPS.map((s, i) => (
-            <li key={s} className="flex-1">
-              <span className={`block h-1 rounded-full transition-colors duration-300 ${i <= step ? "bg-[#0A2352]" : "bg-[#D9E2EC]"}`} aria-hidden />
-              <span className={`mt-1.5 block text-[12px] ${i === step ? "font-semibold text-[#121826]" : "text-[#5E6878]"}`} aria-current={i === step ? "step" : undefined}>{s}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="flex gap-1.5 px-5 pb-3" aria-hidden>
+          {STEPS.map((s, i) => <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= step ? "bg-[#0A2352]" : "bg-[#D9E2EC]"}`} />)}
+        </div>
+        {/* Live summary: always visible, tap for the full invoice. Hidden on Review, where the full paper shows. */}
+        {step < 3 && (
+          <button type="button" onClick={() => setPreview(true)} className="press mx-5 mb-3 flex w-[calc(100%-40px)] items-center gap-3 rounded-[16px] bg-white px-4 py-2.5 text-left shadow-[0_1px_2px_rgba(8,26,48,.06),0_8px_24px_rgba(8,26,48,.06)]" data-summary aria-label={`Invoice preview. Total ${money(t.total)}. Open the full invoice.`}>
+            <FileText size={22} strokeWidth={1.75} className="shrink-0 text-[#174A78]" aria-hidden />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[15px] font-semibold">{customer.name || "No customer yet"}</span>
+              <span className="text-[13px] text-[#5E6878]">{items.length ? `${items.length} ${items.length === 1 ? "item" : "items"}` : "No items yet"} · Preview</span>
+            </span>
+            <span className={`serif num text-[20px] leading-7 ${flash >= 0 ? "flash rounded-md px-1" : ""}`}><NumberFlow value={t.total / 100} locales="en-IN" format={{ style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }} /></span>
+          </button>
+        )}
       </header>
 
-      {seller.gaps.length > 0 && (
-        <div className="mx-5 mb-3 rounded-[16px] bg-[#F6EEDB] px-4 py-3 text-[14px] leading-5 text-[#8A6516]" role="note" data-profile-gaps>
-          Before you can issue: {seller.gaps.join(", ")}. <Link href="/invoices/settings" className="font-semibold underline underline-offset-2">Open business details</Link>
-        </div>
-      )}
-
-      {/* Live paper preview. */}
-      <section aria-label="Invoice preview" className="px-5">
-        <div className="paper px-4 py-4 text-[12px] leading-4" data-paper>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0"><p className="truncate text-[14px] font-semibold leading-5">{seller.name || "Your business"}</p>{seller.gstin && <p className="text-[#5E6878]">GSTIN {seller.gstin}</p>}</div>
-            <div className="text-right"><p className="over text-[#0A2352]">{seller.gst ? "Tax invoice" : "Invoice"}</p><p className="text-[#5E6878]">No. on issue</p></div>
-          </div>
-          <div className="mt-3 flex justify-between gap-3 border-t border-[#E6ECF2] pt-3">
-            <div className="min-w-0"><p className="text-[#5E6878]">Bill to</p><p className={`truncate text-[13px] font-semibold ${customer.name ? "" : "text-[#5E6878]"}`}>{customer.name || "Customer"}</p>{customer.stateCode && <p className="text-[#5E6878]">{stateName(customer.stateCode)}</p>}</div>
-            <div className="text-right text-[#5E6878]"><p>{nice(dates.invoiceDate)}</p><p>Due {nice(dates.dueDate)}</p></div>
-          </div>
-          <ul className="mt-3 border-t border-[#E6ECF2] pt-2">
-            {items.length === 0 && <li className="py-1.5 text-[#5E6878]">Items appear here as you add them</li>}
-            {items.map((it, i) => (
-              <li key={i} className={`flex justify-between gap-3 rounded-[6px] px-1 py-1.5 ${flash === i ? "flash" : ""}`}>
-                <span className="min-w-0"><span className="block truncate font-medium text-[#121826]">{it.description || "Item"}</span><span className="text-[#5E6878]">{it.qty} × {money(parsePaise(it.rate) ?? 0)}{seller.gst ? ` · GST ${rateLabel(Number(it.gstRate))}` : ""}</span></span>
-                <span className="num shrink-0 font-medium">{money(calc.lines[i]?.amount ?? 0)}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="mt-2 border-t border-[#E6ECF2] pt-2 text-[#4A5568]">
-            {seller.gst && <div className="flex justify-between"><dt>Taxable value</dt><dd className="num">{money(t.taxable)}</dd></div>}
-            {seller.gst && (t.interState
-              ? <div className="flex justify-between"><dt>IGST</dt><dd className="num">{money(t.igst)}</dd></div>
-              : <><div className="flex justify-between"><dt>CGST</dt><dd className="num">{money(t.cgst)}</dd></div><div className="flex justify-between"><dt>SGST</dt><dd className="num">{money(t.sgst)}</dd></div></>)}
-            {t.roundOff !== 0 && <div className="flex justify-between"><dt>Round off</dt><dd className="num">{money(t.roundOff)}</dd></div>}
-            <div className="mt-1 flex items-baseline justify-between text-[#121826]"><dt className="text-[13px] font-semibold">Total</dt><dd className="serif num text-[22px] leading-7"><NumberFlow value={t.total / 100} locales="en-IN" format={{ style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }} /></dd></div>
-          </dl>
-        </div>
-      </section>
+      <Sheet open={preview} onClose={() => setPreview(false)} title="Invoice preview"><Paper seller={seller} customer={customer} dates={dates} items={items} calc={calc} /></Sheet>
 
       {/* The step. */}
       <main key={step} className={`flex-1 px-5 pb-6 pt-6 ${dir === "next" ? "step-in-next" : "step-in-back"}`}>
@@ -194,19 +166,31 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
             {errors.items && <p className="err" role="alert">{errors.items}</p>}
             {items.length > 0 && (
               <ul className="group">
-                {items.map((it, i) => (
-                  <li key={i} className="flex items-center gap-2 pl-4">
-                    <button type="button" className="press flex min-h-[64px] min-w-0 flex-1 flex-col justify-center py-2 text-left" onClick={() => setEdit({ i, v: { ...it } })} aria-label={`Edit ${it.description}`}>
-                      <span className="truncate font-semibold">{it.description}</span>
-                      <span className="num text-[14px] text-[#4A5568]">{it.qty} {it.unit} × {money(parsePaise(it.rate) ?? 0)} = {money(calc.lines[i]?.amount ?? 0)}</span>
-                      {Object.keys(errors).some((k) => k.startsWith(`items.${i}.`)) && <span className="err">{Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`))?.[1]}</span>}
-                    </button>
-                    <button type="button" className="iconbtn press" onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label={`Remove ${it.description}`}><Trash2 size={20} strokeWidth={1.75} className="text-[#A23B2A]" aria-hidden /></button>
-                  </li>
-                ))}
+                {items.map((it, i) => {
+                  const q = parseMilli(it.qty) ?? 0;
+                  const setQty = (n: number) => setItems(items.map((x, j) => (j === i ? { ...x, qty: String(Math.max(1, n)) } : x)));
+                  const err = Object.entries(errors).find(([k]) => k.startsWith(`items.${i}.`))?.[1];
+                  return (
+                    <li key={i} className={`px-4 py-3 ${flash === i ? "flash" : ""}`} data-item-row={i}>
+                      <button type="button" className="press flex w-full items-start justify-between gap-3 text-left" onClick={() => setEdit({ i, v: { ...it } })} aria-label={`Edit ${it.description}`}>
+                        <span className="min-w-0"><span className="block font-semibold leading-[22px]">{it.description}</span><span className="num text-[14px] text-[#4A5568]">{money(parsePaise(it.rate) ?? 0)} each{seller.gst ? ` · GST ${rateLabel(Number(it.gstRate))}` : ""}</span></span>
+                        <span className="num shrink-0 font-semibold">{money(calc.lines[i]?.amount ?? 0)}</span>
+                      </button>
+                      {err && <p className="err mt-1">{err}</p>}
+                      <div className="mt-2 flex items-center gap-2">
+                        <div className="flex items-center rounded-full bg-[#E6EDF5]" role="group" aria-label={`Quantity of ${it.description}`}>
+                          <button type="button" className="iconbtn press" onClick={() => setQty(q / 1000 - 1)} disabled={q <= 1000} aria-label="Decrease quantity"><Minus size={20} aria-hidden /></button>
+                          <span className="num min-w-10 text-center text-[16px] font-semibold" aria-live="polite">{it.qty}</span>
+                          <button type="button" className="iconbtn press" onClick={() => setQty(q / 1000 + 1)} aria-label="Increase quantity"><Plus size={20} aria-hidden /></button>
+                        </div>
+                        <span className="text-[14px] text-[#5E6878]">{UNITS.find(([u]) => u === it.unit)?.[1] ?? it.unit}</span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-            <button type="button" className="mx-btn mx-btn-soft press w-full" onClick={() => setEdit({ i: -1, v: blankItem(seller.gst) })} data-add-item><Plus size={20} aria-hidden />{items.length ? "Add another item" : "Add an item"}</button>
+            <button type="button" className="press flex h-14 w-full items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-[#B8C6D6] text-[16px] font-semibold text-[#174A78]" onClick={() => setEdit({ i: -1, v: blankItem(seller.gst) })} data-add-item><Plus size={20} aria-hidden />{items.length ? "Add another item" : "Add an item"}</button>
           </div>
         )}
 
@@ -232,8 +216,9 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
         {step === 3 && (
           <div className="flex flex-col gap-4" data-step-review>
             <h2 className="text-[22px] font-semibold leading-7">Review and issue</h2>
+            <Paper seller={seller} customer={customer} dates={dates} items={items} calc={calc} />
             <dl className="group">
-              {[["Customer", customer.name], ["Items", `${items.length} ${items.length === 1 ? "line" : "lines"}`], ["Invoice date", nice(dates.invoiceDate)], ["Due", nice(dates.dueDate)], ...(seller.gst ? [["Place of supply", stateName(pos) || "Not chosen"], ["Tax", t.interState ? `IGST ${money(t.igst)}` : `CGST ${money(t.cgst)} + SGST ${money(t.sgst)}`]] : [])].map(([k, v]) => (
+              {[...(seller.gst ? [["Place of supply", stateName(pos) || "Not chosen"], ["Tax", t.interState ? "IGST (another state)" : "CGST + SGST (same state)"]] : []), ["Payment due", nice(dates.dueDate)]].map(([k, v]) => (
                 <div key={k} className="row min-h-[52px]"><dt className="flex-1 text-[14px] text-[#4A5568]">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>
               ))}
             </dl>
@@ -250,7 +235,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
           : <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={busy || seller.gaps.length > 0} onClick={issue} data-issue>{busy ? "Issuing…" : `Issue invoice · ${money(t.total)}`}</button>}
       </footer>
 
-      <ItemSheet edit={edit} gst={seller.gst} onClose={() => setEdit(null)} onSave={(v) => {
+      <ItemSheet edit={edit} gst={seller.gst} onClose={() => setEdit(null)} onRemove={(i) => { setItems(items.filter((_, j) => j !== i)); setEdit(null); }} onSave={(v) => {
         const next = [...items]; const i = edit && edit.i >= 0 ? edit.i : next.length;
         next[i] = v; setItems(next); setEdit(null); setFlash(i); setTimeout(() => setFlash(-1), 900);
       }} />
@@ -262,39 +247,88 @@ function F({ label, err, hint, children }: { label: string; err?: string; hint?:
   return <label className="mx-field"><span>{label}</span>{children}{hint && !err && <span className="text-[13px] text-[#5E6878]">{hint}</span>}{err && <span className="err" role="alert">{err}</span>}</label>;
 }
 
-function ItemSheet({ edit, gst, onClose, onSave }: { edit: { i: number; v: ItemInput } | null; gst: boolean; onClose: () => void; onSave: (v: ItemInput) => void }) {
+function ItemSheet({ edit, gst, onClose, onSave, onRemove }: { edit: { i: number; v: ItemInput } | null; gst: boolean; onClose: () => void; onSave: (v: ItemInput) => void; onRemove: (i: number) => void }) {
   const [v, setV] = useState<ItemInput | null>(null);
   const [seen, setSeen] = useState<typeof edit>(null);
   if (edit !== seen) { setSeen(edit); setV(edit?.v ?? null); }
   const qty = parseMilli(v?.qty ?? "") ?? 0;
-  const step = (d: number) => v && setV({ ...v, qty: String(Math.max(0, Math.round((qty + d * 1000) / 1000 * 1000) / 1000)) });
+  const step = (d: number) => v && setV({ ...v, qty: String(Math.max(1, Math.round(qty / 1000) + d)) });
   const ok = !!v && !!v.description.trim() && (parsePaise(v.rate) ?? 0) > 0 && qty > 0;
+  // Line total with the same calculation the server stores (no tax shown here; tax is on the preview and review).
+  const line = v ? calcInvoice([{ qtyMilli: qty, rate: parsePaise(v.rate) ?? 0, discountType: v.discountType, discountVal: parsePaise(v.discount || "0") ?? 0, gstRate: 0 }], "", "").lines[0]?.amount ?? 0 : 0;
+  const editing = !!edit && edit.i >= 0;
   return (
-    <Sheet open={!!edit} onClose={onClose} title={edit && edit.i >= 0 ? "Edit item" : "Add item"}>
+    <Sheet open={!!edit} onClose={onClose} title={editing ? "Edit item" : "Add item"}>
       {v && (
-        <form className="flex flex-col gap-4 pt-1" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(v); }} data-item-sheet>
+        <form className="flex flex-col gap-5 pt-1" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(v); }} data-item-sheet>
+          <F label="What are you selling?"><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} placeholder="e.g. Steel almirah, consulting" enterKeyHint="next" autoFocus={!editing} /></F>
           <div className="seg" role="tablist" aria-label="Type">
             {(["goods", "service"] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={v.kind === k} className="press" onClick={() => setV({ ...v, kind: k })}>{k === "goods" ? "Goods" : "Service"}</button>)}
           </div>
-          <F label="Description"><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} autoFocus /></F>
-          {gst && <F label={v.kind === "goods" ? "HSN code" : "SAC code"} hint="4 to 8 digits, from your GST records"><input className="input" inputMode="numeric" maxLength={8} value={v.hsn} onChange={(e) => setV({ ...v, hsn: e.target.value.replace(/\D/g, "") })} /></F>}
-          <div className="mx-field"><span>Quantity</span>
-            <div className="flex items-center gap-2">
-              <button type="button" className="iconbtn press bg-[#E6EDF5]" onClick={() => step(-1)} aria-label="Decrease quantity" disabled={qty <= 1000}><Minus size={20} aria-hidden /></button>
-              <input className="input num flex-1 text-center text-[18px] font-semibold" inputMode="decimal" aria-label="Quantity" value={v.qty} onChange={(e) => setV({ ...v, qty: e.target.value.replace(/[^\d.]/g, "") })} />
-              <button type="button" className="iconbtn press bg-[#E6EDF5]" onClick={() => step(1)} aria-label="Increase quantity"><Plus size={20} aria-hidden /></button>
-              <select className="input w-[112px]" aria-label="Unit" value={v.unit} onChange={(e) => setV({ ...v, unit: e.target.value })}>{UNITS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}</select>
+          <div className="grid grid-cols-[auto_1fr] items-end gap-3">
+            <div className="mx-field"><span id="qty-l">Quantity</span>
+              <div className="flex h-[52px] items-center rounded-[12px] bg-[#E6EDF5]" role="group" aria-labelledby="qty-l">
+                <button type="button" className="iconbtn press" onClick={() => step(-1)} aria-label="Decrease quantity" disabled={qty <= 1000}><Minus size={20} aria-hidden /></button>
+                <input className="num bare h-full w-14 rounded-[8px] bg-white/70 text-center text-[18px] font-semibold outline-none focus:bg-white" inputMode="decimal" aria-label="Quantity" value={v.qty} onChange={(e) => setV({ ...v, qty: e.target.value.replace(/[^\d.]/g, "") })} />
+                <button type="button" className="iconbtn press" onClick={() => step(1)} aria-label="Increase quantity"><Plus size={20} aria-hidden /></button>
+              </div>
             </div>
+            <F label="Unit"><select className="input" value={v.unit} onChange={(e) => setV({ ...v, unit: e.target.value })}>{UNITS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}</select></F>
           </div>
-          <F label="Price per unit (₹)"><input className="input num" inputMode="decimal" placeholder="0.00" value={v.rate} onChange={(e) => setV({ ...v, rate: e.target.value.replace(/[^\d.]/g, "") })} /></F>
+          <label className="mx-field"><span>Price per unit</span>
+            <span className="flex h-[52px] items-center gap-2 rounded-[12px] bg-white px-4 shadow-[inset_0_0_0_1px_#D9E2EC] focus-within:shadow-[inset_0_0_0_2px_#174A78]">
+              <span className="text-[18px] font-semibold text-[#4A5568]" aria-hidden>₹</span>
+              <input className="num bare h-full min-w-0 flex-1 bg-transparent text-[18px] outline-none" inputMode="decimal" placeholder="0.00" value={v.rate} onChange={(e) => setV({ ...v, rate: e.target.value.replace(/[^\d.]/g, "") })} />
+            </span>
+          </label>
           {gst && (
-            <fieldset className="mx-field"><legend className="mb-1.5 text-[14px] font-medium text-[#4A5568]">GST rate</legend>
-              <div className="flex flex-wrap gap-2">{GST_RATES.map((r) => <button key={r} type="button" className="chip press" aria-pressed={Number(v.gstRate) === r} onClick={() => setV({ ...v, gstRate: r })}>{rateLabel(r)}</button>)}</div>
-            </fieldset>
+            <>
+              <F label={v.kind === "goods" ? "HSN code" : "SAC code"} hint="4 to 8 digits, from your GST records"><input className="input num" inputMode="numeric" maxLength={8} value={v.hsn} onChange={(e) => setV({ ...v, hsn: e.target.value.replace(/\D/g, "") })} /></F>
+              <fieldset className="mx-field"><legend className="mb-1.5 text-[14px] font-medium text-[#4A5568]">GST rate</legend>
+                <div className="flex flex-wrap gap-2">{GST_RATES.map((r) => <button key={r} type="button" className="chip press" aria-pressed={Number(v.gstRate) === r} onClick={() => setV({ ...v, gstRate: r })}>{rateLabel(r)}</button>)}</div>
+              </fieldset>
+            </>
           )}
-          <button type="submit" className="mx-btn mx-btn-primary press mt-2 w-full" disabled={!ok}>{edit && edit.i >= 0 ? "Save item" : "Add to invoice"}</button>
+          <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-[#E6ECF2] bg-white px-5 pb-1 pt-3">
+            <div className="flex items-baseline justify-between"><span className="text-[15px] text-[#4A5568]">Line amount{gst ? " before GST" : ""}</span><span className="serif num text-[22px]" data-line-total>{money(line)}</span></div>
+            <button type="submit" className="mx-btn mx-btn-primary press w-full" disabled={!ok}>{editing ? "Save item" : "Add to invoice"}</button>
+            {editing && <button type="button" className="mx-btn press w-full text-[#A23B2A]" onClick={() => onRemove(edit!.i)}><Trash2 size={20} aria-hidden />Remove item</button>}
+          </div>
         </form>
       )}
     </Sheet>
+  );
+}
+
+function Paper({ seller, customer, dates, items, calc }: { seller: Seller; customer: Customer; dates: { invoiceDate: string; dueDate: string }; items: ItemInput[]; calc: ReturnType<typeof calcInvoice> }) {
+  const t = calc.totals;
+  return (
+    <div className="paper px-4 py-4 text-[14px] leading-5" data-paper>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className="truncate text-[15px] font-semibold">{seller.name || "Your business"}</p>{seller.gstin && <p className="text-[13px] text-[#5E6878]">GSTIN {seller.gstin}</p>}</div>
+        <div className="text-right"><p className="over text-[#0A2352]">{seller.gst ? "Tax invoice" : "Invoice"}</p><p className="text-[13px] text-[#5E6878]">Number on issue</p></div>
+      </div>
+      <div className="mt-3 flex justify-between gap-3 border-t border-[#E6ECF2] pt-3">
+        <div className="min-w-0"><p className="text-[13px] text-[#5E6878]">Bill to</p><p className={`truncate font-semibold ${customer.name ? "" : "text-[#5E6878]"}`}>{customer.name || "Customer"}</p>{customer.stateCode && <p className="text-[13px] text-[#5E6878]">{stateName(customer.stateCode)}</p>}</div>
+        <div className="text-right text-[13px] text-[#5E6878]"><p>{nice(dates.invoiceDate)}</p><p>Due {nice(dates.dueDate)}</p></div>
+      </div>
+      <ul className="mt-3 border-t border-[#E6ECF2] pt-2">
+        {items.length === 0 && <li className="py-1.5 text-[#5E6878]">No items yet</li>}
+        {items.map((it, i) => (
+          <li key={i} className="flex justify-between gap-3 py-1.5">
+            <span className="min-w-0"><span className="block truncate font-medium">{it.description || "Item"}</span><span className="num text-[13px] text-[#5E6878]">{it.qty} × {money(parsePaise(it.rate) ?? 0)}{seller.gst ? ` · GST ${rateLabel(Number(it.gstRate))}` : ""}</span></span>
+            <span className="num shrink-0 font-medium">{money(calc.lines[i]?.amount ?? 0)}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-2 border-t border-[#E6ECF2] pt-2 text-[#4A5568]">
+        {seller.gst && <div className="flex justify-between"><dt>Taxable value</dt><dd className="num">{money(t.taxable)}</dd></div>}
+        {seller.gst && (t.interState
+          ? <div className="flex justify-between"><dt>IGST</dt><dd className="num">{money(t.igst)}</dd></div>
+          : <><div className="flex justify-between"><dt>CGST</dt><dd className="num">{money(t.cgst)}</dd></div><div className="flex justify-between"><dt>SGST</dt><dd className="num">{money(t.sgst)}</dd></div></>)}
+        {t.roundOff !== 0 && <div className="flex justify-between"><dt>Round off</dt><dd className="num">{money(t.roundOff)}</dd></div>}
+        <div className="mt-1 flex items-baseline justify-between text-[#121826]"><dt className="font-semibold">Total</dt><dd className="serif num text-[22px] leading-7">{money(t.total)}</dd></div>
+      </dl>
+    </div>
   );
 }

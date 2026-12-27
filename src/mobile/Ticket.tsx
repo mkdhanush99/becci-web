@@ -1,4 +1,5 @@
-// Opportunity ticket (Home rail) and the countdown numeral shared with Discover. Real Engine fields only.
+// Opportunity ticket (Home and Discover rails) and the deadline label shared with the Discover list.
+// Real BECCI Engine fields only; the deadline is the record's own closing date.
 import Link from "next/link";
 
 export type TicketData = { id: string; kind: string; title: string; buyer: string; state: string; deadline: string; source: string; why?: string };
@@ -7,31 +8,42 @@ export function daysTo(deadline: string, today: string) {
   return Math.round((Date.parse(`${deadline}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 864e5);
 }
 const KIND: Record<string, string> = { tender: "Tender", scheme: "Scheme", opportunity: "Opportunity" };
+const day = (deadline: string) => new Date(`${deadline}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export function Countdown({ deadline, today, size = 40 }: { deadline: string; today: string; size?: number }) {
-  if (!deadline) return <span className="flex flex-col"><span className="serif text-[#5E6878]" style={{ fontSize: size * 0.55, lineHeight: 1.1 }}>Open</span><span className="text-[12px] font-medium text-[#5E6878]">no closing date</span></span>;
+/** Deadline as words, toned by urgency: closes today (red), within 7 days (amber), later (blue). */
+export function DeadlinePill({ deadline, today }: { deadline: string; today: string }) {
+  if (!deadline) return <span className="mx-pill mx-pill-muted">No closing date</span>;
   const d = daysTo(deadline, today);
-  const tone = d <= 0 ? "#A23B2A" : d <= 7 ? "#8A6516" : "#0A2352";
-  const when = new Date(`${deadline}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  const [tone, text] = d < 0 ? ["mx-pill-muted", `Closed ${day(deadline)}`] : d === 0 ? ["mx-pill-err", "Closes today"] : d === 1 ? ["mx-pill-err", "Closes tomorrow"]
+    : d <= 7 ? ["mx-pill-warn", `${d} days left`] : ["mx-pill-info", `Closes ${day(deadline)}`];
+  return <span className={`mx-pill ${tone}`} data-countdown={d}>{text}</span>;
+}
+
+/** Compact date column for the Discover list: day number and month, toned like the pill. */
+export function DateBlock({ deadline, today }: { deadline: string; today: string }) {
+  if (!deadline) return <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[#EFEBE1] py-2 text-[#4A5568]"><span className="text-[12px] font-semibold uppercase">Open</span><span className="text-[12px]">no date</span></span>;
+  const d = daysTo(deadline, today);
+  const tone = d <= 1 ? "bg-[#F7E4E0] text-[#A23B2A]" : d <= 7 ? "bg-[#F6EEDB] text-[#8A6516]" : "bg-[#E6EDF5] text-[#174A78]";
+  const dt = new Date(`${deadline}T00:00:00Z`);
   return (
-    <span className="flex flex-col" data-countdown={d}>
-      <span className="serif num" style={{ fontSize: d <= 0 ? size * 0.62 : size, lineHeight: d <= 0 ? 1.6 : 1, color: tone }}>{d <= 0 ? "Today" : d}</span>
-      <span className="mt-1 text-[12px] font-medium" style={{ color: tone }}>{d <= 0 ? when : `${d === 1 ? "day" : "days"} · ${when}`}</span>
+    <span className={`flex w-14 shrink-0 flex-col items-center rounded-[14px] py-1.5 ${tone}`} data-countdown={d} aria-label={`Closes ${day(deadline)}`}>
+      <span className="text-[12px] font-semibold uppercase leading-4">{dt.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" })}</span>
+      <span className="serif num text-[24px] leading-7">{dt.getUTCDate()}</span>
     </span>
   );
 }
 
-export function Ticket({ t, today, i = 0 }: { t: TicketData; today: string; i?: number }) {
+export function Ticket({ t, today, i = 0, from = "/m" }: { t: TicketData; today: string; i?: number; from?: string }) {
   return (
-    <Link href={`/discover/${t.id}?from=/m`} className="press flex h-full min-h-[248px] flex-col rounded-[20px] bg-white p-5 shadow-[0_1px_2px_rgba(8,26,48,.06),0_8px_24px_rgba(8,26,48,.06)]" data-ticket={t.kind} data-i={i}>
-      <span className="flex items-start justify-between gap-3">
-        <Countdown deadline={t.deadline} today={today} />
-        <span className="over rounded-full bg-[#E6EDF5] px-2.5 py-1 text-[#174A78]">{KIND[t.kind] ?? "Record"}</span>
+    <Link href={`/discover/${t.id}?from=${from}`} className="mx-card press flex h-full min-h-[212px] flex-col p-4" data-ticket={t.kind} data-i={i}>
+      <span className="flex items-center justify-between gap-2">
+        <DeadlinePill deadline={t.deadline} today={today} />
+        <span className="text-[13px] font-medium text-[#5E6878]">{KIND[t.kind] ?? "Record"}</span>
       </span>
-      <span className="mt-4 line-clamp-3 text-[16px] font-semibold leading-[22px]">{t.title}</span>
-      <span className="mt-1 line-clamp-1 text-[14px] text-[#4A5568]">{t.buyer || "Buyer not listed"}</span>
-      {t.why && <span className="mt-3 line-clamp-2 text-[13px] leading-[18px] text-[#7A5C22]">Why you: {t.why}</span>}
-      <span className="mt-auto border-t border-dashed border-[#D9E2EC] pt-3 text-[12px] leading-4 text-[#5E6878]"><span className="line-clamp-1">{[t.source, t.state].filter(Boolean).join(" · ") || "Source on the record"}</span></span>
+      <span className="mt-3 line-clamp-3 text-[16px] font-semibold leading-[22px]">{t.title}</span>
+      <span className="mt-1 line-clamp-1 text-[15px] text-[#4A5568]">{t.buyer || "Buyer not listed"}</span>
+      {t.why && <span className="mt-2 line-clamp-2 text-[14px] leading-5 text-[#7A5C22]">Matches: {t.why}</span>}
+      <span className="mt-auto pt-3 text-[13px] leading-4 text-[#5E6878]"><span className="line-clamp-1">{[t.state || "National", t.source].filter(Boolean).join(" · ")}</span></span>
     </Link>
   );
 }
