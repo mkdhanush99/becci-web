@@ -273,3 +273,14 @@ C is a very light tint of the brand navy, so the page belongs to BECCI and white
 Revision 3's gradient band, arcs, glass strip and strip sheen are removed. The membership card face (Profile and
 the card sheet) keeps its own design, since it is the card itself. The status bar is navy on band screens and
 #EDF1F7 elsewhere. The website's colours are untouched.
+
+## Business and Profile tabs
+
+- **Business:** navy band with "Waiting to be paid" and "Overdue" (both from the website's `listInvoices` summary,
+  shown as words when zero) and the gold Create invoice action. Below: four tools (New quotation, Customers,
+  GST reports, Invoice settings), Recent with an Invoices / Quotations switch (last five, status from
+  `displayStatus`, "Part paid" when partly received), paid this FY or open quotation value, the member's
+  businesses with profile completion, and Marketplace. Rows open the existing invoice and quotation pages.
+- **Profile:** no band; the membership card is the hero on the light page. Then Membership facts (plan, status,
+  validity, member since), Documents and identity with real states (certificate issued, KYC verified, Passport
+  live), Account, and Coming later (Telugu, support contact: Pending).

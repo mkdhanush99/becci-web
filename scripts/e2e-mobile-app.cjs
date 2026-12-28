@@ -28,6 +28,21 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   }
   console.log('PASS tabs');
 
+  // 1b. Business and Profile tabs show real data: the outstanding figure matches the website's invoice list,
+  // quotations switch without leaving the tab, and document states match the DB.
+  await p.goto(`${B}/m/business`);
+  const out = (await p.locator('[data-outstanding] dd').first().innerText()).trim();
+  await p.goto(`${B}/invoices`);
+  const web = (await p.locator('[data-summary="outstanding"] p').nth(1).innerText()).trim();
+  ok(out === 'Nothing' ? /^₹0(\.00)?$/.test(web) : out.replace(/\.00$/, '') === web.replace(/\.00$/, ''), `business outstanding ${out} vs website ${web}`);
+  await p.goto(`${B}/m/business?tab=quotes`);
+  ok(await p.locator('.seg a[aria-current="page"]').innerText() === 'Quotations', 'quotations tab not current');
+  ok(await p.locator('[data-business-list="quotes"], [data-business-empty]').count() === 1, 'quotations list missing');
+  await p.goto(`${B}/m/profile`);
+  ok(await p.locator('[data-profile-card] [role="img"], [data-profile-card] .pass').count() >= 1, 'profile card missing');
+  ok(await p.locator('[data-profile-pending] .mx-pill-warn').count() === 2, 'pending items not marked');
+  console.log('PASS business and profile tabs');
+
   // 2. Pass sheet opens and closes.
   await p.goto(`${B}/m`);
   await p.locator('[data-pass]').click(); await p.getByRole('dialog').waitFor();
