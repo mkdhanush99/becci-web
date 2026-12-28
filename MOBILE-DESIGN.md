@@ -310,3 +310,5 @@ Still on the website: editing a draft, credit notes, customers, GST reports, inv
 - Notification icons add finer cues (payment receipt, membership, certificate, requirement responses). The filter categories are unchanged.
 - An empty notification list offers a next step (notification preferences, or "Show all" when a filter is on).
 - Toasts sit above the dock instead of over it.
+
+Inner pages and all app screens approved by the product owner on 28 Dec 2026 (review boards: tabs, create invoice, invoices, quotations, notifications / requirements / edit profile).
