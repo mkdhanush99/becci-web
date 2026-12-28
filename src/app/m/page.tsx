@@ -71,7 +71,7 @@ export default async function MobileHome() {
   const shortcuts = [
     ...(invoicing ? [{ href: "/m/discover", label: "Tenders", Icon: Flag, well: "well-gold" }] : []),
     { href: "/m/network", label: "Biz Connect", Icon: UsersRound, well: "well-blue" },
-    { href: "/requirements", label: "Requirements", Icon: MessageSquareText, well: "well-sand" },
+    { href: "/m/requirements", label: "Requirements", Icon: MessageSquareText, well: "well-sand" },
     ...(invoicing ? [] : [{ href: "/community", label: "Members", Icon: Search, well: "well-blue" }]),
   ];
 
@@ -119,12 +119,12 @@ export default async function MobileHome() {
         <section className="gutter mt-8" aria-labelledby="money" data-home-workspace>
           <div className="sec-h"><h2 id="money">Your business</h2><Link href="/m/business" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
           <div className="mx-card mt-2 grid grid-cols-2 divide-x divide-[#E6ECF2]">
-            <Link href="/invoices" className="press flex flex-col px-4 py-4">
+            <Link href="/m/business/invoices?status=unpaid" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Waiting to be paid</span>
               <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]" data-unpaid>{unpaid ? inrPaise(unpaid._sum.total ?? 0) : "—"}</span>
               <span className="text-[14px] text-[#5E6878]">{!unpaid ? "Could not load" : unpaid._count ? `${unpaid._count} unpaid ${unpaid._count === 1 ? "invoice" : "invoices"}` : "Nothing outstanding"}</span>
             </Link>
-            <Link href="/quotes" className="press flex flex-col px-4 py-4">
+            <Link href="/m/business/quotes?status=sent" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Quotations</span>
               <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]">{quotes ?? "—"}</span>
               <span className="text-[14px] text-[#5E6878]">{quotes === null ? "Could not load" : "awaiting a reply"}</span>
@@ -191,7 +191,7 @@ export default async function MobileHome() {
             </Link>
           )}
           {ask && (
-            <Link href="/requirements" className="press flex flex-col border-t border-[#E6ECF2] px-4 py-3" data-home-ask>
+            <Link href={`/m/requirements/${ask.id}`} className="press flex flex-col border-t border-[#E6ECF2] px-4 py-3" data-home-ask>
               <span className="flex items-baseline justify-between gap-2 text-[13px] text-[#5E6878]"><span className="font-semibold uppercase tracking-[.06em] text-[#7A5C22]">Latest requirement</span><span>{ago(ask.createdAt)}</span></span>
               <span className="mt-1 line-clamp-2 font-semibold leading-[22px]">{ask.title}</span>
               <span className="truncate text-[14px] text-[#4A5568]">{[asker?.business || asker?.name, ask.location].filter(Boolean).join(" · ")}</span>

@@ -111,7 +111,7 @@
 .mx .chip[aria-pressed="true"], .mx .chip[aria-current="true"] { background: var(--mx-navy); color: #fff; box-shadow: none; }
 .mx .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 14px; background: var(--mx-muted); }
 .mx .seg a, .mx .seg button { height: 40px; display: grid; place-items: center; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--mx-ink-2); }
-.mx .seg [aria-current="page"], .mx .seg [aria-selected="true"] { background: var(--mx-surface); color: var(--mx-ink); box-shadow: 0 1px 3px rgba(8, 26, 48, .12); }
+.mx .seg [aria-current="page"], .mx .seg [aria-selected="true"], .mx .seg [aria-checked="true"] { background: var(--mx-surface); color: var(--mx-ink); box-shadow: 0 1px 3px rgba(8, 26, 48, .12); }
 
 /* Buttons. */
 .mx .mx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 16px;
@@ -213,3 +213,18 @@
 .mx .dock a[aria-current="page"] .ind { animation: mx-ind 260ms var(--mx-ease); }
 @keyframes mx-ind { from { transform: scaleX(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mx .stagger > *, .mx .dock .ind { animation: none !important; } }
+
+/* ---------- Inner pages ---------- */
+.mx .mx-btn-danger { background: var(--mx-err); color: #fff; }
+.mx .mx-btn-danger:disabled { background: #C9A39C; }
+.mx .mx-btn-sm { height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; }
+.mx .note { border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 22px; }
+.mx .note-ok { background: var(--mx-ok-bg); color: var(--mx-ok); }
+.mx .note-warn { background: var(--mx-warn-bg); color: #6B4E10; }
+.mx .note-err { background: var(--mx-err-bg); color: var(--mx-err); }
+.mx .note-info { background: var(--mx-accent-soft); color: var(--mx-navy); }
+.mx .note b { font-weight: 600; }
+.mx .toast { position: fixed; z-index: 60; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 40px);
+  padding: 12px 18px; border-radius: 14px; background: var(--mx-inverse); color: #fff; font-size: 15px; box-shadow: var(--mx-float-shadow); animation: mx-fade 200ms ease-out; }
+.mx textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height: 22px; resize: vertical; }
+.mx select.input { appearance: auto; }

@@ -81,7 +81,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
         <div className="mt-auto flex flex-col gap-3 pt-10">
           <button type="button" className="mx-btn mx-btn-primary press w-full" onClick={() => share(done.id, done.number)}><Share2 size={20} aria-hidden />Share payment link</button>
           <a href={`/invoices/${done.id}/pdf`} className="mx-btn mx-btn-ghost press w-full"><Download size={20} aria-hidden />Download PDF</a>
-          <Link href={`/invoices/${done.id}`} className="mx-btn mx-btn-ghost press w-full"><FileText size={20} aria-hidden />Open invoice</Link>
+          <Link href={`/m/business/invoices/${done.id}`} className="mx-btn mx-btn-ghost press w-full"><FileText size={20} aria-hidden />Open invoice</Link>
           {shareMsg && <p role="status" className="text-center text-[14px] text-[#4A5568]">{shareMsg}</p>}
           <Link href="/m" className="press mt-2 inline-flex h-12 items-center justify-center font-semibold text-[#174A78]">Back to Home</Link>
         </div>

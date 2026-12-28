@@ -42,8 +42,8 @@ export default async function MobileProfile() {
     { href: "/passport", label: "Digital Passport", note: pass.passportLive ? "Live" : "Not live", tone: pass.passportLive ? "ok" : "muted", Icon: BookUser, well: "well-sand" },
   ];
   const account: Row[] = [
-    { href: "/profile", label: "Edit profile and photo", Icon: UserRoundPen, well: "well-sand" },
-    { href: "/notifications", label: "Notifications", note: sh.unread ? `${sh.unread > 99 ? "99+" : sh.unread} unread` : undefined, Icon: Bell, well: "well-sand" },
+    { href: "/m/profile/edit", label: "Edit profile and photo", Icon: UserRoundPen, well: "well-sand" },
+    { href: "/m/notifications", label: "Notifications", note: sh.unread ? `${sh.unread > 99 ? "99+" : sh.unread} unread` : undefined, Icon: Bell, well: "well-sand" },
     { href: "/settings", label: "Settings and sign out", Icon: LogOut, well: "well-sand" },
   ];
 

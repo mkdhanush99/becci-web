@@ -284,3 +284,21 @@ the card sheet) keeps its own design, since it is the card itself. The status ba
 - **Profile:** no band; the membership card is the hero on the light page. Then Membership facts (plan, status,
   validity, member since), Documents and identity with real states (certificate issued, KYC verified, Passport
   live), Account, and Coming later (Telugu, support contact: Pending).
+
+## Inner pages (app screens, same backend)
+
+These screens replace the website pages inside the app. Each one uses the website's own queries and server actions, so the totals, limits, validation and permissions are the same. A success message appears only after the server answers ok.
+
+| App route | Replaces | Backend reused |
+|---|---|---|
+| `/m/business/invoices` | `/invoices` | `listInvoices`, `STATUS_TABS` (search, status chips, summary) |
+| `/m/business/invoices/[id]` | `/invoices/[id]` | `getInvoice`, `listPayments`, issue / paid / part payment / reported payments / payment link / email / cancel / delete actions |
+| `/m/business/quotes` | `/quotes` | `listQuotes`, `QUOTE_TABS` |
+| `/m/business/quotes/[id]` | `/quotes/[id]` | send, accepted / declined / undo, make invoice (draft), share PDF, email, delete draft |
+| `/m/notifications` | `/notifications` | the same query, grouping and "viewing marks read" behaviour; stored website links open the app screen (`src/mobile/links.ts`) |
+| `/m/requirements`, `/m/requirements/[id]` | `/requirements` | `createRequirement`, `respondRequirement`, `updateRequirementStatus`, `reportRequirement`; replies are shown in full only to the poster |
+| `/m/profile/edit` | `/profile?tab=profile` | the website's photo cropper and upload; mobile, email, address and privacy changes open the website's verified flows |
+
+The invoice and quotation documents are drawn by `src/mobile/DocPaper.tsx` from `InvoiceView`, so they show the server's own figures and add nothing to them. The dock now hides only on `/m/business/invoice/new`.
+
+Still on the website: editing a draft, credit notes, customers, GST reports, invoice settings, certificate, KYC, Passport, referrals, community and Biz Connect apply.

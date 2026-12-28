@@ -55,7 +55,7 @@ export default async function MobileNetwork() {
 
   const actions = [
     { href: "/referrals", label: "Pass a referral", Icon: ArrowRightLeft, well: "well-gold" },
-    { href: "/requirements", label: "Post a need", Icon: Megaphone, well: "well-blue" },
+    { href: "/m/requirements", label: "Post a need", Icon: Megaphone, well: "well-blue" },
     { href: "/community", label: "Find members", Icon: Search, well: "well-sand" },
   ];
 
@@ -110,7 +110,7 @@ export default async function MobileNetwork() {
 
       {/* Requirements feed: members' open needs, written like messages. */}
       <section className="gutter mt-8" aria-labelledby="asks" data-network-asks>
-        <div className="sec-h"><h2 id="asks">Members need</h2><Link href="/requirements" className="sec-link">All<ChevronRight size={18} aria-hidden /></Link></div>
+        <div className="sec-h"><h2 id="asks">Members need</h2><Link href="/m/requirements" className="sec-link">All<ChevronRight size={18} aria-hidden /></Link></div>
         <p className="text-[15px] text-[#4A5568]">Answer the ones your business can supply.</p>
         {asks.length ? (
           <ul className="mt-3 flex flex-col gap-3">
@@ -118,7 +118,7 @@ export default async function MobileNetwork() {
               const who = askers[a.memberId];
               return (
                 <li key={a.id}>
-                  <Link href="/requirements" className="mx-card press flex gap-3 p-4">
+                  <Link href={`/m/requirements/${a.id}`} className="mx-card press flex gap-3 p-4">
                     <Face name={who?.name ?? "Member"} src={null} size={40} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-baseline justify-between gap-2 text-[14px] text-[#5E6878]"><span className="truncate font-semibold text-[#121826]">{who?.business || who?.name || "A member"}</span><span className="shrink-0">{ago(a.createdAt)}</span></span>
@@ -131,7 +131,7 @@ export default async function MobileNetwork() {
               );
             })}
           </ul>
-        ) : <p className="mx-card mt-3 px-4 py-4 text-[15px] text-[#4A5568]">No open requirements right now. <Link href="/requirements" className="font-semibold text-[#174A78]">Post what you need</Link></p>}
+        ) : <p className="mx-card mt-3 px-4 py-4 text-[15px] text-[#4A5568]">No open requirements right now. <Link href="/m/requirements" className="font-semibold text-[#174A78]">Post what you need</Link></p>}
       </section>
 
       {/* People: a horizontal rail of business cards. */}

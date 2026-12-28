@@ -26,7 +26,7 @@ export function TopBar({ title, back, unread = 0, initials, avatar, right, tone 
       )}
       <span className="t-title min-w-0 flex-1 truncate pl-2" aria-hidden>{title}</span>
       {right}
-      <Link href="/notifications" className="iconbtn press" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+      <Link href="/m/notifications" className="iconbtn press" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
         <Bell size={22} strokeWidth={1.75} aria-hidden />
         {unread > 0 && <span className="badge num" aria-hidden>{unread > 9 ? "9+" : unread}</span>}
       </Link>

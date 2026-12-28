@@ -1,0 +1,23 @@
+// Mobile quotation history. Same query and summary as /quotes.
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { requireMember } from "@/lib/auth";
+import { canInvoice, listQuotes, QUOTE_TABS } from "@/lib/invoices";
+import { DocList } from "@/mobile/DocList";
+import { inrPaise } from "@/mobile/data";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Quotations" };
+
+export default async function MobileQuotes({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  const m = await requireMember();
+  if (!canInvoice(m)) redirect("/m/business");
+  const sp = await searchParams;
+  const status = QUOTE_TABS.some(([k]) => k === sp.status) ? sp.status! : "all";
+  const q = (sp.q ?? "").slice(0, 80);
+  const { rows, summary } = await listQuotes(m, { q, status });
+  return (
+    <DocList kind="quotes" rows={rows} tabs={QUOTE_TABS} status={status} q={q} base="/m/business/quotes" newHref="/quotes/new"
+      summary={summary.openCount > 0 ? <><span className="num font-semibold text-[#121826]">{summary.openCount}</span> open, worth <span className="num font-semibold text-[#121826]">{inrPaise(summary.open)}</span></> : "No open quotations"} />
+  );
+}

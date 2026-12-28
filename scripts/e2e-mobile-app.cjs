@@ -45,7 +45,7 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
 
   // 1c. Every link on every tab (and in the card sheet) opens a real page.
   const hrefs = new Set();
-  for (const [u] of TABS) {
+  for (const [u] of [...TABS, ['/m/business/invoices'], ['/m/business/quotes'], ['/m/notifications'], ['/m/requirements'], ['/m/profile/edit']]) {
     await p.goto(`${B}${u}`);
     if (u === '/m') { const s = p.locator('[data-pass]'); if (await s.count()) { await s.first().click(); await p.waitForTimeout(400); } }
     for (const h of await p.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute('href')))) hrefs.add(h.split('#')[0]);
@@ -115,6 +115,44 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   const inv = await db.invoice.findFirst({ where: { memberId: pm.id, number }, include: { items: true } });
   ok(inv && inv.status === 'issued' && inv.total === 200000, `issued invoice in DB (${number}, ${inv?.total})`);
   console.log(`PASS invoice issued ${number}`);
+
+  // 4b. Inner pages: the issued invoice opens in the app, appears in the app list, and "Fully paid" is saved
+  // by the server before the page says so. A notification linking to the website invoice opens the app page.
+  await p.locator('[data-invoice-done]').getByRole('link', { name: 'Open invoice' }).click();
+  await p.waitForURL(new RegExp(`/m/business/invoices/${inv.id}$`));
+  ok(await p.locator('[data-invoice-status]').count() === 1 && await p.locator('[data-paper-total]').count() === 1, 'invoice detail');
+  ok(await p.locator('.dock').count() === 1, 'dock hidden on invoice detail');
+  await p.locator('[data-mark-paid]').click(); await p.locator('[data-confirm-paid]').click();
+  await p.locator('[data-toast]').filter({ hasText: 'Marked as paid' }).waitFor({ timeout: 10000 });
+  ok((await db.invoice.findUnique({ where: { id: inv.id } })).paidAt, 'paid not saved');
+  await p.goto(`${B}/m/business/invoices?status=paid`);
+  ok(await p.locator(`[data-doc-list="invoices"] a[href="/m/business/invoices/${inv.id}"]`).count() === 1, 'paid invoice not in app list');
+  await p.goto(`${B}/m/business/quotes`);
+  ok(await p.locator('[data-doc-list="quotes"], [data-doc-empty]').count() === 1, 'quotes list');
+  const note = await db.notification.create({ data: { memberId: pm.id, title: 'E2E invoice notice', link: `/invoices/${inv.id}` } });
+  await p.goto(`${B}/m/notifications`);
+  ok(await p.locator(`[data-notifications] a[href="/m/business/invoices/${inv.id}"]`).count() === 1, 'notification link not mapped to app');
+  ok((await db.notification.findUnique({ where: { id: note.id } })).readAt, 'notification not marked read');
+  await db.notification.delete({ where: { id: note.id } });
+  await db.invoicePayment.deleteMany({ where: { invoiceId: inv.id } });
+  console.log('PASS invoice detail, lists, notifications');
+
+  // 4c. Requirements: post a need in the app (server action, same limits), it opens, and replies box is there.
+  await p.goto(`${B}/m/requirements`);
+  await p.locator('[data-post-need]').click();
+  const t = `E2E need ${Date.now()}`;
+  await p.getByLabel('What do you need?').fill(t); await p.getByLabel('Details').fill('Test requirement from the mobile e2e.');
+  await p.getByRole('button', { name: 'Post requirement' }).click();
+  await p.waitForURL(/\/m\/requirements\/\d+\?posted=1/);
+  const lst = await db.listing.findFirst({ where: { memberId: pm.id, title: t } });
+  ok(lst, 'requirement not saved');
+  ok(await p.locator(`[data-requirement="${lst.id}"]`).count() === 1, 'requirement page');
+  await p.goto(`${B}/m/requirements?tab=mine`);
+  ok(await p.locator(`[data-req="${lst.id}"]`).count() === 1, 'requirement not in Mine');
+  await db.post.deleteMany({ where: { kind: 'REQ_META', link: String(lst.id) } }); await db.listing.delete({ where: { id: lst.id } });
+  await p.goto(`${B}/m/profile/edit`);
+  ok(await p.locator('[data-edit-photo]').count() === 1 && await p.locator('[data-edit-fields] .row').count() === 4, 'edit profile');
+  console.log('PASS requirements and edit profile');
   await db.invoice.delete({ where: { id: inv.id } }).catch(() => {});
   await db.invoiceItem.deleteMany({ where: { invoiceId: inv.id } }).catch(() => {});
   await db.invoiceCustomer.deleteMany({ where: { memberId: pm.id, name: 'Mobile E2E Customer' } }).catch(() => {});
@@ -131,7 +169,7 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   for (const w of [360, 390, 430]) {
     const c = await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });
     const q = await c.newPage();
-    for (const [u] of [...TABS, ['/m/business/invoice/new']]) {
+    for (const [u] of [...TABS, ['/m/business/invoice/new'], ['/m/business/invoices'], ['/m/business/quotes'], ['/m/notifications'], ['/m/requirements'], ['/m/profile/edit']]) {
       await q.goto(`${B}${u}`); const o = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(o <= 0, `${u} overflows ${o}px at ${w}`);
     }

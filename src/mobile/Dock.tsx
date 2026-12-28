@@ -14,7 +14,7 @@ const TABS = [
 
 export function Dock() {
   const path = usePathname();
-  if (path.startsWith("/m/business/invoice")) return null; // full-screen task: its own close button
+  if (path.startsWith("/m/business/invoice/new")) return null; // full-screen task: its own close button
   const active = (href: string) => (href === "/m" ? path === "/m" : path === href || path.startsWith(`${href}/`));
   return (
     <nav className="dock" aria-label="Main">

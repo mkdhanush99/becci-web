@@ -86,7 +86,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
 
         {invoicing && (
           <section className="gutter mt-8" aria-labelledby="recent-h" data-business-recent>
-            <div className="sec-h"><h2 id="recent-h">Recent</h2><Link href={tab === "quotes" ? "/quotes" : "/invoices"} className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
+            <div className="sec-h"><h2 id="recent-h">Recent</h2><Link href={tab === "quotes" ? "/m/business/quotes" : "/m/business/invoices"} className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
             <nav className="seg mt-3" aria-label="Document type">
               {([["invoices", "Invoices"], ["quotes", "Quotations"]] as const).map(([k, label]) => (
                 <Link key={k} href={k === "invoices" ? "/m/business" : "/m/business?tab=quotes"} aria-current={tab === k ? "page" : undefined} className="press" scroll={false}><span>{label}</span></Link>
@@ -106,7 +106,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
                   const [tone, label] = STATUS[r.status] ?? STATUS.draft;
                   return (
                     <li key={r.id}>
-                      <Link href={`/${tab === "quotes" ? "quotes" : "invoices"}/${r.id}`} className="press flex items-start gap-3 px-4 py-3.5">
+                      <Link href={`/m/business/${tab === "quotes" ? "quotes" : "invoices"}/${r.id}`} className="press flex items-start gap-3 px-4 py-3.5">
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[16px] font-semibold leading-6">{r.customer || "No customer yet"}</span>
                           <span className="text-[14px] text-[#5E6878]">{r.number ?? "Draft"} · {short(r.invoiceDate)}</span>
