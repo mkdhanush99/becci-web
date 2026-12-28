@@ -1,7 +1,7 @@
 // Mobile notifications. Same query, grouping and "viewing marks read" behaviour as /notifications.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, ChevronLeft, FileText, Lock, MessageSquareText, Settings2, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
+import { Award, BadgeCheck, Bell, ChevronLeft, ReceiptIndianRupee, FileText, Lock, MessageSquareText, Settings2, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ago } from "@/lib/member-view";
@@ -11,8 +11,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Notifications" };
 
 type Row = { at: Date; title: string; sub: string; kind: string; href?: string; unread?: boolean; n?: number };
+// Same categories as the website (membership / enquiries filters keep their meaning); icons only add finer cues.
 const kindOf = (t: string) => /enquir/i.test(t) ? "enquiry" : /privacy|visib/i.test(t) ? "privacy" : /pdf|invoice|quotation/i.test(t) ? "doc" : /mobile|sign/i.test(t) ? "device" : /registration|membership|application/i.test(t) ? "membership" : "bell";
-const ICON: Record<string, [LucideIcon, string]> = { enquiry: [MessageSquareText, "well-blue"], privacy: [Lock, "well-sand"], doc: [FileText, "well-sand"], device: [Smartphone, "well-sand"], membership: [ShieldCheck, "well-gold"], bell: [Bell, "well-blue"] };
+const iconOf = (t: string, kind: string) => kind !== "bell" ? kind : /payment|receipt|paid/i.test(t) ? "payment" : /member|welcome|renew/i.test(t) ? "member" : /requirement|response/i.test(t) ? "enquiry" : /certificate/i.test(t) ? "award" : "bell";
+const ICON: Record<string, [LucideIcon, string]> = { enquiry: [MessageSquareText, "well-blue"], privacy: [Lock, "well-sand"], doc: [FileText, "well-sand"], device: [Smartphone, "well-sand"], membership: [ShieldCheck, "well-gold"], member: [BadgeCheck, "well-gold"], payment: [ReceiptIndianRupee, "well-gold"], award: [Award, "well-gold"], bell: [Bell, "well-blue"] };
 const device = (ua: string) => /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "a browser";
 const CATS = [["", "All"], ["unread", "Unread"], ["membership", "Membership"], ["enquiries", "Enquiries"], ["account", "Account"]] as const;
 
@@ -71,13 +73,15 @@ export default async function MobileNotifications({ searchParams }: { searchPara
           <div className="mx-card mt-4 flex flex-col items-start gap-2 px-4 py-5">
             <p className="text-[16px] font-semibold">{cat ? "Nothing here" : "No notifications yet"}</p>
             <p className="text-[15px] leading-[22px] text-[#4A5568]">Updates about your registration, membership and account appear here.</p>
+            {cat ? <Link href="/m/notifications" className="mx-btn mx-btn-soft mx-btn-sm press mt-1">Show all</Link>
+              : <Link href="/settings/communication" className="mx-btn mx-btn-soft mx-btn-sm press mt-1"><Settings2 size={18} aria-hidden />Choose what you get</Link>}
           </div>
         ) : groups.map(([g, list]) => (
           <section key={g} className="mt-6" aria-label={g}>
             <h2 className="over text-[#5E6878]">{g}</h2>
             <ul className="group mt-2">
               {list.map((r, i) => {
-                const [Icon, well] = ICON[r.kind] ?? ICON.bell;
+                const [Icon, well] = ICON[iconOf(r.title, r.kind)] ?? ICON.bell;
                 const inner = (
                   <>
                     <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${well}`}><Icon size={20} strokeWidth={1.9} aria-hidden /></span>

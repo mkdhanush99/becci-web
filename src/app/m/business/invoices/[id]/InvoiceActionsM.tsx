@@ -33,6 +33,7 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
   const [pending, start] = useTransition();
   const [dlg, setDlg] = useState<Dlg>(null);
   const [error, setError] = useState<string | null>(null);
+  const [justPaid, setJustPaid] = useState(false);
   const [toast, setToast] = useState<string | null>(issuedNow ? `${v.kind === "credit" ? "Credit note" : "Invoice"} ${v.number} issued` : null);
   const clear = useCallback(() => setToast(null), []);
   const [link, setLink] = useState(v.payLink);
@@ -84,8 +85,20 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
         {/* Money, as the server computed it. */}
         {!draft && !cn && (
           <section className="mx-card mt-4 px-4 py-4" aria-label="Payment summary" data-balance={v.balance}>
-            <p className="text-[14px] text-[#4A5568]">{v.cancelled ? "Cancelled" : v.balance > 0 ? "Balance due" : "Settled"}</p>
-            <p className="serif num mt-0.5 text-[32px] leading-10 text-[#0A2352]">{v.cancelled ? money(v.total) : money(v.balance)}</p>
+            {!v.cancelled && v.balance <= 0 && !cn ? (
+              <div className="flex items-center gap-3" data-settled>
+                <span className={`grid size-12 shrink-0 place-items-center rounded-full bg-[#E3F1EA] text-[#1F6B4A] ${justPaid ? "check-pop" : ""}`} aria-hidden><Check size={26} strokeWidth={2.5} /></span>
+                <span className="flex flex-col">
+                  <span className="text-[17px] font-semibold text-[#1F6B4A]">Paid in full</span>
+                  <span className="serif num text-[28px] leading-9 text-[#0A2352]">{money(v.received || v.total)}</span>
+                </span>
+              </div>
+            ) : (
+              <>
+                <p className="text-[14px] text-[#4A5568]">{v.cancelled ? "Cancelled" : "Balance due"}</p>
+                <p className="serif num mt-0.5 text-[32px] leading-10 text-[#0A2352]">{v.cancelled ? money(v.total) : money(v.balance)}</p>
+              </>
+            )}
             <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-[#E6ECF2] pt-3 text-[13px]">
               <div><dt className="text-[#5E6878]">Total</dt><dd className="num text-[15px] font-semibold">{money(v.total)}</dd></div>
               <div><dt className="text-[#5E6878]">Received</dt><dd className="num text-[15px] font-semibold">{money(v.received)}</dd></div>
@@ -207,7 +220,7 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
           <F label="Paid by"><select className="input" value={paid.method} onChange={(e) => setPaid({ ...paid, method: e.target.value })}>{Object.entries(METHOD).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></F>
           <F label="Reference (optional)" hint="UPI reference, cheque number or bank transfer ID."><input className="input" maxLength={200} value={paid.note} onChange={(e) => setPaid({ ...paid, note: e.target.value })} /></F>
           {error && <p className="note note-err" role="alert">{error}</p>}
-          <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={pending} onClick={() => run(() => setPaidAction(v.id, true, paid.date, paid.note, paid.method), "Marked as paid")} data-confirm-paid>Mark as paid</button>
+          <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={pending} onClick={() => run(() => setPaidAction(v.id, true, paid.date, paid.note, paid.method), () => { setJustPaid(true); setToast("Marked as paid"); router.refresh(); })} data-confirm-paid>Mark as paid</button>
         </div>
       </Sheet>
 

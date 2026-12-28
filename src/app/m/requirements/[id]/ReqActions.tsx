@@ -5,10 +5,11 @@ import { useCallback, useState, useTransition } from "react";
 import { Flag, Send } from "lucide-react";
 import { Sheet } from "@/mobile/Sheet";
 import { Toast } from "@/mobile/Toast";
+import { Face } from "@/mobile/TopBar";
 import { reportRequirement, respondRequirement, updateRequirementStatus } from "@/app/(member)/requirements/actions";
 import type { ReqStatus } from "@/lib/exchange";
 
-type Reply = { id: number; mine: boolean; name: string; business: string; body: string; at: string };
+type Reply = { id: number; mine: boolean; avatar: string | null; name: string; business: string; body: string; at: string };
 const STATUSES: [ReqStatus, string][] = [["OPEN", "Open"], ["IN_PROGRESS", "In progress"], ["FULFILLED", "Fulfilled"], ["CLOSED", "Closed"]];
 
 export function ReqActions({ id, mine, open, status, replies, total }: { id: number; mine: boolean; open: boolean; status: string; replies: Reply[]; total: number }) {
@@ -49,9 +50,12 @@ export function ReqActions({ id, mine, open, status, replies, total }: { id: num
         ) : (
           <ul className="group mt-3">
             {replies.map((x) => (
-              <li key={x.id} className="px-4 py-3" data-reply={x.id}>
+              <li key={x.id} className="flex gap-3 px-4 py-3" data-reply={x.id}>
+                <Face name={x.name} src={x.avatar} size={36} />
+                <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2"><span className="font-semibold">{x.mine ? "You" : x.name}{!x.mine && x.business ? <span className="font-normal text-[#4A5568]"> · {x.business}</span> : null}</span><span className="shrink-0 text-[13px] text-[#5E6878]">{x.at}</span></p>
                 <p className="mt-1 whitespace-pre-line text-[15px] leading-[22px]">{x.body}</p>
+                </div>
               </li>
             ))}
           </ul>

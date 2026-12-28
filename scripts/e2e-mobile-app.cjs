@@ -125,6 +125,7 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   await p.locator('[data-mark-paid]').click(); await p.locator('[data-confirm-paid]').click();
   await p.locator('[data-toast]').filter({ hasText: 'Marked as paid' }).waitFor({ timeout: 10000 });
   ok((await db.invoice.findUnique({ where: { id: inv.id } })).paidAt, 'paid not saved');
+  await p.locator('[data-settled]').waitFor({ timeout: 10000 });
   await p.goto(`${B}/m/business/invoices?status=paid`);
   ok(await p.locator(`[data-doc-list="invoices"] a[href="/m/business/invoices/${inv.id}"]`).count() === 1, 'paid invoice not in app list');
   await p.goto(`${B}/m/business/quotes`);

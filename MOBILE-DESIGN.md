@@ -302,3 +302,11 @@ These screens replace the website pages inside the app. Each one uses the websit
 The invoice and quotation documents are drawn by `src/mobile/DocPaper.tsx` from `InvoiceView`, so they show the server's own figures and add nothing to them. The dock now hides only on `/m/business/invoice/new`.
 
 Still on the website: editing a draft, credit notes, customers, GST reports, invoice settings, certificate, KYC, Passport, referrals, community and Biz Connect apply.
+
+### Inner pages: mobile UI review pass
+
+- Paying in full is a success moment: a green check (pops once after "Fully paid", not with reduced motion), "Paid in full" and the amount received, instead of "Settled ₹0.00".
+- People in requirements show their profile photo where one exists, with initials as the fallback.
+- Notification icons add finer cues (payment receipt, membership, certificate, requirement responses). The filter categories are unchanged.
+- An empty notification list offers a next step (notification preferences, or "Show all" when a filter is on).
+- Toasts sit above the dock instead of over it.

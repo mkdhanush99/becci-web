@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { people } from "@/lib/people";
 import { parseReqMeta } from "@/lib/exchange";
 import { parseRfqMeta } from "@/lib/marketplace";
+import { avatarUrl } from "@/lib/avatar";
 
 export async function loadRequirements(meId: string, onlyId?: number) {
   const [listings, metaPosts] = await Promise.all([
@@ -16,15 +17,17 @@ export async function loadRequirements(meId: string, onlyId?: number) {
   ]);
   const meta = new Map<number, ReturnType<typeof parseReqMeta>>();
   for (const p of metaPosts) { const id = Number(p.link); if (Number.isInteger(id)) meta.set(id, parseReqMeta(p.body)); }
-  const who = await people([...listings.map((l) => l.memberId), ...listings.flatMap((l) => l.replies.map((r) => r.fromId))]);
+  const ids = [...new Set([...listings.map((l) => l.memberId), ...listings.flatMap((l) => l.replies.map((r) => r.fromId))])];
+  const [who, photos] = await Promise.all([people(ids), db.member.findMany({ where: { id: { in: ids } }, select: { id: true, data: true } })]);
+  const face = new Map(photos.map((p) => [p.id, avatarUrl(p.id, p.data)]));
   return listings.map((l) => {
     const mt = meta.get(l.id) ?? parseReqMeta(null);
     const mine = l.memberId === meId;
     const replies = l.replies.filter((r) => mine || r.fromId === meId).map((r) => ({
-      id: r.id, mine: r.fromId === meId, name: who[r.fromId]?.name ?? "BECCI Member", business: who[r.fromId]?.business ?? "", body: r.body, at: r.createdAt,
+      id: r.id, mine: r.fromId === meId, avatar: face.get(r.fromId) ?? null, name: who[r.fromId]?.name ?? "BECCI Member", business: who[r.fromId]?.business ?? "", body: r.body, at: r.createdAt,
     }));
     return {
-      id: l.id, mine, author: who[l.memberId]?.name ?? "BECCI Member", business: who[l.memberId]?.business ?? "",
+      id: l.id, mine, avatar: face.get(l.memberId) ?? null, author: who[l.memberId]?.name ?? "BECCI Member", business: who[l.memberId]?.business ?? "",
       title: l.title, description: l.kind === "RFQ" ? parseRfqMeta(l.description).text : l.description,
       category: l.category, location: l.location, quantity: l.quantity, budget: l.budget, listingStatus: l.status,
       mode: mt.productOrService, expectedDate: mt.expectedDate, reqStatus: l.status === "closed" ? "CLOSED" : mt.reqStatus,

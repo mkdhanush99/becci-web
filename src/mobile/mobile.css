@@ -224,7 +224,7 @@
 .mx .note-err { background: var(--mx-err-bg); color: var(--mx-err); }
 .mx .note-info { background: var(--mx-accent-soft); color: var(--mx-navy); }
 .mx .note b { font-weight: 600; }
-.mx .toast { position: fixed; z-index: 60; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 40px);
+.mx .toast { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 40px);
   padding: 12px 18px; border-radius: 14px; background: var(--mx-inverse); color: #fff; font-size: 15px; box-shadow: var(--mx-float-shadow); animation: mx-fade 200ms ease-out; }
 .mx textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height: 22px; resize: vertical; }
 .mx select.input { appearance: auto; }

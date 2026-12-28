@@ -7,10 +7,10 @@ import { ago } from "@/lib/member-view";
 import { SECTORS } from "@/lib/org";
 import { loadRequirements, REQ_PILL } from "@/mobile/requirements";
 import { PostNeed } from "./PostNeed";
+import { Face } from "@/mobile/TopBar";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Requirements" };
-const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "B";
 
 export default async function MobileRequirements({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const m = await requireMember();
@@ -59,7 +59,7 @@ export default async function MobileRequirements({ searchParams }: { searchParam
                 const [tone, label] = REQ_PILL[r.reqStatus] ?? REQ_PILL.OPEN;
                 return (
                   <li key={r.id}><Link href={`/m/requirements/${r.id}`} className="mx-card press flex gap-3 px-4 py-4" data-req={r.id}>
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#E6EDF5] text-[15px] font-semibold text-[#0A2352]" aria-hidden>{initials(r.author)}</span>
+                    <Face name={r.author} src={r.avatar} size={44} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-baseline justify-between gap-2"><span className="truncate text-[15px] font-medium">{r.mine ? "You" : r.author}</span><span className="shrink-0 text-[13px] text-[#5E6878]">{ago(r.at)}</span></span>
                       <span className="mt-0.5 line-clamp-2 text-[16px] font-semibold leading-[22px]">{r.title}</span>
