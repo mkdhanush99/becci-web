@@ -43,6 +43,16 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   ok(await p.locator('[data-profile-pending] .mx-pill-warn').count() === 2, 'pending items not marked');
   console.log('PASS business and profile tabs');
 
+  // 1c. Every link on every tab (and in the card sheet) opens a real page.
+  const hrefs = new Set();
+  for (const [u] of TABS) {
+    await p.goto(`${B}${u}`);
+    if (u === '/m') { const s = p.locator('[data-pass]'); if (await s.count()) { await s.first().click(); await p.waitForTimeout(400); } }
+    for (const h of await p.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute('href')))) hrefs.add(h.split('#')[0]);
+  }
+  for (const h of hrefs) { const r = await p.request.get(`${B}${h}`, { maxRedirects: 5 }); ok(r.status() < 400, `broken link ${h} -> ${r.status()}`); }
+  console.log(`PASS ${hrefs.size} links open`);
+
   // 2. Pass sheet opens and closes.
   await p.goto(`${B}/m`);
   await p.locator('[data-pass]').click(); await p.getByRole('dialog').waitFor();

@@ -88,7 +88,7 @@ export function Pass({ d, compact = false }: { d: PassData; compact?: boolean })
           ))}
         </dl>
         <div className="group">
-          <Link href="/profile/mx-card" className="row press"><QrCode size={22} strokeWidth={1.75} className="text-[#174A78]" aria-hidden /><span className="flex-1 font-medium">{d.passportLive ? "Show my QR and mx-card" : "Open my mx-card"}</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link>
+          <Link href="/profile/card" className="row press"><QrCode size={22} strokeWidth={1.75} className="text-[#174A78]" aria-hidden /><span className="flex-1 font-medium">{d.passportLive ? "Show my QR and card" : "Open my card"}</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link>
           <Link href="/certificate" className="row press"><FileBadge size={22} strokeWidth={1.75} className="text-[#174A78]" aria-hidden /><span className="flex-1 font-medium">{d.certificate ? "Membership certificate" : "Certificate (after activation)"}</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link>
         </div>
       </Sheet>
