@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ChevronRight, FilePlus2, Flag, MessageSquareText, Search, UsersRound } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { canInvoice } from "@/lib/invoices";
+import { canInvoice, listInvoices, listQuotes } from "@/lib/invoices";
 import { curatedFor, dataFreshness } from "@/lib/engine/discover";
 import { displayTitle } from "@/lib/engine/map";
 import { loadHomeState } from "@/lib/home-state-server";
@@ -42,8 +42,9 @@ export default async function MobileHome() {
     safe(db.chapterMember.findMany({ where: { memberId: m.id, status: "active" }, orderBy: { home: "desc" }, take: 1, include: { chapter: true } }), []),
     safe(db.referral.count({ where: { fromId: m.id } }), null),
     safe(db.referral.count({ where: { toId: m.id } }), null),
-    invoicing ? safe(db.invoice.aggregate({ where: { memberId: m.id, kind: "invoice", status: "issued", cancelledAt: null, paidAt: null }, _sum: { total: true }, _count: true }), null) : null,
-    invoicing ? safe(db.invoice.count({ where: { memberId: m.id, kind: "quote", status: "issued", quoteStatus: "", cancelledAt: null } }), null) : null,
+    // Same figures as the Business tab and the website's invoice list (part payments and credit notes counted).
+    invoicing ? safe(listInvoices(m, {}).then((r) => r.summary), null) : null,
+    invoicing ? safe(listQuotes(m, {}).then((r) => r.summary.openCount), null) : null,
     safe(primaryBusiness(m.id), null),
     safe(db.event.findMany({ where: { date: { gte: now }, cancelledAt: null }, orderBy: { date: "asc" }, take: 3, select: { id: true, title: true, date: true, location: true } }), []),
     safe(db.listing.findFirst({ where: { status: "approved", kind: { in: ["BUY", "RFQ"] }, memberId: { not: m.id } }, orderBy: { createdAt: "desc" } }), null),
@@ -121,8 +122,8 @@ export default async function MobileHome() {
           <div className="mx-card mt-2 grid grid-cols-2 divide-x divide-[#E6ECF2]">
             <Link href="/m/business/invoices?status=unpaid" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Waiting to be paid</span>
-              <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]" data-unpaid>{unpaid ? inrPaise(unpaid._sum.total ?? 0) : "—"}</span>
-              <span className="text-[14px] text-[#5E6878]">{!unpaid ? "Could not load" : unpaid._count ? `${unpaid._count} unpaid ${unpaid._count === 1 ? "invoice" : "invoices"}` : "Nothing outstanding"}</span>
+              <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]" data-unpaid>{unpaid ? inrPaise(unpaid.outstanding) : "—"}</span>
+              <span className="text-[14px] text-[#5E6878]">{!unpaid ? "Could not load" : unpaid.unpaidCount ? `${unpaid.unpaidCount} unpaid ${unpaid.unpaidCount === 1 ? "invoice" : "invoices"}` : "Nothing outstanding"}</span>
             </Link>
             <Link href="/m/business/quotes?status=sent" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Quotations</span>

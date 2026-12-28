@@ -35,6 +35,11 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   await p.goto(`${B}/invoices`);
   const web = (await p.locator('[data-summary="outstanding"] p').nth(1).innerText()).trim();
   ok(out === 'Nothing' ? /^₹0(\.00)?$/.test(web) : out.replace(/\.00$/, '') === web.replace(/\.00$/, ''), `business outstanding ${out} vs website ${web}`);
+  await p.goto(`${B}/m`);
+  if (await p.locator('[data-unpaid]').count()) {
+    const home = (await p.locator('[data-unpaid]').innerText()).replace(/[^0-9]/g, '').replace(/00$/, '');
+    ok(home === (out === 'Nothing' ? '0' : out.replace(/[^0-9]/g, '').replace(/00$/, '')) || (home === '' && out === 'Nothing'), `home unpaid ${home} vs business ${out}`);
+  }
   await p.goto(`${B}/m/business?tab=quotes`);
   ok(await p.locator('.seg a[aria-current="page"]').innerText() === 'Quotations', 'quotations tab not current');
   ok(await p.locator('[data-business-list="quotes"], [data-business-empty]').count() === 1, 'quotations list missing');
