@@ -98,7 +98,7 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
       <div className="mt-8 flex flex-col gap-8" data-discover-river>
         {groups.map((g) => (
           <section key={g.name} aria-labelledby={`g-${g.name}`} className="gutter">
-            <h2 id={`g-${g.name}`} className="sticky top-[calc(56px+env(safe-area-inset-top))] z-10 -mx-5 flex items-baseline justify-between bg-[#F7F5EF]/95 px-5 py-2 text-[17px] font-semibold">
+            <h2 id={`g-${g.name}`} className="sticky top-[calc(56px+env(safe-area-inset-top))] z-10 -mx-5 flex items-baseline justify-between bg-[color-mix(in_srgb,var(--mx-page)_95%,transparent)] px-5 py-2 text-[17px] font-semibold">
               {g.name}<span className="num text-[14px] font-medium text-[#5E6878]">{g.rows.length}</span>
             </h2>
             <ul className="group mt-2">

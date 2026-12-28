@@ -249,3 +249,27 @@ Decisions that replace the earlier ones where they conflict.
   urgency rule on the left edge (red ≤1 day, gold ≤7 days, blue later).
 - **Motion:** sections rise in sequence once on load (60ms steps); the tab indicator grows in. Both are off
   under reduced motion.
+
+## Revision 4 (surface colour system)
+
+Brand values taken from the project, not guessed: navy #0A2352 (the fill of public/logo.svg and the website's
+--color-navy), gold #C6A15B (--color-gold), gold text #7A5C22 / #7D5F1E.
+
+Four directions were compared on real screens (Home, Discover, Biz Connect): A current cream #F7F5EF,
+B cool grey #F1F3F6, C navy-tinted porcelain #EDF1F7, D all white with hairlines. **C was chosen**: cream made white
+cards disappear (A); pure grey reads cold and generic (B); all white loses the card edges and hierarchy (D).
+C is a very light tint of the brand navy, so the page belongs to BECCI and white cards separate cleanly.
+
+| Token | Value | Use |
+|---|---|---|
+| --mx-page | #EDF1F7 | page background on every screen |
+| --mx-surface | #FFFFFF | cards, lists, forms, sheets, invoice paper |
+| --mx-muted | #E0E7F0 | segmented controls, muted pills |
+| --mx-card-edge | #DAE2EC | 1px edge on every card and list |
+| --mx-raised-shadow | 0 1px 2px / 0 6px 16px -6px, navy at 6–10% | restrained lift |
+| band | #0A2352 flat | Home, Discover, Biz Connect header; no gradient, glow, arcs or glass |
+| gold | #C6A15B | one primary action per band, the pass ring and hairline only |
+
+Revision 3's gradient band, arcs, glass strip and strip sheen are removed. The membership card face (Profile and
+the card sheet) keeps its own design, since it is the card itself. The status bar is navy on band screens and
+#EDF1F7 elsewhere. The website's colours are untouched.

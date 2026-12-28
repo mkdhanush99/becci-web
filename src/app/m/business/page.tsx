@@ -31,7 +31,7 @@ export default async function MobileBusiness() {
         {invoicing ? (
           <div className="stage mt-5 rounded-[24px] p-6" data-business-hero>
             <p className="text-[14px] text-[#AAB8C8]">Waiting to be paid</p>
-            <p className="serif num mt-1 text-[38px] leading-[44px]">{inrPaise(unpaid?._sum.total ?? 0)}</p>
+            {(unpaid?._sum.total ?? 0) > 0 ? <p className="serif num mt-1 text-[32px] leading-[40px]">{inrPaise(unpaid?._sum.total ?? 0)}</p> : <p className="mt-1 text-[20px] font-semibold leading-7">Nothing outstanding</p>}
             <Link href="/m/business/invoice/new" className="mx-btn mx-btn-gold press mt-5 w-full"><FilePlus2 size={20} aria-hidden />Create invoice</Link>
           </div>
         ) : <p className="mt-3 text-[16px] text-[#4A5568]">Invoicing opens once your membership is active.</p>}

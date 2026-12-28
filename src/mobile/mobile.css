@@ -3,11 +3,11 @@
   --mx-navy: #0A2352; --mx-action: #10365C; --mx-inverse: #081A30; --mx-raised: #10243B;
   --mx-accent: #174A78; --mx-accent-soft: #E6EDF5;
   --mx-gold: #C6A15B; --mx-gold-deep: #A9874C; --mx-gold-text: #7A5C22;
-  --mx-page: #F7F5EF; --mx-surface: #FFFFFF; --mx-muted: #EFEBE1;
+  --mx-page: #EDF1F7; --mx-surface: #FFFFFF; --mx-muted: #E0E7F0;
   --mx-ink: #121826; --mx-ink-2: #4A5568; --mx-ink-3: #5E6878; --mx-on-navy-2: #AAB8C8;
-  --mx-line: #E6ECF2; --mx-line-2: #D9E2EC;
+  --mx-line: #E6ECF2; --mx-line-2: #D9E2EC; --mx-card-edge: #DAE2EC;
   --mx-ok: #1F6B4A; --mx-ok-bg: #E3F1EA; --mx-warn: #8A6516; --mx-warn-bg: #F6EEDB; --mx-err: #A23B2A; --mx-err-bg: #F7E4E0;
-  --mx-raised-shadow: 0 1px 2px rgba(8, 26, 48, .06), 0 8px 24px rgba(8, 26, 48, .06);
+  --mx-raised-shadow: 0 1px 2px rgba(10, 35, 82, .06), 0 6px 16px -6px rgba(10, 35, 82, .10);
   --mx-float-shadow: 0 12px 32px rgba(8, 26, 48, .18), 0 0 0 1px rgba(10, 35, 82, .05);
   --mx-ease: cubic-bezier(.32, .72, 0, 1);
   --mx-gutter: 20px;
@@ -40,7 +40,7 @@
 
 /* Top bar: transparent, gains a hairline and blur once the page scrolls. */
 .mx .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 4px; height: 56px;
-  padding: env(safe-area-inset-top) 12px 0 var(--mx-gutter); box-sizing: content-box; background: rgba(247, 245, 239, .86);
+  padding: env(safe-area-inset-top) 12px 0 var(--mx-gutter); box-sizing: content-box; background: color-mix(in srgb, var(--mx-page) 88%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
 .mx .topbar[data-scrolled="true"] { box-shadow: 0 1px 0 var(--mx-line); }
 .mx .topbar .t-title { font-weight: 600; font-size: 17px; opacity: 0; transform: translateY(4px); transition: opacity 160ms, transform 160ms; }
@@ -67,8 +67,7 @@
   overflow: hidden; color: #fff; text-align: left;
   background: radial-gradient(120% 140% at 100% 0%, #16386E 0%, rgba(22, 56, 110, 0) 60%), linear-gradient(155deg, var(--mx-navy) 0%, var(--mx-inverse) 100%);
   box-shadow: 0 12px 28px -14px rgba(8, 26, 48, .6), inset 0 0 0 1px rgba(198, 161, 91, .35); }
-.mx .pass-strip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .10) 50%, transparent 65%);
-  transform: translateX(-100%); animation: mx-sheen 1.6s 400ms var(--mx-ease) 1 both; pointer-events: none; }
+.mx .pass-strip::after { content: none; }
 
 /* Status pill (deadlines, states). */
 .mx .mx-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
@@ -79,7 +78,7 @@
 .mx .mx-pill-muted { background: var(--mx-muted); color: var(--mx-ink-2); }
 
 /* Raised card. */
-.mx .mx-card { background: var(--mx-surface); border-radius: 20px; box-shadow: var(--mx-raised-shadow); }
+.mx .mx-card { background: var(--mx-surface); border-radius: 20px; box-shadow: 0 0 0 1px var(--mx-card-edge), var(--mx-raised-shadow); }
 .mx .tile-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; }
 .mx .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .mx .sec-h h2 { font-size: 20px; line-height: 28px; font-weight: 600; }
@@ -99,10 +98,10 @@
 
 /* Navy stage (Biz Connect, Home chapter band). */
 .mx .stage { position: relative; overflow: hidden; color: #fff;
-  background: radial-gradient(90% 70% at 85% 0%, rgba(198, 161, 91, .18) 0%, rgba(198, 161, 91, 0) 60%), linear-gradient(170deg, var(--mx-navy) 0%, var(--mx-inverse) 100%); }
+  background: var(--mx-navy); }
 
 /* Grouped list. */
-.mx .group { background: var(--mx-surface); border-radius: 16px; box-shadow: var(--mx-raised-shadow); overflow: hidden; }
+.mx .group { background: var(--mx-surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--mx-card-edge), var(--mx-raised-shadow); overflow: hidden; }
 .mx .group > * + * { border-top: 1px solid var(--mx-line); }
 .mx .row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 16px; }
 
@@ -165,20 +164,13 @@
 
 /* ---------- Revision 3: brand depth ---------- */
 
-/* Navy brand band: runs under the top bar to the top edge, with a gold glow and the pass's concentric arcs.
+/* Navy brand band: flat BECCI navy (#0A2352, the logo colour) under the top bar to the top edge.
    The cream content sheet then rises over it with rounded corners (two layers of depth). */
 .mx .band { position: relative; overflow: hidden; color: #fff; margin-top: calc(-56px - env(safe-area-inset-top));
-  padding: calc(56px + env(safe-area-inset-top) + 4px) var(--mx-gutter) 52px;
-  background: radial-gradient(70% 60% at 100% 0%, rgba(198, 161, 91, .26) 0%, rgba(198, 161, 91, 0) 70%),
-    radial-gradient(60% 50% at 0% 100%, rgba(23, 74, 120, .55) 0%, rgba(23, 74, 120, 0) 70%),
-    linear-gradient(170deg, #0C2A5E 0%, var(--mx-navy) 45%, var(--mx-inverse) 100%); }
-.mx .band::before { content: ""; position: absolute; right: -120px; top: -150px; width: 340px; aspect-ratio: 1; border-radius: 50%;
-  border: 1px solid rgba(198, 161, 91, .22); box-shadow: 0 0 0 36px rgba(255, 255, 255, .012), 0 0 0 37px rgba(198, 161, 91, .12), 0 0 0 80px rgba(255, 255, 255, .01), 0 0 0 81px rgba(198, 161, 91, .07);
-  pointer-events: none; }
+  padding: calc(56px + env(safe-area-inset-top) + 4px) var(--mx-gutter) 52px; background: var(--mx-navy); }
 .mx .band > * { position: relative; }
 .mx .band :is(h1, h2).serif { color: #fff; }
-.mx .rise-sheet { position: relative; z-index: 1; margin-top: -28px; padding-top: 24px; border-radius: 28px 28px 0 0; background: var(--mx-page);
-  box-shadow: 0 -10px 30px -12px rgba(8, 26, 48, .35); }
+.mx .rise-sheet { position: relative; z-index: 1; margin-top: -28px; padding-top: 24px; border-radius: 28px 28px 0 0; background: var(--mx-page); }
 
 /* Top bar over the band: transparent with white logo and icons until the page scrolls. */
 .mx .topbar .logo-dark { display: none; }
@@ -190,17 +182,16 @@
 .mx .topbar[data-tone="dark"] { transition: background-color 200ms ease-out; }
 
 /* Glass strip: the membership strip when it sits on the band. */
-.mx .band .pass-strip { background: linear-gradient(135deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03));
-  box-shadow: inset 0 0 0 1px rgba(198, 161, 91, .40), 0 18px 36px -18px rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.mx .mx-pill-glass { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.mx .band .pass-strip { background: #12305E; box-shadow: inset 0 0 0 1px rgba(198, 161, 91, .45); }
+.mx .mx-pill-glass { background: #12305E; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 
 /* Serif section titles: the brand voice in every section. */
 .mx .sec-h h2 { font-family: var(--font-serif4); font-weight: 600; font-size: 22px; line-height: 28px; color: var(--mx-navy); letter-spacing: -0.01em; }
 
 /* Tinted icon wells. */
 .mx .well-gold { background: #F6EEDB; color: #7A5C22; }
-.mx .well-blue { background: #E6EDF5; color: #174A78; }
-.mx .well-sand { background: #EFEBE1; color: #0A2352; }
+.mx .well-blue { background: #DCE8F7; color: #174A78; }
+.mx .well-sand { background: #ECEEF2; color: #0A2352; }
 .mx .well-navy { background: var(--mx-navy); color: var(--mx-gold); }
 
 /* Opportunity ticket: a perforated tear line with notches cut from both edges (signature element). */

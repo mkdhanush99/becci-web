@@ -207,7 +207,7 @@ export default async function MobileHome() {
             {events.map((e) => (
               <li key={e.id}>
                 <Link href="/meetings?tab=calendar" className="press flex items-center gap-4 px-4 py-3">
-                  <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[#F7F5EF] py-1.5">
+                  <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[var(--mx-page)] py-1.5">
                     <span className="text-[12px] font-semibold uppercase text-[#A23B2A]">{fmtDay(e.date, { month: "short" })}</span>
                     <span className="serif num text-[24px] leading-7">{fmtDay(e.date, { day: "numeric" })}</span>
                   </span>

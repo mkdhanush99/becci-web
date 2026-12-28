@@ -6,7 +6,7 @@ import { Dock } from "@/mobile/Dock";
 import "@/mobile/mobile.css";
 
 export const metadata: Metadata = { title: { default: "BECCI", template: "%s · BECCI" } };
-export const viewport: Viewport = { themeColor: "#F7F5EF", viewportFit: "cover", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#EDF1F7", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
 export default async function MobileLayout({ children }: { children: React.ReactNode }) {
   const m = await requireMember();

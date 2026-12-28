@@ -21,7 +21,7 @@ export function DeadlinePill({ deadline, today }: { deadline: string; today: str
 
 /** Compact date column for the Discover list: day number and month, toned like the pill. */
 export function DateBlock({ deadline, today }: { deadline: string; today: string }) {
-  if (!deadline) return <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[#EFEBE1] py-2 text-[#4A5568]"><span className="text-[12px] font-semibold uppercase">Open</span><span className="text-[12px]">no date</span></span>;
+  if (!deadline) return <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[var(--mx-muted)] py-2 text-[#4A5568]"><span className="text-[12px] font-semibold uppercase">Open</span><span className="text-[12px]">no date</span></span>;
   const d = daysTo(deadline, today);
   const tone = d <= 1 ? "bg-[#F7E4E0] text-[#A23B2A]" : d <= 7 ? "bg-[#F6EEDB] text-[#8A6516]" : "bg-[#E6EDF5] text-[#174A78]";
   const dt = new Date(`${deadline}T00:00:00Z`);

@@ -73,7 +73,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
 
   if (done) {
     return (
-      <div className="flex min-h-dvh flex-col bg-[#F7F5EF] px-5 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]" data-flow data-invoice-done={done.number}>
+      <div className="flex min-h-dvh flex-col bg-[var(--mx-page)] px-5 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]" data-flow data-invoice-done={done.number}>
         <span className="check-pop mx-auto grid size-20 place-items-center rounded-full bg-[#1F6B4A] text-white"><Check size={40} strokeWidth={2.25} aria-hidden /></span>
         <h1 className="serif mt-6 text-center text-[30px] leading-9">Invoice issued</h1>
         <p className="mt-2 text-center text-[16px] text-[#4A5568]"><span className="num font-semibold text-[#121826]">{done.number}</span> for {customer.name}</p>
@@ -92,7 +92,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
   return (
     <div className="flex min-h-dvh flex-col" data-flow data-invoice-step={STEPS[step]}>
       {/* Header: close or back, title, progress. */}
-      <header className="sticky top-0 z-30 bg-[#F7F5EF]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-30 bg-[color-mix(in_srgb,var(--mx-page)_95%,transparent)] pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="flex h-14 items-center gap-1 px-2">
           {step > 0
             ? <button type="button" className="iconbtn press" onClick={() => go(step - 1)} aria-label={`Back to ${STEPS[step - 1]}`}><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></button>
@@ -229,7 +229,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
       </main>
 
       {/* Footer action, in the thumb zone. */}
-      <footer className="sticky bottom-0 z-20 bg-[#F7F5EF]/95 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <footer className="sticky bottom-0 z-20 bg-[color-mix(in_srgb,var(--mx-page)_95%,transparent)] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         {step < 3
           ? <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={!canNext} onClick={() => go(step + 1)} data-next>Continue to {STEPS[step + 1].toLowerCase()}</button>
           : <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={busy || seller.gaps.length > 0} onClick={issue} data-issue>{busy ? "Issuing…" : `Issue invoice · ${money(t.total)}`}</button>}
