@@ -5,6 +5,7 @@ import path from "node:path";
 import { db } from "@/lib/db";
 import { audit, getMember } from "@/lib/auth";
 import { saveUpload, UPLOAD_DIR } from "@/lib/upload";
+import { crossSite } from "@/lib/same-origin";
 
 async function dropOld(memberId: string, keep?: string) {
   const old = await db.document.findMany({ where: { memberId, kind: "profile_photo", ...(keep ? { id: { not: keep } } : {}) } });
@@ -22,6 +23,7 @@ async function setRef(memberId: string, data: string, photo: { id: string; v: nu
 }
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const m = await getMember();
   if (!m) return Response.json({ error: "Sign in first." }, { status: 401 });
   const recent = await db.auditLog.count({ where: { actorId: m.id, action: "profile.photo_set", at: { gt: new Date(Date.now() - 3600e3) } } });
@@ -36,7 +38,8 @@ export async function POST(req: Request) {
   return Response.json({ ok: true, url: `/api/avatar/${m.id}?v=${v}` });
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const m = await getMember();
   if (!m) return Response.json({ error: "Sign in first." }, { status: 401 });
   await setRef(m.id, m.data, null);

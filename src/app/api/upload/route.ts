@@ -2,10 +2,12 @@ import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { getMember } from "@/lib/auth";
 import { saveUpload } from "@/lib/upload";
+import { crossSite } from "@/lib/same-origin";
 
 // Private document upload. Logged-in members attach directly; Phase 1 applicants (not yet verified)
 // get an unlinked document that is linked to their record after mobile OTP.
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const m = await getMember();
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   if (!m) {

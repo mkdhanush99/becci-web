@@ -74,6 +74,8 @@ export async function saveCommunity(fd: FormData) {
 export async function addContent(fd: FormData) {
   const admin = await requireAdmin();
   const s = (k: string) => String(fd.get(k) || "").trim();
+  // Links render as href on public pages: only http(s) links are kept (blocks javascript: and data: URLs).
+  if (s("link") && !/^https?:\/\/[^\s]+$/i.test(s("link"))) throw new Error("Link must start with https://");
   if (s("kind") === "EVENT") {
     await db.event.create({ data: { title: s("title"), date: new Date(s("date")), location: s("location"), description: s("body"), link: s("link"), membersOnly: !!fd.get("membersOnly") } });
   } else {

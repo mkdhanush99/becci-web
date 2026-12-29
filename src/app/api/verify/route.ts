@@ -2,10 +2,12 @@ import { headers } from "next/headers";
 import { getMember, audit } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { runVerification, type VerifyKind } from "@/lib/verify";
+import { crossSite } from "@/lib/same-origin";
 
 // Udyam / GST / CIN verification inside the application form. Works before login (mobile OTP is the
 // last step), so it is limited per connection; logged-in applicants get a higher daily limit.
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const { kind, value } = await req.json().catch(() => ({}));
   if (!["udyam", "gst", "cin"].includes(kind)) return Response.json({ error: "Bad request" }, { status: 400 });
   const m = await getMember();

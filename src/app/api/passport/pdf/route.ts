@@ -2,6 +2,7 @@
 // POST records a new snapshot (version, page count, audit) — "Generate PDF".
 import { getMember } from "@/lib/auth";
 import { ownerPassportPdf } from "@/lib/passport";
+import { crossSite } from "@/lib/same-origin";
 
 export async function GET(req: Request) {
   if (!(await getMember())) return new Response("Sign in required", { status: 401 });
@@ -18,6 +19,7 @@ export async function GET(req: Request) {
 
 // POST = "Generate PDF": records the snapshot and returns its metadata (the browser then downloads with GET).
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const o = req.headers.get("origin");
   if (o && o !== new URL(req.url).origin) return Response.json({ error: "Forbidden" }, { status: 403 });
   if (!(await getMember())) return Response.json({ error: "Sign in required" }, { status: 401 });

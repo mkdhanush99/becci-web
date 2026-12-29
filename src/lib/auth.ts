@@ -11,6 +11,7 @@ import { canAct, canSee, isAdminRole, type AdminRole, type Capability } from "./
 const COOKIE = "becci_session";
 // Codes work for 5 minutes (matches the approved DLT OTP SMS text); limited tries; resend after a cool-down.
 export const OTP_TTL = 5 * 60_000, OTP_MAX_ATTEMPTS = 5, OTP_RESEND_GAP = 60_000, OTP_PER_HOUR = 5;
+const adminMfaHours = () => { const h = Number(process.env.ADMIN_MFA_HOURS); return Number.isFinite(h) && h > 0 && h <= 24 ? h : 12; };
 const SESSION_DAYS = 365; // "stay logged in" — revocable per device
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -115,6 +116,8 @@ async function currentSession() {
   if (!sid) return null;
   const s = await db.session.findUnique({ where: { id: sid }, include: { member: { include: { category: true, community: true } } } });
   if (!s || s.revokedAt || s.member.status === "CANCELLED") return null;
+  // Server-side absolute lifetime: the cookie's maxAge is only a browser hint, so a copied token expires here too.
+  if (Date.now() - s.createdAt.getTime() > SESSION_DAYS * 86400_000) return null;
   if (Date.now() - s.lastSeen.getTime() > 3600_000) await db.session.update({ where: { id: sid }, data: { lastSeen: new Date() } });
   return s;
 }
@@ -136,6 +139,8 @@ export const roleOf = (m: { adminRole: string }): AdminRole => (isAdminRole(m.ad
 export async function getAdmin() {
   const s = await currentSession();
   if (!s || s.member.role !== "admin" || !s.member.adminActive || !s.mfaAt) return null;
+  // Admin second factor is good for ADMIN_MFA_HOURS (default 12): after that the console asks for OTP + code again.
+  if (Date.now() - s.mfaAt.getTime() > adminMfaHours() * 3600_000) return null;
   const adminRole = roleOf(s.member);
   return { ...s.member, adminRole, scope: scopeOf({ ...s.member, adminRole }) };
 }
