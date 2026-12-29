@@ -1,12 +1,11 @@
 // Mobile invoice / credit note: balance first, the one next action, then the document. Same server data and
 // actions as /invoices/[id]; credit notes still open the full page (rare, many fields).
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { canInvoice, creditBlocker, getInvoice, getProfile, listPayments, profileGaps } from "@/lib/invoices";
 import { DocPaper } from "@/mobile/DocPaper";
+import { InnerHead, InnerTop } from "@/mobile/InnerTop";
 import { InvoiceActionsM } from "./InvoiceActionsM";
 
 export const dynamic = "force-dynamic";
@@ -26,10 +25,9 @@ export default async function MobileInvoice({ params, searchParams }: { params: 
   const title = v.number ?? (v.kind === "credit" ? "Draft credit note" : "Draft invoice");
   return (
     <div className="pb-6" data-flow>
-      <header className="topbar">
-        <Link href="/m/business/invoices" className="iconbtn press -ml-3" aria-label="All invoices"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
-        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{title}</span>
-      </header>
+      <InnerTop back="/m/business/invoices" backLabel="All invoices" title={title} />
+      <InnerHead id="doc-h" over={v.kind === "credit" ? "Credit note" : "Invoice"} title={title}>{v.buyer.name || "No customer yet"}</InnerHead>
+      <div className="rise-sheet">
       <InvoiceActionsM
         issuedNow={sp.issued === "1"}
         v={{ id: v.id, kind: v.kind === "credit" ? "credit" : "invoice", status: v.status, number: v.number, total: v.totals.total, invoiceDate: v.invoiceDate, dueDate: v.dueDate,
@@ -42,6 +40,7 @@ export default async function MobileInvoice({ params, searchParams }: { params: 
       >
         <DocPaper v={v} />
       </InvoiceActionsM>
+      </div>
     </div>
   );
 }

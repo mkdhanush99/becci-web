@@ -1,11 +1,10 @@
 // Mobile quotation: status, the customer's answer, share, then the document. Same data and actions as /quotes/[id].
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { canInvoice, getInvoice, getProfile, profileGaps } from "@/lib/invoices";
 import { DocPaper } from "@/mobile/DocPaper";
+import { InnerHead, InnerTop } from "@/mobile/InnerTop";
 import { QuoteActionsM } from "./QuoteActionsM";
 
 export const dynamic = "force-dynamic";
@@ -23,15 +22,15 @@ export default async function MobileQuote({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   return (
     <div className="pb-6" data-flow>
-      <header className="topbar">
-        <Link href="/m/business/quotes" className="iconbtn press -ml-3" aria-label="All quotations"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
-        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{v.number ?? "Draft quotation"}</span>
-      </header>
+      <InnerTop back="/m/business/quotes" backLabel="All quotations" title={(v.number ?? "Draft quotation")} />
+      <InnerHead id="doc-h" over={"Quotation"} title={(v.number ?? "Draft quotation")}>{v.buyer.name || "No customer yet"}</InnerHead>
+      <div className="rise-sheet">
       <QuoteActionsM issuedNow={sp.issued === "1"} gaps={gaps}
         v={{ id: v.id, status: v.status, number: v.number, total: v.totals.total, totalText: money(v.totals.total), validUntil: nice(v.dueDate), buyerEmail: v.buyer.email,
           buyerName: v.buyer.name, business: v.seller.name, emailedAt: v.emailedAt, emailCount: v.emailCount, convertedTo: v.convertedTo }}>
         <DocPaper v={v} />
       </QuoteActionsM>
+      </div>
     </div>
   );
 }

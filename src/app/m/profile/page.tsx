@@ -2,7 +2,7 @@
 // documents with their real state, account links. Unfinished features are labelled Pending, never shown as working.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, Bell, BookUser, ChevronRight, IdCard, Languages, LifeBuoy, LogOut, ShieldCheck, UserRoundPen } from "lucide-react";
+import { Award, Bell, BookUser, ChevronRight, IdCard, LogOut, ShieldCheck, UserRoundPen } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { TopBar } from "@/mobile/TopBar";
 import { Pass } from "@/mobile/Pass";
@@ -49,21 +49,19 @@ export default async function MobileProfile() {
 
   return (
     <>
-      <TopBar title="Profile" {...sh} />
-      <div className="stagger">
-        <section className="gutter pt-2" aria-labelledby="pf-h">
-          <h1 id="pf-h" className="serif text-[30px] leading-[36px]">Profile</h1>
-          <div className="mt-5" data-profile-card><Pass d={pass} /></div>
-        </section>
-
-        <section className="gutter mt-8" aria-labelledby="mem-h" data-profile-facts>
-          <div className="sec-h"><h2 id="mem-h">Membership</h2></div>
-          <dl className="group mt-3">
-            {facts.map(([k, v]) => <div key={k} className="row"><dt className="flex-1 text-[#4A5568]">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}
-          </dl>
-        </section>
-
-        <section className="gutter mt-8" aria-labelledby="doc-h" data-profile-documents>
+      <TopBar title="Profile" tone="dark" {...sh} />
+      <section className="band" aria-labelledby="pf-h">
+        <p className="over text-[#C6A15B]">Your membership</p>
+        <h1 id="pf-h" className="serif mt-1 text-[32px] leading-[38px]">Profile</h1>
+        <div className="mt-5" data-profile-card><Pass d={pass} /></div>
+        <dl className="mt-4 grid grid-cols-2 gap-3" data-profile-facts>
+          {facts.filter(([k]) => k === "Valid" || k === "Member since").map(([k, v]) => (
+            <div key={k} className="rounded-[14px] bg-[#12305E] px-4 py-3 ring-1 ring-inset ring-white/10"><dt className="text-[13px] text-[#AAB8C8]">{k}</dt><dd className="mt-0.5 font-semibold">{v}</dd></div>
+          ))}
+        </dl>
+      </section>
+      <div className="rise-sheet stagger">
+        <section className="gutter" aria-labelledby="doc-h" data-profile-documents>
           <div className="sec-h"><h2 id="doc-h">Documents and identity</h2></div>
           <List rows={documents} label="Documents and identity" />
         </section>
@@ -73,17 +71,6 @@ export default async function MobileProfile() {
           <List rows={account} label="Account" />
         </section>
 
-        <section className="gutter mt-8" aria-labelledby="soon-h" data-profile-pending>
-          <div className="sec-h"><h2 id="soon-h">Coming later</h2></div>
-          <dl className="group mt-3">
-            {([["Telugu language", Languages], ["Support contact", LifeBuoy]] as const).map(([k, Icon]) => (
-              <div key={k} className="row">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[12px] well-sand"><Icon size={20} strokeWidth={1.9} aria-hidden /></span>
-                <dt className="flex-1 font-medium">{k}</dt><dd className="mx-pill mx-pill-warn">Pending</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
       </div>
     </>
   );

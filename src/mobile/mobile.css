@@ -228,3 +228,15 @@
   padding: 12px 18px; border-radius: 14px; background: var(--mx-inverse); color: #fff; font-size: 15px; box-shadow: var(--mx-float-shadow); animation: mx-fade 200ms ease-out; }
 .mx textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height: 22px; resize: vertical; }
 .mx select.input { appearance: auto; }
+
+/* ---------- Revision 4: one header system, shorter screens ---------- */
+/* Inner screens open with the same navy head as the tabs, a little shorter. */
+.mx .band-inner { padding-bottom: 44px; }
+/* Long documents fold away behind one row; open to read the whole invoice or quotation. */
+.mx .fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer;
+  border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--mx-card-edge); font-weight: 600; }
+.mx .fold > summary::-webkit-details-marker { display: none; }
+.mx .fold > summary .chev { margin-left: auto; transition: transform 160ms ease-out; color: #5E6878; }
+.mx .fold[open] > summary .chev { transform: rotate(180deg); }
+.mx .fold[open] > summary { border-radius: 18px 18px 0 0; }
+@media (prefers-reduced-motion: reduce) { .mx .fold > summary .chev { transition: none; } }

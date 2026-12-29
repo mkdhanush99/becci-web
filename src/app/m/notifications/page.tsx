@@ -1,7 +1,8 @@
 // Mobile notifications. Same query, grouping and "viewing marks read" behaviour as /notifications.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, BadgeCheck, Bell, ChevronLeft, ReceiptIndianRupee, FileText, Lock, MessageSquareText, Settings2, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
+import { InnerHead, InnerTop } from "@/mobile/InnerTop";
+import { Award, BadgeCheck, Bell, ReceiptIndianRupee, FileText, Lock, MessageSquareText, Settings2, ShieldCheck, Smartphone, type LucideIcon, ChevronDown } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ago } from "@/lib/member-view";
@@ -54,33 +55,7 @@ export default async function MobileNotifications({ searchParams }: { searchPara
     ...(!cat || cat === "account" ? [["Account activity", account.filter(match)]] : []),
   ] as [string, Row[]][]).filter(([, r]) => r.length);
 
-  return (
-    <>
-      <header className="topbar">
-        <Link href="/m" className="iconbtn press -ml-3" aria-label="Home"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
-        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">Notifications</span>
-        <Link href="/settings/communication" className="iconbtn press -mr-2" aria-label="Notification preferences"><Settings2 size={22} strokeWidth={1.75} aria-hidden /></Link>
-      </header>
-      <section className="gutter pt-2" aria-labelledby="nt-h">
-        <h1 id="nt-h" className="serif text-[30px] leading-[36px]">Notifications</h1>
-        <p className="mt-1 text-[15px] text-[#4A5568]">About your membership, enquiries and account.</p>
-      </section>
-      <nav aria-label="Filter" className="rail mt-4 py-1" data-notif-chips>
-        {CATS.map(([k, l]) => <Link key={k || "all"} href={k ? `/m/notifications?cat=${k}` : "/m/notifications"} className="chip press" aria-current={cat === k ? "true" : undefined}>{l}</Link>)}
-      </nav>
-      <div className="gutter mt-2" data-notifications>
-        {groups.length === 0 ? (
-          <div className="mx-card mt-4 flex flex-col items-start gap-2 px-4 py-5">
-            <p className="text-[16px] font-semibold">{cat ? "Nothing here" : "No notifications yet"}</p>
-            <p className="text-[15px] leading-[22px] text-[#4A5568]">Updates about your registration, membership and account appear here.</p>
-            {cat ? <Link href="/m/notifications" className="mx-btn mx-btn-soft mx-btn-sm press mt-1">Show all</Link>
-              : <Link href="/settings/communication" className="mx-btn mx-btn-soft mx-btn-sm press mt-1"><Settings2 size={18} aria-hidden />Choose what you get</Link>}
-          </div>
-        ) : groups.map(([g, list]) => (
-          <section key={g} className="mt-6" aria-label={g}>
-            <h2 className="over text-[#5E6878]">{g}</h2>
-            <ul className="group mt-2">
-              {list.map((r, i) => {
+  const item = (r: Row, i: number) => {
                 const [Icon, well] = ICON[iconOf(r.title, r.kind)] ?? ICON.bell;
                 const inner = (
                   <>
@@ -94,10 +69,43 @@ export default async function MobileNotifications({ searchParams }: { searchPara
                 );
                 const cls = `flex items-start gap-3 px-4 py-3.5 ${r.unread ? "bg-[#F5F8FC]" : ""}`;
                 return <li key={i}>{r.href ? <Link href={r.href} className={`${cls} press`}>{inner}</Link> : <div className={cls}>{inner}</div>}</li>;
-              })}
-            </ul>
+              };
+
+  return (
+    <>
+      <InnerTop back="/m" backLabel="Home" title="Notifications"
+        right={<Link href="/settings/communication" className="iconbtn press -mr-2" aria-label="Notification preferences"><Settings2 size={22} strokeWidth={1.75} aria-hidden /></Link>} />
+      <InnerHead id="nt-h" over="Updates" title="Notifications">About your membership, enquiries and account.</InnerHead>
+      <div className="rise-sheet">
+      <nav aria-label="Filter" className="rail py-1" data-notif-chips>
+        {CATS.map(([k, l]) => <Link key={k || "all"} href={k ? `/m/notifications?cat=${k}` : "/m/notifications"} className="chip press" aria-current={cat === k ? "true" : undefined}>{l}</Link>)}
+      </nav>
+      <div className="gutter mt-2" data-notifications>
+        {groups.length === 0 ? (
+          <div className="mx-card mt-4 flex flex-col items-start gap-2 px-4 py-5">
+            <p className="text-[16px] font-semibold">{cat ? "Nothing here" : "No notifications yet"}</p>
+            <p className="text-[15px] leading-[22px] text-[#4A5568]">Updates about your registration, membership and account appear here.</p>
+            {cat ? <Link href="/m/notifications" className="mx-btn mx-btn-soft mx-btn-sm press mt-1">Show all</Link>
+              : <Link href="/settings/communication" className="mx-btn mx-btn-soft mx-btn-sm press mt-1"><Settings2 size={18} aria-hidden />Choose what you get</Link>}
+          </div>
+        ) : groups.map(([g, list], gi) => gi === 0 ? (
+          <section key={g} className="mt-6" aria-label={g}>
+            <h2 className="over text-[#5E6878]">{g}</h2>
+            <ul className="group mt-2">{list.slice(0, 5).map(item)}</ul>
+            {list.length > 5 && (
+              <details className="fold mt-3">
+                <summary className="press text-[#174A78]">Show {list.length - 5} more<ChevronDown size={18} className="chev" aria-hidden /></summary>
+                <ul className="group rounded-t-none">{list.slice(5).map(item)}</ul>
+              </details>
+            )}
           </section>
+        ) : (
+          <details key={g} className="fold mt-3" aria-label={g} data-notif-older>
+            <summary className="press">{g}<span className="num font-medium text-[#5E6878]">{list.length}</span><ChevronDown size={18} className="chev" aria-hidden /></summary>
+            <ul className="group rounded-t-none">{list.map(item)}</ul>
+          </details>
         ))}
+      </div>
       </div>
     </>
   );

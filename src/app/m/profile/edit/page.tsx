@@ -2,8 +2,9 @@
 // Each change uses the website's existing, verified flows (mobile and email changes need an OTP there).
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InnerHead, InnerTop } from "@/mobile/InnerTop";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { avatarUrl } from "@/lib/avatar";
@@ -26,13 +27,11 @@ export default async function MobileEditProfile() {
   ];
   return (
     <div className="pb-6">
-      <header className="topbar">
-        <Link href="/m/profile" className="iconbtn press -ml-3" aria-label="Profile"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
-        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">Edit profile</span>
-      </header>
-      <section className="gutter pt-2" aria-labelledby="ep-h">
-        <h1 id="ep-h" className="serif text-[30px] leading-[36px]">Edit profile</h1>
-        <div className="mx-card mt-5 px-4 py-5" data-edit-photo>
+      <InnerTop back="/m/profile" backLabel="Profile" title="Edit profile" />
+      <InnerHead id="ep-h" over="Profile" title="Edit profile">Your photo and contact details.</InnerHead>
+      <div className="rise-sheet">
+      <section className="gutter" aria-labelledby="ep-h">
+        <div className="mx-card px-4 py-5" data-edit-photo>
           <h2 className="text-[17px] font-semibold">Photo</h2>
           <p className="mt-1 text-[15px] leading-[22px] text-[#4A5568]">Shown on your membership card and Passport.</p>
           <div className="mt-4"><ProfilePhoto name={m.name} initialUrl={avatarUrl(m.id, m.data)} /></div>
@@ -57,6 +56,7 @@ export default async function MobileEditProfile() {
           <li><Link href="/profile?tab=profile" className="row press"><span className="flex-1">Full profile and verification</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link></li>
         </ul>
       </section>
+      </div>
     </div>
   );
 }

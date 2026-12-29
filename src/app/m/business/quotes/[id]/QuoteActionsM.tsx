@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
-import { Check, Download, FilePen, FileText, Mail, RotateCcw, Send, Share2, Trash2, X } from "lucide-react";
+import { Check, Download, FilePen, FileText, Mail, RotateCcw, Send, Share2, Trash2, X, ChevronDown } from "lucide-react";
 import { Sheet } from "@/mobile/Sheet";
 import { Toast } from "@/mobile/Toast";
 import { convertQuoteAction, deleteDraftAction, emailInvoiceAction, issueAction, setQuoteStatusAction } from "@/app/(member)/invoices/actions";
@@ -49,10 +49,9 @@ export function QuoteActionsM({ v, gaps, issuedNow, children }: { v: V; gaps: st
 
   return (
     <>
-      <div className="gutter pt-2">
+      <div className="gutter">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`mx-pill ${tone}`} data-quote-status={v.status}>{label}</span>
-          {v.buyerName && <span className="text-[15px] text-[#4A5568]">{v.buyerName}</span>}
         </div>
         {!draft && <p className="mt-1 text-[14px] text-[#5E6878]">Valid until {v.validUntil}{v.emailedAt ? ` · emailed ${v.emailCount} time${v.emailCount === 1 ? "" : "s"}` : ""}</p>}
         {draft && gaps.length > 0 && <p className="note note-warn mt-4">Add your business details before sending. Still needed: <b>{gaps.join(", ")}</b>. <Link href="/invoices/settings" className="font-semibold underline">Business details</Link></p>}
@@ -91,7 +90,10 @@ export function QuoteActionsM({ v, gaps, issuedNow, children }: { v: V; gaps: st
         )}
       </div>
 
-      <div className="gutter mt-6">{children}</div>
+      <details className="fold gutter mt-6" open={draft} data-doc-fold>
+        <summary className="press"><FileText size={20} className="text-[#174A78]" aria-hidden />View the full {"quotation"}<ChevronDown size={20} className="chev" aria-hidden /></summary>
+        <div className="-mt-px">{children}</div>
+      </details>
 
       <section className="gutter mt-8" aria-label="More">
         <ul className="group">

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
-import { Ban, Check, CheckCircle2, Download, FilePen, FileMinus2, Mail, Plus, Send, Share2, Trash2 } from "lucide-react";
+import { Ban, Check, CheckCircle2, Download, FilePen, FileMinus2, Mail, Plus, Send, Share2, Trash2, FileText, ChevronDown } from "lucide-react";
 import { Sheet } from "@/mobile/Sheet";
 import { Toast } from "@/mobile/Toast";
 import { istDate } from "@/lib/gst";
@@ -74,10 +74,9 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
 
   return (
     <>
-      <div className="gutter pt-2">
+      <div className="gutter">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`mx-pill ${tone}`} data-invoice-status={status}>{label}</span>
-          {v.buyerName && <span className="text-[15px] text-[#4A5568]">{v.buyerName}</span>}
         </div>
         {v.fromQuote && <p className="mt-1 text-[14px] text-[#5E6878]">From quotation <Link href={`/m/business/quotes/${v.fromQuote.id}`} className="font-semibold text-[#174A78]">{v.fromQuote.number}</Link></p>}
         {v.original && <p className="mt-1 text-[14px] text-[#5E6878]">Against invoice <Link href={`/m/business/invoices/${v.original.id}`} className="font-semibold text-[#174A78]">{v.original.number}</Link></p>}
@@ -161,7 +160,10 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
         {!draft && !cn && !v.cancelled && v.emailedAt && <p className="mt-2 text-[13px] text-[#5E6878]">Emailed {v.emailCount} time{v.emailCount === 1 ? "" : "s"}.</p>}
       </div>
 
-      <div className="gutter mt-6">{children}</div>
+      <details className="fold gutter mt-6" open={draft} data-doc-fold>
+        <summary className="press"><FileText size={20} className="text-[#174A78]" aria-hidden />View the full {cn ? "credit note" : "invoice"}<ChevronDown size={20} className="chev" aria-hidden /></summary>
+        <div className="-mt-px">{children}</div>
+      </details>
 
       {received.length > 0 && (
         <section className="gutter mt-8" aria-labelledby="rcv-h">

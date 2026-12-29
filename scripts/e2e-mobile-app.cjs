@@ -45,7 +45,7 @@ const TABS = [['/m', 'Home'], ['/m/discover', 'Discover'], ['/m/business', 'Busi
   ok(await p.locator('[data-business-list="quotes"], [data-business-empty]').count() === 1, 'quotations list missing');
   await p.goto(`${B}/m/profile`);
   ok(await p.locator('[data-profile-card] [role="img"], [data-profile-card] .pass').count() >= 1, 'profile card missing');
-  ok(await p.locator('[data-profile-pending] .mx-pill-warn').count() === 2, 'pending items not marked');
+  ok(await p.locator('[data-profile-facts] dt').count() >= 1 && await p.locator('[data-profile-pending]').count() === 0, 'profile facts in head');
   console.log('PASS business and profile tabs');
 
   // 1c. Every link on every tab (and in the card sheet) opens a real page.

@@ -53,6 +53,21 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
   const href = (p: Record<string, string>) => { const q = new URLSearchParams({ seg, ...(chip ? { chip } : {}), ...(f.q ? { q: f.q } : {}), ...p }); for (const [k, v] of [...q]) if (!v) q.delete(k); const s = q.toString(); return `/m/discover${s ? `?${s}` : ""}`; };
   const synced = fresh.lastSync ? new Date(fresh.lastSync).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
 
+  const row = (r: (typeof rows)[number]) => {
+                const title = displayTitle(r.title, r.department, r.authority);
+                return (
+                  <li key={r.id} className="flex items-start gap-3 py-4 pl-4 pr-2" data-river-row={r.kind}>
+                    <DateBlock deadline={r.deadline} today={today} />
+                    <Link href={`/discover/${r.id}?from=/m/discover`} className="press min-w-0 flex-1">
+                      <span className="line-clamp-2 text-[16px] font-semibold leading-[22px]">{title}</span>
+                      <span className="mt-0.5 line-clamp-1 text-[15px] text-[#4A5568]">{r.authority || r.department || "Buyer not listed"}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><DeadlinePill deadline={r.deadline} today={today} /><span className="line-clamp-1 text-[13px] text-[#5E6878]">{r.state || "National"}</span></span>
+                    </Link>
+                    <SaveToggle id={r.id} saved={savedIds.has(r.id)} title={title} />
+                  </li>
+                );
+              };
+
   return (
     <>
       <TopBar title="Discover" tone="dark" {...sh} />
@@ -101,22 +116,13 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
             <h2 id={`g-${g.name}`} className="sticky top-[calc(56px+env(safe-area-inset-top))] z-10 -mx-5 flex items-baseline justify-between bg-[color-mix(in_srgb,var(--mx-page)_95%,transparent)] px-5 py-2 text-[17px] font-semibold">
               {g.name}<span className="num text-[14px] font-medium text-[#5E6878]">{g.rows.length}</span>
             </h2>
-            <ul className="group mt-2">
-              {g.rows.map((r) => {
-                const title = displayTitle(r.title, r.department, r.authority);
-                return (
-                  <li key={r.id} className="flex items-start gap-3 py-4 pl-4 pr-2" data-river-row={r.kind}>
-                    <DateBlock deadline={r.deadline} today={today} />
-                    <Link href={`/discover/${r.id}?from=/m/discover`} className="press min-w-0 flex-1">
-                      <span className="line-clamp-2 text-[16px] font-semibold leading-[22px]">{title}</span>
-                      <span className="mt-0.5 line-clamp-1 text-[15px] text-[#4A5568]">{r.authority || r.department || "Buyer not listed"}</span>
-                      <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><DeadlinePill deadline={r.deadline} today={today} /><span className="line-clamp-1 text-[13px] text-[#5E6878]">{r.state || "National"}</span></span>
-                    </Link>
-                    <SaveToggle id={r.id} saved={savedIds.has(r.id)} title={title} />
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="group mt-2">{g.rows.slice(0, 3).map(row)}</ul>
+            {g.rows.length > 3 && (
+              <details className="fold mt-3" data-river-more>
+                <summary className="press text-[#174A78]">Show {g.rows.length - 3} more<ChevronDown size={18} className="chev" aria-hidden /></summary>
+                <ul className="group rounded-t-none">{g.rows.slice(3).map(row)}</ul>
+              </details>
+            )}
           </section>
         ))}
         {!rows.length && (

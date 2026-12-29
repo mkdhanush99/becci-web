@@ -33,8 +33,8 @@ export default async function MobileNetwork() {
     safe(db.referral.count({ where: { fromId: m.id } }), null),
     safe(db.referral.count({ where: { toId: m.id } }), null),
     safe(db.referral.count({ where: { OR: [{ fromId: m.id }, { toId: m.id }], status: "WON" } }), null),
-    safe(db.listing.findMany({ where: { status: "approved", kind: { in: ["BUY", "RFQ"] }, memberId: { not: m.id } }, orderBy: { createdAt: "desc" }, take: 4 }), []),
-    safe(db.chapter.findMany({ where: { status: { in: ["active", "forming"] } }, orderBy: { name: "asc" }, take: 6, include: { _count: { select: { members: { where: { status: "active" } } } } } }), []),
+    safe(db.listing.findMany({ where: { status: "approved", kind: { in: ["BUY", "RFQ"] }, memberId: { not: m.id } }, orderBy: { createdAt: "desc" }, take: 2 }), []),
+    safe(db.chapter.findMany({ where: { status: { in: ["active", "forming"] } }, orderBy: { name: "asc" }, take: 3, include: { _count: { select: { members: { where: { status: "active" } } } } } }), []),
   ]);
   const ch = mine?.chapter ?? null;
 

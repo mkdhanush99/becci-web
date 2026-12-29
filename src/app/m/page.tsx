@@ -14,7 +14,6 @@ import { primaryBusiness } from "@/lib/business-server";
 import { bizCompletion } from "@/lib/business";
 import { firstName } from "@/lib/birthday-core";
 import { greeting } from "@/lib/member-view";
-import { people } from "@/lib/people";
 import { istDate } from "@/lib/growth-policy";
 import { TopBar } from "@/mobile/TopBar";
 import { Pass } from "@/mobile/Pass";
@@ -26,7 +25,6 @@ export const metadata: Metadata = { title: "Home" };
 export const viewport: Viewport = { themeColor: "#0A2352" };
 
 const OPEN = { hidden: false, status: { notIn: ["closed", "expired", "cancelled"] } };
-const ago = (d: Date) => { const h = Math.round((Date.now() - d.getTime()) / 36e5); return h < 1 ? "just now" : h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`; };
 
 export default async function MobileHome() {
   const m = await requireMember();
@@ -35,7 +33,7 @@ export default async function MobileHome() {
   const safe = <T,>(p: Promise<T>, fb: T) => p.catch((e) => { console.error("mobile home", e instanceof Error ? e.message : e); return fb; });
   const invoicing = canInvoice(m);
 
-  const [sh, pass, home, curated, fresh, membership, given, received, unpaid, quotes, biz, events, ask] = await Promise.all([
+  const [sh, pass, home, curated, fresh, membership, given, received, unpaid, quotes, biz] = await Promise.all([
     shell(m), passFor(m), loadHomeState(m),
     safe(curatedFor(m.id).then((c) => c.items), []),
     safe(dataFreshness(), { lastSync: null as Date | null }),
@@ -46,8 +44,6 @@ export default async function MobileHome() {
     invoicing ? safe(listInvoices(m, {}).then((r) => r.summary), null) : null,
     invoicing ? safe(listQuotes(m, {}).then((r) => r.summary.openCount), null) : null,
     safe(primaryBusiness(m.id), null),
-    safe(db.event.findMany({ where: { date: { gte: now }, cancelledAt: null }, orderBy: { date: "asc" }, take: 3, select: { id: true, title: true, date: true, location: true } }), []),
-    safe(db.listing.findFirst({ where: { status: "approved", kind: { in: ["BUY", "RFQ"] }, memberId: { not: m.id } }, orderBy: { createdAt: "desc" } }), null),
   ]);
 
   // Closing soon: matched by the curation engine first; otherwise the open tenders closing soonest.
@@ -57,7 +53,6 @@ export default async function MobileHome() {
     id: r.id, kind: r.kind, title: displayTitle(r.title, r.department, r.authority), buyer: r.authority || r.department, state: r.state, deadline: r.deadline, source: r.source, why: "why" in r ? (r.why as string | undefined) : undefined,
   }));
   const soon = tickets.filter((t) => t.deadline && daysTo(t.deadline, today) <= 7).length;
-  const asker = ask ? (await safe(people([ask.memberId]), {} as Awaited<ReturnType<typeof people>>))[ask.memberId] : null;
 
   const ch = membership[0]?.chapter ?? null;
   const chEvent = ch ? await safe(db.event.findFirst({ where: { chapterId: ch.id, date: { gte: now }, cancelledAt: null }, orderBy: { date: "asc" }, select: { title: true, date: true } }), null) : null;
@@ -191,34 +186,9 @@ export default async function MobileHome() {
               <ChevronRight size={18} className="text-[#5E6878]" aria-hidden />
             </Link>
           )}
-          {ask && (
-            <Link href={`/m/requirements/${ask.id}`} className="press flex flex-col border-t border-[#E6ECF2] px-4 py-3" data-home-ask>
-              <span className="flex items-baseline justify-between gap-2 text-[13px] text-[#5E6878]"><span className="font-semibold uppercase tracking-[.06em] text-[#7A5C22]">Latest requirement</span><span>{ago(ask.createdAt)}</span></span>
-              <span className="mt-1 line-clamp-2 font-semibold leading-[22px]">{ask.title}</span>
-              <span className="truncate text-[14px] text-[#4A5568]">{[asker?.business || asker?.name, ask.location].filter(Boolean).join(" · ")}</span>
-            </Link>
-          )}
         </div>
       </section>
 
-      {events.length > 0 && (
-        <section className="gutter mt-8" aria-labelledby="up">
-          <div className="sec-h"><h2 id="up">Coming up</h2><Link href="/meetings?tab=calendar" className="sec-link">Calendar<ChevronRight size={18} aria-hidden /></Link></div>
-          <ul className="mx-card mt-2 divide-y divide-[#E6ECF2]">
-            {events.map((e) => (
-              <li key={e.id}>
-                <Link href="/meetings?tab=calendar" className="press flex items-center gap-4 px-4 py-3">
-                  <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[var(--mx-page)] py-1.5">
-                    <span className="text-[12px] font-semibold uppercase text-[#A23B2A]">{fmtDay(e.date, { month: "short" })}</span>
-                    <span className="serif num text-[24px] leading-7">{fmtDay(e.date, { day: "numeric" })}</span>
-                  </span>
-                  <span className="flex min-w-0 flex-col"><span className="truncate font-semibold">{e.title}</span><span className="truncate text-[14px] text-[#4A5568]">{[fmtDay(e.date, { weekday: "short" }), e.location].filter(Boolean).join(" · ")}</span></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       </div>
     </>
   );

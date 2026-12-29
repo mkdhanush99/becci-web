@@ -1,7 +1,8 @@
 // Mobile Requirements Exchange: what members need, what you posted, what you answered. Same data as /requirements.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, MessageSquareText, Search } from "lucide-react";
+import { InnerHead, InnerTop } from "@/mobile/InnerTop";
+import { MessageSquareText, Search } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { ago } from "@/lib/member-view";
 import { SECTORS } from "@/lib/org";
@@ -25,15 +26,12 @@ export default async function MobileRequirements({ searchParams }: { searchParam
   const tabHref = (t: string) => `/m/requirements${t === "browse" ? "" : `?tab=${t}`}`;
   return (
     <>
-      <header className="topbar">
-        <Link href="/m/network" className="iconbtn press -ml-3" aria-label="Biz Connect"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
-        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">Requirements</span>
-      </header>
-      <section className="gutter pt-2" aria-labelledby="rq-h">
-        <h1 id="rq-h" className="serif text-[30px] leading-[36px]">Requirements</h1>
-        <p className="mt-1 text-[15px] leading-[22px] text-[#4A5568]">What members need to buy. Answer the ones your business can supply.</p>
+      <InnerTop back="/m/network" backLabel="Biz Connect" title="Requirements" />
+      <InnerHead id="rq-h" over="Biz Connect" title="Requirements">What members need to buy. Answer the ones your business can supply.</InnerHead>
+      <div className="rise-sheet">
+      <section className="gutter" aria-label="Show and search">
         <PostNeed sectors={SECTORS} />
-        <nav className="seg mt-5" aria-label="Show">
+        <nav className="seg mt-4" aria-label="Show">
           {([["browse", "Browse"], ["mine", "Mine"], ["responding", "Answered"]] as const).map(([k, l]) => (
             <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined} className="press"><span>{l} <span className="num font-medium text-[#5E6878]">{count[k]}</span></span></Link>
           ))}
@@ -77,6 +75,7 @@ export default async function MobileRequirements({ searchParams }: { searchParam
             </ul>
           )}
       </section>
+      </div>
     </>
   );
 }

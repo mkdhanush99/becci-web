@@ -19,7 +19,7 @@ export default async function MobileInvoices({ searchParams }: { searchParams: P
   return (
     <DocList kind="invoices" rows={rows} tabs={STATUS_TABS} status={status} q={q} base="/m/business/invoices" newHref="/m/business/invoice/new"
       summary={summary.outstanding > 0
-        ? <><span className="num font-semibold text-[#121826]">{inrPaise(summary.outstanding)}</span> waiting from {summary.unpaidCount} invoice{summary.unpaidCount === 1 ? "" : "s"}{summary.overdue ? `, ${summary.overdue} overdue` : ""}</>
+        ? <><span className="num font-semibold text-white">{inrPaise(summary.outstanding)}</span> waiting from {summary.unpaidCount} invoice{summary.unpaidCount === 1 ? "" : "s"}{summary.overdue ? `, ${summary.overdue} overdue` : ""}</>
         : "Nothing waiting to be paid"} />
   );
 }

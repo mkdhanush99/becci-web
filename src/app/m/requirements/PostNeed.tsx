@@ -24,7 +24,7 @@ export function PostNeed({ sectors }: { sectors: string[] }) {
   });
   return (
     <>
-      <button type="button" className="mx-btn mx-btn-primary press mt-4 w-full" onClick={() => { setError(null); setOpen(true); }} data-post-need><Megaphone size={20} aria-hidden />Post a need</button>
+      <button type="button" className="mx-btn mx-btn-primary press w-full" onClick={() => { setError(null); setOpen(true); }} data-post-need><Megaphone size={20} aria-hidden />Post a need</button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Post a need">
         <div className="flex flex-col gap-4">
           <label className="mx-field"><span>What do you need?</span><input className="input" maxLength={150} value={f.title} onChange={set("title")} placeholder="For example: 500 corrugated boxes" /></label>

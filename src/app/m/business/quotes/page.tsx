@@ -18,6 +18,6 @@ export default async function MobileQuotes({ searchParams }: { searchParams: Pro
   const { rows, summary } = await listQuotes(m, { q, status });
   return (
     <DocList kind="quotes" rows={rows} tabs={QUOTE_TABS} status={status} q={q} base="/m/business/quotes" newHref="/quotes/new"
-      summary={summary.openCount > 0 ? <><span className="num font-semibold text-[#121826]">{summary.openCount}</span> open, worth <span className="num font-semibold text-[#121826]">{inrPaise(summary.open)}</span></> : "No open quotations"} />
+      summary={summary.openCount > 0 ? <><span className="num font-semibold text-white">{summary.openCount}</span> open, worth <span className="num font-semibold text-white">{inrPaise(summary.open)}</span></> : "No open quotations"} />
   );
 }

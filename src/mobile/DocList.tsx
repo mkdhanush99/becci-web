@@ -1,6 +1,7 @@
 // Invoice or quotation history for the phone: search, status chips, rows. Data from listInvoices / listQuotes.
 import Link from "next/link";
-import { ChevronLeft, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { InnerTop } from "@/mobile/InnerTop";
 
 export const DOC_PILL: Record<string, [string, string]> = {
   draft: ["mx-pill-muted", "Draft"], unpaid: ["mx-pill-info", "Unpaid"], partial: ["mx-pill-info", "Part paid"], overdue: ["mx-pill-warn", "Overdue"],
@@ -19,24 +20,23 @@ export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }:
   const noun = kind === "quotes" ? "quotation" : "invoice";
   return (
     <>
-      <header className="topbar">
-        <Link href="/m/business" className="iconbtn press -ml-3" aria-label="Business"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
-        <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{kind === "quotes" ? "Quotations" : "Invoices"}</span>
-        <Link href={newHref} className="iconbtn press -mr-2" aria-label={`New ${noun}`}><Plus size={24} strokeWidth={1.9} aria-hidden /></Link>
-      </header>
-      <section className="gutter pt-2" aria-labelledby="dl-h">
-        <h1 id="dl-h" className="serif text-[30px] leading-[36px]">{kind === "quotes" ? "Quotations" : "Invoices"}</h1>
-        <div className="mt-1 text-[15px] text-[#4A5568]">{summary}</div>
+      <InnerTop back="/m/business" backLabel="Business" title={kind === "quotes" ? "Quotations" : "Invoices"}
+        right={<Link href={newHref} className="iconbtn press -mr-2" aria-label={`New ${noun}`}><Plus size={24} strokeWidth={1.9} aria-hidden /></Link>} />
+      <section className="band band-inner" aria-labelledby="dl-h">
+        <p className="over text-[#C6A15B]">Business</p>
+        <h1 id="dl-h" className="serif mt-1 text-[30px] leading-[36px]">{kind === "quotes" ? "Quotations" : "Invoices"}</h1>
+        <div className="mt-1 text-[15px] text-[#AAB8C8] [&_b]:text-white">{summary}</div>
         <form action={base} role="search" className="mt-4">
           {status !== "all" && <input type="hidden" name="status" value={status} />}
-          <label className="flex h-14 items-center gap-3 rounded-[16px] bg-white px-4 shadow-[0_0_0_1px_var(--mx-card-edge)]">
+          <label className="flex h-14 items-center gap-3 rounded-[16px] bg-white px-4 text-[#121826] shadow-[0_16px_32px_-16px_rgba(0,0,0,.6)]">
             <Search size={22} strokeWidth={1.75} className="shrink-0 text-[#174A78]" aria-hidden />
             <span className="sr-only">Search {kind}</span>
             <input name="q" defaultValue={q} type="search" enterKeyHint="search" placeholder="Customer, number or item" className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#5E6878]" />
           </label>
         </form>
       </section>
-      <nav aria-label="Status" className="rail mt-3 py-1" data-doc-chips>
+      <div className="rise-sheet">
+      <nav aria-label="Status" className="rail py-1" data-doc-chips>
         {tabs.map(([k, label]) => <Link key={k} href={href(k)} className="chip press" aria-current={status === k ? "true" : undefined}>{label}</Link>)}
       </nav>
       <section className="gutter mt-4" aria-label={kind === "quotes" ? "Quotations" : "Invoices"}>
@@ -69,6 +69,7 @@ export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }:
         )}
         {rows.length >= 200 && <p className="mt-3 text-[13px] text-[#5E6878]">Showing the latest 200. Search to find older ones.</p>}
       </section>
+      </div>
     </>
   );
 }

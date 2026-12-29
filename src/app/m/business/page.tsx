@@ -33,7 +33,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
     invoicing ? safe(listQuotes(m, {}), null) : null,
     safe(listBusinesses(m.id), []),
   ]);
-  const rows = (tab === "quotes" ? quo?.rows : inv?.rows)?.slice(0, 5) ?? [];
+  const rows = (tab === "quotes" ? quo?.rows : inv?.rows)?.slice(0, 3) ?? [];
   const failed = invoicing && (tab === "quotes" ? !quo : !inv);
   const live = bizs.filter((b) => !b.archivedAt);
   const tools = [
