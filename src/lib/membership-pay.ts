@@ -45,6 +45,9 @@ export async function offerFor(m: M, plan: Plan): Promise<Offer | null> {
 
 export type StartResult = { error: string } | { sessionId: string; orderId: string; mode: CfMode } | { done: string } | { formUrl: string };
 
+/** Order IDs carry 64 random bits, so one member's order cannot be guessed from another's. */
+const newOrderId = () => `BECCI-MEM-${Date.now()}-${randomBytes(8).toString("hex")}`;
+
 export async function startCheckout(member: M & { name: string; mobile: string; email: string }, categoryId: number): Promise<StartResult> {
   const plan = (await memberPlans()).find((p) => p.id === categoryId);
   if (!plan) return { error: "That plan is not available." };
@@ -52,7 +55,7 @@ export async function startCheckout(member: M & { name: string; mobile: string; 
   if (!offer) return { error: "This plan is not open to you right now. Refresh the page to see your options." };
   const recent = await db.membershipOrder.count({ where: { memberId: member.id, createdAt: { gt: new Date(Date.now() - 3600_000) } } });
   if (recent >= 10) return { error: "Too many payment attempts in the last hour. Try again later." };
-  const orderId = `BECCI-MEM-${Date.now()}-${randomBytes(3).toString("hex")}`;
+  const orderId = newOrderId();
 
   // A full fee waiver needs no payment: activate straight away, with the waiver on record.
   if (offer.amount <= 0) {
@@ -74,6 +77,11 @@ type Buyer = M & { name: string; mobile: string; email: string };
 /** Creates the Cashfree order for an offer and returns the session for the browser. */
 async function openOrder(member: Buyer, offer: Offer, orderId: string, createdBy: string): Promise<StartResult> {
   if (!cashfreeReady()) return { error: "Online payment is not switched on yet. Please try again later, or contact BECCI support." };
+  // Production checkout only over https: the return and webhook URLs must not travel in clear text.
+  if (cfMode() === "production" && !site().startsWith("https://")) {
+    console.error("[cashfree] refused checkout: NEXT_PUBLIC_SITE_URL is not https in production");
+    return { error: "Online payment is not available right now. Please contact BECCI support." };
+  }
   const plan = offer.plan;
   const o = await db.membershipOrder.create({ data: { orderId, memberId: member.id, categoryId: plan.id, purpose: offer.purpose, amount: offer.amount, fee: offer.fee, createdBy } });
   try {
@@ -94,7 +102,6 @@ async function openOrder(member: Buyer, offer: Offer, orderId: string, createdBy
   }
 }
 const PURPOSE_NOTE: Record<Purpose, string> = { joining: "joining", renewal: "renewal", upgrade: "upgrade", upkeep: "annual maintenance", bizconnect: "annual fee" };
-const newOrderId = () => `BECCI-MEM-${Date.now()}-${randomBytes(3).toString("hex")}`;
 
 /* ---------- Associate maintenance and Biz Connect (membership policy §5.4, §6) ---------- */
 export type Extras = { upkeep: Offer | null; upkeepUntil: Date | null; upkeepWaived: boolean; upkeepFee: number; biz: Offer | null };

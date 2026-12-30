@@ -60,9 +60,16 @@ export function createOrder(o: { orderId: string; amount: number; customer: { id
 export const fetchOrder = (orderId: string) => call<CfOrder>("GET", `/orders/${encodeURIComponent(orderId)}`);
 export const fetchPayments = (orderId: string) => call<CfPayment[]>("GET", `/orders/${encodeURIComponent(orderId)}/payments`);
 
-/** Webhook signature: base64(HMAC-SHA256(timestamp + rawBody, secret)), compared in constant time. */
-export function verifyWebhook(timestamp: string | null, rawBody: string, signature: string | null, secret = process.env.CASHFREE_SECRET_KEY ?? "") {
+/** Webhooks older (or further ahead) than this are refused, so a captured delivery cannot be replayed later. */
+export const WEBHOOK_MAX_AGE_MS = 5 * 60_000;
+
+/** Webhook signature: base64(HMAC-SHA256(timestamp + rawBody, secret)), compared in constant time, within the age window. */
+export function verifyWebhook(timestamp: string | null, rawBody: string, signature: string | null, secret = process.env.CASHFREE_SECRET_KEY ?? "", now = Date.now()) {
   if (!timestamp || !signature || !secret) return false;
+  const t = Number(timestamp);
+  if (!Number.isFinite(t) || t <= 0) return false;
+  const ms = t < 1e12 ? t * 1000 : t; // Cashfree sends milliseconds; accept seconds too
+  if (Math.abs(now - ms) > WEBHOOK_MAX_AGE_MS) return false;
   const expected = Buffer.from(createHmac("sha256", secret).update(timestamp + rawBody).digest("base64"));
   const got = Buffer.from(signature);
   return expected.length === got.length && timingSafeEqual(expected, got);

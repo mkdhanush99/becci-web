@@ -109,6 +109,13 @@ const SDK_STUB = `window.Cashfree=function(){return{checkout:function(o){if(wind
   const bad = await fetch(`${B}/api/payments/cashfree`, { method: "POST", headers: { "content-type": "application/json", "x-webhook-timestamp": ts, "x-webhook-signature": "bad" }, body });
   ok(bad.status === 401, `unsigned webhook accepted: ${bad.status}`);
   ok((await db.member.findUnique({ where: { id: m2.id } })).status === "APPROVED", "unsigned webhook changed the membership");
+  // Replay window: a correctly signed delivery with a 10-minute-old timestamp is refused.
+  const oldTs = String(Math.floor(Date.now() / 1000) - 600);
+  const oldSig = createHmac("sha256", "cf_test_secret").update(oldTs + body).digest("base64");
+  const stale = await fetch(`${B}/api/payments/cashfree`, { method: "POST", headers: { "content-type": "application/json", "x-webhook-timestamp": oldTs, "x-webhook-signature": oldSig }, body });
+  ok(stale.status === 401, `stale (replayed) webhook accepted: ${stale.status}`);
+  ok((await db.member.findUnique({ where: { id: m2.id } })).status === "APPROVED", "stale webhook changed the membership");
+  ok(/^BECCI-MEM-\d+-[0-9a-f]{16}$/.test(o2.orderId), `order id not 64-bit random: ${o2.orderId}`);
   const sig = createHmac("sha256", "cf_test_secret").update(ts + body).digest("base64");
   const good = await fetch(`${B}/api/payments/cashfree`, { method: "POST", headers: { "content-type": "application/json", "x-webhook-timestamp": ts, "x-webhook-signature": sig }, body });
   ok(good.status === 200, `signed webhook rejected: ${good.status}`);
