@@ -283,7 +283,7 @@ function section(w: Writer, k: PassportSectionKey, v: PassportView) {
 export type PdfResult = { bytes: Uint8Array; pages: number };
 
 /** Render an already-filtered PassportView. `version` is the snapshot number shown in the footer. */
-export async function renderPassportPdf(view: PassportView, opts: { version: number; at?: Date }): Promise<PdfResult> {
+export async function renderPassportPdf(view: PassportView, opts: { version: number; at?: Date; joinUrl?: string }): Promise<PdfResult> {
   const doc = await PDFDocument.create();
   const at = opts.at ?? new Date();
   doc.setTitle(`${view.person.name} — BECCI Digital Passport`);
@@ -308,6 +308,8 @@ export async function renderPassportPdf(view: PassportView, opts: { version: num
     const pg = `Page ${i + 1} of ${n}`;
     w.text(pg, W - 48 - w.width(pg, a.fonts.sans, 6.5), 40, a.fonts.sans, 6.5, col, p);
     w.text(notice, 48, 28, a.fonts.sans, 6, col, p);
+    // For readers who are not members yet: where to register (the owner's invite link, so the join is credited).
+    if (opts.joinUrl) w.text(`Not a BECCI member yet? Register free: ${opts.joinUrl.replace(/^https?:\/\//, "")}`, 48, 16, a.fonts.sans, 6.5, dark ? C.gold : C.accent, p);
   });
   return { bytes: await doc.save(), pages: n };
 }

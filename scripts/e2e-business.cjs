@@ -60,7 +60,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await shot('G5-desktop');
   await save(); await p.waitForURL('**/description?setup=1');
 
-  await save(); await p.getByText('Write a short description').first().waitFor();
+  // Description is optional: the page saves empty, but we fill it here to reach 100% later.
   await p.fill('#shortDesc', 'Homemade Andhra pickles and podis, made in small batches.');
   await p.fill('#fullDesc', 'Started in 2019 from our home kitchen. We make 12 traditional pickles and podis using family recipes.'); await shot('G6-desktop');
   await save(); await p.waitForURL('**/onboarding/presence'); // setup continues to the next journey step

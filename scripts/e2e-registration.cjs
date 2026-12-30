@@ -169,7 +169,8 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     try { await p.waitForURL('**/register/complete', { timeout: 15000 }); } catch (e) { await p.screenshot({ path: `${out}/${name}-stuck.png`, fullPage: true }); console.log('URL', p.url(), errs.join(' | ').slice(0, 500)); throw e; }
     await p.getByText('Thank you for registering with BECCI. Proceed to complete your profile.').waitFor({ timeout: 8000 });
     const m = await db.member.findUnique({ where: { mobile } });
-    assert(m.status === 'TEMPORARY' && m.tempNo && !m.appRef && !m.submittedAt, `registration is not a membership application (${m.status} ${m.appRef})`);
+    // No review step: a verified mobile approves the application at once. Membership starts only after payment.
+    assert(m.status === 'APPROVED' && m.tempNo && /^BECCI-APP-\d{4}-\d{6}$/.test(m.appRef ?? '') && !m.memberNo, `registration not approved automatically (${m.status} ${m.appRef} ${m.memberNo})`);
     const main = full ? 'professional' : 'student';
     assert(m.name === 'Lakshmi Murthy' && m.email === '' && m.dob === '1990-08-05' && m.profession === main, 'member fields');
     const data = JSON.parse(m.data); const reg = data.reg;
@@ -194,9 +195,10 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.locator('[data-complete-profile]').click();
     await p.waitForURL(`**/onboarding/${main}`);
 
-    // 7 · upgrade membership
+    // 7 · already approved: /apply shows the status and the next step is to choose a plan and pay
     await p.goto(`${B}/apply`);
-    await p.getByRole('heading', { name: 'Upgrade to BECCI membership' }).waitFor();
+    await p.getByRole('heading', { name: 'Membership status' }).waitFor();
+    await p.getByRole('link', { name: 'Choose a plan and pay' }).first().waitFor();
     await p.screenshot({ path: `${out}/${name}-M7.png`, fullPage: true }); await noH('apply');
     console.log(name, 'OK', errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no console errors');
     await ctx.close();

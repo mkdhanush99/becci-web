@@ -45,8 +45,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await share.getByRole('button', { name: 'Copy link' }).first().click(); await p.getByText('Link copied').waitFor();
   ok((await p.evaluate(() => navigator.clipboard.readText())).endsWith(`/p/${slug}`), 'clipboard');
   await shot('S4-share-desktop');
-  await share.getByText('Allow public PDF download').click(); await p.getByText('Visitors can download a PDF').waitFor();
-  ok((await db.passport.findFirst({ where: { memberId: owner.id } })).publicPdf === true, 'publicPdf on');
+  // Share as PDF: the owner's PDF (public view) carries the register link for non-members.
+  await share.getByRole('button', { name: 'Share as PDF' }).waitFor();
+  const own = await p.request.get(`${B}/api/passport/pdf?view=public`);
+  ok(own.status() === 200 && (await own.body()).subarray(0, 4).toString() === '%PDF', 'owner share pdf');
 
   // S5 QR from the share dialog
   await share.getByRole('button', { name: 'Show QR' }).click();
@@ -58,7 +60,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await qr.getByRole('button', { name: 'Done' }).click();
   console.log('S0/S4/S5 OK');
 
-  // Public page as visitor; Save PDF visible because public PDF is on
+  // Public page as visitor: PDF always available for a live Passport, and a register link for non-members
   const anonCtx = await b.newContext({ viewport: { width: 1440, height: 1024 } }); const a = await anonCtx.newPage();
   a.on('pageerror', (e) => errs.push(e.message));
   await a.goto(`${B}/p/${slug}`);
@@ -66,7 +68,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const html = await a.content();
   ok(!/9876500011|aadhaar|date of birth|community certificate/i.test(html), 'sensitive data on public page');
   ok(/noindex/.test(html), 'robots noindex');
-  await a.getByRole('link', { name: 'Save PDF' }).waitFor();
+  await a.getByRole('button', { name: 'Share PDF' }).waitFor();
+  const joinHref = await a.locator('[data-join-cta] a').getAttribute('href');
+  ok(/^\/r\/[a-z0-9]{5,12}$/.test(joinHref || ''), `register link for visitors: ${joinHref}`);
+  ok((await a.request.get(`${B}${joinHref}`)).status() === 200, 'register link opens');
   await shot('S2-public-1440', a);
   const vpdf = await anonCtx.request.get(`${B}/p/${slug}/pdf`);
   ok(vpdf.status() === 200 && (await vpdf.body()).subarray(0, 4).toString() === '%PDF', 'visitor pdf');
@@ -140,10 +145,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await p.getByRole('listitem').filter({ hasText: 'Who can see it' }).getByRole('button', { name: 'Change' }).click();
   await p.getByText('Anyone with the link or QR', { exact: true }).click(); await p.getByText('Anyone with the link can open your Passport').waitFor();
 
-  // Public PDF off → visitor PDF 404
+  // Signed-in members do not see the register link.
+  { const mp = await ctx.newPage(); await mp.goto(`${B}/p/${slug}`); ok((await mp.locator('[data-join-cta]').count()) === 0, 'no register link for members'); await mp.close(); }
   await p.getByRole('button', { name: 'Share', exact: true }).click();
-  await p.getByRole('dialog', { name: 'Share your Passport' }).getByText('Allow public PDF download').click(); await p.getByText('Public PDF download turned off').waitFor();
-  ok((await anonCtx.request.get(`${B}/p/${slug}/pdf`)).status() === 404, 'visitor pdf when off');
 
   // Regenerate link (destructive confirm) → old link not available
   await p.getByRole('dialog', { name: 'Share your Passport' }).getByRole('button', { name: 'Regenerate link…' }).click();

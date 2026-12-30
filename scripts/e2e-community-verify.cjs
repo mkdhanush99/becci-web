@@ -1,6 +1,5 @@
-// Community declaration + verification (Phase B), desktop and mobile:
-// member declares + uploads certificate -> officer: under review -> info required (reason) -> member resubmits ->
-// officer verifies. Moderator and auditor cannot decide or open the certificate; anonymous gets 403 on the doc route.
+// Community declaration (Phase B), desktop and mobile: the member declares a community on the verify step; no
+// certificate is asked for and no verification record is opened.
 // Official-list import: non-government source refused; check-only writes nothing.
 // Needs the app on :3000 with QUICK_LOGIN containing:
 //   cvoff|cvpass1|membership_officer,cvmod|cvpass2|moderator,cvaud|cvpass3|auditor,cvsup|cvpass4|super_admin,
@@ -38,71 +37,12 @@ const until = async (f, m, t = 30000) => { const end = Date.now() + t; while (Da
     await mp.getByText("Community saved").waitFor();
     ok(await db.communityVerification.count({ where: { memberId: mem.id } }) === 0, "declaration alone created a verification record");
     ok(JSON.parse((await db.member.findUnique({ where: { id: mem.id } })).data).reg.communityDeclaration?.basis === "self-declared", "declaration not recorded");
-    // Upload certificate -> pending request.
-    await mp.waitForLoadState('networkidle'); await form.locator('input[type=file]').first().setInputFiles("scripts/e2e-fixture.pdf"); await form.getByText("Uploaded · tap to replace").waitFor();
-    await form.getByRole("button", { name: /Save community|Update/ }).click();
-    await until(async () => await db.communityVerification.count({ where: { memberId: mem.id } }), "certificate save did not open a request");
-    await mp.goto(`${B}/onboarding/verify`);
-    let cv = await db.communityVerification.findFirst({ where: { memberId: mem.id } });
-    ok(cv && cv.status === "pending" && /^CV-\d{4}-\d{6}$/.test(cv.ref), "no pending verification request");
-    await mp.locator("[data-community-status]").waitFor(); ok((await mp.locator("[data-cv-status]").textContent()).includes("Pending verification"), "member does not see Pending");
-    await mp.screenshot({ path: `${out}/${name}-member-pending.png`, fullPage: true });
-
-    // Moderator and auditor: no decision, doc 403.
-    for (const [u, pw] of [["cvmod", "cvpass2"], ["cvaud", "cvpass3"]]) {
-      const p = await quick(u, pw, vp);
-      const r = await p.goto(`${B}/admin/community-verify/${cv.id}`);
-      ok(!(await p.locator("[data-cv-decision]").count()), `${u} sees the decision form`);
-      const d = await p.request.get(`${B}/api/community-verify/${cv.id}/doc`); ok(d.status() === 403, `${u} doc status ${d.status()}`);
-      await p.context().close();
-    }
-    const anon = await (await b.newContext()).request.get(`${B}/api/community-verify/${cv.id}/doc`); ok(anon.status() === 403, "anonymous doc not 403");
-
-    // Officer: queue -> under review -> info required (needs reason).
-    const op = await quick("cvoff", "cvpass1", vp); global.__op = op; const oerrs = []; op.on("pageerror", (e) => oerrs.push(e.message));
-    await op.goto(`${B}/admin/community-verify`); await op.locator(`[data-cv-row="${cv.ref}"]`).waitFor();
-    await op.screenshot({ path: `${out}/${name}-queue.png`, fullPage: true });
-    await op.getByRole("link", { name: cv.ref }).click(); await op.waitForURL(`**/admin/community-verify/${cv.id}`);
-    ok((await op.locator("[data-cv-source]").textContent()).length > 1, "no list source shown");
-    const doc = await op.request.get(`${B}/api/community-verify/${cv.id}/doc`); ok(doc.status() === 200 && doc.headers()["content-type"] === "application/pdf", "officer cannot open certificate");
-    ok(await db.auditLog.count({ where: { action: "community_verification:view_doc", target: cv.ref } }) > 0, "doc view not audited");
-    await op.waitForLoadState('networkidle'); await op.locator('[data-move="under_review"]').check(); await op.getByRole("button", { name: "Save decision" }).click();
-    await op.waitForURL("**done=under_review");
-    await op.waitForLoadState('networkidle'); await op.locator('[data-move="info_required"]').check(); await op.getByRole("button", { name: "Save decision" }).click();
-    await op.getByRole("alert").filter({ hasText: "Write what the member needs" }).waitFor();
-    await op.waitForLoadState('networkidle'); await op.locator('[data-move="info_required"]').check(); await op.fill("#cv-note", "The certificate is cut off at the bottom. Upload the full page.");
-    await op.getByRole("button", { name: "Save decision" }).click(); await op.waitForURL("**done=info_required");
-    await op.screenshot({ path: `${out}/${name}-officer-info.png`, fullPage: true });
-    // Disallowed move straight to verified from info_required is not offered.
-    ok(!(await op.locator('[data-move="verified"]').count()), "verified offered from info_required");
-
-    // Member sees the reason, resubmits.
-    await mp.goto(`${B}/onboarding/verify`); await mp.getByText("cut off at the bottom").waitFor();
-    ok((await mp.locator("[data-cv-status]").textContent()).includes("Additional information required"), "member status not info_required");
-    ok(await mp.locator('[data-verify-item="Community certificate"]').getAttribute("data-selected") === "false", "step shows Done while information is required");
-    ok(await db.notification.count({ where: { memberId: mem.id, title: { contains: "Additional information required" } } }) === 1, "member not notified");
-    await mp.screenshot({ path: `${out}/${name}-member-info.png`, fullPage: true });
-    await mp.waitForLoadState('networkidle'); await form.locator('input[type=file]').first().setInputFiles("scripts/e2e-fixture.pdf"); await form.getByText("Uploaded · tap to replace").waitFor();
-    await form.getByRole("button", { name: /Save community|Update/ }).click();
-    await until(async () => (await db.communityVerification.findUnique({ where: { id: cv.id } })).status === "pending", "resubmit did not return to pending");
-    cv = await db.communityVerification.findUnique({ where: { id: cv.id } }); ok(cv.status === "pending", `after resubmit status ${cv.status}`);
-    ok(await db.communityVerification.count({ where: { memberId: mem.id } }) === 1, "resubmit opened a second record");
-
-    // Officer verifies (needs the comparison tick).
-    await op.goto(`${B}/admin/community-verify/${cv.id}`);
-    await op.waitForLoadState('networkidle'); await op.locator('[data-move="verified"]').check(); await op.getByRole("button", { name: "Save decision" }).click();
-    await op.getByRole("alert").filter({ hasText: "Confirm that you compared" }).waitFor();
-    await op.waitForLoadState('networkidle'); await op.locator('[data-move="verified"]').check(); await op.getByLabel(/I compared the certificate/).check();
-    await op.getByRole("button", { name: "Save decision" }).click(); await op.waitForURL("**done=verified");
-    await op.locator("[data-cv-history] li").nth(4).waitFor(); const hist = await op.locator("[data-cv-history] li").count(); ok(hist === 5, `history has ${hist} events, expected 5`);
-    await op.screenshot({ path: `${out}/${name}-officer-verified.png`, fullPage: true });
-    // Member record shows the status (status only, not the community).
-    await op.goto(`${B}/admin/members/${mem.id}?tab=profile`); await op.getByText(`Verified · ${cv.ref}`).waitFor({ state: "attached" }); // record page is large-screen only on phones
-    await mp.goto(`${B}/onboarding/verify`); ok((await mp.locator("[data-cv-status]").textContent()).includes("Verified"), "member does not see Verified");
-    for (const a of ["community_verification:submit", "community_verification:under_review", "community_verification:info_required", "community_verification:resubmit", "community_verification:verified"])
-      ok(await db.auditLog.count({ where: { action: a, target: cv.ref } }) === 1, `audit ${a} missing`);
-    ok(!errs.length && !oerrs.length, `page errors: ${[...errs, ...oerrs].join(" | ")}`);
-    await op.context().close(); await mp.context().close();
+    // No certificate upload any more: the step has no file input and completes on the declaration alone.
+    ok(await form.locator("input[type=file]").count() === 0, "certificate upload still on the verify step");
+    await mp.goto(`${B}/onboarding/verify`); await mp.getByText("No certificate is needed.", { exact: false }).waitFor();
+    await mp.screenshot({ path: `${out}/${name}-member-declared.png`, fullPage: true });
+    ok(!errs.length, `page errors: ${errs.join(" | ")}`);
+    await mp.context().close();
     console.log(`${name} OK`);
   }
 

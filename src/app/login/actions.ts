@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { autoApprove } from "@/lib/auto-approve";
 import { db } from "@/lib/db";
 import { statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
@@ -37,12 +38,12 @@ export async function verifyOtp(_: string | null, fd: FormData) {
     if (reg._unified) {
       const appRef = `BECCI-APP-${new Date().getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
       await db.member.update({ where: { id: m.id }, data: { status: "SUBMITTED", tempNo, appRef, submittedAt: new Date() } });
-      await statusEmail(m, "SUBMITTED");
-      await notify(m.id, `Application received · ${fmtTemp(tempNo)}`, "Your membership application is in review. We'll notify you of every update.", "/app");
+      await autoApprove(m.id, ["SUBMITTED"]);
     } else {
       await db.member.update({ where: { id: m.id }, data: { status: "TEMPORARY", tempNo } });
       await statusEmail(m, "TEMPORARY");
       await notify(m.id, `Temporary registration ID: ${fmtTemp(tempNo)}`, "Phase 1 completed. Continue to Phase 2 when you're ready.", "/app/register");
+      await autoApprove(m.id, ["TEMPORARY"]);
     }
     await startSession(m.id);
     redirect("/join/welcome");

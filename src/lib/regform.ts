@@ -171,7 +171,6 @@ const PHASE2: Step[] = [
     { name: "hbIncome", label: "Approximate monthly income (optional)", type: "text", half: true, showIf: homeBiz },
     { name: "hbPeople", label: "Number of people involved", type: "number", half: true, showIf: homeBiz },
     { name: "hbRegistered", label: "Business registration status", type: "select", options: ["Registered", "Not registered", "Applied"], half: true, showIf: homeBiz },
-    { name: "hbUdyam", label: "Udyam registration status", type: "select", options: ["Yes", "No", "Applied"], half: true, showIf: homeBiz },
     { name: "hbLocation", label: "Business location", type: "text", half: true, showIf: homeBiz },
     { name: "hbBank", label: "Bank account available for business?", type: "radio", options: YES_NO, half: true, showIf: homeBiz },
   ] },
@@ -190,7 +189,6 @@ const PHASE2: Step[] = [
     { name: "selfWorkers", label: "Number of assistants / workers", type: "number", half: true },
     { name: "selfIncome", label: "Approximate annual income (optional)", type: "text", half: true },
     { name: "selfLocation", label: "Work location", type: "text", half: true },
-    { name: "selfUdyam", label: "Udyam registration status", type: "select", options: ["Yes", "No", "Applied"], half: true },
     { name: "selfGst", label: "GST registration status", type: "select", options: ["Yes", "No", "Not applicable"], half: true },
   ] },
   { key: "self_help", phase: 2, title: "Assistance required", intro: "Select everything BECCI can help you with.", showIf: prof("Self-employed"), fields: [
@@ -226,8 +224,6 @@ const PHASE2: Step[] = [
       help: "Company details and directors are fetched from the MCA register." },
     { name: "hasGst", label: "Is the business registered under GST?", type: "radio", options: ["Yes", "No"], required: true, showIf: (v) => !!v.constitution && !COMPANY.includes(String(v.constitution)) && v.constitution !== "Unregistered business" },
     { name: "gstin", label: "GSTIN", type: "verifyGst", required: true, showIf: (v) => v.hasGst === "Yes" && !COMPANY.includes(String(v.constitution)) },
-    { name: "hasUdyam", label: "Do you have an Udyam Registration?", type: "radio", options: ["Yes", "No", "Applied For"], required: true, showIf: (v) => v.constitution === "Unregistered business" || v.hasGst === "No" },
-    { name: "udyam", label: "Udyam registration number", type: "verifyUdyam", required: true, showIf: (v) => v.hasUdyam === "Yes" && (v.constitution === "Unregistered business" || v.hasGst === "No") },
   ] },
   { key: "biz_basic", phase: 2, scope: "business", title: "E1 · Basic business information", intro: "Details of the enterprise.", showIf: isBusinessFlow, fields: [
     { name: "name", label: "Enterprise / business name", type: "text", required: true, half: true },

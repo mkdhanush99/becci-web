@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { autoApprove } from "@/lib/auto-approve";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { nextNumber } from "@/lib/counter";
@@ -51,6 +52,6 @@ export async function submitReg(values: V): Promise<string | null> {
   await db.member.update({ where: { id: m.id }, data: { appRef, status: "SUBMITTED", statusNote: "", submittedAt: m.submittedAt ?? new Date(), data: JSON.stringify({ ...d, ...flatten(reg), reg }) } });
   await audit(m.id, resubmit ? "application:resubmit" : "application:submit", `${appRef} (${m.id})`);
   await statusEmail(m, "SUBMITTED");
-  await notify(m.id, `Application submitted: ${appRef}`, "We'll notify you as it is reviewed.", "/app");
+  if (!(await autoApprove(m.id, ["SUBMITTED"]))) await notify(m.id, `Application submitted: ${appRef}`, "We'll notify you as it is reviewed.", "/app");
   redirect("/app/submitted");
 }

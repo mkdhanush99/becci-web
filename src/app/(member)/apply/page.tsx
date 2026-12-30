@@ -15,9 +15,9 @@ import { PlanCards } from "../upgrade/PlanCards";
 export const metadata: Metadata = { title: "Upgrade membership" };
 
 const STAGES: [IconName, string, string][] = [
-  ["file-text", "You apply", "Your registration details and documents go to the BECCI Secretariat."],
-  ["search", "Secretariat review", "BECCI checks your details and may ask for clarification."],
-  ["check-circle", "Approval and payment", "Once approved, you choose your plan and pay online."],
+  ["file-text", "You apply", "Confirm your registration details."],
+  ["check-circle", "Approved automatically", "No review: your application is approved straight away."],
+  ["check-circle", "Choose a plan and pay", "Pick your plan and pay online."],
   ["id-card", "Active member", "Your membership number is issued and member services open."],
 ];
 const GETS = ["Listing in the BECCI member directory", "Referrals, requirements and partnership exchange", "GST invoicing with UPI payment links", "Chapter meetings, events and 1:1 meetings", "Opportunities and government scheme matching"];
@@ -48,7 +48,7 @@ export default async function ApplyPage() {
     ];
     const primary = j.membership === "action" ? { href: "/app", label: "Update application" } : j.membership === "approved" ? { href: "/upgrade", label: "Choose a plan and pay" } : null;
     return (
-      <MemberPage crumb="Dashboard" back="/dashboard" title="Membership status" lead="Your BECCI membership application and where it is in review." wide>
+      <MemberPage crumb="Dashboard" back="/dashboard" title="Membership status" lead="Your BECCI membership application and where it stands." wide>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-10">
           <Card className="flex flex-col gap-5 p-5 sm:p-6" as="section" aria-labelledby="status-h" data-apply-status>
             <div className="flex flex-col gap-2">

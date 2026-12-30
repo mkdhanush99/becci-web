@@ -1,5 +1,6 @@
 import "server-only";
 import { avatarUrl } from "./avatar";
+import { myRefCode, refLink, site as refSite } from "./member-referral";
 // Digital Passport data service (M11). Pages read data only through these functions.
 // All privacy filtering happens here (via passport-filter) before data reaches any component.
 import { randomBytes } from "node:crypto";
@@ -167,7 +168,7 @@ export async function ownerPassportPdf(as: Audience, record: boolean) {
   const at = new Date();
   const version = record ? p.pdfVersion + 1 : Math.max(1, p.pdfVersion);
   const { view } = await assemble(me, p, as);
-  const pdf = await renderPassportPdf({ ...view, generatedAt: at.toISOString() }, { version, at });
+  const pdf = await renderPassportPdf({ ...view, generatedAt: at.toISOString() }, { version, at, joinUrl: await joinLink(me.id) });
   if (record) {
     await db.passport.update({ where: { id: p.id }, data: { lastPdfAt: at, pdfPages: pdf.pages, pdfVersion: version } });
     await audit(me.id, "passport.pdf_generated", `passport ${p.id} v${version} ${as}`);
@@ -175,22 +176,27 @@ export async function ownerPassportPdf(as: Audience, record: boolean) {
   return { ...pdf, filename: pdfName(p.slug), version };
 }
 
-/** Visitor PDF: only when the owner allowed public PDF download and the Passport is open to this viewer. */
+/** The owner's invite link for "Register as a BECCI member" (falls back to the register page). */
+export async function joinLink(memberId: string) {
+  try { return refLink(await myRefCode(memberId)); } catch { return `${refSite()}/register`; }
+}
+
+/** Visitor PDF: any live Passport open to this viewer. It is rendered from the same filtered view as the page. */
 export async function visitorPassportPdf(slug: string) {
   if (!/^[a-z0-9-]{3,60}$/.test(slug)) return null;
   const p = await db.passport.findUnique({ where: { slug } });
-  if (!p?.publicPdf) return null;
+  if (!p) return null;
   const r = await getPassportView(slug);
   if (r.kind !== "view" || (r.owner && r.view.status !== "live")) return null;
   const at = new Date();
-  const pdf = await renderPassportPdf({ ...r.view, generatedAt: at.toISOString() }, { version: Math.max(1, p.pdfVersion), at });
+  const pdf = await renderPassportPdf({ ...r.view, generatedAt: at.toISOString() }, { version: Math.max(1, p.pdfVersion), at, joinUrl: await joinLink(p.memberId) });
   return { ...pdf, filename: pdfName(p.slug) };
 }
 
 /** Whether a visitor may download a PDF of this Passport (S2 "Save PDF"). */
 export async function publicPdfAllowed(slug: string) {
-  const p = await db.passport.findUnique({ where: { slug }, select: { publicPdf: true } });
-  return !!p?.publicPdf;
+  // Every live Passport can be saved and shared as a PDF (same fields as the page).
+  return !!(await db.passport.findUnique({ where: { slug }, select: { id: true } }));
 }
 
 /** S1 live preview: both filtered views with every section present (on/off and order are applied client-side). */

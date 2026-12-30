@@ -203,8 +203,7 @@ export async function saveDescription(id: string, setup: boolean, _: FormState, 
   const shortDesc = clean(fd.get("shortDesc"), 160);
   const fullDesc = String(fd.get("fullDesc") ?? "").trim().slice(0, 1500);
   const errors: Record<string, string> = {};
-  if (shortDesc.length < 10) errors.shortDesc = "Write a short description of at least 10 characters.";
-  if (fullDesc.length < 30) errors.fullDesc = "Write a full description of at least 30 characters.";
+  // Optional (both may stay empty).
   if (Object.keys(errors).length) return { errors, values: echo(fd) };
   await save(id, me, { ...b.d, shortDesc, fullDesc });
   after(id, "description", setup);

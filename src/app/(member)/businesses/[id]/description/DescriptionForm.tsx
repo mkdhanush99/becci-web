@@ -7,7 +7,7 @@ import { saveDescription, type FormState } from "../../actions";
 function Area({ id, label, max, rows, value, set, note, error }: { id: string; label: string; max: number; rows: number; value: string; set: (s: string) => void; note?: string; error?: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex"><label htmlFor={id} className="t-label-m flex-1 text-text-primary">{label}</label><span className="t-caption text-text-secondary">Required</span></div>
+      <div className="flex"><label htmlFor={id} className="t-label-m flex-1 text-text-primary">{label}</label><span className="t-caption text-text-secondary">Optional</span></div>
       <textarea id={id} name={id} rows={rows} maxLength={max} value={value} onChange={(e) => set(e.target.value)} aria-invalid={!!error || undefined}
         aria-describedby={`${id}-count`} className={cx(inputClass(!!error), "resize-y")} />
       {error && <p className="t-caption flex items-center gap-1 text-status-error"><Icon name="alert-circle" size={16} />{error}</p>}

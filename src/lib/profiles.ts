@@ -20,7 +20,6 @@ export type PSchema = { role: RoleKey; label: string; steps: PStep[] };
 const YEARS = ["Less than 1 year", "1–2 years", "2–5 years", "5–10 years", "10+ years"];
 const QUAL = ["School (up to Class 10)", "Intermediate / Class 12", "Diploma / ITI", "Undergraduate degree", "Postgraduate degree", "Doctorate", "Other"];
 const SUPPORT = ["Skills training", "Finance and loans guidance", "Government schemes", "Market linkage", "Mentoring", "Business registration", "Digital and online selling", "Childcare-friendly programmes"];
-const PRO_ASP = ["Grow my client base", "Start my own firm", "Hire and build a team", "Get certified", "Mentoring", "Government schemes", "Export or new markets", "Collaborate with BECCI members"];
 
 const proSteps = (craft: boolean): PStep[] => [
   { key: "identity", nav: craft ? "Your craft" : "Your practice", title: craft ? "Your craft" : "Your profession", lead: craft ? undefined : "Tell us what you practise. Detailed services go in your catalogue later.", fields: [
@@ -32,10 +31,6 @@ const proSteps = (craft: boolean): PStep[] => [
   ] },
   { key: "services", nav: craft ? "Products and methods" : "Services", title: "Services and products you offer", lead: "Add the main ones. Detailed items with prices go in your catalogue.", fields: [
     { k: "services", type: "list", label: "Main services or products", placeholder: craft ? "e.g. Ikat sarees" : "e.g. GST registration and returns", max: 8 },
-  ] },
-  { key: "aspirations", nav: "Aspirations", title: "Where do you want to go next?", fields: [
-    { k: "aspirations", type: "chips", label: "Pick any that apply", options: PRO_ASP },
-    { k: "plan", type: "textarea", label: "Anything specific in mind?", max: 300, vis: "private" },
   ] },
 ];
 

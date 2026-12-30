@@ -1,5 +1,6 @@
 "use server";
 import { dobProblem } from "@/lib/dob";
+import { autoApprove } from "@/lib/auto-approve";
 import { getOff } from "@/lib/visibility-server";
 import { onboardingAfter } from "@/lib/visibility";
 // Flow (client spec, 7 steps): 1 basic registration (personal, address, caste, profession, contact) → 2 mobile OTP
@@ -208,6 +209,7 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
       await audit(m.id, "member.register", rid);
       await statusEmail({ ...m, tempNo }, "TEMPORARY");
       await claimInvitation(m);
+      await autoApprove(m.id, ["TEMPORARY"]); // no review: verified mobile = approved application
       if (m.referredBy) await notify(m.referredBy, `${m.name} joined BECCI through your invite link`, "They registered on the free tier.", "/refer");
       await notify(m.id, `Welcome to BECCI · ${rid}`, reg._quick ? "You are signed in. Browse the member directory and the Marketplace, and complete your profile when you are ready." : "Thank you for registering. Complete your profile next.", reg._quick ? "/dashboard" : profileHref(reg.profession));
     }

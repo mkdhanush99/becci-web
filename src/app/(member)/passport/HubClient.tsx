@@ -1,13 +1,14 @@
 "use client";
+import { SharePdfButton } from "@/design/SharePdfButton";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PassportHub } from "@/lib/passport-types";
-import { regeneratePassportLink, setPassportAudience, setPassportStatus, setPublicPdf } from "@/lib/passport-actions";
+import { regeneratePassportLink, setPassportAudience, setPassportStatus } from "@/lib/passport-actions";
 import { Button, Icon, StatusPill, TrustNote, btnClass, cx } from "@/design/ui";
 import { PageHead } from "@/design/page-head";
 import { MoreLink, RuledList, SectionTitle } from "@/design/register";
-import { Dialog, Radio, Toast, Toggle } from "@/design/interactive";
+import { Dialog, Radio, Toast } from "@/design/interactive";
 import { MiniPassport } from "@/design/passport/PassportDocument";
 import type { IconName } from "@/design/icon-data";
 
@@ -170,7 +171,8 @@ export function HubClient({ hub, completion, next, sharePrimary = true }: { hub:
             <Tile icon="qr-code" label="Show QR" onClick={() => setDialog("qr")} />
           </div>
           <p className="t-body-s text-text-secondary">Viewers see: {s.audience === "members" ? "BECCI-members view (sign-in required)" : "Public view"}</p>
-          <Toggle label="Allow public PDF download" checked={s.publicPdf} onChange={(on) => run(() => setPublicPdf(on), on ? "Visitors can download a PDF" : "Public PDF download turned off")} />
+          <SharePdfButton href="/api/passport/pdf?view=public" filename="becci-passport.pdf" title="My BECCI Digital Passport" label="Share as PDF" />
+          <p className="t-caption text-text-secondary">Visitors can also save your Passport as a PDF. It shows the same fields as the public view, with a link to register with BECCI.</p>
           <TrustNote>Anyone with this link sees only the fields you allowed for them. To stop old links and QR codes working, regenerate the link.</TrustNote>
           <button type="button" onClick={() => setDialog("regen")} className="t-label-m mx-auto flex min-h-11 items-center text-text-accent hover:underline">Regenerate link…</button>
         </div>

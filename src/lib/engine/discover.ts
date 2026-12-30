@@ -127,7 +127,7 @@ export async function curationProfile(memberId: string): Promise<CurationProfile
   const keywords = words(kwText).slice(0, 40);
   const nature = s("nature").toLowerCase(), kinds = biz.map((b) => b.kind);
   const supplies: CurationProfile["supplies"] = kinds.includes("both") || /manufacturing and trading/.test(nature) ? "both"
-    : kinds.includes("products") || /manufactur|trad/.test(nature) ? "goods" : kinds.includes("services") || /service/.test(nature) ? "services" : "";
+    : kinds.includes("products") || kinds.includes("trading") || /manufactur|trad/.test(nature) ? "goods" : kinds.includes("services") || /service/.test(nature) ? "services" : "";
   const msme = /^yes$/i.test(s("hasUdyam")) || !!s("udyam") || biz.some((b) => Object.keys(b.regs ?? {}).some((k) => /udyam/i.test(k)));
   const saved = await db.engineInteraction.findMany({ where: { memberId, OR: [{ saved: true }, { interest: "interested" }] }, select: { recordId: true }, take: 50 });
   const savedCats = saved.length ? (await db.engineRecord.findMany({ where: { id: { in: saved.map((x) => x.recordId) } }, select: { industry: true, procurement: true } })).flatMap((r) => [r.industry, r.procurement]) : [];

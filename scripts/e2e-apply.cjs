@@ -1,14 +1,17 @@
-// Step 7 · Upgrade membership. Registration is separate from admission: a member registered by e2e-registration.cjs is
-// TEMPORARY with no application reference, /apply offers the upgrade with the admin-managed categories, and applying
-// makes it SUBMITTED with a BECCI-APP reference and shows the status. Usage: node scripts/e2e-apply.cjs <outdir>
+// Step 7 · Upgrade membership for members registered before automatic approval (status TEMPORARY, no application
+// reference). /apply offers the admin-managed categories; applying approves at once (no review) with a BECCI-APP
+// reference and sends the member to choose a plan and pay. Usage: node scripts/e2e-apply.cjs <outdir>
 const { chromium } = require('playwright');
 const { PrismaClient } = require('@prisma/client');
 const db = new PrismaClient();
 (async () => {
   const out = process.argv[2] || '.';
-  const m0 = process.env.APPLY_MOBILE
+  // A legacy registrant: the latest e2e-registration member put back to TEMPORARY without an application.
+  const src = process.env.APPLY_MOBILE
     ? await db.member.findFirst({ where: { mobile: process.env.APPLY_MOBILE } })
-    : await db.member.findFirst({ where: { name: 'Lakshmi Murthy', status: 'TEMPORARY', role: 'member' }, orderBy: { createdAt: 'desc' } });
+    : await db.member.findFirst({ where: { name: 'Lakshmi Murthy', role: 'member', memberNo: null }, orderBy: { createdAt: 'desc' } });
+  if (!src) throw new Error('run e2e-registration.cjs first');
+  const m0 = await db.member.update({ where: { id: src.id }, data: { status: 'TEMPORARY', appRef: null, submittedAt: null, recognitionBasis: '', statusNote: '' } });
   if (m0?.status !== 'TEMPORARY' || m0.appRef) throw new Error(`expected a registered (TEMPORARY) member without an application, got ${m0?.status} ${m0?.appRef}`);
   const mobile = m0.mobile;
   const b = await chromium.launch();
@@ -32,9 +35,10 @@ const db = new PrismaClient();
   await p.getByText('Confirm the declaration', { exact: false }).waitFor().catch(async () => { if (p.url().endsWith('/apply') && await p.getByRole('heading', { name: 'Membership status' }).count()) throw new Error('applied without the declaration'); });
   await p.locator('input[name=declare]').check({ force: true });
   await p.getByRole('button', { name: 'Apply for membership' }).click();
-  await p.getByRole('heading', { name: 'Membership status' }).waitFor();
-  const m = await db.member.findUnique({ where: { mobile }, select: { status: true, appRef: true } });
-  if (m.status !== 'SUBMITTED' || !/^BECCI-APP-\d{4}-\d{6}$/.test(m.appRef ?? '')) throw new Error(`expected SUBMITTED after applying, got ${m.status} ${m.appRef}`);
+  await p.waitForURL('**/upgrade');
+  const m = await db.member.findUnique({ where: { mobile }, select: { status: true, appRef: true, memberNo: true } });
+  if (m.status !== 'APPROVED' || !/^BECCI-APP-\d{4}-\d{6}$/.test(m.appRef ?? '') || m.memberNo) throw new Error(`expected APPROVED (no review, not yet active) after applying, got ${m.status} ${m.appRef}`);
+  await p.goto('http://localhost:3000/apply');
   await p.locator('[data-apply-status]').getByText(m.appRef).waitFor();
   await p.locator('[data-stage="current"]').waitFor();
   await p.setViewportSize({ width: 390, height: 844 });

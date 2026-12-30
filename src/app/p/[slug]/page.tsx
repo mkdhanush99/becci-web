@@ -3,7 +3,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getMember } from "@/lib/auth";
-import { getPassportView, publicPdfAllowed } from "@/lib/passport";
+import { db } from "@/lib/db";
+import { getPassportView, joinLink, publicPdfAllowed } from "@/lib/passport";
+import { SharePdfButton } from "@/design/SharePdfButton";
 import { Icon } from "@/design/ui";
 import { ShareButton } from "@/design/ShareButton";
 import { MembersOnlyGate, NotAvailable, PassportFooter, PassportHeader, PassportSections, PublicShell as Shell } from "@/design/passport/PassportDocument";
@@ -30,6 +32,9 @@ export default async function PassportPage({ params, searchParams }: Props) {
   if (r.kind === "not-available") return <Shell signedIn={!!viewer}><NotAvailable /></Shell>;
   const v = r.view;
   const pdf = (await publicPdfAllowed(slug)) && v.status === "live";
+  // Visitors who are not signed in get a way to join, through the owner's invite link (credited to them).
+  const owner = viewer ? null : await db.passport.findUnique({ where: { slug }, select: { memberId: true } });
+  const join = owner ? (await joinLink(owner.memberId)).replace(/^https?:\/\/[^/]+/, "") : "/register";
 
   return (
     <Shell signedIn={!!viewer}>
@@ -60,11 +65,16 @@ export default async function PassportPage({ params, searchParams }: Props) {
               <Link href={v.enquiryHref} className="t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md bg-action-primary px-6 text-text-on-inverse hover:bg-action-primary-hover">Send an enquiry<Icon name="arrow-right" size={18} /></Link>
             </div>
           )}
+          {!viewer && (
+            <div className="flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-6" data-join-cta>
+              <h2 className="t-h3 text-text-primary">Not a BECCI member yet?</h2>
+              <p className="t-body-s text-text-secondary">Register free with your mobile number and create your own Digital Passport.</p>
+              <Link href={join} className="t-label-m inline-flex min-h-12 items-center justify-center gap-2 rounded-ds-md border border-border-strong bg-bg-surface px-6 text-text-primary hover:bg-bg-muted">Register as a BECCI member<Icon name="arrow-right" size={18} /></Link>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <ShareButton title={`${v.person.name} · BECCI Digital Passport`} url={v.url} label="Share link" />
-            {pdf
-              ? <a href={`/p/${slug}/pdf`} className="t-label-m inline-flex min-h-11 items-center justify-center gap-2 rounded-ds-md border border-border-strong bg-bg-surface px-4 text-text-primary hover:bg-bg-muted"><Icon name="download" size={18} />Save PDF</a>
-              : <span />}
+            {pdf ? <SharePdfButton href={`/p/${slug}/pdf`} filename={`becci-passport-${slug.replace(/-[a-z0-9]{6}$/, "")}.pdf`} title={`${v.person.name} · BECCI Digital Passport`} /> : <span />}
           </div>
           <div className="flex items-center gap-4 rounded-ds-lg border border-border-default bg-bg-surface p-4 lg:hidden">
             <div className="size-24 shrink-0 [&>svg]:size-full" role="img" aria-label="QR code for this Passport link" dangerouslySetInnerHTML={{ __html: v.qrSvg }} />

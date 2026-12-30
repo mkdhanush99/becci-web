@@ -12,7 +12,6 @@ import { currentRegistration } from "../../register/actions";
 import { onboardingDone } from "@/lib/journey";
 import { startOnboardingKyc } from "./actions";
 import { CommunityForm } from "./CommunityForm";
-import { CV_STATUS, CV_TONE, latestFor, type CvStatus } from "@/lib/community-verification";
 import { getOff } from "@/lib/visibility-server";
 import { railOff } from "@/lib/visibility";
 
@@ -52,15 +51,12 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
   const biz = roles.includes("business");
   const kyc = !!(reg.kyc?.verified || JSON.parse(r.member.data || "{}").kyc?.verified);
   const community = !!reg.communityId;
-  const certificate = !!reg.docs?.community_certificate;
   const businesses = biz ? await db.business.findMany({ where: { memberId: r.member.id, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }) : [];
   const kybRows = businesses.flatMap((b) => { const d = parseBiz(b.data); return VERIFIABLE.filter((k) => d.regs?.[k]).map((k) => ({ id: `${b.id}:${k}`, biz: b.name, name: label(k), verified: !!d.regs?.[k]?.verified })); });
   const kyb = kybRows.some((x) => x.verified);
   const dlError = sp.dl && DL_ERROR[sp.dl] ? DL_ERROR[sp.dl] : null;
   let n = 0;
   const railDone = await onboardingDone(r.member);
-  const cv = await latestFor(r.member.id);
-  const cvEvents = cv ? await db.communityVerificationEvent.findMany({ where: { verificationId: cv.id }, orderBy: { at: "asc" } }) : [];
   const allDone = community && (!biz || kyb);
 
   return (
@@ -87,16 +83,8 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
           </Step>
         )}
 
-        <Step n={++n} title={community ? "Community certificate" : "Community"} done={community && certificate && !(cv && (cv.status === "info_required" || cv.status === "rejected"))}>
-          <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-ds-md border border-border-default bg-border-default sm:grid-cols-3" data-community-status>
-            <div className="flex flex-col gap-1 bg-bg-surface px-3 py-2"><dt className="t-caption text-text-secondary">1 · Declared</dt><dd className="t-body-s text-text-primary">{community ? `${reg.communityId === "other" ? reg.communityOther : reg.communityName} (self-declared)` : "Not yet"}</dd></div>
-            <div className="flex flex-col gap-1 bg-bg-surface px-3 py-2"><dt className="t-caption text-text-secondary">2 · Certificate</dt><dd className="t-body-s text-text-primary">{certificate ? "Uploaded" : "Not uploaded"}</dd></div>
-            <div className="flex flex-col gap-1 bg-bg-surface px-3 py-2"><dt className="t-caption text-text-secondary">3 · BECCI verification</dt><dd data-cv-status={cv?.status ?? "none"}>{cv ? <StatusPill tone={CV_TONE[cv.status as CvStatus]}>{CV_STATUS[cv.status as CvStatus]}</StatusPill> : <span className="t-body-s text-text-secondary">Starts when you upload a certificate</span>}</dd></div>
-          </dl>
-          {cv?.status === "info_required" && <Alert tone="warning" title="BECCI needs more information">{cv.note} Upload a new certificate below and save to send it back for review.</Alert>}
-          {cv?.status === "rejected" && <Alert tone="error" title="Certificate not verified">{cv.note} You can upload a different certificate and save to ask again.</Alert>}
-          {cv && <p className="t-caption text-text-secondary">Reference {cv.ref} · {cvEvents.map((e) => `${CV_STATUS[e.status as CvStatus]} ${new Date(e.at).toLocaleDateString("en-IN")}`).join(" → ")}. Verification confirms your certificate only; each scheme still applies its own official eligibility rules.</p>}
-          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} hasCertificate={certificate} />
+        <Step n={++n} title="Community" done={community}>
+          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} />
         </Step>
 
         <Step n={++n} title="Aadhaar via DigiLocker (optional)" done={kyc}>
