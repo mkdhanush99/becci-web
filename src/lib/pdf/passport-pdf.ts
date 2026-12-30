@@ -78,9 +78,10 @@ export class Writer {
         if (line) lines.push(line);
         let w = word;
         while (this.width(w, f, size) > max) {
-          let i = w.length - 1;
-          while (i > 1 && this.width(w.slice(0, i), f, size) > max) i--;
-          lines.push(w.slice(0, i)); w = w.slice(i);
+          // Longest prefix that fits, by binary search: O(log n) measurements per line, not O(n).
+          let lo = 1, hi = w.length - 1;
+          while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (this.width(w.slice(0, mid), f, size) <= max) lo = mid; else hi = mid - 1; }
+          lines.push(w.slice(0, lo)); w = w.slice(lo);
         }
         line = w;
       }

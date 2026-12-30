@@ -54,7 +54,17 @@ export function testMobileCodeOk(mobile: string, code: string) {
   const fixed = (process.env.TEST_MOBILE_OTP || "").trim();
   return /^\d{6}$/.test(fixed) && isTestMobile(mobile) && code.trim() === fixed;
 }
+/** Hosts and the data folder of the live service: test codes never work against them, whatever APP_ENV says. */
+const LIVE_HOSTS = ["member.becci.in", "admin.becci.in", "becci.in", "www.becci.in"];
+const LIVE_DATA = "/becci-data/";
+function touchesLive() {
+  let host = "";
+  try { host = new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost").hostname.toLowerCase(); } catch { return true; }
+  const db = process.env.DATABASE_URL || "", up = process.env.UPLOAD_DIR || "";
+  return LIVE_HOSTS.includes(host) || db.includes(LIVE_DATA) || up.includes(LIVE_DATA);
+}
 export function testOtpEnabled() {
   if (process.env.APP_ENV === "production") return false;
+  if (touchesLive()) return false; // a staging build on the live domain or live data must never take 1234 / 000000
   return process.env.NODE_ENV === "development" || process.env.ALLOW_TEST_OTP === "true";
 }

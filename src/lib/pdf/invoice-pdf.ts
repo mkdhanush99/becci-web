@@ -4,6 +4,7 @@ import "server-only";
 // HSN/SAC, description, quantity and unit, value, discount, taxable value, rate and amount of CGST/SGST/IGST,
 // reverse charge, signature line. Drafts carry a DRAFT watermark and no number.
 import { readFile } from "node:fs/promises";
+import { safePng } from "../image-check";
 import path from "node:path";
 import { PDFDocument, degrees, rgb, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { C, Writer, drawQr, loadAssets } from "./passport-pdf";
@@ -24,7 +25,8 @@ async function logo(doc: PDFDocument, memberId: string, docId: string): Promise<
   if (!d || !/^[a-f0-9]{32}\.(jpg|png)$/.test(d.file)) return null;
   try {
     const bytes = await readFile(path.join(UPLOAD_DIR, d.file));
-    return d.file.endsWith(".png") ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+    if (d.file.endsWith(".png")) return safePng(bytes, 2048, 4_200_000) ? await doc.embedPng(bytes) : null; // logo only; never decode a huge PNG
+    return await doc.embedJpg(bytes);
   } catch { return null; }
 }
 
