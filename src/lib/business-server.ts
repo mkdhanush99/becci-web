@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 // Business data access with ownership checks, and field encryption for registration numbers.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { db } from "./db";
@@ -32,7 +33,8 @@ export async function listBusinesses(memberId: string) {
   const rows = await db.business.findMany({ where: { memberId }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] });
   return rows.map((b) => ({ ...b, d: parseBiz(b.data) }));
 }
-export async function primaryBusiness(memberId: string): Promise<(BizRow & { d: BizData }) | null> {
+/** Memoised per server render (the dashboard asked for it 4 times per render); straight-through in actions and routes. */
+export const primaryBusiness = cache(async (memberId: string): Promise<(BizRow & { d: BizData }) | null> => {
   const b = await db.business.findFirst({ where: { memberId, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] });
   return b ? { ...b, d: parseBiz(b.data) } : null;
-}
+});

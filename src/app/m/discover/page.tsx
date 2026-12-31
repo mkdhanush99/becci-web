@@ -58,7 +58,7 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
                 return (
                   <li key={r.id} className="flex items-start gap-3 py-4 pl-4 pr-2" data-river-row={r.kind}>
                     <DateBlock deadline={r.deadline} today={today} />
-                    <Link href={`/discover/${r.id}?from=/m/discover`} className="press min-w-0 flex-1">
+                    <Link prefetch={false} href={`/discover/${r.id}?from=/m/discover`} className="press min-w-0 flex-1">
                       <span className="line-clamp-2 text-[16px] font-semibold leading-[22px]">{title}</span>
                       <span className="mt-0.5 line-clamp-1 text-[15px] text-[#4A5568]">{r.authority || r.department || "Buyer not listed"}</span>
                       <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><DeadlinePill deadline={r.deadline} today={today} /><span className="line-clamp-1 text-[13px] text-[#5E6878]">{r.state || "National"}</span></span>
@@ -90,14 +90,14 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
       <nav aria-label="Type" className="gutter">
         <div className="seg" data-discover-seg>
           {SEGS.map(([k, label], i) => (
-            <Link key={k} href={href({ seg: k, page: "" })} aria-current={seg === k ? "page" : undefined} className="press">
+            <Link prefetch={false} key={k} href={href({ seg: k, page: "" })} aria-current={seg === k ? "page" : undefined} className="press">
               <span>{label} <span className="num font-medium text-[#5E6878]">{counts[i].toLocaleString("en-IN")}</span></span>
             </Link>
           ))}
         </div>
       </nav>
       <nav aria-label="Filters" className="rail mt-3 py-1" data-discover-chips>
-        {CHIPS.map(([k, label]) => <Link key={k || "all"} href={href({ chip: k, page: "" })} className="chip press" aria-current={chip === k ? "true" : undefined}>{label}</Link>)}
+        {CHIPS.map(([k, label]) => <Link prefetch={false} key={k || "all"} href={href({ chip: k, page: "" })} className="chip press" aria-current={chip === k ? "true" : undefined}>{label}</Link>)}
       </nav>
 
       {matched.length > 0 && (
@@ -132,7 +132,7 @@ export default async function MobileDiscover({ searchParams }: { searchParams: P
           </div>
         )}
         {total > f.page * PER_PAGE && (
-          <div className="gutter"><Link href={href({ page: String(f.page + 1) })} className="mx-btn mx-btn-ghost press w-full">Show more<ChevronDown size={18} aria-hidden /></Link></div>
+          <div className="gutter"><Link prefetch={false} href={href({ page: String(f.page + 1) })} className="mx-btn mx-btn-ghost press w-full">Show more<ChevronDown size={18} aria-hidden /></Link></div>
         )}
         <p className="gutter text-[13px] leading-5 text-[#5E6878]">BECCI collects these from official and public sources. Always confirm the details and eligibility on the source before you apply.</p>
       </div>

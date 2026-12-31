@@ -37,7 +37,7 @@ export function Ticket({ t, today, i = 0, from = "/m" }: { t: TicketData; today:
   const d = t.deadline ? daysTo(t.deadline, today) : null;
   const rule = d === null ? "#D9E2EC" : d <= 1 ? "#A23B2A" : d <= 7 ? "#C6A15B" : "#174A78";
   return (
-    <Link href={`/discover/${t.id}?from=${from}`} className="ticket mx-card press flex h-full flex-col px-4 pt-4" data-ticket={t.kind} data-i={i}>
+    <Link prefetch={false} href={`/discover/${t.id}?from=${from}`} className="ticket mx-card press flex h-full flex-col px-4 pt-4" data-ticket={t.kind} data-i={i}>
       <span className="urgency" style={{ background: rule }} aria-hidden />
       <span className="flex items-center justify-between gap-2">
         <DeadlinePill deadline={t.deadline} today={today} />

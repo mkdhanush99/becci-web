@@ -81,7 +81,7 @@ export default async function MobileHome() {
         <h1 id="hello" className="serif mt-0.5 text-[30px] leading-[36px]" data-home-greeting>{greeting()}, {firstName(m.name)}</h1>
         <div className="mt-5">
           {home.key === "G_active" || home.key === "G_renew" ? <Pass d={pass} compact /> : (
-            <Link href={home.cta?.href ?? "/m/profile"} className="pass-strip press rise" data-home-state={home.key}>
+            <Link prefetch={false} href={home.cta?.href ?? "/m/profile"} className="pass-strip press rise" data-home-state={home.key}>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="over text-[#C6A15B]">{home.status}</span>
                 <span className="mt-1 text-[17px] font-semibold leading-6">{home.title}</span>
@@ -91,7 +91,7 @@ export default async function MobileHome() {
             </Link>
           )}
         </div>
-        <Link href={primary.href} className="press mt-4 flex min-h-[64px] items-center gap-4 rounded-[18px] bg-[#C6A15B] px-4 text-[#081A30] shadow-[0_14px_30px_-14px_rgba(198,161,91,.8)]" data-primary-action>
+        <Link prefetch={false} href={primary.href} className="press mt-4 flex min-h-[64px] items-center gap-4 rounded-[18px] bg-[#C6A15B] px-4 text-[#081A30] shadow-[0_14px_30px_-14px_rgba(198,161,91,.8)]" data-primary-action>
           <span className="tile-icon bg-[#081A30]/10"><primary.Icon size={24} strokeWidth={1.9} aria-hidden /></span>
           <span className="flex min-w-0 flex-1 flex-col"><span className="text-[17px] font-semibold leading-6">{primary.label}</span><span className="text-[14px] text-[#081A30]/75">{primary.sub}</span></span>
           <ChevronRight size={22} aria-hidden />
@@ -103,7 +103,7 @@ export default async function MobileHome() {
       <nav aria-label="Shortcuts" className="gutter" data-quick-actions>
         <ul className="grid grid-cols-3 gap-3">
           {shortcuts.map(({ href, label, Icon, well }) => (
-            <li key={label}><Link href={href} className="mx-card press flex h-[96px] flex-col items-center justify-center gap-2 px-1 text-center text-[14px] font-semibold leading-5">
+            <li key={label}><Link prefetch={false} href={href} className="mx-card press flex h-[96px] flex-col items-center justify-center gap-2 px-1 text-center text-[14px] font-semibold leading-5">
               <span className={`grid size-11 place-items-center rounded-[14px] ${well}`}><Icon size={22} strokeWidth={1.9} aria-hidden /></span>{label}
             </Link></li>
           ))}
@@ -113,21 +113,21 @@ export default async function MobileHome() {
       {/* Money: two honest numbers; no giant zero. */}
       {invoicing && (
         <section className="gutter mt-8" aria-labelledby="money" data-home-workspace>
-          <div className="sec-h"><h2 id="money">Your business</h2><Link href="/m/business" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
+          <div className="sec-h"><h2 id="money">Your business</h2><Link prefetch={false} href="/m/business" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
           <div className="mx-card mt-2 grid grid-cols-2 divide-x divide-[#E6ECF2]">
-            <Link href="/m/business/invoices?status=unpaid" className="press flex flex-col px-4 py-4">
+            <Link prefetch={false} href="/m/business/invoices?status=unpaid" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Waiting to be paid</span>
               <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]" data-unpaid>{unpaid ? inrPaise(unpaid.outstanding) : "—"}</span>
               <span className="text-[14px] text-[#5E6878]">{!unpaid ? "Could not load" : unpaid.unpaidCount ? `${unpaid.unpaidCount} unpaid ${unpaid.unpaidCount === 1 ? "invoice" : "invoices"}` : "Nothing outstanding"}</span>
             </Link>
-            <Link href="/m/business/quotes?status=sent" className="press flex flex-col px-4 py-4">
+            <Link prefetch={false} href="/m/business/quotes?status=sent" className="press flex flex-col px-4 py-4">
               <span className="text-[14px] text-[#4A5568]">Quotations</span>
               <span className="serif num mt-1 text-[28px] leading-9 text-[#0A2352]">{quotes ?? "—"}</span>
               <span className="text-[14px] text-[#5E6878]">{quotes === null ? "Could not load" : "awaiting a reply"}</span>
             </Link>
           </div>
           {biz && bizPct !== null && bizPct < 100 && (
-            <Link href={`/businesses/${biz.id}/identity`} className="mx-card press mt-3 flex items-center gap-3 px-4 py-3">
+            <Link prefetch={false} href={`/businesses/${biz.id}/identity`} className="mx-card press mt-3 flex items-center gap-3 px-4 py-3">
               <span className="relative grid size-11 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#0A2352 ${bizPct * 3.6}deg, #E6ECF2 0)` }} aria-hidden>
                 <span className="num grid size-9 place-items-center rounded-full bg-white text-[12px] font-semibold">{bizPct}%</span>
               </span>
@@ -141,7 +141,7 @@ export default async function MobileHome() {
       {/* Closing soon: a horizontal rail of real tenders. */}
       <section className="mt-8" aria-labelledby="soon" data-home-brief>
         <div className="gutter">
-          <div className="sec-h"><h2 id="soon">{open.length ? "Matched for you" : "Closing soon"}</h2><Link href="/m/discover" className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
+          <div className="sec-h"><h2 id="soon">{open.length ? "Matched for you" : "Closing soon"}</h2><Link prefetch={false} href="/m/discover" className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
           <p className="text-[15px] leading-[22px] text-[#4A5568]">
             {soon ? `${soon} of these close within 7 days.` : tickets.length ? "Nothing here closes this week." : "Nothing open right now."}
             {synced ? ` Updated ${synced}.` : ""}
@@ -156,10 +156,10 @@ export default async function MobileHome() {
 
       {/* Biz Connect: what is happening in the network, not a second hero. */}
       <section className="gutter mt-8" aria-labelledby="bc" data-home-bizconnect>
-        <div className="sec-h"><h2 id="bc">Biz Connect</h2><Link href="/m/network" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
+        <div className="sec-h"><h2 id="bc">Biz Connect</h2><Link prefetch={false} href="/m/network" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
         <div className="mx-card mt-2 overflow-hidden">
           {ch ? (
-            <Link href="/m/network" className="press flex items-center gap-4 px-4 py-4">
+            <Link prefetch={false} href="/m/network" className="press flex items-center gap-4 px-4 py-4">
               {chEvent ? (
                 <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[#0A2352] py-1.5 text-white">
                   <span className="text-[12px] font-semibold uppercase text-[#C6A15B]">{fmtDay(chEvent.date, { month: "short" })}</span>
@@ -173,14 +173,14 @@ export default async function MobileHome() {
               <ChevronRight size={18} className="text-[#5E6878]" aria-hidden />
             </Link>
           ) : (
-            <Link href="/m/network" className="press flex items-center gap-4 px-4 py-4">
+            <Link prefetch={false} href="/m/network" className="press flex items-center gap-4 px-4 py-4">
               <span className="tile-icon well-blue"><UsersRound size={22} aria-hidden /></span>
               <span className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">Join a chapter</span><span className="text-[14px] text-[#4A5568]">Meet members monthly and pass referrals</span></span>
               <ChevronRight size={18} className="text-[#5E6878]" aria-hidden />
             </Link>
           )}
           {given !== null && received !== null && (
-            <Link href="/referrals" className="press flex items-center gap-4 border-t border-[#E6ECF2] px-4 py-3">
+            <Link prefetch={false} href="/referrals" className="press flex items-center gap-4 border-t border-[#E6ECF2] px-4 py-3">
               <span className="flex-1 text-[15px] text-[#4A5568]">Referrals</span>
               <span className="num text-[15px]"><b className="font-semibold text-[#121826]">{given}</b> given · <b className="font-semibold text-[#121826]">{received}</b> received</span>
               <ChevronRight size={18} className="text-[#5E6878]" aria-hidden />

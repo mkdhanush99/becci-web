@@ -213,6 +213,7 @@
 .mx .dock a[aria-current="page"] .ind { animation: mx-ind 260ms var(--mx-ease); }
 @keyframes mx-ind { from { transform: scaleX(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mx .stagger > *, .mx .dock .ind { animation: none !important; } }
+.mx .dock a { position: relative; } /* anchors the tap-pending line */
 
 /* ---------- Inner pages ---------- */
 .mx .mx-btn-danger { background: var(--mx-err); color: #fff; }

@@ -1,7 +1,10 @@
 "use client";
 // Bottom navigation for the mobile app: five labelled destinations, safe-area aware. MOBILE-DESIGN.md §6.
+// A tapped tab shows a thin progress line until its screen arrives (useLinkStatus). A route-level loading.tsx was
+// tried instead and dropped: its Suspense boundary left server-action transitions (Discover save) pending.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LinkPending } from "@/design/register-client";
 import { Briefcase, Compass, House, UserRound, UsersRound } from "lucide-react";
 
 const TABS = [
@@ -22,6 +25,7 @@ export function Dock() {
         <Link key={href} href={href} className="press" aria-current={active(href) ? "page" : undefined} data-tab={label}>
           <span className="ind" aria-hidden><Icon size={22} strokeWidth={1.75} aria-hidden /></span>
           {label}
+          <LinkPending />
         </Link>
       ))}
     </nav>

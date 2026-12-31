@@ -68,25 +68,25 @@ export default async function MobileNotifications({ searchParams }: { searchPara
                   </>
                 );
                 const cls = `flex items-start gap-3 px-4 py-3.5 ${r.unread ? "bg-[#F5F8FC]" : ""}`;
-                return <li key={i}>{r.href ? <Link href={r.href} className={`${cls} press`}>{inner}</Link> : <div className={cls}>{inner}</div>}</li>;
+                return <li key={i}>{r.href ? <Link prefetch={false} href={r.href} className={`${cls} press`}>{inner}</Link> : <div className={cls}>{inner}</div>}</li>;
               };
 
   return (
     <>
       <InnerTop back="/m" backLabel="Home" title="Notifications"
-        right={<Link href="/settings/communication" className="iconbtn press -mr-2" aria-label="Notification preferences"><Settings2 size={22} strokeWidth={1.75} aria-hidden /></Link>} />
+        right={<Link prefetch={false} href="/settings/communication" className="iconbtn press -mr-2" aria-label="Notification preferences"><Settings2 size={22} strokeWidth={1.75} aria-hidden /></Link>} />
       <InnerHead id="nt-h" over="Updates" title="Notifications">About your membership, enquiries and account.</InnerHead>
       <div className="rise-sheet">
       <nav aria-label="Filter" className="rail py-1" data-notif-chips>
-        {CATS.map(([k, l]) => <Link key={k || "all"} href={k ? `/m/notifications?cat=${k}` : "/m/notifications"} className="chip press" aria-current={cat === k ? "true" : undefined}>{l}</Link>)}
+        {CATS.map(([k, l]) => <Link prefetch={false} key={k || "all"} href={k ? `/m/notifications?cat=${k}` : "/m/notifications"} className="chip press" aria-current={cat === k ? "true" : undefined}>{l}</Link>)}
       </nav>
       <div className="gutter mt-2" data-notifications>
         {groups.length === 0 ? (
           <div className="mx-card mt-4 flex flex-col items-start gap-2 px-4 py-5">
             <p className="text-[16px] font-semibold">{cat ? "Nothing here" : "No notifications yet"}</p>
             <p className="text-[15px] leading-[22px] text-[#4A5568]">Updates about your registration, membership and account appear here.</p>
-            {cat ? <Link href="/m/notifications" className="mx-btn mx-btn-soft mx-btn-sm press mt-1">Show all</Link>
-              : <Link href="/settings/communication" className="mx-btn mx-btn-soft mx-btn-sm press mt-1"><Settings2 size={18} aria-hidden />Choose what you get</Link>}
+            {cat ? <Link prefetch={false} href="/m/notifications" className="mx-btn mx-btn-soft mx-btn-sm press mt-1">Show all</Link>
+              : <Link prefetch={false} href="/settings/communication" className="mx-btn mx-btn-soft mx-btn-sm press mt-1"><Settings2 size={18} aria-hidden />Choose what you get</Link>}
           </div>
         ) : groups.map(([g, list], gi) => gi === 0 ? (
           <section key={g} className="mt-6" aria-label={g}>

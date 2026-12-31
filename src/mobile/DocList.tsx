@@ -21,7 +21,7 @@ export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }:
   return (
     <>
       <InnerTop back="/m/business" backLabel="Business" title={kind === "quotes" ? "Quotations" : "Invoices"}
-        right={<Link href={newHref} className="iconbtn press -mr-2" aria-label={`New ${noun}`}><Plus size={24} strokeWidth={1.9} aria-hidden /></Link>} />
+        right={<Link prefetch={false} href={newHref} className="iconbtn press -mr-2" aria-label={`New ${noun}`}><Plus size={24} strokeWidth={1.9} aria-hidden /></Link>} />
       <section className="band band-inner" aria-labelledby="dl-h">
         <p className="over text-[#C6A15B]">Business</p>
         <h1 id="dl-h" className="serif mt-1 text-[30px] leading-[36px]">{kind === "quotes" ? "Quotations" : "Invoices"}</h1>
@@ -37,14 +37,14 @@ export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }:
       </section>
       <div className="rise-sheet">
       <nav aria-label="Status" className="rail py-1" data-doc-chips>
-        {tabs.map(([k, label]) => <Link key={k} href={href(k)} className="chip press" aria-current={status === k ? "true" : undefined}>{label}</Link>)}
+        {tabs.map(([k, label]) => <Link prefetch={false} key={k} href={href(k)} className="chip press" aria-current={status === k ? "true" : undefined}>{label}</Link>)}
       </nav>
       <section className="gutter mt-4" aria-label={kind === "quotes" ? "Quotations" : "Invoices"}>
         {rows.length === 0 ? (
           <div className="mx-card flex flex-col items-start gap-3 px-4 py-5" data-doc-empty>
             <p className="text-[16px] font-semibold">{q || status !== "all" ? `No ${noun}s match` : `No ${noun}s yet`}</p>
-            {(q || status !== "all") ? <Link href={base} className="mx-btn mx-btn-soft mx-btn-sm press">Show all</Link>
-              : <Link href={newHref} className="mx-btn mx-btn-soft mx-btn-sm press"><Plus size={18} aria-hidden />New {noun}</Link>}
+            {(q || status !== "all") ? <Link prefetch={false} href={base} className="mx-btn mx-btn-soft mx-btn-sm press">Show all</Link>
+              : <Link prefetch={false} href={newHref} className="mx-btn mx-btn-soft mx-btn-sm press"><Plus size={18} aria-hidden />New {noun}</Link>}
           </div>
         ) : (
           <ul className="group" data-doc-list={kind}>
@@ -52,7 +52,7 @@ export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }:
               const [tone, label] = DOC_PILL[r.status] ?? DOC_PILL.draft;
               return (
                 <li key={r.id}>
-                  <Link href={`${base}/${r.id}`} className="press flex items-start gap-3 px-4 py-3.5">
+                  <Link prefetch={false} href={`${base}/${r.id}`} className="press flex items-start gap-3 px-4 py-3.5">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-[16px] font-semibold leading-6">{r.customer || "No customer yet"}</span>
                       <span className="text-[14px] text-[#5E6878]">{r.number ?? "Draft"} · {short(r.invoiceDate)}</span>

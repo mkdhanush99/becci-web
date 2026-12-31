@@ -23,7 +23,7 @@ export default async function MobileNewInvoice() {
   if (seller.gaps.length) {
     return (
       <div className="flex min-h-dvh flex-col px-5 pb-[calc(24px+env(safe-area-inset-bottom))]" data-flow data-invoice-gate>
-        <div className="flex h-14 items-center pt-[env(safe-area-inset-top)]"><Link href="/m/business" className="iconbtn press -ml-3" aria-label="Close"><X size={24} strokeWidth={1.75} aria-hidden /></Link></div>
+        <div className="flex h-14 items-center pt-[env(safe-area-inset-top)]"><Link prefetch={false} href="/m/business" className="iconbtn press -ml-3" aria-label="Close"><X size={24} strokeWidth={1.75} aria-hidden /></Link></div>
         <span className="tile-icon mt-4 bg-[#E6EDF5]"><Building2 size={24} className="text-[#174A78]" aria-hidden /></span>
         <h1 className="serif mt-4 text-[28px] leading-[34px]">First, your business details</h1>
         <p className="mt-2 text-[16px] leading-6 text-[#4A5568]">Every invoice prints these. Add them once and they are used on all your invoices and quotations.</p>
@@ -31,8 +31,8 @@ export default async function MobileNewInvoice() {
           {seller.gaps.map((g) => <li key={g} className="row"><span className="size-2 shrink-0 rounded-full bg-[#C6A15B]" aria-hidden /><span className="flex-1">{g}</span></li>)}
         </ul>
         <div className="mt-auto flex flex-col gap-3 pt-8">
-          <Link href="/invoices/settings" className="mx-btn mx-btn-primary press w-full">Add business details<ChevronRight size={20} aria-hidden /></Link>
-          <Link href="/m/business" className="mx-btn mx-btn-ghost press w-full">Not now</Link>
+          <Link prefetch={false} href="/invoices/settings" className="mx-btn mx-btn-primary press w-full">Add business details<ChevronRight size={20} aria-hidden /></Link>
+          <Link prefetch={false} href="/m/business" className="mx-btn mx-btn-ghost press w-full">Not now</Link>
         </div>
       </div>
     );

@@ -39,31 +39,28 @@ const when = (iso: string) => {
 };
 const noteIcon = (t: string): IconName => /enquir/i.test(t) ? "message" : /privacy|visib/i.test(t) ? "lock" : /pdf|invoice/i.test(t) ? "file-text" : /mobile|sign/i.test(t) ? "smartphone" : /registration|membership|application|verif/i.test(t) ? "shield" : /referr/i.test(t) ? "share" : /meeting|event/i.test(t) ? "calendar" : "bell";
 
-export function NotificationsMenu() {
+/**
+ * The badge count comes from the shell's presence heartbeat (`count`), which already refreshes on every page change
+ * and when the tab returns to the front. The list itself is fetched only when the panel is opened, so a page change
+ * costs no notification request (it used to cost two: one per header).
+ */
+export function NotificationsMenu({ count, onCount }: { count: number; onCount: (n: number) => void }) {
   const { open, setOpen, wrap, btn } = usePopover();
-  const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<Note[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const path = usePathname();
+  const unread = count;
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/notifications", { cache: "no-store" });
       if (!r.ok) throw new Error();
       const j = await r.json();
-      setUnread(j.unread ?? 0); setItems(j.items ?? []); setFailed(false);
+      onCount(j.unread ?? 0); setItems(j.items ?? []); setFailed(false);
     } catch { setFailed(true); }
-  }, []);
-  // Count refreshes on each page change and when the tab comes back to the front.
-  useEffect(() => { load(); }, [load, path]);
-  useEffect(() => {
-    const wake = () => { if (document.visibilityState === "visible") load(); };
-    document.addEventListener("visibilitychange", wake);
-    return () => document.removeEventListener("visibilitychange", wake);
-  }, [load]);
+  }, [onCount]);
   const toggle = () => { setOpen((o) => !o); if (!open) load(); };
   const markAll = async () => {
     const r = await fetch("/api/notifications", { method: "POST" });
-    if (r.ok) { setUnread(0); setItems((l) => l?.map((n) => ({ ...n, unread: false })) ?? l); }
+    if (r.ok) { onCount(0); setItems((l) => l?.map((n) => ({ ...n, unread: false })) ?? l); }
   };
   return (
     <div ref={wrap} className="sm:relative">

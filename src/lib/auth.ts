@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { scopeOf } from "./jurisdiction";
 import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies, headers } from "next/headers";
@@ -111,7 +112,10 @@ export async function currentSessionId() {
   return t ? sha(t) : null;
 }
 
-async function currentSession() {
+// Memoised per server render (React cache): the layout and the page each ask for the member, and before this every
+// ask re-ran the session + member + category + community query. Outside a render (server actions, route handlers)
+// React's cache() calls straight through, so writes there always read fresh data.
+const currentSession = cache(async () => {
   const sid = await currentSessionId();
   if (!sid) return null;
   const s = await db.session.findUnique({ where: { id: sid }, include: { member: { include: { category: true, community: true } } } });
@@ -120,7 +124,7 @@ async function currentSession() {
   if (Date.now() - s.createdAt.getTime() > SESSION_DAYS * 86400_000) return null;
   if (Date.now() - s.lastSeen.getTime() > 3600_000) await db.session.update({ where: { id: sid }, data: { lastSeen: new Date() } });
   return s;
-}
+});
 
 export async function getMember() {
   return (await currentSession())?.member ?? null;

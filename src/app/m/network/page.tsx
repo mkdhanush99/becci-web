@@ -74,7 +74,7 @@ export default async function MobileNetwork() {
           {ch && chCount !== null && <span className="text-[15px] text-[#AAB8C8]"><span className="num font-semibold text-white">{chCount}</span> in {ch.name}</span>}
         </div>
         {ch ? (
-          <Link href="/meetings?tab=calendar" className="press mt-5 flex items-center gap-4 rounded-[18px] bg-white/[.07] p-4 ring-1 ring-inset ring-[#C6A15B]/35" data-next-meeting>
+          <Link prefetch={false} href="/meetings?tab=calendar" className="press mt-5 flex items-center gap-4 rounded-[18px] bg-white/[.07] p-4 ring-1 ring-inset ring-[#C6A15B]/35" data-next-meeting>
             {nextEvent ? (
               <span className="flex w-14 shrink-0 flex-col items-center rounded-[14px] bg-[#C6A15B] py-1.5 text-[#081A30]">
                 <span className="text-[12px] font-semibold uppercase">{fmt(nextEvent.date, { month: "short" })}</span>
@@ -91,7 +91,7 @@ export default async function MobileNetwork() {
         ) : (
           <>
             <p className="mt-3 max-w-[34ch] text-[16px] leading-6 text-[#C9D4E0]">{biz ? "Your application is with the BECCI team." : "Join a chapter near you. Members meet monthly, pass referrals and meet one to one."}</p>
-            <Link href="/biz-connect/apply" className="mx-btn mx-btn-gold press mt-5 w-full">{biz ? "View my application" : "Apply for Biz Connect"}<ChevronRight size={20} aria-hidden /></Link>
+            <Link prefetch={false} href="/biz-connect/apply" className="mx-btn mx-btn-gold press mt-5 w-full">{biz ? "View my application" : "Apply for Biz Connect"}<ChevronRight size={20} aria-hidden /></Link>
           </>
         )}
       </section>
@@ -101,7 +101,7 @@ export default async function MobileNetwork() {
       <nav aria-label="Networking actions" className="gutter">
         <ul className="grid grid-cols-3 gap-3">
           {actions.map(({ href, label, Icon, well }) => (
-            <li key={label}><Link href={href} className="mx-card press flex h-[96px] flex-col items-center justify-center gap-2 px-1 text-center text-[14px] font-semibold leading-5">
+            <li key={label}><Link prefetch={false} href={href} className="mx-card press flex h-[96px] flex-col items-center justify-center gap-2 px-1 text-center text-[14px] font-semibold leading-5">
               <span className={`grid size-11 place-items-center rounded-[14px] ${well}`}><Icon size={22} strokeWidth={1.9} aria-hidden /></span>{label}
             </Link></li>
           ))}
@@ -110,7 +110,7 @@ export default async function MobileNetwork() {
 
       {/* Requirements feed: members' open needs, written like messages. */}
       <section className="gutter mt-8" aria-labelledby="asks" data-network-asks>
-        <div className="sec-h"><h2 id="asks">Members need</h2><Link href="/m/requirements" className="sec-link">All<ChevronRight size={18} aria-hidden /></Link></div>
+        <div className="sec-h"><h2 id="asks">Members need</h2><Link prefetch={false} href="/m/requirements" className="sec-link">All<ChevronRight size={18} aria-hidden /></Link></div>
         <p className="text-[15px] text-[#4A5568]">Answer the ones your business can supply.</p>
         {asks.length ? (
           <ul className="mt-3 flex flex-col gap-3">
@@ -118,7 +118,7 @@ export default async function MobileNetwork() {
               const who = askers[a.memberId];
               return (
                 <li key={a.id}>
-                  <Link href={`/m/requirements/${a.id}`} className="mx-card press flex gap-3 p-4">
+                  <Link prefetch={false} href={`/m/requirements/${a.id}`} className="mx-card press flex gap-3 p-4">
                     <Face name={who?.name ?? "Member"} src={null} size={40} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-baseline justify-between gap-2 text-[14px] text-[#5E6878]"><span className="truncate font-semibold text-[#121826]">{who?.business || who?.name || "A member"}</span><span className="shrink-0">{ago(a.createdAt)}</span></span>
@@ -131,17 +131,17 @@ export default async function MobileNetwork() {
               );
             })}
           </ul>
-        ) : <p className="mx-card mt-3 px-4 py-4 text-[15px] text-[#4A5568]">No open requirements right now. <Link href="/m/requirements" className="font-semibold text-[#174A78]">Post what you need</Link></p>}
+        ) : <p className="mx-card mt-3 px-4 py-4 text-[15px] text-[#4A5568]">No open requirements right now. <Link prefetch={false} href="/m/requirements" className="font-semibold text-[#174A78]">Post what you need</Link></p>}
       </section>
 
       {/* People: a horizontal rail of business cards. */}
       <section className="mt-8" aria-labelledby="people-h" id="people" data-network-people>
-        <div className="gutter sec-h"><h2 id="people-h">{ch ? "Your chapter" : "Members to meet"}</h2><Link href="/community" className="sec-link">Directory<ChevronRight size={18} aria-hidden /></Link></div>
+        <div className="gutter sec-h"><h2 id="people-h">{ch ? "Your chapter" : "Members to meet"}</h2><Link prefetch={false} href="/community" className="sec-link">Directory<ChevronRight size={18} aria-hidden /></Link></div>
         {peers.length ? (
           <ul className="rail mt-2 pb-2" aria-label="Members">
             {peers.map((p) => (
               <li key={p.id} style={{ width: 188 }}>
-                <Link href={p.passportSlug ? `/p/${p.passportSlug}` : "/community"} className="mx-card press flex h-full flex-col p-4">
+                <Link prefetch={false} href={p.passportSlug ? `/p/${p.passportSlug}` : "/community"} className="mx-card press flex h-full flex-col p-4">
                   <Face name={p.name} src={p.avatar} size={52} />
                   <span className="mt-3 line-clamp-1 font-semibold">{p.name}</span>
                   <span className="line-clamp-2 text-[14px] leading-5 text-[#4A5568]">{p.businessName || p.headline || "BECCI member"}</span>
@@ -155,7 +155,7 @@ export default async function MobileNetwork() {
 
       {/* Referrals: one compact row of real counts. */}
       <section className="gutter mt-6" aria-labelledby="ref" data-network-referrals>
-        <div className="sec-h"><h2 id="ref">Referrals</h2><Link href="/referrals" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
+        <div className="sec-h"><h2 id="ref">Referrals</h2><Link prefetch={false} href="/referrals" className="sec-link">Open<ChevronRight size={18} aria-hidden /></Link></div>
         {given === null || received === null ? <p className="text-[15px] text-[#4A5568]">Referral counts could not be loaded.</p> : (
           <dl className="mx-card mt-2 grid grid-cols-3 divide-x divide-[#E6ECF2] text-center">
             {[["Given", given], ["Received", received], ["Won", won ?? "—"]].map(([k, v]) => (
@@ -167,10 +167,10 @@ export default async function MobileNetwork() {
 
       {!ch && chapters.length > 0 && (
         <section className="gutter mt-8" aria-labelledby="chs" data-network-chapters>
-          <div className="sec-h"><h2 id="chs">Chapters</h2><Link href="/chapters" className="sec-link">All<ChevronRight size={18} aria-hidden /></Link></div>
+          <div className="sec-h"><h2 id="chs">Chapters</h2><Link prefetch={false} href="/chapters" className="sec-link">All<ChevronRight size={18} aria-hidden /></Link></div>
           <ul className="group mt-2">
             {chapters.map((c) => (
-              <li key={c.id}><Link href={`/chapters/${c.slug}`} className="row press">
+              <li key={c.id}><Link prefetch={false} href={`/chapters/${c.slug}`} className="row press">
                 <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{c.name}</span><span className="block truncate text-[14px] text-[#4A5568]">{[c.city || c.district || c.state, c.rhythm].filter(Boolean).join(" · ") || "Meeting rhythm to be announced"}</span></span>
                 <span className="num shrink-0 text-[14px] text-[#4A5568]">{c._count.members} {c._count.members === 1 ? "member" : "members"}</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden />
               </Link></li>

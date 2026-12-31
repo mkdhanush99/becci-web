@@ -294,7 +294,7 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
           <div className="flex items-center gap-1">
             <CreateMenu />
             <span className="mx-1.5 h-6 w-px bg-border-default" aria-hidden />
-            <NotificationsMenu />
+            <NotificationsMenu count={notes} onCount={setNotes} />
             <HelpLink />
             <span className="ml-1"><ProfileMenu name={name} subtitle={subtitle} avatar={avatar} signOut={signOut} /></span>
           </div>
@@ -318,7 +318,7 @@ function Shell({ name, subtitle, avatar: initialAvatar = null, children, signOut
               className="flex size-11 items-center justify-center rounded-ds-md text-text-primary hover:bg-bg-subtle">
               <Icon name="plus" size={22} />
             </button>
-            <NotificationsMenu />
+            <NotificationsMenu count={notes} onCount={setNotes} />
             <span className="ml-1"><ProfileMenu name={name} subtitle={subtitle} avatar={avatar} signOut={signOut} /></span>
           </div>
         </header>

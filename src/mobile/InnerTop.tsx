@@ -14,7 +14,7 @@ export function InnerTop({ back, backLabel = "Back", title, right }: { back: str
   }, []);
   return (
     <header className="topbar" data-scrolled={scrolled} data-tone="dark">
-      <Link href={back} className="iconbtn press -ml-3" aria-label={backLabel}><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
+      <Link prefetch={false} href={back} className="iconbtn press -ml-3" aria-label={backLabel}><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
       <span className="t-title min-w-0 flex-1 truncate" aria-hidden>{title}</span>
       {right}
     </header>

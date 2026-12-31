@@ -54,19 +54,19 @@ export function QuoteActionsM({ v, gaps, issuedNow, children }: { v: V; gaps: st
           <span className={`mx-pill ${tone}`} data-quote-status={v.status}>{label}</span>
         </div>
         {!draft && <p className="mt-1 text-[14px] text-[#5E6878]">Valid until {v.validUntil}{v.emailedAt ? ` · emailed ${v.emailCount} time${v.emailCount === 1 ? "" : "s"}` : ""}</p>}
-        {draft && gaps.length > 0 && <p className="note note-warn mt-4">Add your business details before sending. Still needed: <b>{gaps.join(", ")}</b>. <Link href="/invoices/settings" className="font-semibold underline">Business details</Link></p>}
+        {draft && gaps.length > 0 && <p className="note note-warn mt-4">Add your business details before sending. Still needed: <b>{gaps.join(", ")}</b>. <Link prefetch={false} href="/invoices/settings" className="font-semibold underline">Business details</Link></p>}
         {error && !dlg && <p className="note note-err mt-4" role="alert">{error}</p>}
 
         <div className="mt-4 flex flex-col gap-3" data-quote-actions>
           {draft ? (
             <>
               <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={gaps.length > 0 || pending} onClick={() => show("send")}><Send size={20} aria-hidden />Send for {v.totalText}</button>
-              <Link href={`/quotes/${v.id}/edit`} className="mx-btn mx-btn-ghost press w-full"><FilePen size={20} aria-hidden />Edit draft</Link>
+              <Link prefetch={false} href={`/quotes/${v.id}/edit`} className="mx-btn mx-btn-ghost press w-full"><FilePen size={20} aria-hidden />Edit draft</Link>
             </>
           ) : (
             <>
               {v.convertedTo ? (
-                <Link href={`/m/business/invoices/${v.convertedTo.id}`} className="mx-btn mx-btn-primary press w-full"><FileText size={20} aria-hidden />Open invoice {v.convertedTo.number ?? "(draft)"}</Link>
+                <Link prefetch={false} href={`/m/business/invoices/${v.convertedTo.id}`} className="mx-btn mx-btn-primary press w-full"><FileText size={20} aria-hidden />Open invoice {v.convertedTo.number ?? "(draft)"}</Link>
               ) : (
                 <button type="button" className="mx-btn mx-btn-primary press w-full" onClick={() => show("convert")} data-make-invoice><FileText size={20} aria-hidden />Make invoice</button>
               )}

@@ -81,9 +81,9 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
         <div className="mt-auto flex flex-col gap-3 pt-10">
           <button type="button" className="mx-btn mx-btn-primary press w-full" onClick={() => share(done.id, done.number)}><Share2 size={20} aria-hidden />Share payment link</button>
           <a href={`/invoices/${done.id}/pdf`} className="mx-btn mx-btn-ghost press w-full"><Download size={20} aria-hidden />Download PDF</a>
-          <Link href={`/m/business/invoices/${done.id}`} className="mx-btn mx-btn-ghost press w-full"><FileText size={20} aria-hidden />Open invoice</Link>
+          <Link prefetch={false} href={`/m/business/invoices/${done.id}`} className="mx-btn mx-btn-ghost press w-full"><FileText size={20} aria-hidden />Open invoice</Link>
           {shareMsg && <p role="status" className="text-center text-[14px] text-[#4A5568]">{shareMsg}</p>}
-          <Link href="/m" className="press mt-2 inline-flex h-12 items-center justify-center font-semibold text-[#174A78]">Back to Home</Link>
+          <Link prefetch={false} href="/m" className="press mt-2 inline-flex h-12 items-center justify-center font-semibold text-[#174A78]">Back to Home</Link>
         </div>
       </div>
     );
@@ -96,7 +96,7 @@ export function InvoiceFlow({ today, due, terms, seller, customers }: { today: s
         <div className="flex h-14 items-center gap-1 px-2">
           {step > 0
             ? <button type="button" className="iconbtn press" onClick={() => go(step - 1)} aria-label={`Back to ${STEPS[step - 1]}`}><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></button>
-            : <Link href="/m/business" className="iconbtn press" aria-label="Close" onClick={(e) => { if (dirty && !window.confirm("Discard this invoice?")) e.preventDefault(); }}><X size={24} strokeWidth={1.75} aria-hidden /></Link>}
+            : <Link prefetch={false} href="/m/business" className="iconbtn press" aria-label="Close" onClick={(e) => { if (dirty && !window.confirm("Discard this invoice?")) e.preventDefault(); }}><X size={24} strokeWidth={1.75} aria-hidden /></Link>}
           <div className="flex flex-1 flex-col items-center"><h1 className="text-[17px] font-semibold leading-6">New invoice</h1><p className="text-[13px] text-[#5E6878]" aria-live="polite">Step {step + 1} of 4 · {STEPS[step]}</p></div>
           <span className="w-12" aria-hidden />
         </div>

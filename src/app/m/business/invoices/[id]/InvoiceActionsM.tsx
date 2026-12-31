@@ -78,8 +78,8 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
         <div className="flex flex-wrap items-center gap-2">
           <span className={`mx-pill ${tone}`} data-invoice-status={status}>{label}</span>
         </div>
-        {v.fromQuote && <p className="mt-1 text-[14px] text-[#5E6878]">From quotation <Link href={`/m/business/quotes/${v.fromQuote.id}`} className="font-semibold text-[#174A78]">{v.fromQuote.number}</Link></p>}
-        {v.original && <p className="mt-1 text-[14px] text-[#5E6878]">Against invoice <Link href={`/m/business/invoices/${v.original.id}`} className="font-semibold text-[#174A78]">{v.original.number}</Link></p>}
+        {v.fromQuote && <p className="mt-1 text-[14px] text-[#5E6878]">From quotation <Link prefetch={false} href={`/m/business/quotes/${v.fromQuote.id}`} className="font-semibold text-[#174A78]">{v.fromQuote.number}</Link></p>}
+        {v.original && <p className="mt-1 text-[14px] text-[#5E6878]">Against invoice <Link prefetch={false} href={`/m/business/invoices/${v.original.id}`} className="font-semibold text-[#174A78]">{v.original.number}</Link></p>}
 
         {/* Money, as the server computed it. */}
         {!draft && !cn && (
@@ -107,7 +107,7 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
           </section>
         )}
         {draft && gaps.length > 0 && (
-          <p className="note note-warn mt-4">Add your business details before issuing. Still needed: <b>{gaps.join(", ")}</b>. <Link href="/invoices/settings" className="font-semibold underline">Business details</Link></p>
+          <p className="note note-warn mt-4">Add your business details before issuing. Still needed: <b>{gaps.join(", ")}</b>. <Link prefetch={false} href="/invoices/settings" className="font-semibold underline">Business details</Link></p>
         )}
         {v.cancelled && <p className="note note-warn mt-4">Cancelled on {nice(v.cancelled.at)}. {v.cancelled.reason}. The number stays used.</p>}
         {error && !dlg && <p className="note note-err mt-4" role="alert">{error}</p>}
@@ -136,7 +136,7 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
           {draft ? (
             <>
               <button type="button" className="mx-btn mx-btn-primary press w-full" disabled={gaps.length > 0 || pending} onClick={() => show("issue")}><Send size={20} aria-hidden />Issue for {money(v.total)}</button>
-              <Link href={`/invoices/${v.id}/edit`} className="mx-btn mx-btn-ghost press w-full"><FilePen size={20} aria-hidden />Edit draft</Link>
+              <Link prefetch={false} href={`/invoices/${v.id}/edit`} className="mx-btn mx-btn-ghost press w-full"><FilePen size={20} aria-hidden />Edit draft</Link>
             </>
           ) : open ? (
             <>
@@ -185,7 +185,7 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
           <div className="sec-h"><h2 id="cn-h">Credit notes</h2></div>
           <ul className="group mt-3">
             {v.credits.map((c) => (
-              <li key={c.id}><Link href={`/m/business/invoices/${c.id}`} className="row press">
+              <li key={c.id}><Link prefetch={false} href={`/m/business/invoices/${c.id}`} className="row press">
                 <span className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">{c.number}</span><span className="text-[14px] text-[#4A5568]">{nice(c.date)}{c.cancelled ? " · Cancelled" : ""}</span></span>
                 <span className={`num font-semibold ${c.cancelled ? "text-[#5E6878] line-through" : ""}`}>−{money(c.total)}</span>
               </Link></li>
@@ -198,7 +198,7 @@ export function InvoiceActionsM({ v, payments, gaps, issuedNow, children }: { v:
       <section className="gutter mt-8" aria-label="More">
         <ul className="group">
           {v.paidAt && !cn && !v.cancelled && <li><button type="button" className="row press w-full text-left" onClick={() => show("unpaid")}><Check size={20} className="text-[#5E6878]" aria-hidden /><span className="flex-1">Mark as unpaid</span></button></li>}
-          {!draft && !cn && !v.cancelled && !v.creditBlocked && <li><Link href={`/invoices/${v.id}/credit-note`} className="row press"><FileMinus2 size={20} className="text-[#5E6878]" aria-hidden /><span className="flex-1">Issue a credit note</span><span className="text-[13px] text-[#5E6878]">Full page</span></Link></li>}
+          {!draft && !cn && !v.cancelled && !v.creditBlocked && <li><Link prefetch={false} href={`/invoices/${v.id}/credit-note`} className="row press"><FileMinus2 size={20} className="text-[#5E6878]" aria-hidden /><span className="flex-1">Issue a credit note</span><span className="text-[13px] text-[#5E6878]">Full page</span></Link></li>}
           {!draft && !v.cancelled && <li><button type="button" className="row press w-full text-left text-[#A23B2A]" onClick={() => { setWhy(""); show("cancel"); }}><Ban size={20} aria-hidden /><span className="flex-1">Cancel {doc}</span></button></li>}
           {draft && <li><button type="button" className="row press w-full text-left text-[#A23B2A]" onClick={() => show("delete")}><Trash2 size={20} aria-hidden /><span className="flex-1">Delete draft</span></button></li>}
         </ul>

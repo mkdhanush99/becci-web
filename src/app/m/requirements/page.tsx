@@ -33,7 +33,7 @@ export default async function MobileRequirements({ searchParams }: { searchParam
         <PostNeed sectors={SECTORS} />
         <nav className="seg mt-4" aria-label="Show">
           {([["browse", "Browse"], ["mine", "Mine"], ["responding", "Answered"]] as const).map(([k, l]) => (
-            <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined} className="press"><span>{l} <span className="num font-medium text-[#5E6878]">{count[k]}</span></span></Link>
+            <Link prefetch={false} key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined} className="press"><span>{l} <span className="num font-medium text-[#5E6878]">{count[k]}</span></span></Link>
           ))}
         </nav>
         <form action="/m/requirements" role="search" className="mt-3">
@@ -56,7 +56,7 @@ export default async function MobileRequirements({ searchParams }: { searchParam
               {rows.map((r) => {
                 const [tone, label] = REQ_PILL[r.reqStatus] ?? REQ_PILL.OPEN;
                 return (
-                  <li key={r.id}><Link href={`/m/requirements/${r.id}`} className="mx-card press flex gap-3 px-4 py-4" data-req={r.id}>
+                  <li key={r.id}><Link prefetch={false} href={`/m/requirements/${r.id}`} className="mx-card press flex gap-3 px-4 py-4" data-req={r.id}>
                     <Face name={r.author} src={r.avatar} size={44} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-baseline justify-between gap-2"><span className="truncate text-[15px] font-medium">{r.mine ? "You" : r.author}</span><span className="shrink-0 text-[13px] text-[#5E6878]">{ago(r.at)}</span></span>

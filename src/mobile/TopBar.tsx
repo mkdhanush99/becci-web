@@ -15,7 +15,7 @@ export function TopBar({ title, back, unread = 0, initials, avatar, right, tone 
   return (
     <header className="topbar" data-scrolled={scrolled} data-tone={tone}>
       {back ? (
-        <Link href={back} className="iconbtn press -ml-3" aria-label="Back"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
+        <Link prefetch={false} href={back} className="iconbtn press -ml-3" aria-label="Back"><ChevronLeft size={26} strokeWidth={1.75} aria-hidden /></Link>
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,11 +26,11 @@ export function TopBar({ title, back, unread = 0, initials, avatar, right, tone 
       )}
       <span className="t-title min-w-0 flex-1 truncate pl-2" aria-hidden>{title}</span>
       {right}
-      <Link href="/m/notifications" className="iconbtn press" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+      <Link prefetch={false} href="/m/notifications" className="iconbtn press" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
         <Bell size={22} strokeWidth={1.75} aria-hidden />
         {unread > 0 && <span className="badge num" aria-hidden>{unread > 9 ? "9+" : unread}</span>}
       </Link>
-      <Link href="/m/profile" className="iconbtn press -mr-1" aria-label="Profile">
+      <Link prefetch={false} href="/m/profile" className="iconbtn press -mr-1" aria-label="Profile">
         <Face name={initials} src={avatar} size={36} />
       </Link>
     </header>

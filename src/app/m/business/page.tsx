@@ -64,7 +64,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
                 <dd className="text-[13px] text-[#AAB8C8]">{!inv ? "Could not load" : inv.summary.overdue ? "Past the due date" : "Nothing late"}</dd>
               </div>
             </dl>
-            <Link href="/m/business/invoice/new" className="mx-btn mx-btn-gold press mt-4 w-full" data-primary-action><FilePlus2 size={20} aria-hidden />Create invoice</Link>
+            <Link prefetch={false} href="/m/business/invoice/new" className="mx-btn mx-btn-gold press mt-4 w-full" data-primary-action><FilePlus2 size={20} aria-hidden />Create invoice</Link>
           </>
         ) : (
           <p className="mt-3 max-w-[34ch] text-[16px] leading-6 text-[#C9D4E0]">Invoices and quotations open once your membership is active.</p>
@@ -76,7 +76,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
           <nav aria-label="Business tools" className="gutter">
             <ul className="grid grid-cols-2 gap-3">
               {tools.map(({ href, label, Icon, well }) => (
-                <li key={label}><Link href={href} className="mx-card press flex min-h-[64px] items-center gap-3 px-3 py-3 text-[15px] font-semibold leading-5">
+                <li key={label}><Link prefetch={false} href={href} className="mx-card press flex min-h-[64px] items-center gap-3 px-3 py-3 text-[15px] font-semibold leading-5">
                   <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${well}`}><Icon size={20} strokeWidth={1.9} aria-hidden /></span>{label}
                 </Link></li>
               ))}
@@ -86,10 +86,10 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
 
         {invoicing && (
           <section className="gutter mt-8" aria-labelledby="recent-h" data-business-recent>
-            <div className="sec-h"><h2 id="recent-h">Recent</h2><Link href={tab === "quotes" ? "/m/business/quotes" : "/m/business/invoices"} className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
+            <div className="sec-h"><h2 id="recent-h">Recent</h2><Link prefetch={false} href={tab === "quotes" ? "/m/business/quotes" : "/m/business/invoices"} className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
             <nav className="seg mt-3" aria-label="Document type">
               {([["invoices", "Invoices"], ["quotes", "Quotations"]] as const).map(([k, label]) => (
-                <Link key={k} href={k === "invoices" ? "/m/business" : "/m/business?tab=quotes"} aria-current={tab === k ? "page" : undefined} className="press" scroll={false}><span>{label}</span></Link>
+                <Link prefetch={false} key={k} href={k === "invoices" ? "/m/business" : "/m/business?tab=quotes"} aria-current={tab === k ? "page" : undefined} className="press" scroll={false}><span>{label}</span></Link>
               ))}
             </nav>
             {failed ? (
@@ -98,7 +98,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
               <div className="mx-card mt-3 flex flex-col items-start gap-3 px-4 py-5" data-business-empty>
                 <p className="text-[16px] font-semibold">{tab === "quotes" ? "No quotations yet" : "No invoices yet"}</p>
                 <p className="text-[15px] leading-[22px] text-[#4A5568]">{tab === "quotes" ? "Send a price to a customer before the work starts. You can turn it into an invoice later." : "Use Create invoice above. It takes four steps and is numbered when you issue it."}</p>
-                {tab === "quotes" && <Link href="/quotes/new" className="mx-btn mx-btn-soft press"><Plus size={18} aria-hidden />New quotation</Link>}
+                {tab === "quotes" && <Link prefetch={false} href="/quotes/new" className="mx-btn mx-btn-soft press"><Plus size={18} aria-hidden />New quotation</Link>}
               </div>
             ) : (
               <ul className="group mt-3" data-business-list={tab}>
@@ -106,7 +106,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
                   const [tone, label] = STATUS[r.status] ?? STATUS.draft;
                   return (
                     <li key={r.id}>
-                      <Link href={`/m/business/${tab === "quotes" ? "quotes" : "invoices"}/${r.id}`} className="press flex items-start gap-3 px-4 py-3.5">
+                      <Link prefetch={false} href={`/m/business/${tab === "quotes" ? "quotes" : "invoices"}/${r.id}`} className="press flex items-start gap-3 px-4 py-3.5">
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[16px] font-semibold leading-6">{r.customer || "No customer yet"}</span>
                           <span className="text-[14px] text-[#5E6878]">{r.number ?? "Draft"} · {short(r.invoiceDate)}</span>
@@ -131,9 +131,9 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
         )}
 
         <section className="gutter mt-8" aria-labelledby="mine-h" data-business-profiles>
-          <div className="sec-h"><h2 id="mine-h">Your businesses</h2><Link href="/businesses" className="sec-link">Manage<ChevronRight size={18} aria-hidden /></Link></div>
+          <div className="sec-h"><h2 id="mine-h">Your businesses</h2><Link prefetch={false} href="/businesses" className="sec-link">Manage<ChevronRight size={18} aria-hidden /></Link></div>
           {live.length === 0 ? (
-            <Link href="/businesses" className="mx-card press mt-3 flex items-center gap-3 px-4 py-4">
+            <Link prefetch={false} href="/businesses" className="mx-card press mt-3 flex items-center gap-3 px-4 py-4">
               <span className="tile-icon well-blue"><Building2 size={22} aria-hidden /></span>
               <span className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">Add your business</span><span className="text-[14px] leading-5 text-[#4A5568]">Members and buyers find you by what you sell.</span></span>
               <ChevronRight size={20} className="text-[#5E6878]" aria-hidden />
@@ -143,7 +143,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
               {live.map((b) => {
                 const pct = bizCompletion(b.name, b.d).pct;
                 return (
-                  <li key={b.id}><Link href={`/businesses/${b.id}/identity`} className="row press">
+                  <li key={b.id}><Link prefetch={false} href={`/businesses/${b.id}/identity`} className="row press">
                     <span className="tile-icon well-sand"><Building2 size={22} aria-hidden /></span>
                     <span className="flex min-w-0 flex-1 flex-col"><span className="truncate font-semibold">{b.name}</span>
                       <span className="text-[14px] text-[#4A5568]">{pct >= 100 ? "Profile complete" : `Profile ${pct}% complete`}{b.primary ? " · Primary" : ""}</span></span>
@@ -153,7 +153,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
               })}
             </ul>
           )}
-          <Link href="/marketplace" className="mx-card press mt-3 flex items-center gap-3 px-4 py-4">
+          <Link prefetch={false} href="/marketplace" className="mx-card press mt-3 flex items-center gap-3 px-4 py-4">
             <span className="tile-icon well-gold"><Store size={22} aria-hidden /></span>
             <span className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">Marketplace</span><span className="text-[14px] leading-5 text-[#4A5568]">Products and services listed by members.</span></span>
             <ChevronRight size={20} className="text-[#5E6878]" aria-hidden />

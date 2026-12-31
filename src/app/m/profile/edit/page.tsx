@@ -40,7 +40,7 @@ export default async function MobileEditProfile() {
           <div className="row"><dt className="w-20 shrink-0 text-[#4A5568]">Name</dt><dd className="min-w-0 flex-1 font-semibold">{m.name}</dd></div>
           {rows.map((r) => (
             <div key={r.label}>
-              <Link href={r.href} className="row press">
+              <Link prefetch={false} href={r.href} className="row press">
                 <dt className="w-20 shrink-0 text-[#4A5568]">{r.label}</dt>
                 <dd className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words font-semibold">{r.value}</span>
@@ -52,8 +52,8 @@ export default async function MobileEditProfile() {
           ))}
         </dl>
         <ul className="group mt-6">
-          <li><Link href="/settings/privacy" className="row press"><span className="flex-1">Who can see my details</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link></li>
-          <li><Link href="/profile?tab=profile" className="row press"><span className="flex-1">Full profile and verification</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link></li>
+          <li><Link prefetch={false} href="/settings/privacy" className="row press"><span className="flex-1">Who can see my details</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link></li>
+          <li><Link prefetch={false} href="/profile?tab=profile" className="row press"><span className="flex-1">Full profile and verification</span><ChevronRight size={18} className="text-[#5E6878]" aria-hidden /></Link></li>
         </ul>
       </section>
       </div>

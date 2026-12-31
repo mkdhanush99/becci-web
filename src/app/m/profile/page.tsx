@@ -17,7 +17,7 @@ function List({ rows, label }: { rows: Row[]; label: string }) {
   return (
     <ul className="group mt-3" aria-label={label}>
       {rows.map(({ href, label, note, tone, Icon, well }) => (
-        <li key={href}><Link href={href} className="row press">
+        <li key={href}><Link prefetch={false} href={href} className="row press">
           <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${well}`}><Icon size={20} strokeWidth={1.9} aria-hidden /></span>
           <span className="min-w-0 flex-1 font-medium">{label}</span>
           {note && <span className={`mx-pill ${tone === "ok" ? "mx-pill-ok" : "mx-pill-muted"}`}>{note}</span>}
