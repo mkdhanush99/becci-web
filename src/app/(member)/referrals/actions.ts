@@ -7,6 +7,9 @@ import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
 import { REF_STATUS, nextStatuses } from "@/lib/referrals";
+import { sectionOpen } from "@/lib/levels-server";
+
+const CLOSED = "Referrals are part of Biz Connect membership.";
 
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -14,6 +17,7 @@ export async function createReferral(payload: {
   toId: string; prospect: string; prospectContact: string; details: string; estValue?: number;
 }) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: CLOSED };
   if (!payload.toId || payload.toId === me.id) return { error: "Select another BECCI member." };
   const prospect = clean(payload.prospect, 120);
   const prospectContact = clean(payload.prospectContact, 120);
@@ -45,6 +49,7 @@ export async function advanceReferralStatus(
   payload: { status: string; estValue?: number; confirmedValue?: number; orders?: number; rating?: number; feedback?: string },
 ) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: CLOSED };
   const r = await db.referral.findFirst({ where: { id, toId: me.id } });
   if (!r) return { error: "Only the receiving member can update this referral." };
 
@@ -82,6 +87,7 @@ export async function advanceReferralStatus(
 
 export async function saveReferralNote(id: number, payload: { note: string; followUpDate: string }) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: CLOSED };
   const r = await db.referral.findFirst({ where: { id, OR: [{ fromId: me.id }, { toId: me.id }] }, select: { id: true } });
   if (!r) return { error: "Referral not found." };
 

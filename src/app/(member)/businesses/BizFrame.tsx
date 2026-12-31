@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Button, ButtonLink, Icon, cx } from "@/design/ui";
 import { SECTIONS, type SectionKey } from "@/lib/business";
 
-export function BizFrame({ crumb, title, lead, mobileTitle, cancelHref = "/businesses", formId, pending, setup, saveLabel = "Save", mobileLabel, sections, children, width = "md" }: {
+export function BizFrame({ title, lead, mobileTitle, cancelHref = "/businesses", formId, pending, setup, saveLabel = "Save", mobileLabel, sections, children, width = "md" }: {
   crumb: string; title: ReactNode; lead?: ReactNode; mobileTitle: string; cancelHref?: string; formId: string; pending?: boolean; setup?: boolean;
   saveLabel?: string; mobileLabel?: string; sections?: { id: string; current: SectionKey | "catalogue" | "hours" | "locations" | "gallery" | "documents" }; children: ReactNode; width?: "md" | "lg";
 }) {

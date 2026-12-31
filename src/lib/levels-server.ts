@@ -51,3 +51,11 @@ export async function canUse(m: M, path: string) {
   const need = await levelFor(path);
   return !need || levelRank(await memberLevel(m)) >= levelRank(need);
 }
+
+/** Server-side check for a gated section's actions: the same rule FeatureGate applies to the page
+ *  (switched off in System configuration, or above the member's membership level). */
+export async function sectionOpen(m: M, path: string) {
+  const { getOff } = await import("./visibility-server");
+  if ((await getOff()).has(path)) return false;
+  return canUse(m, path);
+}

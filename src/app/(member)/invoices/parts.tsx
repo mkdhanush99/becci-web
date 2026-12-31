@@ -97,3 +97,17 @@ export function InvoiceStatus({ s }: { s: string }) {
 export function BackLink({ href, label }: { href: string; label: string }) {
   return <Link href={href} className="t-label-s inline-flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />{label}</Link>;
 }
+
+/** Page links under an invoice or quotation list (50 a page). Hidden when everything fits on one page. */
+export function Pager({ info, href, noun }: { info: { page: number; pages: number; total: number }; href: (page: number) => string; noun: string }) {
+  if (info.pages <= 1) return null;
+  return (
+    <nav aria-label={`${noun} pages`} className="flex flex-wrap items-center justify-between gap-3" data-pager>
+      <p className="t-caption text-text-tertiary">Page {info.page} of {info.pages} · {info.total} {noun}</p>
+      <div className="flex gap-2">
+        {info.page > 1 && <ButtonLink variant="secondary" href={href(info.page - 1)} iconLeft="chevron-left">Newer</ButtonLink>}
+        {info.page < info.pages && <ButtonLink variant="secondary" href={href(info.page + 1)} icon="chevron-right">Older</ButtonLink>}
+      </div>
+    </nav>
+  );
+}

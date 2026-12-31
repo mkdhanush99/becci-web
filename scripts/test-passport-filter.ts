@@ -251,7 +251,8 @@ test("credentials: self-declared only, visibility respected", () => {
   assert.equal(pub?.[0].badge.kind, "self-declared");
   assert.equal(buildView(src, {}, "member").view.credentials?.items.length, 2);
   assert.ok(!json(buildView(src, {}, "member")).includes("Private note"));
-  assert.ok(!json(buildView(src, {}, "member")).includes('"verified"'));
+  // Credentials are self-declared only: no credential may carry a "verified" badge (the identity block has its own KYC flag).
+  assert.ok(buildView(src, {}, "member").view.credentials?.items.every((c) => c.badge.kind === "self-declared"));
 });
 
 test("privacy P1: headline, education and derived skills follow section visibility", () => {

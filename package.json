@@ -16,7 +16,8 @@
     "test:fee-waiver": "tsx --test scripts/test-fee-waiver.ts",
     "test:growth": "tsx --test scripts/test-growth.ts",
     "test:sms": "tsx --test scripts/test-sms.ts",
-    "test:security-fixes": "tsx --conditions react-server --test scripts/test-security-fixes.ts"
+    "test:security-fixes": "tsx --conditions react-server --test scripts/test-security-fixes.ts",
+    "test:audit-repairs": "tsx --conditions react-server --test scripts/test-audit-repairs.ts"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
@@ -28,7 +29,6 @@
     "pdf-lib": "^1.17.1",
     "prisma": "^6.19.3",
     "qrcode": "^1.5.4",
-    "radix-ui": "^1.8.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "resend": "^4.8.0",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { people } from "@/lib/people";
 import { TICKET_STATUS } from "@/lib/tickets";
 import TicketThread from "@/components/TicketThread";
@@ -9,6 +10,7 @@ import { when } from "@/lib/format";
 import { formatMemberNo } from "@/lib/member-no";
 
 export default async function AdminTicket({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin("operations", "see"); // the same capability as the ticket queue
   const id = Number((await params).id);
   const t = await db.ticket.findUnique({ where: { id }, include: { messages: { orderBy: { createdAt: "asc" } } } });
   if (!t) notFound();

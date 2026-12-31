@@ -94,6 +94,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8" data-record-detail={r.kind}>
       <Link href={back} className="t-label-m inline-flex min-h-10 w-fit items-center gap-1 text-text-secondary hover:text-text-primary"><Icon name="arrow-left" size={16} />Opportunities & Schemes</Link>
+      {/* eslint-disable-next-line @next/next/no-img-element -- source logo proxied from the BECCI Engine, any size and format; sized by CSS */}
       <PageHead title={<span className="flex items-start gap-4">{logo && <img src={`/api/engine-asset/${logo.id}`} alt="" width={56} height={56} className="mt-1 size-14 shrink-0 rounded-ds-md border border-border-default bg-white object-contain p-1" />}<span>{title}</span></span>}
         description={r.summary && r.summary !== title ? r.summary.split(" | ")[0] : undefined}
         meta={<>

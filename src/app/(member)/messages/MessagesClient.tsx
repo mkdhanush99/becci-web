@@ -90,10 +90,13 @@ export function MessagesClient({ meName, initialChats, initialOpen, peers, setti
         const r = await fetch("/api/dm/inbox", { cache: "no-store" });
         if (r.ok && !stop) setChats((await r.json()).chats);
       } catch { /* offline: try again next round */ }
-      if (!stop) t = setTimeout(tick, document.visibilityState === "visible" ? 6000 : 20000);
+      // A hidden tab stops polling (battery, server load); it refreshes at once when it becomes visible again.
+      if (!stop && document.visibilityState === "visible") t = setTimeout(tick, 6000);
     };
     t = setTimeout(tick, 6000);
-    return () => { stop = true; clearTimeout(t); };
+    const wake = () => { if (document.visibilityState !== "visible" || stop) return; clearTimeout(t); tick(); };
+    document.addEventListener("visibilitychange", wake);
+    return () => { stop = true; clearTimeout(t); document.removeEventListener("visibilitychange", wake); };
   }, []);
 
   const active = chats.find((c) => c.id === open) ?? null;
@@ -251,10 +254,10 @@ function Thread({ id, summary, meName, receipts, onBack, onUpdate, toast }: {
           updateRef.current(id, { typing: d.typing, online: d.online, presence: d.presence, canSend: d.canSend, blocked: d.blocked, reason: d.reason, ...(visible ? { unread: 0 } : {}), ...(last ? { last, lastAt: last.at } : {}) });
         }
       } catch { /* offline: keep what we have */ }
-      if (!stop) t = setTimeout(poll, document.visibilityState === "visible" ? 2000 : 8000);
+      if (!stop && document.visibilityState === "visible") t = setTimeout(poll, 2000);
     };
     poll();
-    const wake = () => { clearTimeout(t); if (!stop) poll(); };
+    const wake = () => { if (document.visibilityState !== "visible" || stop) return; clearTimeout(t); poll(); };
     window.addEventListener("focus", wake);
     document.addEventListener("visibilitychange", wake);
     return () => { stop = true; clearTimeout(t); window.removeEventListener("focus", wake); document.removeEventListener("visibilitychange", wake); };

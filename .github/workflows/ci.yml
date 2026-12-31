@@ -1,0 +1,54 @@
+# Checks every push and pull request: types, lint, unit tests, a production build, then a smoke set of
+# end-to-end tests against that build. Test-only settings: a throwaway SQLite database, test OTP on, no real keys.
+name: CI
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: file:/tmp/becci-ci/ci.db
+      UPLOAD_DIR: /tmp/becci-ci/uploads
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      APP_ENV: development
+      ALLOW_TEST_OTP: "true"
+      TEST_MOBILES: 9876509001,9876509002 # the e2e test members: no SMS is sent to them
+      OTP_SECRET: ci-only-not-a-secret
+      DATA_ENCRYPTION_KEY: abababababababababababababababababababababababababababababababab
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: mkdir -p /tmp/becci-ci/uploads
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+      - name: Lint
+        run: npx eslint src scripts --max-warnings 0
+      - name: Unit tests
+        run: |
+          for t in passport email gst jurisdiction fee-waiver growth sms security-fixes audit-repairs; do
+            echo "::group::test:$t"; npm run -s test:$t; echo "::endgroup::"
+          done
+      - name: Build (creates and seeds the CI database)
+        run: npm run build
+      - name: Install the browser for end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end smoke tests
+        run: |
+          npx next start -p 3000 > /tmp/becci-ci/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          node scripts/e2e-audit-repairs.cjs
+      - name: Server log
+        if: failure()
+        run: tail -200 /tmp/becci-ci/server.log || true

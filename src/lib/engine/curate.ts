@@ -68,14 +68,14 @@ export function curate(p: CurationProfile, r: CurationRecord, w: Weights, today:
   if (r.kind === "tender" && p.supplies && r.procurement) {
     const g = /good|supply|product/i.test(r.procurement), sv = /service|consult/i.test(r.procurement), wk = /work|construct/i.test(r.procurement);
     if ((g && (p.supplies === "goods" || p.supplies === "both")) || (sv && (p.supplies === "services" || p.supplies === "both")) || (wk && p.sectors.some((s) => /construct|infra/i.test(s))))
-      tags.push("procurement"), add(w.procurement, `A ${r.procurement.toLowerCase()} tender, and your business ${p.supplies === "services" ? "provides services" : p.supplies === "goods" ? "supplies products" : "supplies products and services"}.`);
+    { tags.push("procurement"); add(w.procurement, `A ${r.procurement.toLowerCase()} tender, and your business ${p.supplies === "services" ? "provides services" : p.supplies === "goods" ? "supplies products" : "supplies products and services"}.`); }
   } else if (r.kind !== "tender" && p.interests.some((i) => /fund|loan|credit|finance|subsid|grant/i.test(i)) && /loan|subsid|grant|credit|fund/i.test(`${r.category} ${r.categories}`)) {
     add(w.procurement, "Funding support, which you said you are looking for.");
   }
 
   // 3. Product / service capability
   const kw = p.keywords.filter((k) => hay.includes(k));
-  if (kw.length) tags.push("capability"), add(Math.min(1, kw.length / 2) * w.capability, `Mentions ${kw.slice(0, 3).map((k) => `“${k}”`).join(", ")}, from your products and services.`);
+  if (kw.length) { tags.push("capability"); add(Math.min(1, kw.length / 2) * w.capability, `Mentions ${kw.slice(0, 3).map((k) => `“${k}”`).join(", ")}, from your products and services.`); }
 
   // 4. Geography
   const st = r.state.toLowerCase();
@@ -89,7 +89,7 @@ export function curate(p: CurationProfile, r: CurationRecord, w: Weights, today:
 
   // 6. Interests
   const ih = p.interests.find((i) => words(i).some((x) => hay.includes(x)));
-  if (ih) tags.push("interest"), add(w.interests, `Matches your interest: ${ih}.`);
+  if (ih) { tags.push("interest"); add(w.interests, `Matches your interest: ${ih}.`); }
   if (p.schemeConsent && p.community && r.communities && new RegExp(`\\b${p.community}\\b`, "i").test(r.communities)) {
     reasons.push(`Lists ${r.communities} applicants; shown because you agreed to scheme matching.`);
     score += w.interests * 0.5;

@@ -5,22 +5,22 @@ import { requireMember } from "@/lib/auth";
 import { canInvoice, getProfile, listQuotes, profileGaps, QUOTE_TABS } from "@/lib/invoices";
 import { rupees } from "@/lib/gst";
 import { Alert, ButtonLink, EmptyState, Icon } from "@/design/ui";
-import { InvoicesFrame, InvoiceStatus, NoAccess } from "../invoices/parts";
+import { InvoicesFrame, InvoiceStatus, NoAccess, Pager } from "../invoices/parts";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Quotations" };
 const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; deleted?: string }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; deleted?: string; page?: string }> }) {
   const m = await requireMember();
   if (!canInvoice(m)) return <NoAccess />;
   const sp = await searchParams;
   const status = QUOTE_TABS.some(([k]) => k === sp.status) ? sp.status! : "all";
   const q = (sp.q ?? "").slice(0, 80);
-  const [{ rows, summary }, profile] = await Promise.all([listQuotes(m, { q, status }), getProfile(m)]);
+  const [{ rows, summary, pageInfo }, profile] = await Promise.all([listQuotes(m, { q, status, page: Number(sp.page) || 1 }), getProfile(m)]);
   const gaps = profileGaps(profile);
-  const href = (st: string) => `/quotes?${new URLSearchParams({ ...(q ? { q } : {}), ...(st !== "all" ? { status: st } : {}) })}`;
+  const href = (st: string, page = 1) => `/quotes?${new URLSearchParams({ ...(q ? { q } : {}), ...(st !== "all" ? { status: st } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
 
   return (
     <InvoicesFrame title="Quotations" lead="Send a price quotation from your phone. When the customer agrees, turn it into an invoice in one tap." active="quotes"
@@ -83,7 +83,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
             A quotation tells your customer the price before they order. It does not use an invoice number and is not a bill.
           </EmptyState>
         )}
-        {rows.length === 200 && <p className="t-caption text-text-tertiary">Showing the latest 200. Search to find older quotations.</p>}
+        <Pager info={pageInfo} href={(n) => href(status, n)} noun="quotations" />
       </section>
     </InvoicesFrame>
   );

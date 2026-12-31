@@ -5,22 +5,22 @@ import { requireMember } from "@/lib/auth";
 import { canInvoice, getProfile, listInvoices, profileGaps, STATUS_TABS } from "@/lib/invoices";
 import { rupees } from "@/lib/gst";
 import { Alert, ButtonLink, EmptyState, Icon, StatusPill } from "@/design/ui";
-import { InvoicesFrame, InvoiceStatus, NoAccess } from "./parts";
+import { InvoicesFrame, InvoiceStatus, NoAccess, Pager } from "./parts";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Invoices" };
 const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; deleted?: string }> }) {
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; deleted?: string; page?: string }> }) {
   const m = await requireMember();
   if (!canInvoice(m)) return <NoAccess />;
   const sp = await searchParams;
   const status = STATUS_TABS.some(([k]) => k === sp.status) ? sp.status! : "all";
   const q = (sp.q ?? "").slice(0, 80);
-  const [{ rows, summary }, profile] = await Promise.all([listInvoices(m, { q, status }), getProfile(m)]);
+  const [{ rows, summary, pageInfo }, profile] = await Promise.all([listInvoices(m, { q, status, page: Number(sp.page) || 1 }), getProfile(m)]);
   const gaps = profileGaps(profile);
-  const href = (st: string) => `/invoices?${new URLSearchParams({ ...(q ? { q } : {}), ...(st !== "all" ? { status: st } : {}) })}`;
+  const href = (st: string, page = 1) => `/invoices?${new URLSearchParams({ ...(q ? { q } : {}), ...(st !== "all" ? { status: st } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
 
   return (
     <InvoicesFrame title="Invoices" lead="Create GST tax invoices, email them to customers and keep track of what has been paid." active="list"
@@ -84,7 +84,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             Invoices you create appear here. Drafts stay editable until you issue them.
           </EmptyState>
         )}
-        {rows.length === 200 && <p className="t-caption text-text-tertiary">Showing the latest 200. Search to find older invoices.</p>}
+        <Pager info={pageInfo} href={(n) => href(status, n)} noun="invoices" />
       </section>
     </InvoicesFrame>
   );

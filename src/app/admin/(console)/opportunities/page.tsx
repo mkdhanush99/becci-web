@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { OPP_CATEGORIES, parseOppPost } from "@/lib/opportunities";
 import { toggleOpportunityStatus, toggleSchemeStatus } from "./actions";
 
 export default async function AdminOpportunities({ searchParams }: { searchParams: Promise<{ cat?: string; status?: string }> }) {
+  await requireAdmin("operations", "see");
   const { cat = "", status = "" } = await searchParams;
   const [posts, schemes] = await Promise.all([
     db.post.findMany({ where: { kind: "OPPORTUNITY" }, orderBy: { createdAt: "desc" } }),

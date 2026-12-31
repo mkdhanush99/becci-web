@@ -18,6 +18,8 @@ export type EnqStatus = keyof typeof ENQ_STATUSES;
 export const PER_SOURCE_HOUR = 5;
 export const PER_EMAIL_DAY = 10;
 export const PER_SENDER_TO_MEMBER_DAY = 3;
+export const REPLIES_PER_ENQUIRY_DAY = 5;
+export const REPLIES_PER_MEMBER_DAY = 30;
 
 /** A keyed hash of the network address: enough to rate-limit, not enough to identify anyone. */
 export const sourceHash = (ip: string) => createHmac("sha256", process.env.OTP_SECRET || "dev").update(`enquiry:${ip}`).digest("hex").slice(0, 32);
@@ -77,6 +79,14 @@ export async function replyToEnquiry(id: string, member: { id: string; name: str
   const e = await db.passportEnquiry.findFirst({ where: { id, toId: member.id } });
   if (!e) throw new Error("Enquiry not found.");
   if (e.status === "spam") throw new Error("This enquiry is marked as spam. Restore it before replying.");
+  // Each reply emails the sender from BECCI's address, so replies are capped per enquiry and per member each day.
+  const dayAgo = new Date(Date.now() - 86400_000);
+  const [onThis, byMember] = await Promise.all([
+    db.enquiryReply.count({ where: { enquiryId: id, createdAt: { gt: dayAgo } } }),
+    db.enquiryReply.count({ where: { enquiry: { toId: member.id }, createdAt: { gt: dayAgo } } }),
+  ]);
+  if (onThis >= REPLIES_PER_ENQUIRY_DAY) throw new Error(`You can send up to ${REPLIES_PER_ENQUIRY_DAY} replies to one enquiry a day. Try again tomorrow.`);
+  if (byMember >= REPLIES_PER_MEMBER_DAY) throw new Error(`You have sent ${REPLIES_PER_MEMBER_DAY} enquiry replies today. Try again tomorrow.`);
   await db.enquiryReply.create({ data: { enquiryId: id, body, sharedPhone: !!phone } });
   await db.passportEnquiry.update({ where: { id }, data: { status: "responded", respondedAt: new Date() } });
   sendEmail("enquiryReply", { email: e.email, name: e.name }, { name: e.name, member: memberLabel, subject: e.subject, reply: body, ref: e.ref, passportUrl, ...(phone ? { phone } : {}) }, { entity: `enquiry-reply:${id}:${Date.now()}` });

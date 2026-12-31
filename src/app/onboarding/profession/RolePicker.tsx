@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, ButtonLink } from "@/design/ui";
 import { Dialog, RoleCard, SelectionGroup } from "@/design/interactive";
-import { FlowActions, FlowTopBar } from "@/design/flow";
+import { FlowActions } from "@/design/flow";
 import { ROLES, exclusiveToggle, roleTitle, type RoleKey } from "@/lib/bdp";
 import { saveRoles } from "../../register/actions";
 

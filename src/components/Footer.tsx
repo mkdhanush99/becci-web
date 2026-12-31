@@ -7,6 +7,7 @@ export default function Footer() {
     <footer className="mt-16 bg-midnight text-white/80">
       <div className="wrap grid gap-8 py-12 sm:grid-cols-3">
         <div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo: a vector file, nothing for the image optimiser to resize */}
           <img src="/logo-white.svg" alt="BECCI" className="h-8 w-auto" />
           <p className="mt-3 text-sm">{ORG.name}</p>
           <p className="mt-1 text-sm text-lift">{ORG.tagline}</p>

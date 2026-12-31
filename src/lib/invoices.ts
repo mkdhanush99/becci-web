@@ -302,7 +302,16 @@ export async function setPaid(m: M, id: string, paid: boolean, date: string, not
 }
 
 /* ---------------- listing ---------------- */
-export type ListFilter = { q?: string; status?: string };
+export type ListFilter = { q?: string; status?: string; page?: number };
+/** Lists show 50 documents a page, newest first (no silent cap). */
+export const PAGE_SIZE = 50;
+export type PageInfo = { page: number; pages: number; total: number };
+async function paged<T>(where: Record<string, unknown>, page: number | undefined, find: (skip: number) => Promise<T[]>): Promise<{ rows: T[]; pageInfo: PageInfo }> {
+  const total = await db.invoice.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const p = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
+  return { rows: await find((p - 1) * PAGE_SIZE), pageInfo: { page: p, pages, total } };
+}
 export const STATUS_TABS = [["all", "All"], ["draft", "Drafts"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["credit", "Credit notes"], ["cancelled", "Cancelled"]] as const;
 
 export function displayStatus(i: { status: string; paidAt: Date | null; dueDate: Date; kind?: string; cancelledAt?: Date | null; quoteStatus?: string; convertedId?: string | null }, now = new Date()) {
@@ -338,7 +347,7 @@ export async function listInvoices(m: { id: string }, f: ListFilter) {
   if (st === "credit") Object.assign(where, { kind: "credit" });
   if (st === "cancelled") Object.assign(where, { cancelledAt: { not: null } });
   if (q) where.OR = [{ number: { contains: q } }, { buyer: { contains: q } }, { customer: { name: { contains: q } } }, { items: { some: { description: { contains: q } } } }];
-  const rows = await db.invoice.findMany({ where, orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }], take: 200, include: { customer: { select: { name: true } } } });
+  const { rows, pageInfo } = await paged(where, f.page, (skip) => db.invoice.findMany({ where, orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }, { id: "desc" }], skip, take: PAGE_SIZE, include: { customer: { select: { name: true } } } }));
   const all = await db.invoice.findMany({ where: { memberId: m.id, ...live }, select: { id: true, total: true, paidAt: true, dueDate: true, invoiceDate: true } });
   const credits = await creditsByInvoice(m.id);
   const originals = new Map((await db.invoice.findMany({ where: { id: { in: rows.filter((r) => r.originalId).map((r) => r.originalId!) } }, select: { id: true, number: true } })).map((o) => [o.id, o.number]));
@@ -355,6 +364,7 @@ export async function listInvoices(m: { id: string }, f: ListFilter) {
       invoiceDate: istDate(r.invoiceDate), dueDate: istDate(r.dueDate), total: r.kind === "credit" ? -r.total : r.total,
       credited: r.kind === "invoice" ? credits.get(r.id) ?? 0 : 0,
     })),
+    pageInfo,
     summary: {
       outstanding: unpaid.reduce((a, i) => a + bal(i), 0), unpaidCount: unpaid.length,
       overdue: unpaid.filter((i) => istDate(i.dueDate) < istDate(new Date())).length,
@@ -453,7 +463,7 @@ export async function listQuotes(m: { id: string }, f: ListFilter) {
   if (st === "accepted" || st === "declined") Object.assign(where, sent, { quoteStatus: st });
   if (st === "invoiced") Object.assign(where, { convertedId: { not: null } });
   if (q) where.OR = [{ number: { contains: q } }, { buyer: { contains: q } }, { customer: { name: { contains: q } } }, { items: { some: { description: { contains: q } } } }];
-  const rows = await db.invoice.findMany({ where, orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }], take: 200, include: { customer: { select: { name: true } } } });
+  const { rows, pageInfo } = await paged(where, f.page, (skip) => db.invoice.findMany({ where, orderBy: [{ invoiceDate: "desc" }, { createdAt: "desc" }, { id: "desc" }], skip, take: PAGE_SIZE, include: { customer: { select: { name: true } } } }));
   const open = await db.invoice.findMany({ where: { memberId: m.id, kind: "quote", ...sent, quoteStatus: "", dueDate: { gte: today } }, select: { total: true } });
   const fy = financialYear(new Date());
   const won = await db.invoice.findMany({ where: { memberId: m.id, kind: "quote", status: "issued", OR: [{ quoteStatus: "accepted" }, { convertedId: { not: null } }] }, select: { total: true, invoiceDate: true } });
@@ -462,6 +472,7 @@ export async function listQuotes(m: { id: string }, f: ListFilter) {
       id: r.id, number: r.number, status: displayStatus(r), customer: r.status === "issued" ? (JSON.parse(r.buyer).name as string) : r.customer?.name ?? "",
       invoiceDate: istDate(r.invoiceDate), dueDate: istDate(r.dueDate), total: r.total,
     })),
+    pageInfo,
     summary: {
       open: open.reduce((a, i) => a + i.total, 0), openCount: open.length,
       wonThisYear: won.filter((i) => financialYear(i.invoiceDate) === fy).reduce((a, i) => a + i.total, 0), fy,

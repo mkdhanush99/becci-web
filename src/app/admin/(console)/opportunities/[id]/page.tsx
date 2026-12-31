@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { OPP_CATEGORIES, parseOppPost } from "@/lib/opportunities";
 import { deleteOpportunity, saveOpportunity } from "../actions";
 import { DateInput } from "@/design/DateInput";
 
 export default async function EditOpportunity({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
+  await requireAdmin("operations", "see");
   const { id: raw } = await params;
   const { err } = await searchParams;
   const isNew = raw === "new";

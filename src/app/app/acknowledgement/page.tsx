@@ -12,7 +12,9 @@ export default async function Ack() {
     ["Submitted on", m.submittedAt ? m.submittedAt.toLocaleString("en-IN") : "—"], ["Current status", STATUS[m.status]?.label ?? m.status]];
   return (
     <div className="card mx-auto max-w-2xl">
-      <div className="flex items-start justify-between gap-4"><img src="/logo.svg" alt="BECCI" className="h-8" /><PrintButton /></div>
+      <div className="flex items-start justify-between gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo: a vector file, nothing for the image optimiser to resize */}
+        <img src="/logo.svg" alt="BECCI" className="h-8" /><PrintButton /></div>
       <h1 className="mt-6 text-2xl">Membership application acknowledgement</h1>
       <p className="text-sm text-slate">{ORG.name} · CIN {ORG.cin}</p>
       <dl className="mt-6 divide-y divide-mist text-sm">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-slate">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}</dl>

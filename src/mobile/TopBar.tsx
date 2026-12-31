@@ -7,6 +7,14 @@ import { Bell, ChevronLeft } from "lucide-react";
 
 export function TopBar({ title, back, unread = 0, initials, avatar, right, tone }: { title: string; back?: string; unread?: number; initials: string; avatar: string | null; right?: ReactNode; tone?: "dark" }) {
   const [scrolled, setScrolled] = useState(false);
+  const [live, setLive] = useState<number | null>(null); // fresher count from the app heartbeat
+  useEffect(() => { setLive(null); }, [unread]);
+  useEffect(() => {
+    const on = (e: Event) => setLive((e as CustomEvent<{ notes: number }>).detail.notes);
+    window.addEventListener("becci:counts", on);
+    return () => window.removeEventListener("becci:counts", on);
+  }, []);
+  const count = live ?? unread;
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 48);
     on(); window.addEventListener("scroll", on, { passive: true });
@@ -26,9 +34,9 @@ export function TopBar({ title, back, unread = 0, initials, avatar, right, tone 
       )}
       <span className="t-title min-w-0 flex-1 truncate pl-2" aria-hidden>{title}</span>
       {right}
-      <Link prefetch={false} href="/m/notifications" className="iconbtn press" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+      <Link prefetch={false} href="/m/notifications" className="iconbtn press" aria-label={count ? `Notifications, ${count} unread` : "Notifications"}>
         <Bell size={22} strokeWidth={1.75} aria-hidden />
-        {unread > 0 && <span className="badge num" aria-hidden>{unread > 9 ? "9+" : unread}</span>}
+        {count > 0 && <span className="badge num" aria-hidden>{count > 9 ? "9+" : count}</span>}
       </Link>
       <Link prefetch={false} href="/m/profile" className="iconbtn press -mr-1" aria-label="Profile">
         <Face name={initials} src={avatar} size={36} />

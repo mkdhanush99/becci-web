@@ -9,15 +9,15 @@ import { inrPaise } from "@/mobile/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Invoices" };
 
-export default async function MobileInvoices({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function MobileInvoices({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
   const m = await requireMember();
   if (!canInvoice(m)) redirect("/m/business");
   const sp = await searchParams;
   const status = STATUS_TABS.some(([k]) => k === sp.status) ? sp.status! : "all";
   const q = (sp.q ?? "").slice(0, 80);
-  const { rows, summary } = await listInvoices(m, { q, status });
+  const { rows, summary, pageInfo } = await listInvoices(m, { q, status, page: Number(sp.page) || 1 });
   return (
-    <DocList kind="invoices" rows={rows} tabs={STATUS_TABS} status={status} q={q} base="/m/business/invoices" newHref="/m/business/invoice/new"
+    <DocList pageInfo={pageInfo} kind="invoices" rows={rows} tabs={STATUS_TABS} status={status} q={q} base="/m/business/invoices" newHref="/m/business/invoice/new"
       summary={summary.outstanding > 0
         ? <><span className="num font-semibold text-white">{inrPaise(summary.outstanding)}</span> waiting from {summary.unpaidCount} invoice{summary.unpaidCount === 1 ? "" : "s"}{summary.overdue ? `, ${summary.overdue} overdue` : ""}</>
         : "Nothing waiting to be paid"} />

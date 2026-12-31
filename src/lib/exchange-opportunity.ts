@@ -80,7 +80,7 @@ export function checkOpportunity(i: OppInput, forSubmit: boolean, today = istDat
   if (i.capability.length < 3) e.capability = "Say what capability is needed.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.closesOn)) e.closesOn = "Choose the closing date.";
   else if (i.closesOn <= today) e.closesOn = "The closing date must be after today.";
-  else if (i.closesOn > istDate(new Date(Date.now() + 366 * 864e5))) e.closesOn = "The closing date can be at most one year away.";
+  else if (i.closesOn > istDate(new Date(Date.parse(`${today}T12:00:00+05:30`) + 366 * 864e5))) e.closesOn = "The closing date can be at most one year away.";
   if (!["platform", "message"].includes(i.contactPref)) e.contactPref = "Choose how members may contact you.";
   if (!["members", "active"].includes(i.visibility)) e.visibility = "Choose who can see it.";
   if (i.source === "external") {

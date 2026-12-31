@@ -1,9 +1,9 @@
 "use server";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { issueOtp, setPendingMobile } from "@/lib/auth";
 import { startDigilocker } from "@/lib/digilocker";
+import { checkJoinKyc } from "@/lib/join-kyc";
 import { CONSENT_VERSION, docsFor, validateAll, flatten, type V } from "@/lib/regform";
 
 const TYPES = ["INDIVIDUAL", "BUSINESS", "INSTITUTION"];
@@ -14,6 +14,9 @@ export async function submitApplication(values: V): Promise<string | null> {
   if (JSON.stringify(values).length > 300_000) return "Form data too large.";
   const memberType = TYPES.includes(String(values.memberType)) ? String(values.memberType) : "INDIVIDUAL";
   const reg: V = { ...values, memberType };
+  // Aadhaar verification counts only with the server's own signature from the DigiLocker return page.
+  const kyc = checkJoinKyc(values.kyc);
+  if (kyc) reg.kyc = kyc; else delete reg.kyc;
   const errs = validateAll(reg, "all");
   // Required documents must exist (uploaded during this application, not yet linked to anyone).
   const docs = (reg.docs as Record<string, string>) ?? {};

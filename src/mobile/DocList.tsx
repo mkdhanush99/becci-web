@@ -1,6 +1,6 @@
 // Invoice or quotation history for the phone: search, status chips, rows. Data from listInvoices / listQuotes.
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { InnerTop } from "@/mobile/InnerTop";
 
 export const DOC_PILL: Record<string, [string, string]> = {
@@ -13,10 +13,11 @@ const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-I
 
 type Row = { id: string; number: string | null; status: string; customer: string; invoiceDate: string; total: number };
 
-export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }: {
+export function DocList({ kind, rows, tabs, status, q, summary, base, newHref, pageInfo }: {
   kind: "invoices" | "quotes"; rows: Row[]; tabs: readonly (readonly [string, string])[]; status: string; q: string; summary: React.ReactNode; base: string; newHref: string;
+  pageInfo: { page: number; pages: number; total: number };
 }) {
-  const href = (st: string) => { const p = new URLSearchParams({ ...(q ? { q } : {}), ...(st !== "all" ? { status: st } : {}) }); const s = p.toString(); return `${base}${s ? `?${s}` : ""}`; };
+  const href = (st: string, page = 1) => { const p = new URLSearchParams({ ...(q ? { q } : {}), ...(st !== "all" ? { status: st } : {}), ...(page > 1 ? { page: String(page) } : {}) }); const s = p.toString(); return `${base}${s ? `?${s}` : ""}`; };
   const noun = kind === "quotes" ? "quotation" : "invoice";
   return (
     <>
@@ -67,7 +68,13 @@ export function DocList({ kind, rows, tabs, status, q, summary, base, newHref }:
             })}
           </ul>
         )}
-        {rows.length >= 200 && <p className="mt-3 text-[13px] text-[#5E6878]">Showing the latest 200. Search to find older ones.</p>}
+        {pageInfo.pages > 1 && (
+          <nav aria-label={`${kind === "quotes" ? "Quotation" : "Invoice"} pages`} className="mt-4 flex items-center justify-between gap-3" data-pager>
+            {pageInfo.page > 1 ? <Link prefetch={false} href={href(status, pageInfo.page - 1)} className="mx-btn mx-btn-soft mx-btn-sm press"><ChevronLeft size={18} aria-hidden />Newer</Link> : <span />}
+            <span className="text-[13px] text-[#5E6878]">Page {pageInfo.page} of {pageInfo.pages}</span>
+            {pageInfo.page < pageInfo.pages ? <Link prefetch={false} href={href(status, pageInfo.page + 1)} className="mx-btn mx-btn-soft mx-btn-sm press">Older<ChevronRight size={18} aria-hidden /></Link> : <span />}
+          </nav>
+        )}
       </section>
       </div>
     </>

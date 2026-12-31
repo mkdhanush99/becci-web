@@ -1,7 +1,9 @@
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { addContent, deleteContent } from "../actions";
 
 export default async function Content() {
+  await requireAdmin("operations", "see");
   const [events, posts] = await Promise.all([db.event.findMany({ orderBy: { date: "desc" } }), db.post.findMany({ orderBy: { createdAt: "desc" } })]);
   const items = [...events.map((e) => ({ kind: "EVENT", id: e.id, title: e.title, when: e.date })), ...posts.map((p) => ({ kind: p.kind, id: p.id, title: p.title, when: p.createdAt }))];
   return (

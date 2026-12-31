@@ -31,6 +31,7 @@ export function CatalogueView({ bizId, bizName, tab, rows, groups }: { bizId: st
   const idx = menu ? list.findIndex((r) => r.id === menu.id) : -1;
   const thumb = (r: Row) => (
     <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-ds-md bg-bg-muted text-text-tertiary">
+      {/* eslint-disable-next-line @next/next/no-img-element -- private member media (/api/media checks the session); the image optimiser fetches without the member's cookie */}
       {r.photo ? <img src={`/api/media/${r.photo}`} alt="" className="size-full object-cover" /> : <Icon name={r.kind === "product" ? "image" : "briefcase"} size={20} />}
     </span>
   );

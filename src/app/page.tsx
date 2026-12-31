@@ -18,6 +18,7 @@ export default async function Home() {
   return (
     <>
       <section className="relative overflow-hidden bg-navy text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo: a vector file, nothing for the image optimiser to resize */}
         <img src="/logo-symbol.svg" alt="" aria-hidden className="pointer-events-none absolute -right-24 -top-10 w-[34rem] opacity-[0.07] invert" />
         <div className="wrap relative py-20 sm:py-28">
           <span className="pill bg-white/10 text-lift">Exclusively for OBC/BC Communities</span>

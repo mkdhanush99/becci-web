@@ -30,6 +30,7 @@ function Photos({ initial }: { initial: string[] }) {
         {ids.map((id, i) => (
           <div key={id} className="relative size-24 overflow-hidden rounded-ds-md bg-bg-muted">
             <input type="hidden" name="photo" value={id} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- private member media (/api/media checks the session); the image optimiser fetches without the member's cookie */}
             <img src={`/api/media/${id}`} alt={i === 0 ? "Cover photo" : `Photo ${i + 1}`} className="size-full object-cover" />
             {i === 0 && <span className="t-caption absolute inset-x-0 bottom-0 bg-bg-inverse/70 py-0.5 text-center text-text-on-inverse">Cover</span>}
             <button type="button" onClick={() => setIds(ids.filter((x) => x !== id))} aria-label={`Remove photo ${i + 1}`} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-bg-surface text-text-secondary elev-overlay"><Icon name="x" size={14} /></button>

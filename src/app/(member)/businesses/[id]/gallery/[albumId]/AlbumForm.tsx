@@ -29,6 +29,7 @@ export function AlbumForm({ bizId, crumb, album }: { bizId: string; crumb: strin
             {photos.map((p, i) => (
               <button key={p.doc} type="button" role="option" aria-selected={sel === p.doc} onClick={() => setSel(p.doc)}
                 className={cx("relative size-20 overflow-hidden rounded-ds-md bg-bg-muted", sel === p.doc && "ring-2 ring-border-focus ring-offset-2")}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- private member media (/api/media checks the session); the image optimiser fetches without the member's cookie */}
                 <img src={`/api/media/${p.doc}`} alt={captions[p.doc] || `Photo ${i + 1}`} className="size-full object-cover" />
               </button>
             ))}

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, EmptyState, Icon, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
+import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
 import { Dialog, Tabs, Toast } from "@/design/interactive";
 import { MARKET_CATEGORIES, type MarketListing, type MarketSupplier, type QuoteReplyMeta, type RfqQuoteMeta } from "@/lib/marketplace";
 import { replyMarketEnquiry, submitRfq, toggleSaveMarketItem, toggleSaveSupplier, updateEnquiryStatus } from "./actions";

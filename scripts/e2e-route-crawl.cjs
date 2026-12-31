@@ -28,7 +28,6 @@ const ERR = /Something went wrong|This page could not load|We could not load thi
   const con = await one(db.consortium.findFirst({ where: { status: { notIn: ["draft", "removed"] } } }));
   const out = await one(db.businessOutcome.findFirst());
   const mem = await one(db.member.findFirst({ where: { status: "ACTIVE", role: "member" } }));
-  const biz = await one(db.business.findFirst());
   const ch = await one(db.chapter.findFirst());
   const meet = await one(db.event.findFirst());
   const cv = await one(db.communityDeclaration?.findFirst?.() ?? Promise.resolve(null));

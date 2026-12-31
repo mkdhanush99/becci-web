@@ -6,7 +6,8 @@ import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
-import { isCommunityId } from "@/lib/networking";
+import { connectionDecisionError, isCommunityId } from "@/lib/networking";
+import { sectionOpen } from "@/lib/levels-server";
 
 const DAY = 86400_000;
 const HOUR = 3600_000;
@@ -46,13 +47,11 @@ export async function sendConnectionRequest(toId: string, message = "") {
 
 export async function respondConnection(reqId: number, decision: "approved" | "rejected" | "blocked" | "revoked") {
   const me = await requireMember();
+  if (!["approved", "rejected", "blocked", "revoked"].includes(decision)) return { error: "Not allowed." };
   const r = await db.contactRequest.findUnique({ where: { id: reqId } });
   if (!r) return { error: "Request not found." };
-  if (decision === "revoked") {
-    if (r.fromId !== me.id && r.toId !== me.id) return { error: "Not allowed." };
-  } else {
-    if (r.toId !== me.id) return { error: "Only the recipient can decide." };
-  }
+  const denied = connectionDecisionError(r, me.id, decision);
+  if (denied) return { error: denied };
 
   await db.contactRequest.update({
     where: { id: reqId },
@@ -152,6 +151,7 @@ export async function replyCollaboration(listingId: number, body: string) {
 
 export async function sendReferral(payload: { toId: string; prospect: string; prospectContact: string; details: string }) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: "Referrals are part of Biz Connect membership." };
   if (!payload.toId || payload.toId === me.id) return { error: "Select a member to refer to." };
   const prospect = clean(payload.prospect, 120);
   const prospectContact = clean(payload.prospectContact, 120);
@@ -174,6 +174,7 @@ export async function sendReferral(payload: { toId: string; prospect: string; pr
 
 export async function advanceReferral(referralId: number, status: "ACKNOWLEDGED" | "WON" | "CLOSED") {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: "Referrals are part of Biz Connect membership." };
   const r = await db.referral.findFirst({ where: { id: referralId, toId: me.id } });
   if (!r) return { error: "Referral not found." };
 

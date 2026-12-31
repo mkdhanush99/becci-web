@@ -6,7 +6,7 @@
 // Test fixtures (created here, removed by cleanGrowth): one published opportunity owned by gx4, "E2E …" businesses.
 const { chromium } = require("playwright");
 const { PrismaClient } = require("@prisma/client");
-const { B, ok, quickMobile, until, ist, session, cleanGrowth } = require("./e2e-growth-lib.cjs");
+const { B, ok, quickMobile, ist, session, cleanGrowth } = require("./e2e-growth-lib.cjs");
 
 (async () => {
   const out = process.argv[2] || "/tmp/e2e-consortium"; require("node:fs").mkdirSync(out, { recursive: true });
@@ -20,7 +20,6 @@ const { B, ok, quickMobile, until, ist, session, cleanGrowth } = require("./e2e-
     const lead = await login("gx1", vp), p2 = await login("gx2", vp), p3 = await login("gx3", vp), p4 = await login("gx4", vp), mod = await login("gmod", vp);
     const id = async (u) => (await db.member.findUnique({ where: { mobile: quickMobile(u) } })).id;
     const [leadId, id2, id3, id4] = [await id("gx1"), await id("gx2"), await id("gx3"), await id("gx4")];
-    const n2 = (await db.member.findUnique({ where: { id: id2 } })).name;
     const biz2 = await db.business.create({ data: { memberId: id2, name: `E2E Cold Chain Logistics ${name}`, data: JSON.stringify({ shortDesc: "Refrigerated storage and transport" }) } });
     await db.business.create({ data: { memberId: id4, name: `E2E Packaging Works ${name}`, data: "{}" } });
     const opp = await db.opportunity.create({ data: { ref: `OPP-2026-9${name === "desktop" ? "00001" : "00002"}`, ownerId: id4, title: `Bulk spice supply tender (${name})`, category: "bulk", description: "A large buyer needs 50 tonnes of packaged spices delivered across Telangana over six months.", organisation: "E2E Buyer", industry: "Food Processing", state: "Telangana", capability: "Packaging, cold storage, transport", closesOn: ist(new Date(Date.now() + 20 * 864e5)), status: "published", publishedAt: new Date() } });

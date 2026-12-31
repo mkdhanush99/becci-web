@@ -13,6 +13,7 @@ export default async function Header() {
     <header className="sticky top-0 z-40 border-b border-mist bg-white/95 backdrop-blur">
       <div className="wrap flex items-center gap-4 py-3">
         <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="BECCI home">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo: a vector file, nothing for the image optimiser to resize */}
           <img src="/logo.svg" alt="BECCI" className="h-7 w-auto sm:h-9" />
           <span className="hidden border-l border-mist pl-3 text-xs leading-tight text-slate lg:block">
             {ORG.entity}<br /><span className="pill mt-1">Exclusively for OBC Communities</span>
