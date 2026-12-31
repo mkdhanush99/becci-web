@@ -43,7 +43,9 @@ jobs:
       - name: Build (creates and seeds the CI database)
         run: npm run build
       - name: Install the browser for end-to-end tests
-        run: npx playwright install --with-deps chromium
+        run: |
+          npm install --no-save playwright@1.63.0   # test-only; not a project dependency
+          npx playwright install --with-deps chromium
       - name: End-to-end smoke tests
         run: |
           npx next start -p 3000 > /tmp/becci-ci/server.log 2>&1 &
