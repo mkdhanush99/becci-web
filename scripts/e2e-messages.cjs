@@ -22,6 +22,8 @@ const PUSH = process.env.PUSH_CAPTURE_DIR || '/tmp/becci-push';
   await db.pushSubscription.deleteMany({ where: { memberId: { in: [m1.id, m2.id] } } });
   await db.member.updateMany({ where: { id: { in: [m1.id, m2.id] } }, data: { dmShowPresence: true, dmReceipts: true, lastActiveAt: null } });
   await db.moderationCase.deleteMany({ where: { itemRef: { startsWith: 'dm:' } } });
+  // Start with no unread notifications (e.g. a birthday card from another suite), so the badge checks see only this chat.
+  await db.notification.updateMany({ where: { memberId: { in: [m1.id, m2.id] }, readAt: null }, data: { readAt: new Date() } });
   await db.otp.deleteMany({ where: { mobile: { in: [m1.mobile, m2.mobile] } } });
   const conn = { OR: [{ fromId: m1.id, toId: m2.id }, { fromId: m2.id, toId: m1.id }] };
   if (!(await db.contactRequest.findFirst({ where: { status: 'approved', ...conn } })))

@@ -392,12 +392,15 @@ async function signIn(b, mobile, vp = { width: 1440, height: 1000 }) {
     console.log('invoice cancellation OK');
 
     // 9. Access: another member cannot see these; a member who is not active sees the locked page.
-    const o = await signIn(b, '9876500011');
-    await o.p.goto(`${B}/invoices`);
-    await o.p.getByText('Invoicing opens when your membership is active').waitFor();
+    // The other member is set to SUBMITTED for the locked-page check (membership is now auto-approved, so test
+    // members are usually active), then ACTIVE for the access checks, and restored afterwards.
     const prevStatus = other.status;
-    await db.member.update({ where: { id: other.id }, data: { status: 'ACTIVE' } });
+    await db.member.update({ where: { id: other.id }, data: { status: 'SUBMITTED' } });
     try {
+      const o = await signIn(b, '9876500011');
+      await o.p.goto(`${B}/invoices`);
+      await o.p.getByText('Invoicing opens when your membership is active').waitFor();
+      await db.member.update({ where: { id: other.id }, data: { status: 'ACTIVE' } });
       const r = await o.p.goto(`${B}/invoices/${id2}`);
       ok(r.status() === 404, `other member saw invoice: ${r.status()}`);
       ok((await o.ctx.request.get(`${B}/invoices/${id2}/pdf`)).status() === 404, 'other member got pdf');
