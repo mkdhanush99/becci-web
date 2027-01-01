@@ -227,9 +227,10 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
 export async function resendCode(): Promise<OtpState> {
   const mobile = await getPendingMobile();
   if (!mobile) return { kind: "expired", message: "Your session timed out. Start again." };
-  const m = await db.member.findUnique({ where: { mobile }, select: { id: true } });
+  const m = await db.member.findUnique({ where: { mobile }, select: { id: true, status: true } });
   if (m) {
-    const err = await issueOtp(mobile);
+    // Registered members get the code by SMS and email; a new registration (email not yet confirmed) by SMS only.
+    const err = await issueOtp(mobile, m.status === "OTP_PENDING" ? "sms" : "both");
     if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
   }
   return { kind: "info", message: "A new code has been sent." }; // same answer whether or not registered
@@ -258,7 +259,7 @@ export async function signIn(_: string | null, fd: FormData): Promise<string | n
   if (!MOBILE.test(mobile)) return "Mobile number must be 10 digits.";
   const m = await db.member.findUnique({ where: { mobile } });
   if (m && m.status !== "OTP_PENDING") {
-    const err = await issueOtp(mobile);
+    const err = await issueOtp(mobile, "both");
     if (err && !err.startsWith("Please wait")) return err;
   }
   await setPendingMobile(mobile);
@@ -272,7 +273,7 @@ export async function signIn(_: string | null, fd: FormData): Promise<string | n
 export async function signInPending() {
   const mobile = await getPendingMobile();
   if (mobile) {
-    const err = await issueOtp(mobile);
+    const err = await issueOtp(mobile, "both");
     if (err && !err.startsWith("Please wait")) redirect("/sign-in");
   }
   redirect("/verify-otp?mode=signin");

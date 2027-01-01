@@ -34,7 +34,9 @@ async function testNumberPass(mobile: string, code: string) {
   return true;
 }
 
-export async function issueOtp(mobile: string, channel: "sms" | "email" = "sms"): Promise<string | null> {
+/** channel "both" (member sign-in): the same code goes by SMS and to the email saved on the account, if any.
+ *  It counts as sent when either channel accepts it, so a failed SMS or email alone does not block sign-in. */
+export async function issueOtp(mobile: string, channel: "sms" | "email" | "both" = "sms"): Promise<string | null> {
   const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
   const since = new Date(Date.now() - 3600_000);
   const recent = await db.otp.findMany({ where: { mobile, createdAt: { gt: since } }, orderBy: { createdAt: "desc" } });
@@ -42,18 +44,31 @@ export async function issueOtp(mobile: string, channel: "sms" | "email" = "sms")
   if (recent.length >= OTP_PER_HOUR) return "Too many OTP requests. Try again in an hour.";
   if (ip !== "local" && (await db.otp.count({ where: { ip, createdAt: { gt: since } } })) >= OTP_PER_IP_HOUR) return "Too many OTP requests from this connection. Try again in an hour.";
   let member: { id: string; name: string; email: string } | null = null;
-  if (channel === "email") {
+  if (channel !== "sms") {
     member = await db.member.findUnique({ where: { mobile }, select: { id: true, name: true, email: true } });
-    if (!member?.email) return "No email address is saved on this account. Use the SMS code instead.";
+    if (channel === "email" && !member?.email) return "No email address is saved on this account. Use the SMS code instead.";
   }
   const code = String(randomInt(100000, 1000000));
   const row = await db.otp.create({ data: { mobile, codeHash: otpHash(mobile, code), expiresAt: new Date(Date.now() + OTP_TTL), channel, ip } });
+  const byEmail = async (m: { id: string; name: string; email: string }) => {
+    const { sendNow } = await import("./email/send");
+    return (await sendNow("otp", { email: m.email, name: m.name, memberId: m.id }, { name: m.name, code, minutes: OTP_TTL / 60_000, purpose: "sign in to the BECCI member portal" }, { idem: `otp:${row.id}`, urgent: true })).status;
+  };
   try {
     if (channel === "email" && member) {
-      const { sendNow } = await import("./email/send");
-      const r = await sendNow("otp", { email: member.email, name: member.name, memberId: member.id }, { name: member.name, code, minutes: OTP_TTL / 60_000, purpose: "sign in to the BECCI member portal" }, { idem: `otp:${row.id}`, urgent: true });
-      if (!["sent", "skipped"].includes(r.status)) throw new Error(`email ${r.status}`);
-    } else if (!isTestMobile(mobile)) await sendOtpSms(mobile, code); // test numbers use their fixed code; no SMS is sent
+      const st = await byEmail(member);
+      if (!["sent", "skipped"].includes(st)) throw new Error(`email ${st}`);
+    } else if (isTestMobile(mobile)) {
+      // test numbers use their fixed code; no SMS or email is sent
+    } else if (channel === "both") {
+      const [sms, mail] = await Promise.allSettled([sendOtpSms(mobile, code), member?.email ? byEmail(member) : Promise.resolve("none")]);
+      const mailSent = mail.status === "fulfilled" && mail.value === "sent";
+      if (mail.status === "rejected" || (mail.value !== "sent" && mail.value !== "none")) console.error("OTP email copy not sent:", mail.status === "rejected" ? (mail.reason as Error).message : mail.value);
+      if (sms.status === "rejected") {
+        if (!mailSent) throw sms.reason as Error;
+        console.error("OTP SMS failed; the email copy was sent:", (sms.reason as Error).message);
+      }
+    } else await sendOtpSms(mobile, code);
   } catch (e) { console.error(`OTP send failed (${channel}):`, (e as Error).message); return "Could not send OTP right now. Please try again shortly."; }
   return null;
 }

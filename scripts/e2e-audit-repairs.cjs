@@ -7,12 +7,12 @@ const { PrismaClient } = require('@prisma/client');
 if (process.env.APP_ENV === 'production') throw new Error('Refusing to run against production data');
 const B = process.env.E2E_BASE || 'http://localhost:3000';
 const db = new PrismaClient();
-const MA = '9876509001', MB = '9876509002';
+const MA = '9876509001', MB = '9876509002', MC = '9876509003'; // MC is not a TEST_MOBILES number: it gets a real code
 let fails = 0;
 const ok = (c, m) => { if (c) console.log('  ok  ', m); else { fails++; console.log('  FAIL', m); } };
 
 async function cleanup() {
-  const ms = await db.member.findMany({ where: { mobile: { in: [MA, MB] } }, select: { id: true } });
+  const ms = await db.member.findMany({ where: { mobile: { in: [MA, MB, MC] } }, select: { id: true } });
   const ids = ms.map((m) => m.id);
   if (!ids.length) return;
   await db.enquiryReply.deleteMany({ where: { enquiry: { toId: { in: ids } } } });
@@ -22,7 +22,7 @@ async function cleanup() {
   await db.contactRequest.deleteMany({ where: { OR: [{ fromId: { in: ids } }, { toId: { in: ids } }] } });
   await db.notification.deleteMany({ where: { memberId: { in: ids } } });
   await db.session.deleteMany({ where: { memberId: { in: ids } } });
-  await db.otp.deleteMany({ where: { mobile: { in: [MA, MB] } } });
+  await db.otp.deleteMany({ where: { mobile: { in: [MA, MB, MC] } } });
   await db.member.deleteMany({ where: { id: { in: ids } } });
 }
 
@@ -114,6 +114,32 @@ async function signIn(p, mobile) {
     }
     await p.goto(`${B}/referrals`);
     ok((await p.locator('[data-level-locked="/referrals"]').count()) === 1, 'referrals page stays locked for Affiliate');
+
+    console.log('Sign-in code goes by SMS and email');
+    const dir = process.env.EMAIL_CAPTURE_DIR;
+    if (!dir || process.env.EMAIL_TRANSPORT !== 'capture') ok(false, 'set EMAIL_TRANSPORT=capture and EMAIL_CAPTURE_DIR to match the server');
+    else {
+      const { readdirSync, readFileSync } = require('node:fs');
+      const c = await db.member.create({ data: { ...base, mobile: MC, name: 'Audit Tester C', email: 'audit.c@example.in' } });
+      const seen = new Set(readdirSync(dir));
+      const q = await (await br.newContext()).newPage();
+      await q.goto(`${B}/sign-in`); await q.fill('#mobile', MC); await q.getByRole('button', { name: 'Send code' }).click();
+      await q.waitForURL('**/verify-otp**');
+      ok(await q.getByText('and to your email if one is saved on your account').isVisible(), 'code page says SMS and email');
+      let mail = null;
+      for (let i = 0; i < 40 && !mail; i++) { mail = readdirSync(dir).find((f) => !seen.has(f) && f.endsWith('-otp.json')) || null; if (!mail) await q.waitForTimeout(250); }
+      ok(!!mail, 'sign-in code emailed as well as sent by SMS');
+      const sent = mail ? JSON.parse(readFileSync(`${dir}/${mail}`, 'utf8')) : {};
+      ok(sent.to === 'audit.c@example.in', 'email copy goes to the saved address');
+      const code = (String(sent.text || '').match(/\b\d{6}\b/) || [])[0];
+      ok(!!code, 'email carries a 6-digit code');
+      ok((await db.otp.count({ where: { mobile: MC } })) === 1, 'one code for both channels');
+      if (code) {
+        await q.getByLabel('Verification code').fill(code); await q.getByRole('button', { name: 'Verify and continue' }).click();
+        await q.waitForURL((u) => !u.pathname.includes('verify-otp'));
+        ok((await db.session.count({ where: { memberId: c.id } })) === 1, 'the emailed code signs the member in');
+      }
+    }
 
     console.log('Security: admin support ticket page needs an admin');
     const anon = await (await br.newContext()).newPage();

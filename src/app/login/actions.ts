@@ -13,7 +13,7 @@ export async function requestLogin(_: string | null, fd: FormData) {
   if (!/^[6-9]\d{9}$/.test(mobile)) return "Enter a valid 10-digit mobile number.";
   const m = await db.member.findUnique({ where: { mobile } });
   if (m && m.status !== "OTP_PENDING") {
-    const err = await issueOtp(mobile);
+    const err = await issueOtp(mobile, "both");
     if (err && !err.startsWith("Please wait")) return err;
   }
   // Same response whether or not the number is registered (no account enumeration).
@@ -54,7 +54,9 @@ export async function verifyOtp(_: string | null, fd: FormData) {
 
 export async function resendOtp() {
   const mobile = await getPendingMobile();
-  return mobile ? (await issueOtp(mobile)) ?? "A new OTP has been sent." : "Session expired. Please start again.";
+  if (!mobile) return "Session expired. Please start again.";
+  const m = await db.member.findUnique({ where: { mobile }, select: { status: true } });
+  return (await issueOtp(mobile, m && m.status !== "OTP_PENDING" ? "both" : "sms")) ?? "A new OTP has been sent.";
 }
 
 export async function logout() {

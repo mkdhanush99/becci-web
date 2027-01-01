@@ -23,13 +23,15 @@ jobs:
       OTP_SECRET: ci-only-not-a-secret
       DATA_ENCRYPTION_KEY: abababababababababababababababababababababababababababababababab
       NEXT_TELEMETRY_DISABLED: "1"
+      EMAIL_TRANSPORT: capture # emails are written to files for the tests; none are sent
+      EMAIL_CAPTURE_DIR: /tmp/becci-ci/mail
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: mkdir -p /tmp/becci-ci/uploads
+      - run: mkdir -p /tmp/becci-ci/uploads /tmp/becci-ci/mail
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit -p .
