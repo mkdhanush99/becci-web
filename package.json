@@ -31,7 +31,7 @@
     "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "resend": "^4.8.0",
+    "resend": "^6.51.3",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "three": "^0.187.0",
@@ -54,5 +54,11 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "postcss": "8.5.33",
+    "js-yaml": "4.3.3",
+    "effect": "3.22.6",
+    "deepmerge-ts": "8.0.3"
   }
 }
