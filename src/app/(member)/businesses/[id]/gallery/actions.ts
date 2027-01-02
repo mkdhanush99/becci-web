@@ -1,6 +1,7 @@
 "use server";
 // Gallery (L1/L2) and documents (I1). Files stay private (owner preview only) until file checking exists. Audited.
 import { randomBytes } from "node:crypto";
+import { saveBusinessData } from "@/lib/save-json";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -21,8 +22,8 @@ async function load(bizId: string) {
   if (!b || b.archivedAt) redirect("/businesses");
   return { me, b };
 }
-async function save(me: { id: string }, bizId: string, d: BizData, action: string) {
-  await db.business.update({ where: { id: bizId }, data: { data: JSON.stringify(d) } });
+async function save(me: { id: string }, bizId: string, base: string, d: BizData, action: string) {
+  await saveBusinessData(bizId, base, d);
   await audit(me.id, action, `business ${bizId}`);
   revalidatePath(`/businesses/${bizId}`, "layout");
 }
@@ -42,20 +43,20 @@ export async function addPhotos(bizId: string, albumId: string, docIds: string[]
   const ok = await ownedDocs(me.id, (docIds ?? []).slice(0, MAX_PHOTOS_TOTAL - total), "gallery_photo");
   const target = albums.find((a) => a.id === albumId) ?? albums[0];
   target.photos.push(...[...ok].map((doc) => ({ doc, caption: "", vis: target.vis })));
-  await save(me, b.id, { ...b.d, albums }, "gallery.upload");
+  await save(me, b.id, b.data, { ...b.d, albums }, "gallery.upload");
   return { ok: true as const, added: ok.size };
 }
 export async function setPhotoVisibility(bizId: string, doc: string, v: V) {
   const { me, b } = await load(bizId);
   const albums = (await albumsOf(b.d)).map((a) => ({ ...a, photos: a.photos.map((p) => (p.doc === doc ? { ...p, vis: vis(v, p.vis) } : p)) }));
-  await save(me, b.id, { ...b.d, albums }, "gallery.photo_visibility");
+  await save(me, b.id, b.data, { ...b.d, albums }, "gallery.photo_visibility");
 }
 export async function createAlbum(bizId: string) {
   const { me, b } = await load(bizId);
   const albums = await albumsOf(b.d);
   if (albums.length >= 20) return;
   const a: Album = { id: id(), name: "New album", video: "", vis: "public", photos: [] };
-  await save(me, b.id, { ...b.d, albums: [...albums, a] }, "gallery.album_create");
+  await save(me, b.id, b.data, { ...b.d, albums: [...albums, a] }, "gallery.album_create");
   redirect(`/businesses/${b.id}/gallery/${a.id}`);
 }
 /** L2 album detail: name, captions, video link, visibility. */
@@ -70,13 +71,13 @@ export async function saveAlbum(bizId: string, albumId: string, input: { name: s
   if (video === null) return { errors: { video: "Enter a YouTube video link, e.g. youtube.com/watch?v=… or youtu.be/…" } as Record<string, string> };
   const remove = new Set(input.remove ?? []);
   Object.assign(a!, { name, video, vis: vis(input.vis, a!.vis), photos: a!.photos.filter((p) => !remove.has(p.doc)).map((p) => ({ ...p, caption: clean(input.captions?.[p.doc] ?? p.caption, 120) })) });
-  await save(me, b.id, { ...b.d, albums }, "gallery.album_save");
+  await save(me, b.id, b.data, { ...b.d, albums }, "gallery.album_save");
   redirect(`/businesses/${b.id}/gallery`);
 }
 export async function deleteAlbum(bizId: string, albumId: string) {
   const { me, b } = await load(bizId);
   const albums = (await albumsOf(b.d)).filter((a) => a.id !== albumId);
-  await save(me, b.id, { ...b.d, albums }, "gallery.album_delete");
+  await save(me, b.id, b.data, { ...b.d, albums }, "gallery.album_delete");
   redirect(`/businesses/${b.id}/gallery`);
 }
 
@@ -97,14 +98,14 @@ export async function addDocument(bizId: string, input: { doc?: string; title: s
     if (!ok.size) return { error: "Upload failed. Try again." };
     entry = { id: id(), title: title || "Document.pdf", doc: String(input.doc), size: Math.max(0, Number(input.size) || 0), at: new Date().toISOString(), vis: "members" };
   }
-  await save(me, b.id, { ...b.d, documents: [...docs, entry] }, "documents.add");
+  await save(me, b.id, b.data, { ...b.d, documents: [...docs, entry] }, "documents.add");
   return { ok: true as const };
 }
 export async function setDocumentVisibility(bizId: string, docId: string, v: V) {
   const { me, b } = await load(bizId);
-  await save(me, b.id, { ...b.d, documents: (b.d.documents ?? []).map((x) => (x.id === docId ? { ...x, vis: vis(v, x.vis) } : x)) }, "documents.visibility");
+  await save(me, b.id, b.data, { ...b.d, documents: (b.d.documents ?? []).map((x) => (x.id === docId ? { ...x, vis: vis(v, x.vis) } : x)) }, "documents.visibility");
 }
 export async function removeDocument(bizId: string, docId: string) {
   const { me, b } = await load(bizId);
-  await save(me, b.id, { ...b.d, documents: (b.d.documents ?? []).filter((x) => x.id !== docId) }, "documents.remove");
+  await save(me, b.id, b.data, { ...b.d, documents: (b.d.documents ?? []).filter((x) => x.id !== docId) }, "documents.remove");
 }

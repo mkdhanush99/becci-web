@@ -1,6 +1,7 @@
 "use server";
 // KYC (Aadhaar via DigiLocker) and KYB (Udyam via IDSPay) started from My Profile or Verification.
 import { redirect } from "next/navigation";
+import { saveMemberData } from "@/lib/save-json";
 import { revalidatePath } from "next/cache";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -30,7 +31,7 @@ export async function verifyKybUdyam(_: KybState, fd: FormData): Promise<KybStat
   const fresh = await db.member.findUnique({ where: { id: m.id }, select: { data: true } });
   const data = JSON.parse(fresh?.data || "{}");
   data.kyb = { verified: true, via: "udyam", number: r.number, name: r.name, at: new Date().toISOString(), ref: r.ref || undefined };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, fresh?.data, data);
   await audit(m.id, "kyb:verified", m.id);
   revalidatePath("/profile");
   revalidatePath("/verification");

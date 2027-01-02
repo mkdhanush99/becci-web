@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { requireMember } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { SECTORS } from "@/lib/org";
 
 const VIS = ["visible", "approval", "masked"] as const;
@@ -14,7 +14,7 @@ async function save(fd: FormData) {
   for (const k of EDITABLE) d[k] = String(fd.get(k) || "").trim().slice(0, 1000);
   const email = String(fd.get("email") || "").trim();
   const v = (k: string) => (VIS as readonly string[]).includes(String(fd.get(k))) ? String(fd.get(k)) : "masked";
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(d), mobileVis: v("mobileVis"), emailVis: v("emailVis"), publicConsent: !!fd.get("publicConsent"), ...(/^\S+@\S+\.\S+$/.test(email) ? { email } : {}) } });
+  await saveMemberData(m.id, m.data, d, { mobileVis: v("mobileVis"), emailVis: v("emailVis"), publicConsent: !!fd.get("publicConsent"), ...(/^\S+@\S+\.\S+$/.test(email) ? { email } : {}) });
   revalidatePath("/app/profile");
 }
 

@@ -1,6 +1,7 @@
 // Startup, Innovation & Manufacturing Hub — Phase 3 (/innovation-hub).
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
   SAMPLE_INVESTORS, SAMPLE_MENTORS, SAMPLE_PROGRAMMES, SAMPLE_STARTUPS, businessToHubStartup, HUB_OWNER_STATUSES,
@@ -13,12 +14,13 @@ export default async function InnovationHubPage({ searchParams }: { searchParams
   const me = await requireMember();
   const sp = await searchParams;
 
-  const listed = await db.member.findMany({ where: { role: "member", status: { in: HUB_OWNER_STATUSES } }, select: { id: true } });
+  // The owner's status is checked inside the database: sending a list of every member id crashes at 1,000 members.
+  const shown = await db.$queryRaw<{ id: string }[]>`SELECT b."id" FROM "Business" b JOIN "Member" m ON m."id" = b."memberId"
+    WHERE b."archivedAt" IS NULL AND m."role" = 'member' AND m."status" IN (${Prisma.join([...HUB_OWNER_STATUSES])}) ORDER BY b."updatedAt" DESC LIMIT 40`;
   const businesses = await db.business.findMany({
-    where: { archivedAt: null, memberId: { in: listed.map((x) => x.id) } },
+    where: { id: { in: shown.map((x) => x.id) } },
     select: { id: true, memberId: true, name: true, data: true },
     orderBy: { updatedAt: "desc" },
-    take: 40,
   });
 
   const memberIds = [...new Set(businesses.map((b) => b.memberId))];

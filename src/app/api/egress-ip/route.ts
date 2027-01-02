@@ -13,5 +13,7 @@ export async function GET(req: Request) {
   for (const [name, url] of [["ipify", "https://api.ipify.org"], ["ifconfig", "https://ifconfig.me/ip"]] as const) {
     try { ips[name] = (await (await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) })).text()).trim(); } catch { ips[name] = "unreachable"; }
   }
-  return Response.json(ips);
+  // How many proxies append to X-Forwarded-For in front of this app: the value for TRUSTED_PROXY_HOPS.
+  const forwarded = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  return Response.json({ ...ips, forwarded, trustedProxyHops: process.env.TRUSTED_PROXY_HOPS || "not set" });
 }

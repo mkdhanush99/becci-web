@@ -23,6 +23,10 @@ jobs:
       OTP_SECRET: ci-only-not-a-secret
       DATA_ENCRYPTION_KEY: abababababababababababababababababababababababababababababababab
       NEXT_TELEMETRY_DISABLED: "1"
+      CRON_SECRET: ci-only-not-a-secret
+      CASHFREE_APP_ID: TEST_APP_ID # the local stand-in, scripts/mock-cashfree.cjs; never the real Cashfree
+      CASHFREE_SECRET_KEY: cf_test_secret
+      CASHFREE_BASE_URL: http://127.0.0.1:4597/pg
       EMAIL_TRANSPORT: capture # emails are written to files for the tests; none are sent
       EMAIL_CAPTURE_DIR: /tmp/becci-ci/mail
     steps:
@@ -39,7 +43,7 @@ jobs:
         run: npx eslint src scripts --max-warnings 0
       - name: Unit tests
         run: |
-          for t in passport email gst jurisdiction fee-waiver growth sms security-fixes audit-repairs; do
+          for t in passport email gst jurisdiction fee-waiver growth sms security-fixes audit-repairs p1-repairs; do
             echo "::group::test:$t"; npm run -s test:$t; echo "::endgroup::"
           done
       - name: Build (creates and seeds the CI database)
@@ -52,7 +56,9 @@ jobs:
         run: |
           npx next start -p 3000 > /tmp/becci-ci/server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          node scripts/mock-cashfree.cjs > /tmp/becci-ci/mock.log 2>&1 &
           node scripts/e2e-audit-repairs.cjs
+          node scripts/e2e-p1-repairs.cjs
       - name: Server log
         if: failure()
         run: tail -200 /tmp/becci-ci/server.log || true

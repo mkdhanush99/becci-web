@@ -121,17 +121,17 @@ async function signIn(p, mobile) {
     if (!dir || process.env.EMAIL_TRANSPORT !== 'capture') ok(false, 'set EMAIL_TRANSPORT=capture and EMAIL_CAPTURE_DIR to match the server');
     else {
       const { readdirSync, readFileSync } = require('node:fs');
-      const c = await db.member.create({ data: { ...base, mobile: MC, name: 'Audit Tester C', email: 'audit.c@example.in' } });
+      const c = await db.member.create({ data: { ...base, mobile: MC, name: 'Audit Tester C', email: 'audit.c@example.in', data: JSON.stringify({ emailConfirmed: { email: 'audit.c@example.in' } }) } });
       const seen = new Set(readdirSync(dir));
       const q = await (await br.newContext()).newPage();
       await q.goto(`${B}/sign-in`); await q.fill('#mobile', MC); await q.getByRole('button', { name: 'Send code' }).click();
       await q.waitForURL('**/verify-otp**');
-      ok(await q.getByText('and to your email if one is saved on your account').isVisible(), 'code page says SMS and email');
+      ok(await q.getByText('and to your email if you have confirmed it in Settings').isVisible(), 'code page says SMS and email');
       let mail = null;
       for (let i = 0; i < 40 && !mail; i++) { mail = readdirSync(dir).find((f) => !seen.has(f) && f.endsWith('-otp.json')) || null; if (!mail) await q.waitForTimeout(250); }
       ok(!!mail, 'sign-in code emailed as well as sent by SMS');
       const sent = mail ? JSON.parse(readFileSync(`${dir}/${mail}`, 'utf8')) : {};
-      ok(sent.to === 'audit.c@example.in', 'email copy goes to the saved address');
+      ok(sent.to === 'audit.c@example.in', 'email copy goes to the confirmed address');
       const code = (String(sent.text || '').match(/\b\d{6}\b/) || [])[0];
       ok(!!code, 'email carries a 6-digit code');
       ok((await db.otp.count({ where: { mobile: MC } })) === 1, 'one code for both channels');

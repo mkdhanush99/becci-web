@@ -1,6 +1,7 @@
 "use server";
 // Q1 send. The target comes from the Passport the sender can see (server-checked), never from the form.
 import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getMember } from "@/lib/auth";
@@ -21,7 +22,7 @@ export async function sendEnquiry(slug: string, _: EnqState, fd: FormData): Prom
   if (Object.keys(errors).length) return { errors, values };
   const p = await db.passport.findUnique({ where: { slug }, select: { memberId: true } });
   if (!p) return { failed: "This Passport is not accepting enquiries right now.", values };
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   const hash = sourceHash(ip);
   // Honeypot: a field people never see. Bots that fill it get no record and no delivery.
   if (i.website) redirect(`/p/${slug}/enquire/sent`);

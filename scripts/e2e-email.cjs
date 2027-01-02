@@ -20,6 +20,7 @@ const waitMail = async (pred, what) => { for (let i = 0; i < 40; i++) { const m 
   const m = await db.member.findUnique({ where: { mobile: MOBILE } });
   const email = "priya.test@example.in";
   const data = JSON.parse(m.data); data.bdp = { ...(data.bdp ?? {}), emailPrefs: { categories: {} } };
+  data.emailConfirmed = { email }; // codes go by email only to a confirmed address
   await db.member.update({ where: { id: m.id }, data: { email, status: "ACTIVE", data: JSON.stringify(data) } });
   await db.otp.deleteMany({ where: { mobile: { in: [MOBILE, "9999999999"] } } });
   await db.emailLog.deleteMany({}); await db.emailSuppression.deleteMany({});

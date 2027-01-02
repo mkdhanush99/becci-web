@@ -2,6 +2,7 @@
 // Free registration from a member's invite link: name and mobile (business, city and state optional), then the mobile
 // code. No caste details, no documents. The account opens on the free tier; membership is a separate application later.
 import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, issueOtp, setPendingMobile } from "@/lib/auth";
@@ -34,7 +35,7 @@ export async function joinFree(_: JoinState, fd: FormData): Promise<JoinState> {
     redirect("/register/already-registered");
   }
   if (ref && existing?.id === ref.id) return { error: "This is your own invite link." };
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   const parts = name.split(" ");
   const reg = {
     fullName: name, firstName: parts[0], lastName: parts.slice(1).join(" "), mobile, email: "", regType: "INDIVIDUAL",

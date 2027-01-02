@@ -3,6 +3,7 @@
 // community, role-profile answers and business basics. Permission-checked (members.edit), a reason is required,
 // every change is written to the audit log (field names only, never values), and the member is notified.
 import { revalidatePath } from "next/cache";
+import { saveBusinessData, saveMemberData } from "@/lib/save-json";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
@@ -110,17 +111,12 @@ export async function saveMemberEdits(_: EditState, fd: FormData): Promise<EditS
     address1: after.address1, address2: after.address2, city: after.city, district: after.district, state: after.state, pincode: after.pincode,
     commState: after.commState, communityId: after.communityId, communityName: after.communityName, communityOther: after.communityOther,
   };
-  await db.$transaction([
-    db.member.update({
-      where: { id: memberId },
-      data: {
-        name: nextReg.fullName, mobile: after.mobile, email: after.email, dob: after.dob, memberType: after.memberType, type: after.memberType === "INDIVIDUAL" ? "INDIVIDUAL" : "BUSINESS",
-        profession: after.profession, communityId,
-        data: JSON.stringify({ ...data, reg: nextReg, bdp: { ...bdp, profiles: nextProfiles } }),
-      },
-    }),
-    ...bizUpdates.map((b) => db.business.update({ where: { id: b.id }, data: { name: b.name, data: JSON.stringify(b.data) } })),
-  ]);
+  // The member first: a mobile number taken meanwhile stops here, before any business is touched.
+  await saveMemberData(memberId, m.data, { ...data, reg: nextReg, bdp: { ...bdp, profiles: nextProfiles } }, {
+    name: nextReg.fullName, mobile: after.mobile, email: after.email, dob: after.dob, memberType: after.memberType, type: after.memberType === "INDIVIDUAL" ? "INDIVIDUAL" : "BUSINESS",
+    profession: after.profession, communityId,
+  });
+  for (const b of bizUpdates) await saveBusinessData(b.id, businesses.find((x) => x.id === b.id)?.data, b.data, { name: b.name });
 
   const labels = changes.map((c) => c.label);
   await audit(a.id, "member:edit", memberId, `${labels.join(", ")} — ${reason}`);

@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { clientIp, SITE_CAPS } from "./client-ip";
+import { emailConfirmed } from "./email-confirm";
 import { scopeOf } from "./jurisdiction";
 import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies, headers } from "next/headers";
@@ -34,20 +36,21 @@ async function testNumberPass(mobile: string, code: string) {
   return true;
 }
 
-/** channel "both" (member sign-in): the same code goes by SMS and to the email saved on the account, if any.
+/** channel "both" (member sign-in): the same code goes by SMS and to the confirmed email on the account, if any.
  *  It counts as sent when either channel accepts it, so a failed SMS or email alone does not block sign-in. */
 export async function issueOtp(mobile: string, channel: "sms" | "email" | "both" = "sms"): Promise<string | null> {
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   const since = new Date(Date.now() - 3600_000);
   const recent = await db.otp.findMany({ where: { mobile, createdAt: { gt: since } }, orderBy: { createdAt: "desc" } });
   if (recent[0] && Date.now() - recent[0].createdAt.getTime() < OTP_RESEND_GAP) return "Please wait a minute before requesting another OTP.";
   if (recent.length >= OTP_PER_HOUR) return "Too many OTP requests. Try again in an hour.";
   if (ip !== "local" && (await db.otp.count({ where: { ip, createdAt: { gt: since } } })) >= OTP_PER_IP_HOUR) return "Too many OTP requests from this connection. Try again in an hour.";
-  let member: { id: string; name: string; email: string } | null = null;
-  if (channel !== "sms") {
-    member = await db.member.findUnique({ where: { mobile }, select: { id: true, name: true, email: true } });
-    if (channel === "email" && !member?.email) return "No email address is saved on this account. Use the SMS code instead.";
-  }
+  const found = await db.member.findUnique({ where: { mobile }, select: { id: true, name: true, email: true, data: true, status: true } });
+  // Registration codes go to numbers nobody has confirmed yet: a whole-site limit keeps SMS cost bounded.
+  if (found?.status === "OTP_PENDING" && (await db.otp.count({ where: { channel: "sms", createdAt: { gt: since } } })) >= SITE_CAPS.newNumberSmsHour()) return "Too many OTP requests right now. Try again in an hour.";
+  // Codes go by email only to an address its owner has confirmed (Settings › Email), never to a mistyped one.
+  const member = channel !== "sms" && found && emailConfirmed(found) ? found : null;
+  if (channel === "email" && !member) return null; // same answer as when it is sent: nothing is revealed about the account
   const code = String(randomInt(100000, 1000000));
   const row = await db.otp.create({ data: { mobile, codeHash: otpHash(mobile, code), expiresAt: new Date(Date.now() + OTP_TTL), channel, ip } });
   const byEmail = async (m: { id: string; name: string; email: string }) => {
@@ -75,6 +78,9 @@ export async function issueOtp(mobile: string, channel: "sms" | "email" | "both"
 
 export type OtpFail = { kind: "wrong" | "expired" | "limit"; message: string; triesLeft?: number };
 
+const LIMIT: OtpFail = { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." };
+const EXPIRED: OtpFail = { kind: "expired", message: "Codes work for 5 minutes. Request a new one." };
+
 // Structured result for the Figma A3 states (wrong code / expired / too many attempts).
 export async function verifyOtpCode(mobile: string, code: string): Promise<OtpFail | null> {
   const c = code.trim();
@@ -82,13 +88,18 @@ export async function verifyOtpCode(mobile: string, code: string): Promise<OtpFa
   if (testOtpEnabled() && c === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
   if (await testNumberPass(mobile, c)) return null;
   const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
-  if (!otp || otp.expiresAt < new Date()) return { kind: "expired", message: "Codes work for 5 minutes. Request a new one." };
-  if (otp.attempts >= OTP_MAX_ATTEMPTS) return { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." };
+  if (!otp || otp.expiresAt < new Date()) return EXPIRED;
+  // Use up one try BEFORE looking at the code, in a single statement: guesses sent together cannot share a try.
+  const claim = await db.otp.updateMany({ where: { id: otp.id, attempts: { lt: OTP_MAX_ATTEMPTS } }, data: { attempts: { increment: 1 } } });
+  if (!claim.count) return LIMIT;
   if (otp.codeHash !== otpHash(mobile, c)) {
-    await db.otp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-    const left = OTP_MAX_ATTEMPTS - otp.attempts - 1;
-    return left <= 0 ? { kind: "limit", message: "For your security, try again in 30 minutes, or contact BECCI support." } : { kind: "wrong", message: `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.`, triesLeft: left };
+    const now = await db.otp.findUnique({ where: { id: otp.id }, select: { attempts: true } });
+    const left = OTP_MAX_ATTEMPTS - (now?.attempts ?? OTP_MAX_ATTEMPTS);
+    return left <= 0 ? LIMIT : { kind: "wrong", message: `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.`, triesLeft: left };
   }
+  // A code works once: only the request that removes it signs in.
+  const used = await db.otp.deleteMany({ where: { id: otp.id } });
+  if (!used.count) return EXPIRED;
   await db.otp.deleteMany({ where: { mobile } });
   return null;
 }
@@ -99,18 +110,10 @@ export async function otpMeta(mobile: string) {
   return { resendIn: last ? Math.max(0, Math.ceil((OTP_RESEND_GAP - (Date.now() - last.createdAt.getTime())) / 1000)) : 0, resendsLeft: Math.max(0, OTP_PER_HOUR - recent.length) };
 }
 
+/** Same check for the older /login pages, as plain text. */
 export async function checkOtp(mobile: string, code: string): Promise<string | null> {
-  if (testOtpEnabled() && code.trim() === TEST_OTP) { await db.otp.deleteMany({ where: { mobile } }); return null; }
-  if (await testNumberPass(mobile, code.trim())) return null;
-  const otp = await db.otp.findFirst({ where: { mobile }, orderBy: { createdAt: "desc" } });
-  if (!otp || otp.expiresAt < new Date()) return "OTP expired. Request a new one.";
-  if (otp.attempts >= OTP_MAX_ATTEMPTS) return "Too many wrong attempts. Request a new OTP.";
-  if (otp.codeHash !== otpHash(mobile, code.trim())) {
-    await db.otp.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-    return "Incorrect OTP.";
-  }
-  await db.otp.deleteMany({ where: { mobile } });
-  return null;
+  const fail = await verifyOtpCode(mobile, code);
+  return !fail ? null : fail.kind === "expired" ? "OTP expired. Request a new one." : fail.kind === "limit" ? "Too many wrong attempts. Request a new OTP." : "Incorrect OTP.";
 }
 
 export async function startSession(memberId: string, opts: { mfa?: boolean } = {}) {

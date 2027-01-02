@@ -1,5 +1,6 @@
 // A member's invite link. Public, not indexed. Shows who invited the visitor (name only) and a free sign-up form.
 import type { Metadata } from "next";
+import { clientIp } from "@/lib/client-ip";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { getMember } from "@/lib/auth";
@@ -24,7 +25,7 @@ export default async function Invite({ params }: { params: Promise<{ code: strin
   const me = await getMember();
   if (ref && me?.id !== ref.id) {
     const h = await headers();
-    await recordOpen(ref.id, (h.get("x-forwarded-for") || "local").split(",")[0].trim(), h.get("user-agent") || "");
+    await recordOpen(ref.id, clientIp(h), h.get("user-agent") || "");
   }
   const first = ref?.name.split(/\s+/)[0];
   return (

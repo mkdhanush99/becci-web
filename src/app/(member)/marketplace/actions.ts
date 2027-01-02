@@ -2,6 +2,7 @@
 // Marketplace & B2B Commerce — Phase 2 server actions.
 // All mutations require an authenticated member, validate on the server, rate-limit, and audit.
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { adminAlert, emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -22,7 +23,7 @@ export async function toggleSaveMarketItem(itemId: string) {
   const exists = list.includes(id);
   const next = exists ? list.filter((x) => x !== id) : [...list, id];
 
-  await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, savedMarketItems: next } }) } });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, savedMarketItems: next } });
   await audit(me.id, exists ? "market.item_unsaved" : "market.item_saved", id);
   revalidatePath("/marketplace");
   return { ok: true as const, saved: !exists, savedIds: next };
@@ -39,7 +40,7 @@ export async function toggleSaveSupplier(bizId: string) {
   const exists = list.includes(id);
   const next = exists ? list.filter((x) => x !== id) : [...list, id];
 
-  await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, savedSuppliers: next } }) } });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, savedSuppliers: next } });
   await audit(me.id, exists ? "market.supplier_unsaved" : "market.supplier_saved", id);
   revalidatePath("/marketplace");
   return { ok: true as const, saved: !exists, savedIds: next };

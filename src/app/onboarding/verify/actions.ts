@@ -1,6 +1,7 @@
 "use server";
 // Verify step (last): KYC via DigiLocker, community declaration + certificate, and (business owners) KYB.
 import { redirect } from "next/navigation";
+import { saveMemberData } from "@/lib/save-json";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { startDigilocker } from "@/lib/digilocker";
@@ -46,7 +47,7 @@ export async function saveCommunity(_: string | null, fd: FormData): Promise<str
   const declared = communityId === "other" ? other : reg.communityName;
   reg.communityDeclaration = { declaredAt: new Date().toISOString(), basis: "self-declared" };
   if (doc) reg.docs = { ...(reg.docs ?? {}), community_certificate: doc };
-  await db.member.update({ where: { id: m.id }, data: { communityId: cid, data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data, { communityId: cid });
   await audit(m.id, "community.declare", m.id);
   // A certificate turns the declaration into a verification request for an officer. Without one, it stays a declaration.
   const certId: string | undefined = reg.docs?.community_certificate;

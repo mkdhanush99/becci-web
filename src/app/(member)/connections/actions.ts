@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseConnectionNotes } from "@/lib/connections";
@@ -30,7 +31,7 @@ export async function saveConnectionNote(
 
   bdp.connectionNotes = notes;
   data.bdp = bdp;
-  await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(me.id, m?.data, data);
   await audit(me.id, "connection.note_save", targetId);
   revalidatePath("/connections");
   return { ok: true as const };
@@ -49,7 +50,7 @@ export async function removeConnectionNote(peerId: string) {
   bdp.connectionNotes = notes;
   data.bdp = bdp;
 
-  await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(me.id, m?.data, data);
   await audit(me.id, "connection.note_remove", targetId);
   revalidatePath("/connections");
   return { ok: true as const };

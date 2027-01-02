@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { SAMPLE_MENTORS, SAMPLE_PROGRAMMES } from "@/lib/innovation-hub";
@@ -16,10 +17,7 @@ export async function applyProgramme(progId: string, note: string) {
   if (apps.some((a) => a.id === progId)) return { error: "You have already applied to this programme." };
 
   const next = [{ id: progId, title: prog.title, note: String(note ?? "").trim().slice(0, 400), at: new Date().toISOString() }, ...apps];
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, programmeApplications: next } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, programmeApplications: next } });
   await db.notification.create({
     data: { memberId: me.id, title: "Programme application recorded", body: prog.title, link: "/innovation-hub?tab=programmes" },
   });
@@ -41,10 +39,7 @@ export async function requestMentorship(mentorId: string, topic: string) {
   const reqs = Array.isArray(bdp.mentorshipRequests) ? (bdp.mentorshipRequests as { id: string; mentor: string; topic: string; at: string }[]) : [];
 
   const next = [{ id: mentorId, mentor: mentor.name, topic: t, at: new Date().toISOString() }, ...reqs].slice(0, 20);
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, mentorshipRequests: next } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, mentorshipRequests: next } });
   await audit(me.id, "innovation.mentorship_request", mentorId);
   revalidatePath("/innovation-hub");
   return { ok: true as const };

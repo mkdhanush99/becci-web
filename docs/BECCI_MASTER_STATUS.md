@@ -77,9 +77,9 @@ Built 3 Dec 2026. See `docs/BECCI_MEMBERSHIP.md` for the full description.
 
 ## Preview deployment
 
-- **Addresses:** `https://member.becci.in` and `https://admin.becci.in`, served by one Hostinger Node.js site on the client account `u292126229` (`admin.` is a parked alias). Branch `integration/antigravity`.
-- **Data:** SQLite at `/home/u292126229/becci-data/`.
-- **Admin mobile:** 8143735105.
+- **Addresses:** `https://member.becci.in` and `https://admin.becci.in`, served by one Hostinger Node.js site on the client account (`admin.` is a parked alias). Branch `integration/antigravity`.
+- **Data:** SQLite, outside the site folder (path in hPanel).
+- **Admin mobile:** kept in hPanel (`ADMIN_MOBILE`), never in this repository.
 - **Admin sign-in:** mobile OTP, then an authenticator app (enrolled on first sign-in). If `DATA_ENCRYPTION_KEY` is set or changed later, stored authenticator secrets no longer decrypt; each admin is asked to enrol again (audited).
 - **⚠️ DNS:** the `becci.in` root ALIAS now points to `send.forge.rmta.net` (it was `becci.in.cdn.hstgr.net`), and the Resend `rsend` CNAME is missing. Restored with the user's approval on 1 Dec 2026 (root ALIAS back to becci.in.cdn.hstgr.net; rsend CNAME re-added).
 - **Pending:** set `OTP_SECRET` and `DATA_ENCRYPTION_KEY` in hPanel; rotate the BlackSMS and Resend keys (they were shared in chat).

@@ -1,4 +1,4 @@
-// Runs before `next build` (locally and on Hostinger): make sure the SQLite folder exists,
+// Run by scripts/build.mjs, first on a copy of the database and, once the site has built, on the real one: make sure the SQLite folder exists,
 // create/upgrade tables, and seed reference data (idempotent).
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";

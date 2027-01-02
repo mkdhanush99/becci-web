@@ -24,7 +24,7 @@ const TZ = "Asia/Kolkata";
 export const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ }); // YYYY-MM-DD
 export const fromDay = (s: string) => new Date(`${s}T00:00:00.000Z`); // stored as the UTC midnight of the IST day
 export const today = () => fromDay(istDay(new Date()));
-const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 864e5);
+export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 864e5);
 function addMonths(d: Date, n: number) { const x = new Date(d); x.setUTCMonth(x.getUTCMonth() + n); return x; }
 /** Last day of a term that starts on `from`. */
 export const termEnd = (from: Date) => addDays(addMonths(from, termMonths()), -1);

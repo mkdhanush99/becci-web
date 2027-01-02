@@ -1,12 +1,15 @@
 "use server";
 // Figma T4 Account settings — mobile change (OTP to the NEW number), email, sessions, communication, data requests.
 import { cookies } from "next/headers";
+import { saveMemberData } from "@/lib/save-json";
 import { emailMember, sendEmail } from "@/lib/email";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, currentSessionId, issueOtp, requireMember, verifyOtpCode } from "@/lib/auth";
 import { notify } from "@/lib/people";
+import { emailConfirmed, sendConfirmLink, tokenOk } from "@/lib/email-confirm";
+import { parseObj } from "@/lib/json-merge";
 
 const MOBILE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -47,11 +50,30 @@ export async function updateEmail(_: { error?: string } | null, fd: FormData) {
   if (!EMAIL.test(email)) return { error: "Enter an email address like name@example.com." };
   const old = m.email;
   await db.member.update({ where: { id: m.id }, data: { email } });
+  await sendConfirmLink({ ...m, email });
   await audit(m.id, "account.email_changed", `member ${m.id}`);
   // Security alert to the previous address and the new one.
   const masked = `${email[0]}•••••@${email.split("@")[1]}`;
   for (const to of [old, email].filter((x, i, a) => x && a.indexOf(x) === i)) sendEmail("securityAlert", { email: to, name: m.name, memberId: m.id }, { name: m.name, event: "Your email address was changed", detail: `BECCI emails now go to ${masked}.` }, { idem: `email-changed:${m.id}:${to}:${email}` });
   redirect("/settings?done=email");
+}
+
+/** Settings › Email: send the confirmation link again. */
+export async function resendConfirm() {
+  const m = await requireMember();
+  await sendConfirmLink(m);
+  redirect("/settings/email?sent=1");
+}
+
+/** The member, signed in, confirms that the address on the account is theirs. */
+export async function confirmEmail(fd: FormData) {
+  const m = await requireMember();
+  const t = String(fd.get("t") || "");
+  if (tokenOk(m, t) && !emailConfirmed(m)) {
+    await saveMemberData(m.id, m.data, { ...parseObj(m.data), emailConfirmed: { email: m.email, at: new Date().toISOString() } });
+    await audit(m.id, "account.email_confirmed", `member ${m.id}`);
+  }
+  redirect(`/settings/email/confirm?t=${encodeURIComponent(t)}`);
 }
 
 export async function revokeSessions(fd: FormData) {
@@ -68,7 +90,7 @@ export async function updateCommunication(fd: FormData) {
   const data = JSON.parse(m.data || "{}");
   data.reg = { ...(data.reg ?? {}), consentComms: fd.get("programmeUpdates") === "on" ? "on" : "" };
   data.reg.consentRecord = { ...(data.reg.consentRecord ?? {}), comms: data.reg.consentComms === "on", commsChangedAt: new Date().toISOString() };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data);
   redirect("/settings?done=communication");
 }
 
@@ -97,7 +119,7 @@ export async function savePushPrefs(prefs: PushPrefs) {
     },
   };
   data.bdp = { ...(data.bdp ?? {}), pushPrefs: cleanPrefs };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data);
   await audit(m.id, cleanPrefs.enabled ? "push.enabled" : "push.disabled", `member ${m.id}`);
   revalidatePath("/settings/communication");
   return { ok: true as const, prefs: cleanPrefs };
@@ -110,7 +132,7 @@ export async function saveEmailPrefs(_: { ok?: boolean } | null, fd: FormData) {
   const data = JSON.parse(m.data || "{}");
   const categories = Object.fromEntries(PREF_CATEGORIES.filter((c) => !c.mandatory).map((c) => [c.key, fd.get(`c_${c.key}`) === "on"]));
   data.bdp = { ...(data.bdp ?? {}), emailPrefs: { categories, quietHours: fd.get("quietHours") === "on" } };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data);
   await audit(m.id, "account.email_prefs", Object.entries(categories).filter(([, v]) => !v).map(([k]) => k).join(",") || "all on");
   revalidatePath("/settings/communication");
   return { ok: true };

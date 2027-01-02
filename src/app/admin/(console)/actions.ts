@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { emailMember } from "@/lib/email";
 import { redirect } from "next/navigation";
 import { validFormUrl } from "@/lib/plans";
@@ -119,7 +120,7 @@ export async function verifyCommunity(memberId: string, fd: FormData) {
   const state = ok.includes(String(fd.get("state"))) ? String(fd.get("state")) : "Pending";
   const d = JSON.parse(m.data);
   d.communityVerification = { central, state, note: String(fd.get("note") || "").slice(0, 500), at: new Date().toISOString(), by: admin.id };
-  await db.member.update({ where: { id: memberId }, data: { data: JSON.stringify(d) } });
+  await saveMemberData(memberId, m.data, d);
   await audit(admin.id, "community:verify", `${memberId} central=${central} state=${state}`);
   revalidatePath(`/admin/m/${memberId}`);
 }

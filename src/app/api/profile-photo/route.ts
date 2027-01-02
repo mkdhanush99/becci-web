@@ -1,6 +1,7 @@
 // Upload (POST) or remove (DELETE) the signed-in member's profile photo. The browser crops and scales it to a
 // square first; the server checks type, size and file signature, keeps one photo per member and audits the change.
 import { unlink } from "node:fs/promises";
+import { saveMemberData } from "@/lib/save-json";
 import path from "node:path";
 import { db } from "@/lib/db";
 import { audit, getMember } from "@/lib/auth";
@@ -19,7 +20,7 @@ async function setRef(memberId: string, data: string, photo: { id: string; v: nu
   try { parsed = JSON.parse(data || "{}"); } catch { parsed = {}; }
   const bdp = { ...(parsed.bdp ?? {}) };
   if (photo) bdp.photo = photo; else delete bdp.photo;
-  await db.member.update({ where: { id: memberId }, data: { data: JSON.stringify({ ...parsed, bdp }) } });
+  await saveMemberData(memberId, data, { ...parsed, bdp });
 }
 
 export async function POST(req: Request) {

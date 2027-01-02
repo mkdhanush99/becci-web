@@ -334,6 +334,15 @@ export const TEMPLATES = {
       note("If this wasn't you, write to grievance@becci.in immediately.", "warn"), signature("BECCI Security"),
     ]),
   }),
+  // Confirm that an email address belongs to the member (registration, Settings › Email)
+  confirmEmail: def<Named & { path: string }>({
+    category: "security", title: "Confirm email address", sample: { name: "Lakshmi Murthy", path: "/settings/email/confirm?t=sample" },
+    render: (d) => mk("security", "Confirm your email address", "Confirm this address to get your BECCI sign-in codes by email.", "Security", "Confirm your email address", [
+      greet(d.name), para("Please confirm that this email address is yours. After that, your BECCI sign-in codes come here as well as by SMS."),
+      button("Confirm my email", u(d.path)), para("The link works for 48 hours. Sign in to your BECCI account to use it."),
+      note("If you do not have a BECCI account, ignore this email. Nothing will be changed.", "warn"), signature("BECCI Security"),
+    ]),
+  }),
   // Correction request after moderation (member)
   moderationNotice: def<Named & { item: string; message: string; removed: boolean }>({
     category: "account", title: "Moderation notice", sample: { name: "Lakshmi Murthy", item: "Herbal remedy powder", message: "Please remove the unsupported health claim.", removed: false },

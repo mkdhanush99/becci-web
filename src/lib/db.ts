@@ -10,7 +10,7 @@ function location(data: unknown): { state: string; district: string } | null {
     return { state: s.trim(), district: typeof reg.district === "string" ? reg.district.trim() : "" };
   } catch { return null; }
 }
-const withLocation = <T extends Record<string, unknown> | undefined>(d: T): T => {
+export const withLocation = <T extends Record<string, unknown> | undefined>(d: T): T => {
   const l = d ? location(d.data) : null;
   return (l ? { ...d, ...l } : d) as T;
 };

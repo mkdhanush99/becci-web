@@ -3,6 +3,7 @@ import "server-only";
 // The DigiLocker client_id lives only in an httpOnly cookie on this browser; Aadhaar number, photo and XML are never
 // requested, mapped or stored. Each call is logged to ApiUsage (no personal data).
 import { cookies, headers } from "next/headers";
+import { clientIp, SITE_CAPS } from "./client-ip";
 import { db } from "./db";
 import { digilockerFetch, digilockerSession, digilockerStart, mapAadhaar, type AadhaarPrefill } from "./idspay";
 import { cashfreeFor } from "./cashfree-verification";
@@ -28,7 +29,7 @@ const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000")
 export const DIGILOCKER_LOGO = () => `${site()}/brand/becci-logo-navy.png`;
 
 async function actorKey() {
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   return `ip:${ip}`;
 }
 
@@ -39,7 +40,8 @@ export async function startDigilocker(returnPath: string, opts: { key?: string; 
     db.apiUsage.count({ where: { provider: { in: ["idspay", "cashfree"] }, endpoint: "digilocker-token", ip: key, at: { gt: new Date(Date.now() - 3600_000) } } }),
     db.apiUsage.count({ where: { provider: { in: ["idspay", "cashfree"] }, endpoint: "digilocker-token", ip: key, at: { gt: new Date(Date.now() - 86400_000) } } }),
   ]);
-  if (hour >= 5 || day >= 10) return { error: "limit" };
+  const all = key.startsWith("ip:") ? await db.apiUsage.count({ where: { endpoint: "digilocker-token", ip: { startsWith: "ip:" }, at: { gt: new Date(Date.now() - 86400_000) } } }) : 0;
+  if (hour >= 5 || day >= 10 || all >= SITE_CAPS.anonChecksDay()) return { error: "limit" };
   try {
     if (DIGILOCKER_RETURNS[opts.flow] !== returnPath) throw new Error(`unknown DigiLocker flow ${opts.flow}`);
     const r = await digilockerStart(`${site()}${RETURN_PATH}`, DIGILOCKER_LOGO());

@@ -2,6 +2,7 @@
 // Business Networking & Community — Phase 2 server actions.
 // All mutations require an authenticated member, validate input on the server, and write to AuditLog.
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -80,10 +81,7 @@ export async function toggleCommunity(groupId: string) {
   const joined = current.includes(groupId);
   const next = joined ? current.filter((x) => x !== groupId) : [...current, groupId];
 
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, communities: next } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, communities: next } });
   await audit(me.id, joined ? "networking.community_leave" : "networking.community_join", groupId);
   revalidatePath("/community");
   return { ok: true as const, joined: !joined, communities: next };

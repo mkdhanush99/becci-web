@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/prepare-db.mjs && next build",
+    "build": "node scripts/build.mjs",
     "start": "next start",
     "lint": "eslint",
     "seed": "node prisma/seed.mjs",
@@ -17,7 +17,8 @@
     "test:growth": "tsx --test scripts/test-growth.ts",
     "test:sms": "tsx --test scripts/test-sms.ts",
     "test:security-fixes": "tsx --conditions react-server --test scripts/test-security-fixes.ts",
-    "test:audit-repairs": "tsx --conditions react-server --test scripts/test-audit-repairs.ts"
+    "test:audit-repairs": "tsx --conditions react-server --test scripts/test-audit-repairs.ts",
+    "test:p1-repairs": "tsx --test scripts/test-p1-repairs.ts"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

@@ -65,3 +65,4 @@ member-becci-in.env
 prisma/.payforms-*.done
 prisma/.fee-policy-*.done
 prisma/backups/
+prisma/.build-check/

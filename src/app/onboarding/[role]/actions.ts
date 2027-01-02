@@ -1,5 +1,5 @@
 "use server";
-import { db } from "@/lib/db";
+import { saveMemberData } from "@/lib/save-json";
 import { requireMember } from "@/lib/auth";
 import { PROFILE_SCHEMAS, profileQueue, sanitizeProfile, validateProfileStep } from "@/lib/profiles";
 import { isRole } from "@/lib/bdp";
@@ -26,7 +26,7 @@ export async function saveProfileStep(role: string, stepIdx: number, values: Rec
   Object.assign(prof, sanitizeProfile(step, values));
   if (!draft && !prof.done.includes(step.key)) prof.done.push(step.key);
   prof.updatedAt = new Date().toISOString();
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data);
   if (draft) return { saved: true };
   if (stepIdx + 1 < schema.steps.length) return { next: `/onboarding/${role}?step=${stepIdx + 2}` };
   // Only the primary role is asked during onboarding; other roles are added later from My profile.

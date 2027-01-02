@@ -1,5 +1,8 @@
 "use server";
 import { dobProblem } from "@/lib/dob";
+import { saveMemberData } from "@/lib/save-json";
+import { sendConfirmLink } from "@/lib/email-confirm";
+import { clientIp } from "@/lib/client-ip";
 import { autoApprove } from "@/lib/auto-approve";
 import { getOff } from "@/lib/visibility-server";
 import { onboardingAfter } from "@/lib/visibility";
@@ -104,7 +107,7 @@ const CHECKS = new Map<string, { n: number; at: number }>();
 export async function checkMobile(mobile: string): Promise<{ registered: boolean }> {
   const m = String(mobile || "");
   if (!MOBILE.test(m)) return { registered: false };
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   const now = Date.now(), hit = CHECKS.get(ip);
   const cur = hit && now - hit.at < 600_000 ? hit : { n: 0, at: now };
   cur.n += 1; CHECKS.set(ip, cur);
@@ -143,7 +146,7 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   }
   const name = clean(v.fullName, 150);
   const parts = name.split(" ");
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   const roles = rolesOf(v);
   const primary = roles[0];
   const comm = addressOf(v, "comm");
@@ -209,6 +212,7 @@ export async function verifyCode(_: OtpState, fd: FormData): Promise<OtpState> {
       await audit(m.id, "member.register", rid);
       await statusEmail({ ...m, tempNo }, "TEMPORARY");
       await claimInvitation(m);
+      await sendConfirmLink(m);
       await autoApprove(m.id, ["TEMPORARY"]); // no review: verified mobile = approved application
       if (m.referredBy) await notify(m.referredBy, `${m.name} joined BECCI through your invite link`, "They registered on the free tier.", "/refer");
       await notify(m.id, `Welcome to BECCI · ${rid}`, reg._quick ? "You are signed in. Browse the member directory and the Marketplace, and complete your profile when you are ready." : "Thank you for registering. Complete your profile next.", reg._quick ? "/dashboard" : profileHref(reg.profession));
@@ -245,7 +249,7 @@ export async function resendCodeByEmail(): Promise<OtpState> {
     const err = await issueOtp(mobile, "email");
     if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
   }
-  return { kind: "info", message: "If an email address is saved on this account, we sent the code there." };
+  return { kind: "info", message: "If a confirmed email address is on this account, we sent the code there." };
 }
 
 export async function otpStatus() {
@@ -290,7 +294,7 @@ export async function requestRecovery(_: { errors?: FieldErrors; ok?: boolean } 
   else if (v.newMobile === v.oldMobile) errors.newMobile = "The new number must be different.";
   if (v.email && !EMAIL.test(v.email)) errors.email = "Enter an email address like name@example.com.";
   if (Object.keys(errors).length) return { errors };
-  const ip = ((await headers()).get("x-forwarded-for") || "local").split(",")[0].trim();
+  const ip = clientIp(await headers());
   const recent = await db.recoveryRequest.count({ where: { ip, createdAt: { gt: new Date(Date.now() - 86400_000) } } });
   if (recent >= 3) return { errors: { form: "Too many requests from this connection today. Contact BECCI support." } };
   const r = await db.recoveryRequest.create({ data: { ...v, ip } });
@@ -310,7 +314,7 @@ export async function saveRoles(roles: string[], primary: string, finishLater = 
   const p = rs.includes(primary as never) ? primary : rs[0];
   const data = JSON.parse(m.data || "{}");
   data.bdp = { ...(data.bdp ?? {}), roles: rs, primaryRole: p };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data), profession: p } });
+  await saveMemberData(m.id, m.data, data, { profession: p });
   // "Save and finish later" keeps the choice and returns to the dashboard.
   // The next onboarding step BECCI has switched on (System configuration).
   redirect(finishLater ? "/dashboard" : onboardingAfter("roles", await getOff(), p));
@@ -323,7 +327,7 @@ export async function saveAspirations(fd: FormData) {
   const picks = fd.getAll("aspiration").map(String).filter((x) => allowed.has(x));
   const data = JSON.parse(m.data || "{}");
   data.bdp = { ...(data.bdp ?? {}), aspirations: [...new Set(picks)], aspirationsOther: clean(fd.get("other"), 200) };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data);
   const first = (data.bdp.primaryRole as string) || "";
   redirect(first ? onboardingAfter("aspirations", await getOff(), first) : "/dashboard");
 }

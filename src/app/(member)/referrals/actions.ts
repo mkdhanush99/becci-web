@@ -2,6 +2,7 @@
 // BECCI Business Growth Tracker (Signature Feature 2) — server actions.
 // Every referral creation and status transition is authenticated, validated and audited.
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -101,10 +102,7 @@ export async function saveReferralNote(id: number, payload: { note: string; foll
     followUpDate: clean(payload.followUpDate, 20),
   };
 
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, referralNotes: notes } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, referralNotes: notes } });
   await audit(me.id, "referral.note_saved", `referral ${id}`);
   revalidatePath("/referrals");
   return { ok: true as const };

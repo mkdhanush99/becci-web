@@ -6,8 +6,9 @@ import { randomBytes } from "node:crypto";
 import { db } from "./db";
 import { audit } from "./auth";
 import { statusEmail } from "./email";
+import { adminAlert } from "./email/admin-alerts";
 import { notify } from "./people";
-import { DUE_DAYS, activateMembership, daysLeft, extendUpkeep, recordPayment, renewMembership, today, upkeepPaidUntil, type Purpose as PayPurpose } from "./membership";
+import { DUE_DAYS, addDays, istDay, termEnd, activateMembership, daysLeft, extendUpkeep, recordPayment, renewMembership, today, upkeepPaidUntil, type Purpose as PayPurpose } from "./membership";
 import { BIZ_CATEGORY, activateBiz } from "./bizconnect";
 import { bizActive } from "./levels-server";
 import { currentPolicy, quoteFor, recordWaiver } from "./fee-waiver-server";
@@ -59,8 +60,8 @@ export async function startCheckout(member: M & { name: string; mobile: string; 
 
   // A full fee waiver needs no payment: activate straight away, with the waiver on record.
   if (offer.amount <= 0) {
-    const o = await db.membershipOrder.create({ data: { orderId, memberId: member.id, categoryId: plan.id, purpose: offer.purpose, amount: 0, fee: offer.fee, status: "PAID", paidAt: new Date(), method: "waiver" } });
-    await applyEffects(o);
+    const o = await db.membershipOrder.create({ data: { orderId, memberId: member.id, categoryId: plan.id, purpose: offer.purpose, amount: 0, fee: offer.fee, status: "PAID", paidAt: new Date(), method: "waiver", failReason: "applying:" } });
+    await runEffects(o); // if this stops half way, the result page and the monitoring job finish it
     return { done: orderId };
   }
   // Interim: a fixed Cashfree Payment Form per plan (set in Admin → Categories) while the API checkout waits for
@@ -198,7 +199,9 @@ type Order = NonNullable<Awaited<ReturnType<typeof db.membershipOrder.findUnique
 /** Confirms an order with Cashfree and, once PAID, records the receipt and applies the membership change once. */
 export async function settleOrder(orderId: string): Promise<Order | null> {
   const o = await db.membershipOrder.findUnique({ where: { orderId } });
-  if (!o || o.status === "PAID" || o.amount <= 0) return o;
+  if (!o) return o;
+  if (o.status === "PAID") return unfinished(o) ? finishOrder(o) : o;
+  if (o.amount <= 0) return o;
   let cf;
   try { cf = await fetchOrder(orderId); } catch (e) { console.error("[cashfree] fetch order failed", e instanceof Error ? e.message : "error"); return o; }
   if (cf.order_status !== "PAID") {
@@ -212,25 +215,92 @@ export async function settleOrder(orderId: string): Promise<Order | null> {
   const pays = await fetchPayments(orderId).catch(() => []);
   const ok = Array.isArray(pays) ? pays.find((p) => p.payment_status === "SUCCESS") : undefined;
   // Claim the order: only one caller (webhook or return page) moves it to PAID and applies the effects.
-  const claimed = await db.membershipOrder.updateMany({ where: { id: o.id, status: { not: "PAID" } }, data: { status: "PAID", paidAt: new Date(), cfPaymentId: String(ok?.cf_payment_id ?? ""), method: ok?.payment_group ?? "", failReason: "" } });
+  const claimed = await db.membershipOrder.updateMany({ where: { id: o.id, status: { not: "PAID" } }, data: { status: "PAID", paidAt: new Date(), cfPaymentId: String(ok?.cf_payment_id ?? ""), method: ok?.payment_group ?? "", failReason: "applying:" } });
   const fresh = (await db.membershipOrder.findUnique({ where: { id: o.id } }))!;
   if (!claimed.count) return fresh;
-  try { await applyEffects(fresh); } catch (e) {
-    console.error("[membership] apply after payment failed", e instanceof Error ? e.message : e);
-    await audit("cashfree", "membership:apply_failed", o.memberId, `${orderId} · paid ₹${o.amount} · ${e instanceof Error ? e.message : "error"}`);
+  return runEffects(fresh);
+}
+
+/* A PAID order is finished only when its receipt and membership are in place. Until then MembershipOrder.failReason says
+   "applying:<until>" (someone is working on it) or "apply_failed:<until>:<why>". <until> is the end date this payment
+   buys, fixed on the first try, so a second try never adds another term. */
+const STALE = 2 * 60_000;
+const unfinished = (o: Order) => o.status === "PAID" && /^(applying|apply_failed):/.test(o.failReason);
+/** True when a paid order needs another try (the webhook then answers 500 so Cashfree sends it again). */
+export const needsRetry = (o: Order | null) => !!o && o.status === "PAID" && o.failReason.startsWith("apply_failed:");
+
+/** Takes over an unfinished paid order. Only one caller gets it; an order being worked on is left alone for 2 minutes. */
+async function finishOrder(o: Order): Promise<Order> {
+  const until = o.failReason.split(":")[1] ?? "";
+  const claim = await db.membershipOrder.updateMany({
+    where: { id: o.id, status: "PAID", OR: [{ failReason: { startsWith: "apply_failed:" } }, { failReason: { startsWith: "applying:" }, updatedAt: { lt: new Date(Date.now() - STALE) } }] },
+    data: { failReason: `applying:${until}` },
+  });
+  const fresh = (await db.membershipOrder.findUnique({ where: { id: o.id } }))!;
+  return claim.count ? runEffects(fresh) : fresh;
+}
+
+async function runEffects(o: Order): Promise<Order> {
+  let until = o.failReason.split(":")[1] ?? "";
+  try {
+    if (!until) {
+      until = await termTarget(o);
+      if (until) await db.membershipOrder.update({ where: { id: o.id }, data: { failReason: `applying:${until}` } });
+    }
+    await applyEffects(o, until);
+  } catch (e) {
+    const why = e instanceof Error ? e.message : "error";
+    console.error("[membership] apply after payment failed", why);
+    try {
+      await db.membershipOrder.updateMany({ where: { id: o.id }, data: { failReason: `apply_failed:${until}:${why.replace(/\s+/g, " ").slice(-160)}` } });
+      await audit("cashfree", "membership:apply_failed", o.memberId, `${o.orderId} · paid ₹${o.amount} · ${why}`);
+      adminAlert("membership", "Payment received but membership not updated", `Order ${o.orderId} · the site tries again by itself. Check the member if this repeats.`, `/admin/members/${o.memberId}`, `apply:${o.orderId}`);
+    } catch (x) { console.error("[membership] could not record the failure", x instanceof Error ? x.message : "error"); } // stays "applying:", picked up after 2 minutes
   }
   return (await db.membershipOrder.findUnique({ where: { id: o.id } }))!;
 }
 
-async function applyEffects(o: Order) {
+/** The end date a renewal, maintenance or Biz Connect payment buys (yyyy-mm-dd); "" for purposes safe to repeat. */
+async function termTarget(o: Order) {
+  const next = (until: Date | null | undefined) => istDay(termEnd(until && until >= today() ? addDays(until, 1) : today()));
+  if (o.purpose === "renewal") return next((await db.member.findUnique({ where: { id: o.memberId }, select: { validUntil: true } }))?.validUntil);
+  if (o.purpose === "upkeep") { const m = await db.member.findUnique({ where: { id: o.memberId }, select: { upkeepUntil: true, validFrom: true, memberSince: true } }); return m ? next(upkeepPaidUntil(m)) : ""; }
+  if (o.purpose === "bizconnect") { const b = await db.bizConnect.findUnique({ where: { memberId: o.memberId }, select: { status: true, validUntil: true } }); return next(b?.status === "active" ? b.validUntil : null); }
+  return "";
+}
+/** Has an earlier, interrupted try already given this term? */
+async function alreadyGiven(o: Order, until: string) {
+  if (!until) return false;
+  const reached = (d: Date | null | undefined) => !!d && istDay(d) >= until;
+  if (o.purpose === "renewal") { const m = await db.member.findUnique({ where: { id: o.memberId }, select: { status: true, validUntil: true } }); return m?.status === "ACTIVE" && reached(m.validUntil); }
+  if (o.purpose === "upkeep") return reached((await db.member.findUnique({ where: { id: o.memberId }, select: { upkeepUntil: true } }))?.upkeepUntil);
+  if (o.purpose === "bizconnect") { const b = await db.bizConnect.findUnique({ where: { memberId: o.memberId }, select: { status: true, validUntil: true } }); return b?.status === "active" && reached(b.validUntil); }
+  return false;
+}
+
+/** Run from the monitoring cron: finishes paid orders that stopped half way and re-checks recent unpaid ones with
+ *  Cashfree, in case its message never arrived. */
+export async function reconcileOrders(now = new Date()) {
+  const stuck = await db.membershipOrder.findMany({ where: { status: "PAID", OR: [{ failReason: { startsWith: "apply_failed:" } }, { failReason: { startsWith: "applying:" }, updatedAt: { lt: new Date(now.getTime() - STALE) } }] }, orderBy: { createdAt: "asc" }, take: 20 });
+  const open = cashfreeReady() ? await db.membershipOrder.findMany({ where: { status: { in: ["CREATED", "FAILED", "USER_DROPPED"] }, cfOrderId: { not: "" }, amount: { gt: 0 }, NOT: { failReason: { startsWith: "Amount mismatch" } }, createdAt: { lt: new Date(now.getTime() - 10 * 60_000), gt: new Date(now.getTime() - 3 * 864e5) } }, orderBy: { createdAt: "desc" }, take: 20 }) : [];
+  let finished = 0, found = 0;
+  for (const o of stuck) { const r = await settleOrder(o.orderId).catch(() => null); if (r && !unfinished(r)) finished++; }
+  for (const o of open) { const r = await settleOrder(o.orderId).catch(() => null); if (r?.status === "PAID") found++; }
+  return { stuck: stuck.length, finished, checked: open.length, found };
+}
+
+async function applyEffects(o: Order, until: string) {
   const cat = await db.category.findUnique({ where: { id: o.categoryId } });
   if (!cat) throw new Error("Category not found");
   let paymentId: string | null = null;
+  const given = await alreadyGiven(o, until);
   if (o.amount > 0) {
-    const pay = await recordPayment(o.memberId, "cashfree", { amount: o.amount, method: "online", reference: o.cfPaymentId || o.orderId, paidOn: today(), purpose: o.purpose as PayPurpose, note: `Cashfree order ${o.orderId}${o.method ? ` · ${o.method}` : ""}` });
+    // One receipt per order: an earlier try may have written it already.
+    const pay = (await db.payment.findFirst({ where: { memberId: o.memberId, recordedBy: "cashfree", note: { startsWith: `Cashfree order ${o.orderId}` } } })) ?? await recordPayment(o.memberId, "cashfree", { amount: o.amount, method: "online", reference: o.cfPaymentId || o.orderId, paidOn: today(), purpose: o.purpose as PayPurpose, note: `Cashfree order ${o.orderId}${o.method ? ` · ${o.method}` : ""}` });
     paymentId = pay.id;
   }
-  if (o.purpose === "upkeep") {
+  if (given) { /* the term is already in place */ }
+  else if (o.purpose === "upkeep") {
     await extendUpkeep(o.memberId, "cashfree");
   } else if (o.purpose === "bizconnect") {
     await activateBiz(o.memberId, "cashfree");
@@ -250,7 +320,7 @@ async function applyEffects(o: Order) {
     await audit("cashfree", "membership:upgrade", o.memberId, `${cat.name} · lifetime · ${o.orderId}`);
     await notify(o.memberId, "You are now a lifetime member", `Your ${cat.name} never needs renewal.`, "/profile");
   }
-  await db.membershipOrder.update({ where: { id: o.id }, data: { paymentId } });
+  await db.membershipOrder.update({ where: { id: o.id }, data: { paymentId, failReason: "" } });
   // The staff link this payment came from is used up.
   await db.membershipOrder.updateMany({ where: { memberId: o.memberId, purpose: o.purpose, categoryId: o.categoryId, status: "LINK" }, data: { status: "USED" } });
 }

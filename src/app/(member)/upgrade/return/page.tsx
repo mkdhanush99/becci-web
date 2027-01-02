@@ -23,6 +23,17 @@ export default async function PaymentReturn({ searchParams }: { searchParams: Pr
   const cat = await db.category.findUnique({ where: { id: o.categoryId }, select: { name: true, term: true } });
   const me = await db.member.findUnique({ where: { id: m.id }, select: { id: true, status: true, memberNo: true, categoryId: true, validUntil: true } });
 
+  // Paid, but the membership is not in place yet: never show it as active.
+  if (o.status === "PAID" && /^(applying|apply_failed):/.test(o.failReason)) {
+    return (
+      <main className="mx-auto flex w-full max-w-[600px] flex-col items-center gap-4 px-4 pb-16 pt-10 text-center" data-payment-result="processing">
+        <h1 className="page-title">{o.amount > 0 ? "Payment received" : "Almost done"}</h1>
+        <p className="t-body-m text-text-secondary">{o.amount > 0 ? `We have your payment of ${inr(o.amount)}. ` : ""}Your membership is still being updated. Do not pay again. Refresh this page in a few minutes, or contact BECCI support with the reference below.</p>
+        <p className="t-body-s break-all text-text-primary">{o.orderId}</p>
+      </main>
+    );
+  }
+
   if (o.status === "PAID") {
     const plans = await memberPlans();
     const life = lifetimePlan(plans);

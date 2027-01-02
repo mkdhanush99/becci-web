@@ -1,6 +1,7 @@
 "use server";
 // Catalogue mutations (H1–H4). Owner-checked through the business; every change audited.
 import { revalidatePath } from "next/cache";
+import { saveBusinessData } from "@/lib/save-json";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -152,8 +153,8 @@ export async function saveCatalogueOrder(bizId: string, groups: string[], order:
   const seen = new Set<string>();
   const clean2 = (Array.isArray(order) ? order : []).filter((o) => ids.has(o.id) && !seen.has(o.id) && seen.add(o.id));
   for (const x of items) if (!seen.has(x.id)) clean2.push({ id: x.id, group: "" });
+  await saveBusinessData(b.id, b.data, { ...b.d, catalogueGroups: g });
   await db.$transaction([
-    db.business.update({ where: { id: b.id }, data: { data: JSON.stringify({ ...b.d, catalogueGroups: g }) } }),
     ...clean2.map((o, k) => db.catalogueItem.update({ where: { id: o.id }, data: { position: k, groupName: g.includes(o.group) ? o.group : "" } })),
   ]);
   await audit(me.id, "catalogue.manage", `business ${b.id}`);

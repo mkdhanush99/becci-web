@@ -1,6 +1,7 @@
 "use server";
 // P1 privacy overview — section-level visibility. Sensitive items are locked server-side (cannot be set here at all).
 import { revalidatePath } from "next/cache";
+import { saveBusinessData } from "@/lib/save-json";
 import { redirect } from "next/navigation";
 import { ensurePassport } from "@/lib/passport";
 import { db } from "@/lib/db";
@@ -33,7 +34,7 @@ export async function savePrivacy(input: PrivacyInput) {
     if (!x) continue;
     const d = JSON.parse(b.data || "{}");
     const contact = pick(x.contact, ["request", "private"], "request");
-    await db.business.update({ where: { id: b.id }, data: { visibility: pick(x.visibility, ["public", "members"], "public"), data: JSON.stringify({ ...d, emailVis: contact, phoneVis: contact }) } });
+    await saveBusinessData(b.id, b.data, { ...d, emailVis: contact, phoneVis: contact }, { visibility: pick(x.visibility, ["public", "members"], "public") });
   }
   await audit(me.id, "privacy.update", `member ${me.id}`);
   revalidatePath("/settings/privacy", "layout");

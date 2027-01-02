@@ -99,12 +99,12 @@ export async function activateBiz(memberId: string, actorId: string) {
   const t = today();
   const from = b.status === "active" && b.validUntil && b.validUntil >= t ? addDays(b.validUntil, 1) : t;
   const until = termEnd(from);
-  await db.bizConnect.update({ where: { id: b.id }, data: { status: "active", validFrom: b.status === "active" && b.validFrom ? b.validFrom : from, validUntil: until } });
-  await db.chapterMember.upsert({
+  const home = !(await db.chapterMember.findFirst({ where: { memberId, home: true } }));
+  await db.$transaction([db.bizConnect.update({ where: { id: b.id }, data: { status: "active", validFrom: b.status === "active" && b.validFrom ? b.validFrom : from, validUntil: until } }), db.chapterMember.upsert({
     where: { chapterId_memberId: { chapterId: b.chapterId, memberId } },
     update: { status: "active", joinedAt: new Date(), decidedBy: actorId },
-    create: { chapterId: b.chapterId, memberId, status: "active", joinedAt: new Date(), decidedBy: actorId, home: !(await db.chapterMember.findFirst({ where: { memberId, home: true } })) },
-  });
+    create: { chapterId: b.chapterId, memberId, status: "active", joinedAt: new Date(), decidedBy: actorId, home },
+  })]);
   await audit(actorId, b.status === "active" || b.status === "expired" ? "bizconnect:renew" : "bizconnect:activate", memberId, `${istDay(from)} to ${istDay(until)}`);
   await notify(memberId, b.status === "approved" ? "Welcome to Biz Connect" : "Biz Connect renewed", `Your Biz Connect membership is active until ${fmt(until)}.`, "/biz-connect");
   return { from, until };

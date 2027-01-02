@@ -60,9 +60,12 @@ export async function staffSignIn(_: St, fd: FormData): Promise<St> {
   const m = await db.member.findUnique({ where: { loginId } });
   if (!m || m.role !== "admin" || !m.adminActive || ["super_admin", ""].includes(m.adminRole) || !m.passwordHash) { checkPassword(pw, "scrypt$AAAA$AAAA"); return wrong; }
   if (m.pwLockedUntil && m.pwLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or ask the Super admin to reset your access.", loginId };
-  if (!checkPassword(pw, m.passwordHash)) {
-    const fails = m.pwFails + 1;
-    await db.member.update({ where: { id: m.id }, data: fails >= MAX_FAILS ? { pwFails: 0, pwLockedUntil: new Date(Date.now() + LOCK_MS) } : { pwFails: fails } });
+  // Use up one try before checking, in one statement, so guesses sent together cannot share a try.
+  const claim = await db.member.updateMany({ where: { id: m.id, pwFails: { lt: MAX_FAILS }, OR: [{ pwLockedUntil: null }, { pwLockedUntil: { lte: new Date() } }] }, data: { pwFails: { increment: 1 } } });
+  const good = claim.count > 0 && checkPassword(pw, m.passwordHash);
+  if (!good) {
+    const fails = claim.count ? (await db.member.findUniqueOrThrow({ where: { id: m.id }, select: { pwFails: true } })).pwFails || MAX_FAILS : MAX_FAILS;
+    if (fails >= MAX_FAILS) await db.member.update({ where: { id: m.id }, data: { pwFails: 0, pwLockedUntil: new Date(Date.now() + LOCK_MS) } });
     await audit(m.id, "admin:password_failed", m.id, fails >= MAX_FAILS ? "Locked for 30 minutes" : `${fails} of ${MAX_FAILS}`);
     return fails >= MAX_FAILS ? { error: "Too many failed attempts. This account is locked for 30 minutes.", loginId } : wrong;
   }
@@ -107,18 +110,22 @@ export async function checkTotp(_: St, fd: FormData): Promise<St> {
   if (m.mfaLockedUntil && m.mfaLockedUntil > new Date()) return { error: "This account is locked after 5 failed attempts. Try again in 30 minutes, or ask the Super admin to reset your access." };
   const code = String(fd.get("code") || "").replace(/\s/g, "");
   const { secret, enrolled } = await ensureSecret(m.id);
-  let step = verifyTotp(secret, code);
-  if (step === null && testOtpEnabled() && code === TEST_TOTP) step = m.mfaLastStep + 1;
+  // One try is used up before the code is checked (see staffSignIn).
+  const claim = await db.member.updateMany({ where: { id: m.id, mfaFails: { lt: MAX_FAILS }, OR: [{ mfaLockedUntil: null }, { mfaLockedUntil: { lte: new Date() } }] }, data: { mfaFails: { increment: 1 } } });
+  let step = claim.count ? verifyTotp(secret, code) : null;
+  if (claim.count && step === null && testOtpEnabled() && code === TEST_TOTP) step = m.mfaLastStep + 1;
   if (step === null || step <= m.mfaLastStep) {
-    const fails = m.mfaFails + 1;
-    await db.member.update({ where: { id: m.id }, data: fails >= MAX_FAILS ? { mfaFails: 0, mfaLockedUntil: new Date(Date.now() + LOCK_MS) } : { mfaFails: fails } });
+    const fails = claim.count ? (await db.member.findUniqueOrThrow({ where: { id: m.id }, select: { mfaFails: true } })).mfaFails || MAX_FAILS : MAX_FAILS;
+    if (fails >= MAX_FAILS) await db.member.update({ where: { id: m.id }, data: { mfaFails: 0, mfaLockedUntil: new Date(Date.now() + LOCK_MS) } });
     await audit(m.id, "admin:mfa_failed", m.id, fails >= MAX_FAILS ? "Locked for 30 minutes" : `${fails} of ${MAX_FAILS}`);
     if (fails >= MAX_FAILS) return { error: "Too many failed attempts. This account is locked for 30 minutes." };
     const left = MAX_FAILS - fails;
     return { error: step !== null ? "That code was already used. Wait for the next code." : `That code is not right. ${left} ${left === 1 ? "try" : "tries"} left.` };
   }
   const now = new Date();
-  await db.member.update({ where: { id: m.id }, data: { mfaLastStep: step, mfaFails: 0, mfaLockedUntil: null, ...(enrolled ? {} : { mfaAt: now }) } });
+  // Each code works once, even when sent twice at the same moment.
+  const used = await db.member.updateMany({ where: { id: m.id, mfaLastStep: { lt: step } }, data: { mfaLastStep: step, mfaFails: 0, mfaLockedUntil: null, ...(enrolled ? {} : { mfaAt: now }) } });
+  if (!used.count) return { error: "That code was already used. Wait for the next code." };
   await db.session.update({ where: { id: p.session.id }, data: { mfaAt: now } });
   await audit(m.id, enrolled ? "admin:signin" : "admin:mfa_enrolled", m.id);
   redirect("/admin");

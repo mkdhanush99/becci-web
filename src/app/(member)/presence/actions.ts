@@ -1,6 +1,7 @@
 "use server";
 // N1 digital presence — personal or business-owned links with per-link visibility. Audited.
 import { randomBytes } from "node:crypto";
+import { saveBusinessData } from "@/lib/save-json";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -60,7 +61,7 @@ export async function setBusinessWebsiteVisibility(bizId: string, vis: Vis) {
   const b = await db.business.findFirst({ where: { id: bizId, memberId: me.id } });
   if (!b) return;
   const d = JSON.parse(b.data || "{}");
-  await db.business.update({ where: { id: b.id }, data: { data: JSON.stringify({ ...d, websiteVis: vis }) } });
+  await saveBusinessData(b.id, b.data, { ...d, websiteVis: vis });
   await audit(me.id, `business.website_visibility_${vis}`, `business ${b.id}`);
   revalidatePath("/presence");
 }
