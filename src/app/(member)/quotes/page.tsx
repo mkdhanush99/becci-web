@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, getProfile, listQuotes, profileGaps, QUOTE_TABS } from "@/lib/invoices";
+import { getProfile, listQuotes, profileGaps, QUOTE_TABS } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { rupees } from "@/lib/gst";
 import { Alert, ButtonLink, EmptyState, Icon } from "@/design/ui";
 import { InvoicesFrame, InvoiceStatus, NoAccess, Pager } from "../invoices/parts";
@@ -14,7 +15,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; deleted?: string; page?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m, "/quotes"))) return <NoAccess />;
   const sp = await searchParams;
   const status = QUOTE_TABS.some(([k]) => k === sp.status) ? sp.status! : "all";
   const q = (sp.q ?? "").slice(0, 80);

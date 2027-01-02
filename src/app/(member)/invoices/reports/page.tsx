@@ -1,7 +1,8 @@
 // Business Reports (/invoices/reports): track quotations and invoices. Read-only totals from the member's own records.
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, receivedByInvoice } from "@/lib/invoices";
+import { receivedByInvoice } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { db } from "@/lib/db";
 import { financialYear, istDate, rupees } from "@/lib/gst";
 import { ButtonLink, EmptyState } from "@/design/ui";
@@ -14,7 +15,7 @@ const MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ fy?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m))) return <NoAccess />;
   const sp = await searchParams;
   const docs = await db.invoice.findMany({
     where: { memberId: m.id, status: "issued", cancelledAt: null, kind: { in: ["invoice", "quote", "credit"] } },

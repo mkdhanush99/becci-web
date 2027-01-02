@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import Link from "next/link";
-import { canInvoice, creditBlocker, getInvoice, getProfile, profileGaps } from "@/lib/invoices";
+import { creditBlocker, getInvoice, getProfile, profileGaps } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { rupees } from "@/lib/gst";
 import { Alert } from "@/design/ui";
 import { BackLink, InvoicesFrame, InvoiceStatus, NoAccess } from "../parts";
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Invoice" };
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ issued?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m))) return <NoAccess />;
   const v = await getInvoice(m, (await params).id);
   if (!v) notFound();
   if (v.kind === "quote") redirect(`/quotes/${v.id}`);

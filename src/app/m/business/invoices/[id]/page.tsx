@@ -3,7 +3,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, creditBlocker, getInvoice, getProfile, listPayments, profileGaps } from "@/lib/invoices";
+import { creditBlocker, getInvoice, getProfile, listPayments, profileGaps } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { DocPaper } from "@/mobile/DocPaper";
 import { InnerHead, InnerTop } from "@/mobile/InnerTop";
 import { InvoiceActionsM } from "./InvoiceActionsM";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Invoice" };
 
 export default async function MobileInvoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ issued?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) redirect("/m/business");
+  if (!(await invoicingOpen(m))) redirect("/m/business");
   const v = await getInvoice(m, (await params).id);
   if (!v) notFound();
   if (v.kind === "quote") redirect(`/m/business/quotes/${v.id}`);

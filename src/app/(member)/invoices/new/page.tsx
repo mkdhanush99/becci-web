@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
-import { canInvoice } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { emptyCustomer, fromIstDate, istDate } from "@/lib/gst";
 import { BackLink, InvoicesFrame, NoAccess } from "../parts";
 import { InvoiceEditor } from "../InvoiceEditor";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "New invoice" };
 
 export default async function NewInvoice({ searchParams }: { searchParams: Promise<{ customer?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m))) return <NoAccess />;
   const { profile, seller, customers } = await editorData(m);
   const today = istDate(new Date());
   const want = (await searchParams).customer;

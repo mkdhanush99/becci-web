@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, getInvoice, getProfile, profileGaps } from "@/lib/invoices";
+import { getInvoice, getProfile, profileGaps } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { DocPaper } from "@/mobile/DocPaper";
 import { InnerHead, InnerTop } from "@/mobile/InnerTop";
 import { QuoteActionsM } from "./QuoteActionsM";
@@ -14,7 +15,7 @@ const money = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { minimumFr
 
 export default async function MobileQuote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ issued?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) redirect("/m/business");
+  if (!(await invoicingOpen(m, "/quotes"))) redirect("/m/business");
   const v = await getInvoice(m, (await params).id);
   if (!v) notFound();
   if (v.kind !== "quote") redirect(`/m/business/invoices/${v.id}`);

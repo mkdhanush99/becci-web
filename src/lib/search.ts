@@ -1,7 +1,7 @@
 // Global member search. Every query reuses the visibility rule of the page the result links to,
 // so search never shows a member anything they could not already open. No contact details are returned.
 import { db } from "@/lib/db";
-import { canInvoice } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 
 export type SearchGroup = "members" | "businesses" | "referrals" | "requirements" | "opportunities" | "invoices" | "events";
 export type SearchHit = { group: SearchGroup; id: string; title: string; sub: string; href: string };
@@ -16,9 +16,9 @@ export function cleanQuery(raw: string | null | undefined) {
   return q.length >= 2 ? q : "";
 }
 
-export async function searchPortal(me: { id: string; role: string; status: string }, q: string): Promise<SearchHit[]> {
+export async function searchPortal(me: { id: string; role: string; status: string; categoryId: number | null; validUntil: Date | null }, q: string): Promise<SearchHit[]> {
   const now = new Date();
-  const invoicing = canInvoice(me);
+  const invoicing = await invoicingOpen(me), quoting = await invoicingOpen(me, "/quotes");
   const [members, bizMatches, referrals, reqs, schemes, posts, invoices, events, myBiz] = await Promise.all([
     db.member.findMany({
       where: { role: "member", status: { in: DIRECTORY_STATUSES }, id: { not: me.id }, name: { contains: q } },
@@ -38,9 +38,9 @@ export async function searchPortal(me: { id: string; role: string; status: strin
     }),
     db.scheme.findMany({ where: { status: "published", OR: [{ name: { contains: q } }, { ministry: { contains: q } }] }, select: { id: true, name: true, ministry: true, level: true }, take: PER }),
     db.post.findMany({ where: { kind: "OPPORTUNITY", title: { contains: q } }, select: { id: true, title: true, body: true }, orderBy: { createdAt: "desc" }, take: 20 }),
-    invoicing
+    invoicing || quoting
       ? db.invoice.findMany({
-          where: { memberId: me.id, OR: [{ number: { contains: q } }, { buyer: { contains: q } }, { customer: { name: { contains: q } } }] },
+          where: { memberId: me.id, ...(invoicing && quoting ? {} : { kind: invoicing ? { not: "quote" } : "quote" }), OR: [{ number: { contains: q } }, { buyer: { contains: q } }, { customer: { name: { contains: q } } }] },
           select: { id: true, number: true, status: true, kind: true, buyer: true, total: true, cancelledAt: true, paidAt: true, customer: { select: { name: true } } },
           orderBy: { createdAt: "desc" }, take: PER,
         })

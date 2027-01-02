@@ -38,7 +38,7 @@ export async function InvoicesFrame({ title, lead, active, actions, children }: 
   );
 }
 
-// Shown instead of any invoice page when the account cannot invoice (canInvoice is unchanged): states the real
+// Shown instead of any invoice page when the account cannot invoice (src/lib/invoicing-access.ts): states the real
 // membership status, why invoicing is closed and the one next step that applies to that status.
 export async function NoAccess() {
   const m = await requireMember();
@@ -48,6 +48,7 @@ export async function NoAccess() {
     m.role !== "member" ? { why: "This account is not a member account.", step: "Invoicing is a tool for BECCI members. Staff accounts do not issue member invoices.", href: "/support", cta: "Contact support" }
     : ["CLARIFICATION", "DOCS_REQUIRED"].includes(m.status) ? { why: "BECCI has asked for more information on your application.", step: m.statusNote || "Update your application and resubmit it for review.", href: "/app", cta: "Update application" }
     : m.status === "TEMPORARY" ? { why: "You have a Digital Passport but have not applied for BECCI membership yet.", step: "Apply for membership. Invoicing opens once BECCI approves it.", href: "/apply", cta: "Apply for membership" }
+    : m.status === "APPROVED" ? { why: "Your membership is approved but not active yet.", step: "Choose a plan and pay. Invoicing opens once your membership is active.", href: "/upgrade", cta: "See membership plans" }
     : ["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(m.status) ? { why: "Your application is with BECCI for review.", step: "There is nothing to do right now. Invoicing opens automatically once BECCI approves your membership.", href: "/profile", cta: "View membership status" }
     : m.status === "EXPIRED" ? { why: "Your membership term has ended.", step: "Renew your membership to issue invoices again. Invoices you already issued are kept.", href: "/upgrade", cta: "Renew online" }
     : ["REJECTED", "HOLD"].includes(m.status) ? { why: m.status === "HOLD" ? "Your membership is suspended." : "Your application was not approved.", step: "Contact the BECCI membership desk to understand the next step.", href: "/support", cta: "Contact support" }

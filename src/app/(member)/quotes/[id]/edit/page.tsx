@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { canInvoice, draftForEdit } from "@/lib/invoices";
+import { draftForEdit } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { istDate } from "@/lib/gst";
 import { Alert } from "@/design/ui";
 import { BackLink, InvoicesFrame, NoAccess } from "../../../invoices/parts";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Edit draft quotation" };
 
 export default async function EditQuote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m, "/quotes"))) return <NoAccess />;
   const { id } = await params;
   const row = await db.invoice.findFirst({ where: { id, memberId: m.id }, select: { kind: true, status: true } });
   if (!row) notFound();

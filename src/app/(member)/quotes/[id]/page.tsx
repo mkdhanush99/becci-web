@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, getInvoice, getProfile, profileGaps } from "@/lib/invoices";
+import { getInvoice, getProfile, profileGaps } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { rupees } from "@/lib/gst";
 import { Alert } from "@/design/ui";
 import { BackLink, InvoicesFrame, InvoiceStatus, NoAccess } from "../../invoices/parts";
@@ -16,7 +17,7 @@ const nice = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN
 
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ issued?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m, "/quotes"))) return <NoAccess />;
   const v = await getInvoice(m, (await params).id);
   if (!v) notFound();
   if (v.kind !== "quote") redirect(`/invoices/${v.id}`);

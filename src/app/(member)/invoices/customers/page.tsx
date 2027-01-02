@@ -1,7 +1,8 @@
 // Saved customers for invoices.
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, listCustomers } from "@/lib/invoices";
+import { listCustomers } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { InvoicesFrame, NoAccess } from "../parts";
 import { CustomersClient } from "./CustomersClient";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Customers · Invoices" };
 
 export default async function CustomersPage() {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m))) return <NoAccess />;
   const rows = await listCustomers(m);
   return (
     <InvoicesFrame title="Customers" lead="Saved billing details. Pick a customer when you create an invoice." active="customers">

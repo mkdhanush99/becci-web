@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, listQuotes, QUOTE_TABS } from "@/lib/invoices";
+import { listQuotes, QUOTE_TABS } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { DocList } from "@/mobile/DocList";
 import { inrPaise } from "@/mobile/data";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Quotations" };
 
 export default async function MobileQuotes({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) redirect("/m/business");
+  if (!(await invoicingOpen(m, "/quotes"))) redirect("/m/business");
   const sp = await searchParams;
   const status = QUOTE_TABS.some(([k]) => k === sp.status) ? sp.status! : "all";
   const q = (sp.q ?? "").slice(0, 80);

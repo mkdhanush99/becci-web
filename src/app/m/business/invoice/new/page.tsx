@@ -3,10 +3,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
-import { canInvoice } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { fromIstDate, istDate } from "@/lib/gst";
-import { getOff } from "@/lib/visibility-server";
-import { linkOff } from "@/lib/visibility";
 import { editorData } from "@/app/(member)/invoices/editor-data";
 import Link from "next/link";
 import { Building2, ChevronRight, X } from "lucide-react";
@@ -17,7 +15,7 @@ export const metadata: Metadata = { title: "New invoice" };
 
 export default async function MobileNewInvoice() {
   const m = await requireMember();
-  if (!canInvoice(m) || linkOff("/invoices", await getOff())) redirect("/m/business");
+  if (!(await invoicingOpen(m))) redirect("/m/business");
   const { profile, seller, customers } = await editorData(m);
   // Check business details before the member starts, not at the moment of issuing.
   if (seller.gaps.length) {

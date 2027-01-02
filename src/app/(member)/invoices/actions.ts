@@ -4,21 +4,30 @@ import { revalidatePath } from "next/cache";
 import { audit, requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendNow } from "@/lib/email/send";
-import { cancelDocument, canInvoice, convertQuote, setQuoteStatus, decidePayment, ensurePayToken, payUrl, recordPayment, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
+import { cancelDocument, convertQuote, setQuoteStatus, decidePayment, ensurePayToken, payUrl, recordPayment, deleteCustomer, issueCreditNote, type CreditInput, deleteDraft, emailAllowance, getInvoice, issue, pdfName, saveCustomer, saveInvoice, saveProfile, setPaid, type Errors, type InvoiceInput } from "@/lib/invoices";
+import { invoicingOpen, type InvoicingSection } from "@/lib/invoicing-access";
 import { renderInvoice } from "@/lib/pdf/invoice-pdf";
 import { rupees } from "@/lib/gst";
 
-async function me() {
+/** The member, if this section is open to them (`any`: customers and business details serve invoices and quotations). */
+async function me(section: InvoicingSection | "any" = "/invoices") {
   const m = await requireMember();
-  if (!canInvoice(m)) throw new Error("Invoicing is available to active members.");
+  const ok = section === "any" ? (await invoicingOpen(m)) || (await invoicingOpen(m, "/quotes")) : await invoicingOpen(m, section);
+  if (!ok) throw new Error("Invoicing is not part of this membership level.");
   return m;
+}
+/** For actions shared by invoices and quotations: the section is that of the document itself. */
+async function meFor(id: string) {
+  const m = await me("any");
+  const d = await db.invoice.findFirst({ where: { id, memberId: m.id }, select: { kind: true } });
+  return me(d?.kind === "quote" ? "/quotes" : "/invoices");
 }
 const nice = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export type FormState = { ok?: boolean; errors?: Errors; at?: number; values?: Record<string, string> };
 
 export async function saveProfileAction(_: FormState, fd: FormData): Promise<FormState> {
-  const m = await me();
+  const m = await me("any");
   const values = Object.fromEntries([...fd.entries()].filter(([k, v]) => typeof v === "string" && !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
   const r = await saveProfile(m, values);
   if (!r.ok) return { errors: r.errors, at: Date.now(), values };
@@ -27,35 +36,35 @@ export async function saveProfileAction(_: FormState, fd: FormData): Promise<For
 }
 
 export async function saveCustomerAction(raw: Record<string, unknown>) {
-  const m = await me();
+  const m = await me("any");
   const r = await saveCustomer(m, raw);
   if (r.ok) revalidatePath("/invoices/customers");
   return r;
 }
 
 export async function deleteCustomerAction(id: string) {
-  const m = await me();
+  const m = await me("any");
   const ok = await deleteCustomer(m, String(id));
   revalidatePath("/invoices/customers");
   return { ok };
 }
 
 export async function saveInvoiceAction(input: InvoiceInput, id: string | null, doIssue: boolean, kind: "invoice" | "quote" = "invoice") {
-  const m = await me();
+  const m = await me(kind === "quote" ? "/quotes" : "/invoices");
   const r = await saveInvoice(m, input, { id: id ?? undefined, issue: doIssue, kind: kind === "quote" ? "quote" : "invoice" });
   if (r.ok) { revalidatePath("/invoices"); revalidatePath("/quotes"); }
   return r;
 }
 
 export async function issueAction(id: string) {
-  const m = await me();
+  const m = await meFor(String(id));
   const r = await issue(m, String(id));
   revalidatePath(`/invoices/${id}`);
   return r;
 }
 
 export async function deleteDraftAction(id: string) {
-  const m = await me();
+  const m = await meFor(String(id));
   const ok = await deleteDraft(m, String(id));
   revalidatePath("/invoices"); revalidatePath("/quotes");
   return { ok };
@@ -69,7 +78,7 @@ export async function setPaidAction(id: string, paid: boolean, date: string, not
 }
 
 export async function emailInvoiceAction(id: string, to: string, message: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  const m = await me();
+  const m = await meFor(String(id));
   const email = String(to || "").trim().toLowerCase().slice(0, 120);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: "Enter a valid email address." };
   const inv = await db.invoice.findFirst({ where: { id: String(id), memberId: m.id } });
@@ -139,7 +148,7 @@ export async function payLinkAction(id: string): Promise<{ ok: true; url: string
 
 // Quotations: mark the customer's answer, or turn an accepted quotation into a draft invoice.
 export async function setQuoteStatusAction(id: string, status: string) {
-  const m = await me();
+  const m = await me("/quotes");
   if (!["accepted", "declined", ""].includes(status)) return { ok: false as const, error: "Unknown status." };
   const r = await setQuoteStatus(m, String(id), status as "accepted" | "declined" | "");
   revalidatePath(`/quotes/${id}`); revalidatePath("/quotes");

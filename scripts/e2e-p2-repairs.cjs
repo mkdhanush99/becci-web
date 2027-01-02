@@ -21,7 +21,7 @@ const encrypt = (t) => { const iv = randomBytes(12), c = createCipheriv('aes-256
 async function cleanup() {
   await db.session.deleteMany({ where: { member: { mobile: { startsWith: '98765081' } } } });
   const ids = (await db.member.findMany({ where: { mobile: { startsWith: '98765081' } }, select: { id: true } })).map((m) => m.id);
-  for (const t of ['notification', 'document']) await db[t].deleteMany({ where: { memberId: { in: ids } } });
+  for (const t of ['notification', 'document', 'invoice']) await db[t].deleteMany({ where: { memberId: { in: ids } } });
   await db.member.deleteMany({ where: MINE });
   await db.otp.deleteMany({ where: { mobile: { startsWith: '98765081' } } });
 }
@@ -140,6 +140,37 @@ function startServer(env, port) {
     const cn = await open(t1); await cn.goto(`${B}/community?tab=connections`); await cn.getByRole('button', { name: 'Block', exact: true }).click(); await cn.getByText('Member blocked').waitFor();
     ok((await db.contactRequest.findUnique({ where: { id: req.id } })).status === 'blocked', 'a request can still be blocked');
     await db.contactRequest.delete({ where: { id: req.id } });
+
+    console.log('Invoicing follows the membership level');
+    {
+      const f = await db.member.create({ data: { ...base, mobile: M(4), name: 'P2 Free' } }), tf = await login(f.id), fk = { cookie: `becci_session=${tf}` };
+      const doc = (kind, number) => db.invoice.create({ data: { memberId: f.id, kind, status: 'draft', number, buyer: JSON.stringify({ name: 'P2 Level Customer' }), invoiceDate: new Date(), dueDate: new Date(), total: 1000 } });
+      const inv = await doc('invoice', 'P2L/0001'), quo = await doc('quote', 'P2LQ/0001');
+      const at = async (u) => { const r = await fetch(B + u, { headers: fk, redirect: 'manual' }); return `${r.status} ${(r.headers.get('location') || '').replace(B, '')}`.trim(); };
+      const pages = ['/m/business/invoices', `/m/business/invoices/${inv.id}`, '/m/business/invoice/new', '/m/business/quotes', `/m/business/quotes/${quo.id}`], pdfs = [`/invoices/${inv.id}/pdf`, `/quotes/${quo.id}/pdf`];
+      const all = async (us) => (await Promise.all(us.map(at))).join(' | ');
+      ok((await all(pages)) === pages.map(() => '200').join(' | ') && (await all(pdfs)) === '200 | 200', 'paid member: mobile invoicing pages and PDFs open');
+      const del = async (p) => {
+        await p.getByRole('button', { name: 'Delete draft' }).first().click();
+        const sent = p.waitForResponse((r) => !!r.request().headers()['next-action']);
+        await p.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click(); return (await sent).status();
+      };
+      const spare = await doc('invoice', 'P2L/0002'), c1 = await open(tf); await c1.goto(`${B}/invoices/${spare.id}`); await c1.waitForLoadState('networkidle');
+      ok((await del(c1)) < 400 && !(await db.invoice.findUnique({ where: { id: spare.id } })), 'paid member: deleting a draft works');
+      // Pages opened while the membership was paid, used after it went back to the free level.
+      const q1 = await open(tf), i1 = await open(tf);
+      await q1.goto(`${B}/quotes/${quo.id}`); await i1.goto(`${B}/invoices/${inv.id}`); await Promise.all([q1, i1].map((p) => p.waitForLoadState('networkidle')));
+      await db.member.update({ where: { id: f.id }, data: { status: 'APPROVED', categoryId: null, validUntil: null } });
+      for (const p of [q1, i1]) ok((await del(p)) === 500, 'free member: deleting from a page opened earlier is refused');
+      ok(await db.invoice.count({ where: { memberId: f.id } }) === 2, 'free member: nothing was deleted');
+      ok((await all(pages)) === pages.map(() => '307 /m/business').join(' | '), `free member: mobile invoicing pages are closed (${await all(pages)})`);
+      ok((await all(pdfs)) === '403 | 403', 'free member: PDFs are closed');
+      const mb = await open(tf); await mb.goto(`${B}/m/business`); await mb.locator('[data-invoicing-locked] a[href="/upgrade"]').waitFor();
+      ok(await mb.locator('a[href*="/invoice"], a[href*="/quote"]').count() === 0, 'free member: Business tab offers the plans and no invoicing links');
+      await mb.goto(`${B}/m`); ok(await mb.locator('a[href*="/m/business/invoice"], a[href*="/m/business/quote"]').count() === 0, 'free member: mobile Home has no invoicing links');
+      const hits = await (await fetch(`${B}/api/search?q=P2L`, { headers: fk })).text(); ok(!hits.includes(inv.id) && !hits.includes(quo.id), 'free member: search leaves invoices out');
+      await db.invoice.deleteMany({ where: { memberId: f.id } });
+    }
 
     console.log('Start-up');
     mkdirSync(path.join(tmp, 'd', 'backups'), { recursive: true }); mkdirSync(path.join(tmp, 'd', 'up')); const file = path.join(tmp, 'd', 'x.db');

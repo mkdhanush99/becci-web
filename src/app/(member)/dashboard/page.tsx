@@ -9,7 +9,7 @@ import { primaryBusiness } from "@/lib/business-server";
 import { db } from "@/lib/db";
 import { bizCompletion } from "@/lib/business";
 import { formatMemberNo, daysLeft } from "@/lib/membership";
-import { canInvoice } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { Icon, Progress, cx } from "@/design/ui";
 import { DateBlock, EmptyLine, Hallmark, Ledger, MoreLink, RuledList, SectionTitle, TaskRow } from "@/design/register";
 import { ShareButton } from "@/design/ShareButton";
@@ -42,7 +42,7 @@ export default async function Dashboard() {
   const now = new Date();
   const pb = await primaryBusiness(m.id);
   const v = memberView(m, pb ? { id: pb.id, name: pb.name, ...bizCompletion(pb.name, pb.d), catalogue: await db.catalogueItem.count({ where: { businessId: pb.id, visibility: { not: "private" } } }), website: !!pb.d.website && pb.d.websiteVis !== "private", photos: (pb.d.albums ?? []).reduce((n, a) => n + a.photos.length, 0), hours: !!pb.d.hours, locations: (pb.d.locations?.length ?? 0) > 0 } : null, await getOff());
-  const invoicing = canInvoice(m);
+  const invoicing = await invoicingOpen(m);
   const off = await getOff();
   const cats = SERVICE_CATEGORIES.map((c) => ({ ...c, services: c.services.filter((x) => !linkOff(x.href, off)) })).filter((c) => c.services.length);
   // Each count degrades to empty on its own failure instead of failing the whole page.

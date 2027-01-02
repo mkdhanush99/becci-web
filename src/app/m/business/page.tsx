@@ -5,6 +5,8 @@ import Link from "next/link";
 import { BarChart3, Building2, ChevronRight, FilePlus2, FileText, Plus, Settings2, Store, UsersRound } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { canInvoice, listInvoices, listQuotes } from "@/lib/invoices";
+import { getOff } from "@/lib/visibility-server";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { listBusinesses } from "@/lib/business-server";
 import { bizCompletion } from "@/lib/business";
 import { TopBar } from "@/mobile/TopBar";
@@ -24,20 +26,21 @@ const money = (p: number) => (p < 0 ? `−${inrPaise(-p)}` : inrPaise(p));
 
 export default async function MobileBusiness({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const m = await requireMember();
-  const invoicing = canInvoice(m);
-  const tab = (await searchParams).tab === "quotes" ? "quotes" : "invoices";
+  const invoicing = await invoicingOpen(m), quoting = await invoicingOpen(m, "/quotes");
+  const byLevel = !invoicing && canInvoice(m) && !(await getOff()).has("/invoices"); // closed by membership level, not by status or a switch
+  const tab = (await searchParams).tab === "quotes" && quoting ? "quotes" : "invoices";
   const safe = <T,>(p: Promise<T>, fb: T) => p.catch((e) => { console.error("mobile business", e instanceof Error ? e.message : e); return fb; });
   const [sh, inv, quo, bizs] = await Promise.all([
     shell(m),
     invoicing ? safe(listInvoices(m, {}), null) : null,
-    invoicing ? safe(listQuotes(m, {}), null) : null,
+    quoting ? safe(listQuotes(m, {}), null) : null,
     safe(listBusinesses(m.id), []),
   ]);
   const rows = (tab === "quotes" ? quo?.rows : inv?.rows)?.slice(0, 3) ?? [];
   const failed = invoicing && (tab === "quotes" ? !quo : !inv);
   const live = bizs.filter((b) => !b.archivedAt);
   const tools = [
-    { href: "/quotes/new", label: "New quotation", Icon: FileText, well: "well-gold" },
+    ...(quoting ? [{ href: "/quotes/new", label: "New quotation", Icon: FileText, well: "well-gold" }] : []),
     { href: "/invoices/customers", label: "Customers", Icon: UsersRound, well: "well-blue" },
     { href: "/invoices/reports", label: "GST reports", Icon: BarChart3, well: "well-sand" },
     { href: "/invoices/settings", label: "Invoice settings", Icon: Settings2, well: "well-sand" },
@@ -67,7 +70,10 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
             <Link prefetch={false} href="/m/business/invoice/new" className="mx-btn mx-btn-gold press mt-4 w-full" data-primary-action><FilePlus2 size={20} aria-hidden />Create invoice</Link>
           </>
         ) : (
-          <p className="mt-3 max-w-[34ch] text-[16px] leading-6 text-[#C9D4E0]">Invoices and quotations open once your membership is active.</p>
+          <div data-invoicing-locked>
+            <p className="mt-3 max-w-[34ch] text-[16px] leading-6 text-[#C9D4E0]">{byLevel ? "Invoices and quotations are part of a paid membership." : canInvoice(m) ? "Invoices are not available right now. Your saved records are kept." : "Invoices and quotations open once your membership is active."}</p>
+            {byLevel && <Link prefetch={false} href="/upgrade" className="mx-btn mx-btn-gold press mt-4 w-full">See membership plans</Link>}
+          </div>
         )}
       </section>
 
@@ -88,7 +94,7 @@ export default async function MobileBusiness({ searchParams }: { searchParams: P
           <section className="gutter mt-8" aria-labelledby="recent-h" data-business-recent>
             <div className="sec-h"><h2 id="recent-h">Recent</h2><Link prefetch={false} href={tab === "quotes" ? "/m/business/quotes" : "/m/business/invoices"} className="sec-link">See all<ChevronRight size={18} aria-hidden /></Link></div>
             <nav className="seg mt-3" aria-label="Document type">
-              {([["invoices", "Invoices"], ["quotes", "Quotations"]] as const).map(([k, label]) => (
+              {([["invoices", "Invoices"], ...(quoting ? [["quotes", "Quotations"]] : [])] as ["invoices" | "quotes", string][]).map(([k, label]) => (
                 <Link prefetch={false} key={k} href={k === "invoices" ? "/m/business" : "/m/business?tab=quotes"} aria-current={tab === k ? "page" : undefined} className="press" scroll={false}><span>{label}</span></Link>
               ))}
             </nav>

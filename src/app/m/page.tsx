@@ -6,7 +6,8 @@ import Link from "next/link";
 import { ChevronRight, FilePlus2, Flag, MessageSquareText, Search, UsersRound } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { canInvoice, listInvoices, listQuotes } from "@/lib/invoices";
+import { listInvoices, listQuotes } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { curatedFor, dataFreshness } from "@/lib/engine/discover";
 import { displayTitle } from "@/lib/engine/map";
 import { loadHomeState } from "@/lib/home-state-server";
@@ -31,7 +32,7 @@ export default async function MobileHome() {
   const now = new Date();
   const today = istDate();
   const safe = <T,>(p: Promise<T>, fb: T) => p.catch((e) => { console.error("mobile home", e instanceof Error ? e.message : e); return fb; });
-  const invoicing = canInvoice(m);
+  const invoicing = await invoicingOpen(m), quoting = await invoicingOpen(m, "/quotes");
 
   const [sh, pass, home, curated, fresh, membership, given, received, unpaid, quotes, biz] = await Promise.all([
     shell(m), passFor(m), loadHomeState(m),
@@ -42,7 +43,7 @@ export default async function MobileHome() {
     safe(db.referral.count({ where: { toId: m.id } }), null),
     // Same figures as the Business tab and the website's invoice list (part payments and credit notes counted).
     invoicing ? safe(listInvoices(m, {}).then((r) => r.summary), null) : null,
-    invoicing ? safe(listQuotes(m, {}).then((r) => r.summary.openCount), null) : null,
+    quoting ? safe(listQuotes(m, {}).then((r) => r.summary.openCount), null) : null,
     safe(primaryBusiness(m.id), null),
   ]);
 
