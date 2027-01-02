@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { activateMembership } from "@/lib/membership";
-import { audit, currentSessionId, requireMember } from "@/lib/auth";
+import { audit, requireMember } from "@/lib/auth";
 import { statusEmail } from "@/lib/email";
 import { notify } from "@/lib/people";
 
@@ -19,12 +19,4 @@ export async function chooseCategory(fd: FormData) {
   await notify(m.id, "Welcome to BECCI!", `Your ${cat.name} is active.`, "/app");
   await audit(m.id, "activate", `category ${cat.name}`);
   revalidatePath("/app");
-}
-
-export async function revokeSession(fd: FormData) {
-  const m = await requireMember();
-  const id = String(fd.get("id"));
-  const current = await currentSessionId();
-  await db.session.updateMany({ where: { memberId: m.id, revokedAt: null, ...(id === "others" ? { id: { not: current! } } : { id }) }, data: { revokedAt: new Date() } });
-  revalidatePath("/app/devices");
 }

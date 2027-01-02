@@ -133,6 +133,14 @@ function startServer(env, port) {
       ok(r.status === 307 && at.replace(B, '') === to && (await fetch(B + to, { headers: ck })).status === 200, `${from} → ${to}`);
     }
 
+    const portal = await (await fetch(`${B}/app`, { headers: ck })).text();
+    ok(!/href="\/app\/(notifications|devices|support|requests|networking|marketplace)/.test(portal) && /href="\/settings\/devices"/.test(portal), 'the remaining old page links straight to the new ones');
+    const asker = await db.member.create({ data: { ...base, mobile: M(3), name: 'P2 Asker' } });
+    const req = await db.contactRequest.create({ data: { fromId: asker.id, toId: a.id, expiresAt: new Date(Date.now() + 864e5) } });
+    const cn = await open(t1); await cn.goto(`${B}/community?tab=connections`); await cn.getByRole('button', { name: 'Block', exact: true }).click(); await cn.getByText('Member blocked').waitFor();
+    ok((await db.contactRequest.findUnique({ where: { id: req.id } })).status === 'blocked', 'a request can still be blocked');
+    await db.contactRequest.delete({ where: { id: req.id } });
+
     console.log('Start-up');
     mkdirSync(path.join(tmp, 'd', 'backups'), { recursive: true }); mkdirSync(path.join(tmp, 'd', 'up')); const file = path.join(tmp, 'd', 'x.db');
     await db.$executeRawUnsafe(`VACUUM INTO '${file}'`); writeFileSync(path.join(tmp, 'd', 'backups', 'becci-1.db'), 'x');

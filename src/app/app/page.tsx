@@ -58,7 +58,7 @@ export default async function Dashboard() {
   const matched = schemes.map((s) => ({ s, r: match(profile, s) })).filter((x) => x.r.label !== "not_eligible").sort((a, b) => order.indexOf(a.r.label) - order.indexOf(b.r.label));
   const strong = matched.filter((x) => x.r.label === "strong").length;
   const schemesHref = can(m, "schemes") ? "/app/schemes" : "/schemes";
-  const supportHref = can(m, "support") ? "/app/support" : "/contact";
+  const supportHref = can(m, "support") ? "/support" : "/contact";
   const idLabel = m.memberNo ? formatMemberNo(m.memberNo)! : fmtTemp(m.tempNo);
   const stageNote = (i: number) => i < step ? "Completed" : i === step ? (bad ? st.label : "In progress") : "Pending";
   const docTone = (s?: string) => s === "VERIFIED" ? "pill-gold" : s && ["REJECTED", "REUPLOAD"].includes(s) ? "pill-red" : s ? "pill" : "pill text-slate";
@@ -127,7 +127,7 @@ export default async function Dashboard() {
           [Building2, "Entities", String(businesses.length).padStart(2, "0"), udyamOk ? `${udyamOk} Udyam verified` : "Registered", "Business profiles", businesses.length ? businesses.map((b) => b.name).filter(Boolean).join(", ") : "None added yet", "/app/register"],
           [Landmark, "Schemes", String(matched.length).padStart(2, "0"), strong ? `${strong} strong` : "Matched", "Scheme matches", "Central & state schemes for your profile", schemesHref],
           [FileText, "Dossier", `${uploaded}/${required.length}`, "Uploaded", "Required documents", uploaded === required.length ? "All documents uploaded" : "Upload remaining documents", editable ? "/app/register" : "/app/acknowledgement"],
-          [Bell, "Inbox", String(unread).padStart(2, "0"), "Unread", "Notifications", "Updates from the Secretariat", "/app/notifications"],
+          [Bell, "Inbox", String(unread).padStart(2, "0"), "Unread", "Notifications", "Updates from the Secretariat", "/notifications"],
         ] as const).map(([Icon, tag, n, unit, title, sub, href]) => (
           <Link key={tag} href={href} className="card flex flex-col gap-1 p-4 transition-shadow hover:shadow-pop sm:p-5">
             <span className="flex items-start justify-between"><span className="flex size-10 items-center justify-center rounded-lg bg-canvas text-navy"><Icon size={20} aria-hidden /></span><span className="rounded-md bg-tint px-2 py-0.5 text-[11px] font-semibold text-bluetext">{tag}</span></span>
@@ -203,7 +203,7 @@ export default async function Dashboard() {
             <section className="card shadow-pop">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div><p className="kicker">Inter-member commerce</p><h2 className="mt-0.5 text-lg">Referral &amp; B2B exchange</h2></div>
-                <Link href="/app/networking" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-bluetext"><Handshake size={16} aria-hidden />Open networking</Link>
+                <Link href="/referrals" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-bluetext"><Handshake size={16} aria-hidden />Open networking</Link>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {([["Referrals given", given], ["Referrals received", received]] as const).map(([k, v]) => (

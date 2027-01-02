@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     // so every server route carries the certificate fonts and seal.
     "/**": ["./src/lib/pdf/fonts/**", "./src/lib/pdf/assets/**", "./public/brand/*.png"],
   },
-  // Old portal pages (/app/…) that the member portal now covers in full. The others stay until they have an equivalent.
+  // Old portal pages (/app/…) that the member portal replaced. Kept for bookmarks and links in old notifications and emails.
   async redirects() {
     return [
       ["/app/notifications", "/notifications"], ["/app/devices", "/settings/devices"], ["/app/requests", "/community?tab=connections"],

@@ -204,6 +204,7 @@ export function NetworkingClient({
                     <div className="flex flex-wrap gap-2">
                       <Button type="button" disabled={pending} onClick={() => run(() => respondConnection(r.id, "approved"), "Connection approved")}>Accept</Button>
                       <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => respondConnection(r.id, "rejected"), "Request declined")}>Decline</Button>
+                      <Button type="button" variant="ghost" disabled={pending} onClick={() => run(() => respondConnection(r.id, "blocked"), "Member blocked. They cannot send you another request.")}>Block</Button>
                     </div>
                   </li>
                 ))}
