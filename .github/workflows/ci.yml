@@ -55,10 +55,11 @@ jobs:
           done
       - name: Build (creates and seeds the CI database)
         run: npm run build
-      - name: Install the browser for end-to-end tests
+      - name: Install the browser and PDF reader for end-to-end tests
         run: |
           npm install --no-save playwright@1.63.0   # test-only; not a project dependency
           npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq poppler-utils   # pdftotext: the suites read the receipts and invoices
       - name: End-to-end tests
         run: |
           npx next start -p 3000 > /tmp/becci-ci/server.log 2>&1 &
