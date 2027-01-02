@@ -22,6 +22,8 @@ const PUSH = process.env.PUSH_CAPTURE_DIR || '/tmp/becci-push';
   await db.pushSubscription.deleteMany({ where: { memberId: { in: [m1.id, m2.id] } } });
   await db.member.updateMany({ where: { id: { in: [m1.id, m2.id] } }, data: { dmShowPresence: true, dmReceipts: true, lastActiveAt: null } });
   await db.moderationCase.deleteMany({ where: { itemRef: { startsWith: 'dm:' } } });
+  // Start with no unread notifications (e.g. a birthday card from another suite), so the badge checks see only this chat.
+  await db.notification.updateMany({ where: { memberId: { in: [m1.id, m2.id] }, readAt: null }, data: { readAt: new Date() } });
   await db.otp.deleteMany({ where: { mobile: { in: [m1.mobile, m2.mobile] } } });
   const conn = { OR: [{ fromId: m1.id, toId: m2.id }, { fromId: m2.id, toId: m1.id }] };
   if (!(await db.contactRequest.findFirst({ where: { status: 'approved', ...conn } })))
@@ -94,17 +96,17 @@ const PUSH = process.env.PUSH_CAPTURE_DIR || '/tmp/becci-push';
 
     // 5. Unread badge on Priya's phone header.
     await c.p.reload();
-    await c.p.locator('header a[href="/messages"] [data-unread="2"]').waitFor();
+    await c.p.locator('nav[aria-label="Member"] [data-unread="2"]').last().waitFor(); // unread count on the mobile "More" tab
     console.log('unread badge OK');
 
     // 6. Priya opens the chat → Lakshmi's ticks turn gold (seen) without reloading.
-    await c.p.locator('header a[href="/messages"]').click();
+    await c.p.getByRole('button', { name: 'More' }).click(); await c.p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /^Messages/ }).click();
     await c.p.waitForURL('**/messages');
     await c.p.locator('[data-chat="Lakshmi Murthy"]').click();
     await c.p.locator('[data-msg=theirs]', { hasText: 'Hello Priya' }).waitFor();
     await lastTick(a.p).and(a.p.locator('[data-tick=seen]')).waitFor();
     ok(!(await db.notification.findFirst({ where: { memberId: m2.id, link: `/messages?c=${conv.id}`, readAt: null } })), 'notification not cleared on read');
-    await c.p.locator('header a[href="/messages"] [data-unread]').waitFor({ state: 'detached' });
+    await c.p.locator('nav[aria-label="Member"] [data-unread]').last().waitFor({ state: 'detached' });
     console.log('seen + badge cleared OK');
 
     // 7. Priya types → Lakshmi sees "typing…"; Priya sends → appears live; Lakshmi is viewing so no push to her.

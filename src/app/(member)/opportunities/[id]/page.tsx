@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Opportunity details" };
 export default async function OpportunityDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ src?: string }> }) {
   const me = await requireMember();
   const rawId = decodeURIComponent((await params).id);
-  const { items, saved } = await loadMemberOpportunities(me);
+  const { items, saved } = await loadMemberOpportunities(me, rawId);
   const item = items.find((i) => i.id === rawId);
   if (!item) notFound();
 

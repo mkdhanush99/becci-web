@@ -51,7 +51,7 @@ export async function setEventRsvp(eventId: number, choice: RsvpChoice) {
   // Registration: the entry pass (signed QR reference) by email. Cancelling a registration tells the member it is done.
   if (choice === "GOING" && was !== "GOING") {
     const code = passCode(eventId, me.id);
-    emailMember(me.id, "eventTicket", { event: ev.title, when: istWhen(ev.date), venue: ev.location, regNo: regNo(eventId, me.id), qrSrc: passImage(code) }, { entity: `ticket:${eventId}:${Date.now()}` });
+    await emailMember(me.id, "eventTicket", { event: ev.title, when: istWhen(ev.date), venue: ev.location, regNo: regNo(eventId, me.id), qrSrc: passImage(code) }, { entity: `ticket:${eventId}:${Date.now()}` });
     await notify(me.id, `Registered: ${ev.title}`, "Your entry pass is ready. Show it at the registration desk.", `/meetings/pass/${eventId}`);
   }
   if (was === "GOING" && choice !== "GOING") await notify(me.id, `Registration cancelled: ${ev.title}`, "Your entry pass no longer works. You can register again before the event.", "/meetings?tab=calendar");

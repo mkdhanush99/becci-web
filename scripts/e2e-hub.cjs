@@ -31,7 +31,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 1. Member visits /biz-connect, /growth-tracker, and /support
   const u1 = await signIn("9876500011", { width: 1440, height: 1024 });
   await u1.p.goto(`${B}/biz-connect`);
-  await u1.p.getByRole("heading", { name: "Biz Connect" }).waitFor();
+  await u1.p.getByRole("heading", { level: 1, name: "Biz Connect" }).waitFor();
   await u1.p.getByText("Referrals waiting for your acknowledgement").waitFor();
   await u1.p.screenshot({ path: `${out}/biz-connect-desktop.png`, fullPage: true });
   console.log("biz-connect hub OK");
@@ -73,7 +73,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await b.close();
   await db.$disconnect();
 })().catch(async (e) => {
-  console.error("FAIL", e.message.split("\n")[0]);
+  console.error("FAIL", e.message);
   try { await global.__p?.screenshot({ path: (process.argv[2] || "/tmp/e2e-hub") + "/FAIL-hub.png", fullPage: true }); } catch {}
   process.exit(1);
 });

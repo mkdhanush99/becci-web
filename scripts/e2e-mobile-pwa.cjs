@@ -17,7 +17,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const manRes = await reqCtx.request.get(`${B}/manifest.webmanifest`);
   ok(manRes.status() === 200, 'manifest status ' + manRes.status());
   const man = await manRes.json();
-  ok(man.display === 'standalone' && man.theme_color === '#081A30' && man.background_color === '#F7F5EF', 'manifest values mismatch');
+  ok(man.display === 'standalone' && man.theme_color === '#FFFFFF' && man.background_color === '#F7F5EF', 'manifest values mismatch');
 
   const swRes = await reqCtx.request.get(`${B}/sw.js`);
   ok(swRes.status() === 200, 'sw.js status ' + swRes.status());
@@ -55,7 +55,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await mob.p.getByRole('link', { name: 'Unread', exact: true }).waitFor();
   await mob.p.screenshot({ path: `${out}/pwa-notifications-mobile.png`, fullPage: true });
 
-  await mob.p.getByRole('link', { name: /Push & alert settings/ }).click();
+  await mob.p.getByRole('link', { name: 'Notification preferences' }).click();
   await mob.p.waitForURL('**/settings/communication');
   await mob.p.getByText('Device & push alerts').waitFor();
   await mob.p.getByText('Enquiries & buyer responses').click();
@@ -75,12 +75,12 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 4. Desktop check
   const desk = await signIn('9876500011', { width: 1440, height: 1024 });
   await desk.p.goto(`${B}/notifications`);
-  await desk.p.getByText('Push & alert settings').waitFor();
+  await desk.p.getByRole('link', { name: 'Notification preferences' }).waitFor();
   console.log('desktop OK', [...mob.errs, ...adm.errs, ...desk.errs].length ? 'ERRORS: ' + [...mob.errs, ...adm.errs, ...desk.errs].join(' | ') : 'no page errors');
 
   await b.close(); await db.$disconnect();
 })().catch(async e => {
-  console.error('FAIL', e.message.split('\n')[0]);
+  console.error('FAIL', e.message);
   try { await global.__p?.screenshot({ path: (process.argv[2] || '.') + '/FAIL-pwa.png', fullPage: true }); } catch {}
   process.exit(1);
 });

@@ -2,6 +2,8 @@
 // Base: https://javabackend.idspay.in/api/v1/{uat|prod}; credentials travel in the JSON body.
 // Server-only use: keys never reach the browser. Every call is logged to ApiUsage with its cost.
 
+import { cashfreeDigilockerFetch, cashfreeDigilockerStart, cashfreeVerifyCin, cashfreeFor } from "./cashfree-verification";
+
 const DEFAULT_BASE = "https://javabackend.idspay.in/api/v1";
 // IDSPAY_BASE_URL exists only so tests can point at a local mock provider. Anything other than HTTPS, or plain
 // HTTP to the local machine, is refused so credentials never travel unencrypted.
@@ -47,6 +49,13 @@ export async function idspayCall(service: IdspayService, endpoint: string, body:
   return { httpStatus: code, transportStatus: res.status, ok, message: json.status?.message || json.message || (json.result_code ? `result_code ${json.result_code}` : `HTTP ${res.status}`), data, ref };
 }
 
+/** The provider's status message, safe to log: credentials masked, long digit runs (IDs, numbers) cut, length capped. */
+export function safeProviderMessage(msg: string) {
+  let m = String(msg || "").replace(/\s+/g, " ").slice(0, 200);
+  for (const k of [process.env.IDSPAY_API_KEY, process.env.IDSPAY_TOKEN_ID, process.env.IDSPAY_API_ID, process.env.CASHFREE_SECUREID_CLIENT_SECRET, process.env.CASHFREE_SECUREID_CLIENT_ID]) if (k && k.length > 3) m = m.split(k).join("***");
+  return m.replace(/\d{6,}/g, "#");
+}
+
 // ---------- Company CIN ----------
 export const CIN_RE = /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/;
 
@@ -73,7 +82,8 @@ export function mapCin(data: unknown): CinInfo | null {
   };
 }
 
-export const verifyCin = (cin: string) => idspayCall("CIN", "/verify/company-cin", { cin });
+// Cashfree Secure ID runs CIN checks when its keys are set (see cashfree-verification.ts); IDSPay otherwise.
+export const verifyCin = (cin: string) => (cashfreeFor("CIN") ? cashfreeVerifyCin(cin) : idspayCall("CIN", "/verify/company-cin", { cin }));
 
 // ---------- Udyam Basic (/srv2/validation/kyb/udyam/basic) ----------
 export type UdyamInfo = {
@@ -126,16 +136,17 @@ export const verifyGst = (gstin: string) => idspayCall("GST", "/srv2/validation/
 //     → data { client_id, token, url, expiry_seconds }  — the member completes DigiLocker at `url`, then returns to redirectUrl.
 //   fetchDetails  { client_id } → the member's DigiLocker KYC details (shape not in the document; mapped by mapAadhaar).
 const DIGILOCKER = "/srv2/validation/digilocker-digital-kyc";
+// Cashfree Secure ID runs DigiLocker when its keys are set (same result shapes); IDSPay otherwise.
 export const digilockerStart = (redirectUrl: string, logoUrl: string) =>
-  idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "generateToken", redirectUrl, logoUrl });
+  cashfreeFor("DIGILOCKER") ? cashfreeDigilockerStart(redirectUrl) : idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "generateToken", redirectUrl, logoUrl });
 export const digilockerFetch = (clientId: string) =>
-  idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "fetchDetails", client_id: clientId });
+  cashfreeFor("DIGILOCKER") ? cashfreeDigilockerFetch(clientId) : idspayCall("DIGILOCKER", DIGILOCKER, { methodName: "fetchDetails", client_id: clientId });
 /** generateToken response → where to send the member. Real production response (2026-12-08):
  *  data { client_id: "<uuid>", token: "<hex>", url: "https://javabackend.idspay.in/api/v1/prod/srv2/v1/digilocker/start/<client_id>", expiry_seconds: 1800 }
  *  The url already identifies the session, so it is used exactly as returned; the token is not needed by BECCI. */
 export function digilockerSession(data: unknown): { clientId: string; url: string; expires: number } | null {
   const d = data as { client_id?: string; token?: string; url?: string; expiry_seconds?: number } | null;
-  const local = !!process.env.IDSPAY_BASE_URL && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(d?.url ?? ""); // mock provider in tests
+  const local = !!(process.env.IDSPAY_BASE_URL || process.env.CASHFREE_SECUREID_BASE_URL) && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(d?.url ?? ""); // mock provider in tests
   if (!d?.client_id || !d.url || !(/^https:\/\//.test(d.url) || local)) return null;
   return { clientId: String(d.client_id), url: d.url, expires: Math.min(Math.max(Number(d.expiry_seconds) || 1800, 300), 3600) };
 }
@@ -170,7 +181,7 @@ export function mapAadhaar(d: unknown): AadhaarPrefill | null {
   return {
     firstName: parts.slice(0, -1).join(" ") || parts[0], lastName: parts.length > 1 ? parts[parts.length - 1] : parts[0],
     dob: m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(rawDob) ? rawDob : "",
-    gender: g.startsWith("M") ? "Male" : g.startsWith("F") ? "Female" : g.startsWith("T") ? "Transgender" : "",
+    gender: g.startsWith("M") ? "Male" : g.startsWith("F") ? "Female" : g.startsWith("T") || g.startsWith("O") ? "Others" : "",
     relationName: pick(d, ["care_of", "careof", "co", "father_name", "fatherName"]).replace(/^(S\/O|D\/O|W\/O|C\/O)[:\s]*/i, ""),
     house: pick(d, ["house", "house_number"]), street: pick(d, ["street"]), landmark: pick(d, ["landmark"]),
     city: pick(d, ["vtc", "city", "locality", "loc"]), mandal: pick(d, ["subdist", "sub_district"]), postOffice: pick(d, ["po", "post_office"]),

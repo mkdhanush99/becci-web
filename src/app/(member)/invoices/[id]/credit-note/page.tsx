@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, creditForm } from "@/lib/invoices";
+import { creditForm } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { istDate } from "@/lib/gst";
 import { Alert } from "@/design/ui";
 import { BackLink, InvoicesFrame, NoAccess } from "../../parts";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Credit note" };
 
 export default async function CreditNotePage({ params }: { params: Promise<{ id: string }> }) {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m))) return <NoAccess />;
   const f = await creditForm(m, (await params).id);
   if (!f) notFound();
   return (

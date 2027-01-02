@@ -32,7 +32,7 @@ export function MeetingsClient({
   });
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="1:1 Meetings & Chapter Calendar"
         lead="Schedule one-to-one business meetings, register for chapter events and show your entry pass at the door."

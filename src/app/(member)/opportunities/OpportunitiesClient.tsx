@@ -42,6 +42,7 @@ export function OpportunitiesClient({
     const ql = q.trim().toLowerCase();
     return items.filter((it) => {
       if (tab === "saved" && !saved.includes(it.id)) return false;
+      if (tab === "discover" && it.category === "scheme") return false; // schemes are listed in Opportunities & Schemes
       if (cat && it.category !== cat) return false;
       if (level && it.level !== level && it.state !== level) return false;
       if (!ql) return true;
@@ -69,18 +70,22 @@ export function OpportunitiesClient({
   };
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Opportunities"
-        lead="Government schemes matched to your profile, procurement tenders, finance programmes and workshops."
+        lead="Procurement tenders, finance programmes and workshops posted by BECCI. Government schemes are in Opportunities & Schemes."
       />
+
+      <p className="t-body-s -mt-2 rounded-ds-md border border-border-default bg-bg-surface px-4 py-3 text-text-secondary" data-discover-link>
+        Looking for government schemes or live tenders? <Link href="/discover?tab=schemes" className="t-label-m text-text-accent hover:underline">Open Opportunities &amp; Schemes</Link>
+      </p>
 
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "discover", label: `All opportunities (${items.length})` },
+            { value: "discover", label: `All opportunities (${items.filter((it) => it.category !== "scheme").length})` },
             { value: "saved", label: `Saved (${saved.length})` },
             { value: "activity", label: `My activity (${activity.length})` },
           ]}
@@ -92,7 +97,7 @@ export function OpportunitiesClient({
           <div className="grid gap-3 md:grid-cols-[1fr_200px_160px_170px]">
             <TextField id="opp-search" label="Search opportunities" filter placeholder="Name, ministry, benefit or eligibility"
               value={q} onChange={(e) => setQ(e.target.value)} />
-            <SelectField id="opp-cat" label="Category" filter placeholder="All categories" options={OPP_CATEGORIES}
+            <SelectField id="opp-cat" label="Category" filter placeholder="All categories" options={OPP_CATEGORIES.filter((c) => c.value !== "scheme")}
               value={cat} onChange={(e) => setCat(e.target.value)} />
             <SelectField id="opp-level" label="Scope" filter placeholder="All scopes"
               options={[{ value: "Central", label: "Central" }, { value: "TS", label: "Telangana" }, { value: "AP", label: "Andhra Pradesh" }]}
@@ -104,7 +109,7 @@ export function OpportunitiesClient({
           {filtered.length === 0 ? (
             <Card>
               <EmptyState icon="briefcase" title={tab === "saved" ? "No saved opportunities yet" : "No matching opportunities"}>
-                {tab === "saved" ? "Bookmark any scheme, tender or training programme to review it later." : "Try clearing your search or category filter."}
+                {tab === "saved" ? "Bookmark any tender, finance or training programme to review it later." : "Try clearing your search or category filter."}
               </EmptyState>
             </Card>
           ) : (

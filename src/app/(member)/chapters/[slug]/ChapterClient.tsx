@@ -105,7 +105,7 @@ export function ChapterClient({ d, meId }: { d: D; meId: string }) {
                 {d.pending.map((p) => (
                   <li key={p.cmId} className="flex flex-col gap-2 py-3 md:flex-row md:items-center" data-request={p.name}>
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <Avatar name={p.name} />
+                      <Avatar name={p.name} src={p.photo} />
                       <div className="min-w-0"><p className="t-label-m text-text-primary">{p.name}</p><p className="t-caption text-text-secondary">{p.business || "BECCI member"} · asked {day(p.requestedAt)}</p>{p.message && <p className="t-body-s mt-1 text-text-primary">“{p.message}”</p>}</div>
                     </div>
                     <div className="flex gap-2">
@@ -181,7 +181,7 @@ export function ChapterClient({ d, meId }: { d: D; meId: string }) {
               <ul className="mt-3 flex flex-col gap-3">
                 {d.officers.map((p) => (
                   <li key={p.id} className="flex items-center gap-3">
-                    <Avatar name={p.name} />
+                    <Avatar name={p.name} src={p.photo} />
                     <div className="min-w-0 flex-1"><p className="t-label-m truncate text-text-primary">{p.name}</p><p className="t-caption text-text-gold">{ROLE[p.role]}</p></div>
                     {member && p.id !== meId && <Link href={`/messages?to=${p.id}`} aria-label={`Message ${p.name}`} className="rounded-ds-md p-2 text-text-accent hover:bg-bg-subtle"><Icon name="message" size={18} /></Link>}
                   </li>
@@ -199,7 +199,7 @@ export function ChapterClient({ d, meId }: { d: D; meId: string }) {
               <ul className="mt-3 flex max-h-[420px] flex-col gap-2 overflow-y-auto">
                 {d.members.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 py-1" data-member={p.name}>
-                    <Avatar name={p.name} size="s" />
+                    <Avatar name={p.name} src={p.photo} size="s" />
                     <div className="min-w-0 flex-1"><p className="t-label-m truncate text-text-primary">{p.name}{p.id === meId ? " (you)" : ""}</p><p className="t-caption truncate text-text-secondary">{p.business || "BECCI member"}</p></div>
                   </li>
                 ))}

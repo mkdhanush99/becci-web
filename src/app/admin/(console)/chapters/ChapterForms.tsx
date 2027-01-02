@@ -8,6 +8,7 @@ import { Dialog } from "@/design/interactive";
 import { DISTRICTS } from "@/lib/regform";
 import type { ChapterInput } from "@/lib/chapters";
 import { addMemberAction, createChapterAction, decideAction, deletePostAction, removeMemberAction, setRoleAction, updateChapterAction, type CState } from "./actions";
+import { formatMemberNo } from "@/lib/member-no";
 
 const label = "t-label-m text-text-primary";
 const ROLE_OPTS: [string, string][] = [["member", "Member"], ["president", "President"], ["vice_president", "Vice president"], ["secretary", "Secretary"], ["treasurer", "Treasurer"], ["coordinator", "Coordinator"]];
@@ -63,6 +64,7 @@ function Fields({ v, field, parents }: { v: ChapterInput; field?: string; parent
         <select id="c-join" name="joinMode" defaultValue={v.joinMode} className={inputClass(false)}>
           <option value="approval">Office-bearers approve each request</option><option value="open">Any active member joins straight away</option>
         </select></div>
+      <div className="flex flex-col gap-1.5"><label htmlFor="c-seats" className={label}>Biz Connect seats <span className="text-text-secondary">(0 = no limit)</span></label><input id="c-seats" name="bizSeats" type="number" min={0} max={500} defaultValue={v.bizSeats ?? "0"} className={inputClass(field === "bizSeats")} /></div>
       <div className="flex flex-col gap-1.5"><label htmlFor="c-status" className={label}>Status</label>
         <select id="c-status" name="status" defaultValue={v.status} className={inputClass(false)}>
           <option value="forming">Forming</option><option value="active">Active</option><option value="closed">Closed (hidden from members)</option>
@@ -78,7 +80,7 @@ export function AddMember({ id }: { id: number }) {
     <form action={act} className="flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-5">
       <h2 className="t-h3 text-text-primary">Add a member or office-bearer</h2>
       <div className="grid gap-3 md:grid-cols-[1fr_200px]">
-        <div className="flex flex-col gap-1.5"><label htmlFor="c-who" className={label}>Member number or mobile</label><input id="c-who" name="who" autoComplete="off" placeholder="BECCI-000123 or 98765 43210" className={inputClass(st?.field === "who")} /></div>
+        <div className="flex flex-col gap-1.5"><label htmlFor="c-who" className={label}>Member number or mobile</label><input id="c-who" name="who" autoComplete="off" placeholder="BECCI-TS-000123 or 98765 43210" className={inputClass(st?.field === "who")} /></div>
         <div className="flex flex-col gap-1.5"><label htmlFor="c-role" className={label}>Role</label>
           <select id="c-role" name="role" defaultValue="member" className={inputClass(false)}>{ROLE_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       </div>
@@ -103,7 +105,7 @@ export function MemberRows({ chapterId, rows }: { chapterId: number; rows: Row[]
     if ("error" in r) setErr(String((r as { error: string }).error)); else { setErr(null); after?.(); router.refresh(); }
   });
   const pend = rows.filter((r) => r.status === "pending"), act = rows.filter((r) => r.status === "active");
-  const no = (r: Row) => (r.memberNo ? `BECCI-${String(r.memberNo).padStart(6, "0")}` : "");
+  const no = (r: Row) => (formatMemberNo(r.memberNo) ?? "");
   return (
     <div className="flex flex-col gap-6">
       {err && <p role="alert" className="t-body-s text-status-error">{err}</p>}

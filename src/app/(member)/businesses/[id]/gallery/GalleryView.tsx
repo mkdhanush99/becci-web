@@ -11,7 +11,7 @@ type A = { id: string; name: string; photos: Photo[] };
 type Up = { key: string; name: string; state: "uploading" | "failed"; error?: string };
 const ALLOWED: Vis[] = ["public", "members", "private"];
 
-export function GalleryView({ bizId, crumb, albums }: { bizId: string; crumb: string; albums: A[] }) {
+export function GalleryView({ bizId, albums }: { bizId: string; crumb: string; albums: A[] }) {
   const router = useRouter();
   const [filter, setFilter] = useState<string>("all");
   const [ups, setUps] = useState<Up[]>([]);
@@ -41,11 +41,10 @@ export function GalleryView({ bizId, crumb, albums }: { bizId: string; crumb: st
   }
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-1.5">
           <Link href={`/businesses/${bizId}/identity`} className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />Business</Link>
-          <p className="t-label-s hidden text-text-tertiary lg:block">{crumb}</p>
           <h1 className="page-title">Gallery and portfolio</h1>
           <p className="t-body-m text-text-secondary">Photos of products, facilities, events and awards. Videos are added as links.</p>
         </div>
@@ -67,6 +66,7 @@ export function GalleryView({ bizId, crumb, albums }: { bizId: string; crumb: st
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {shown.map((p) => (
             <li key={p.doc} className="flex flex-col gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- private member media (/api/media checks the session); the image optimiser fetches without the member's cookie */}
               <Link href={`/businesses/${bizId}/gallery/${p.album.id}`} className="block aspect-[4/3] overflow-hidden rounded-ds-md bg-bg-muted"><img src={`/api/media/${p.doc}`} alt={p.caption || `Photo in ${p.album.name}`} className="size-full object-cover" /></Link>
               <div className="flex flex-wrap items-center gap-2"><span className="t-body-s min-w-0 flex-1 truncate text-text-primary">{p.caption || p.album.name}</span>
                 <VisibilityMenu key={`${p.doc}-${p.vis}`} value={p.vis} allowed={ALLOWED} onChange={(v) => start(async () => { await setPhotoVisibility(bizId, p.doc, v as Photo["vis"]); router.refresh(); })} /></div>

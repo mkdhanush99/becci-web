@@ -2,8 +2,10 @@
 // de-duplicated in lib/scheme-tracking. Returns no analytics data.
 import { getMember } from "@/lib/auth";
 import { isClientEvent, recordSchemeEvent, schemeIdOf } from "@/lib/scheme-tracking";
+import { crossSite } from "@/lib/same-origin";
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const me = await getMember();
   if (!me) return Response.json({ error: "Sign in first." }, { status: 401 });
   if ((req.headers.get("content-length") ? Number(req.headers.get("content-length")) : 0) > 16_000) return Response.json({ error: "Too large." }, { status: 413 });

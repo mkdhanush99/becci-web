@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
       await p.getByRole('button', { name: 'More' }).click(); await p.getByRole('dialog', { name: 'More' }).waitFor();
       await p.screenshot({ path: `${out}/T1-${who}-more.png` });
       await p.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
-    } else await p.getByRole('button', { name: 'Sign out' }).click();
+    } else { await p.locator('[data-profile-trigger]:visible').click(); await p.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign out' }).click(); }
     await p.waitForURL('**/sign-in');
     await p.goto('http://localhost:3000/dashboard'); await p.waitForURL('**/sign-in'); // session revoked
     console.log(who, name, 'OK', errs.length ? 'ERRORS: ' + errs.join(' | ') : 'no page errors');

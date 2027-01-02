@@ -46,7 +46,7 @@ export default async function AdminChapter({ params, searchParams }: { params: P
         <div className="flex flex-col gap-4">
           <p className="t-body-s">Status: <StatusPill tone={c.status === "active" ? "success" : c.status === "forming" ? "warning" : "neutral"}>{c.status}</StatusPill> · Member page: <Link className="text-text-accent underline" href={`/chapters/${c.slug}`}>/chapters/{c.slug}</Link></p>
           {edit && <ChapterForm id={c.id} parents={d.parents.map((p) => ({ ...p, state: c.state }))}
-            initial={{ name: c.name, level: c.level, state: c.state, district: c.district, city: c.city, parentId: c.parentId ? String(c.parentId) : "", description: c.description, rhythm: c.rhythm, venue: c.venue, joinMode: c.joinMode, status: c.status }} />}
+            initial={{ name: c.name, level: c.level, state: c.state, district: c.district, city: c.city, parentId: c.parentId ? String(c.parentId) : "", description: c.description, rhythm: c.rhythm, venue: c.venue, joinMode: c.joinMode, status: c.status, bizSeats: String((c as { bizSeats?: number }).bizSeats ?? 0) }} />}
         </div>
       </div>
     </>

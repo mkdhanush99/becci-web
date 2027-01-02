@@ -9,7 +9,7 @@ import { Icon } from "@/design/ui";
 import { PublicShell } from "@/design/passport/PassportDocument";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Invitation · BECCI", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Invitation", robots: { index: false, follow: false } };
 
 export default async function Invite({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

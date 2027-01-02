@@ -2,11 +2,11 @@ import "server-only";
 // The one place BECCI sends email. Every message passes: recipient validation → preferences/consent → suppression
 // → duplicate protection (unique idempotency key) → render → Resend (with provider idempotency key) → delivery log.
 // A provider failure is recorded and never thrown, so it cannot break a membership, referral or support transaction.
-import { after } from "next/server";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { db } from "../db";
 import { resend, replyTo, SENDERS } from "./client";
 import { allows, inQuietHours, type EmailPrefs } from "./preferences";
+import { enqueue } from "../outbox";
 import { maskAddress, shortHash, validEmail } from "./logging";
 import { TEMPLATES, isOptional, render, type TemplateData, type TemplateKey } from "./templates";
 import type { Recipient } from "./types";
@@ -17,6 +17,8 @@ export type SendOpts = {
   attachments?: { filename: string; content: Buffer }[];
   /** Display name for the sender (address stays on the verified domain), and where replies go. */
   fromName?: string; replyTo?: string;
+  /** A later try of a message that did not go out (lib/outbox.ts): continues on its existing log row. */
+  retry?: boolean;
 };
 export type SendResult = { status: string; id?: number };
 const TRANSIENT = new Set(["rate_limit_exceeded", "application_error", "internal_server_error", "daily_quota_exceeded_retry"]);
@@ -38,8 +40,11 @@ export async function sendNow<K extends TemplateKey>(key: K, to: Recipient, data
   const idemKey = opts.idem ?? `${key}:${recipientRef}:${opts.entity ?? shortHash(JSON.stringify({ ...data, code: undefined }))}`;
   const base = { idemKey, memberId: to.memberId ?? "", recipient: maskAddress(email), template: key, category: t.category, entity: opts.entity ?? "" };
   const existing = await db.emailLog.findUnique({ where: { idemKey } });
-  if (existing) return { status: "duplicate", id: existing.id };
-  const skip = async (status: string, detail: string) => ({ status, id: (await db.emailLog.create({ data: { ...base, status, detail } })).id });
+  const unsent = existing && ["queued", "failed"].includes(existing.status);
+  if (existing && !(opts.retry && unsent)) return { status: "duplicate", id: existing.id };
+  const skip = async (status: string, detail: string) => ({ status, id: (existing
+    ? await db.emailLog.update({ where: { id: existing.id }, data: { status, detail } })
+    : await db.emailLog.create({ data: { ...base, status, detail } })).id });
 
   if (!validEmail(email)) return skip("skipped", "no valid email address");
   const { prefs, consent } = await memberPrefs(to.memberId);
@@ -48,8 +53,8 @@ export async function sendNow<K extends TemplateKey>(key: K, to: Recipient, data
   if (!opts.urgent && isOptional(t.category) && prefs?.quietHours && inQuietHours()) return skip("skipped", "quiet hours — shown in-app and in the digest");
   if (await db.emailSuppression.findUnique({ where: { email } })) return skip("suppressed", "address previously bounced or complained");
 
-  let log;
-  try { log = await db.emailLog.create({ data: { ...base, status: "queued" } }); }
+  let log = existing;
+  if (!log) try { log = await db.emailLog.create({ data: { ...base, status: "queued" } }); }
   catch { return { status: "duplicate" }; } // concurrent duplicate lost the unique-key race
   const msg = render(key, data);
 
@@ -101,10 +106,13 @@ export async function sendNow<K extends TemplateKey>(key: K, to: Recipient, data
   return { status: "failed", id: log.id };
 }
 
-/** Send after the response is returned (non-blocking). Falls back to sending inline outside a request. */
-export function sendEmail<K extends TemplateKey>(key: K, to: Recipient, data: TemplateData<K>, opts: SendOpts = {}) {
-  const job = () => sendNow(key, to, data, opts).catch((e) => console.error(`Email ${key} error:`, (e as Error).message));
-  try { after(job); } catch { void job(); }
+/** Queue a message: stored first, sent right after the response, tried again if that fails. Await it. */
+export function sendEmail<K extends TemplateKey>(key: K, to: Recipient, data: TemplateData<K>, opts: Omit<SendOpts, "attachments" | "retry"> = {}): Promise<void> {
+  if (key === "otp") throw new Error("Sign-in codes are sent with sendNow, never stored");
+  // The duplicate key is fixed now, so every later try counts as the same message.
+  const email = (to.email || "").trim().toLowerCase();
+  const idem = opts.idem ?? `${key}:${to.memberId || shortHash(email)}:${opts.entity ?? shortHash(JSON.stringify(data))}`;
+  return enqueue({ kind: "email", key, to, data, opts: { ...opts, idem } });
 }
 
 /** Retry a failed message (admin review). Re-renders from the template is not possible without data, so retries go through the original trigger. */

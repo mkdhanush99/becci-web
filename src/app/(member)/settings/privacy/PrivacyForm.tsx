@@ -6,7 +6,7 @@ import { Button, Icon, TrustNote, VIS, VisibilityPill, type Vis } from "@/design
 import { VisibilityMenu } from "@/design/interactive";
 import { savePrivacy, type PrivacyInput } from "./actions";
 
-type Person = { name: string; mobile: string; email: string; roles: number; education: string | null; skills: number; asp: number; networkingSet: boolean };
+type Person = { name: string; mobile: string; email: string; roles: number; education: string | null; skills: number; asp: number; networkingSet: boolean; hasPhoto: boolean };
 const PASS = { public: { vis: "public" as Vis, text: "Public — anyone with your link or QR." }, members: { vis: "members" as Vis, text: "BECCI members only — visitors are asked to sign in." }, hidden: { vis: "private" as Vis, text: "Hidden — your link and QR show “not available”." } };
 
 function Row({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
@@ -30,10 +30,9 @@ export function PrivacyForm({ passport, person, initial, businesses }: { passpor
   const save = () => start(async () => { await savePrivacy(v); setSaved(true); router.refresh(); });
   const list = "overflow-hidden rounded-ds-lg border border-border-default bg-bg-surface";
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex max-w-[680px] flex-col gap-1.5">
-          <p className="t-label-s hidden text-text-tertiary lg:block">Privacy</p>
           <h1 className="page-title">Privacy</h1>
           <p className="t-body-m text-text-secondary">You decide who sees each part of your profile. Defaults follow BECCI’s privacy rules; sensitive items cannot be made public.</p>
         </div>
@@ -55,6 +54,7 @@ export function PrivacyForm({ passport, person, initial, businesses }: { passpor
           <section className="flex flex-col gap-2"><h2 className="t-overline text-text-tertiary">Personal</h2>
             <ul className={list}>
               <Row title="Name" sub={person.name}><span className="t-caption hidden text-text-tertiary sm:inline">Always on your Passport</span><VisibilityPill mode="public" chevron={false} /></Row>
+              <Row title="Profile photo" sub={person.hasPhoto ? (v.photo === "public" ? "Shown on your public Passport too" : "Shown to signed-in BECCI members") : "Not added"}>{menu("photo", ["public", "members"])}</Row>
               <Row title="Mobile number" sub={person.mobile}>{menu("mobile", ["request", "private"])}</Row>
               <Row title="Email" sub={person.email}>{menu("email", ["request", "private"])}</Row>
               <Row title="Date of birth and age" sub="Used for records only"><Locked /></Row>

@@ -7,6 +7,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const B = "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("  ✓ " + m); };
+// Uploads are stored encrypted (src/lib/file-crypt.ts): 8-byte header, 12-byte iv, 16-byte tag, then the file.
+const unseal = (b) => { const d = require("node:crypto").createDecipheriv("aes-256-gcm", Buffer.from(process.env.DATA_ENCRYPTION_KEY, "hex"), b.subarray(8, 20)); d.setAuthTag(b.subarray(20, 36)); return Buffer.concat([d.update(b.subarray(36)), d.final()]); };
 const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0xff) return null; const mk = buf[i + 1], len = buf.readUInt16BE(i + 2); if (mk >= 0xc0 && mk <= 0xc3) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)]; i += 2 + len; } return null; };
 
 (async () => {
@@ -23,7 +25,7 @@ const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0x
   await p.request.delete(`${B}/api/profile-photo`);
 
   // A real landscape test picture made in the browser (sky, ground, a face-like circle off-centre).
-  await p.goto(`${B}/profile`); await p.locator("[data-profile-photo]").waitFor();
+  await p.goto(`${B}/profile?tab=profile`); await p.locator("[data-profile-photo]").waitFor();
   const png = Buffer.from(await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 1600; c.height = 1000; const x = c.getContext("2d");
     const g = x.createLinearGradient(0, 0, 0, 1000); g.addColorStop(0, "#9cc3e8"); g.addColorStop(1, "#e9d9b5"); x.fillStyle = g; x.fillRect(0, 0, 1600, 1000);
     x.fillStyle = "#10365C"; x.beginPath(); x.arc(1100, 420, 220, 0, Math.PI * 2); x.fill(); x.fillStyle = "#C6A15B"; x.fillRect(980, 640, 240, 360);
@@ -46,7 +48,8 @@ const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0x
   let docs = await db.document.findMany({ where: { memberId: me.id, kind: "profile_photo" } });
   ok(docs.length === 1, "one profile photo stored");
   const up = process.env.UPLOAD_DIR || path.join(process.cwd(), "..", "uploads");
-  const f1 = fs.readFileSync(path.join(up, docs[0].file));
+  const f1 = unseal(fs.readFileSync(path.join(up, docs[0].file)));
+  ok(jpegSize(fs.readFileSync(path.join(up, docs[0].file))) === null, "unreadable on disk (encrypted)");
   ok(docs[0].file.endsWith(".jpg") && JSON.stringify(jpegSize(f1)) === "[512,512]", "saved as a 512×512 JPEG");
   ok(f1.length < 200 * 1024, `small file (${Math.round(f1.length / 1024)} KB)`);
   ok(await p.locator('aside img, nav img').count() >= 1 || await p.locator("img[src^='/api/avatar/']").count() >= 2, "sidebar shows the photo without a reload");
@@ -83,7 +86,7 @@ const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0x
   // Mobile cropper (touch)
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, storageState: await ctx.storageState() });
   const mp = await m.newPage(); mp.on("pageerror", (e) => errs.push(e.message));
-  await mp.goto(`${B}/profile`); await mp.locator("[data-profile-photo]").waitFor();
+  await mp.goto(`${B}/profile?tab=profile`); await mp.locator("[data-profile-photo]").waitFor();
   await mp.setInputFiles("[data-photo-input]", { name: "me.png", mimeType: "image/png", buffer: png });
   await mp.locator("[data-cropper]").waitFor();
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 390), "cropper fits a 390px phone");

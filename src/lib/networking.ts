@@ -116,3 +116,26 @@ export function projectDirectoryMember(
     sharedContact,
   };
 }
+
+/** Who may move a connection request where (respondConnection). Null when allowed, else the message to show.
+ *  - Accept or decline: only the recipient, only while the request is pending and not expired
+ *    (a removed, declined or expired request cannot be re-approved).
+ *  - Block: only the recipient, from a pending or accepted connection.
+ *  - Remove (revoked): either side of a pending or accepted connection; a block is lifted only by the member who
+ *    blocked (the recipient), never by the blocked sender. */
+export function connectionDecisionError(
+  r: { fromId: string; toId: string; status: string; expiresAt: Date },
+  meId: string,
+  decision: "approved" | "rejected" | "blocked" | "revoked",
+  now = new Date(),
+): string | null {
+  if (decision === "revoked") {
+    if (r.fromId !== meId && r.toId !== meId) return "Not allowed.";
+    if (r.status === "blocked" && r.toId !== meId) return "Not allowed.";
+    if (!["pending", "approved", "blocked"].includes(r.status)) return "This connection has already ended.";
+    return null;
+  }
+  if (r.toId !== meId) return "Only the recipient can decide.";
+  if (decision === "blocked") return ["pending", "approved"].includes(r.status) ? null : "This request is no longer open.";
+  return r.status === "pending" && r.expiresAt > now ? null : "This request is no longer open.";
+}

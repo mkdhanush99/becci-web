@@ -1,3 +1,4 @@
+import { dobProblem } from "./dob";
 // Registration form definition — single source of truth for the wizard UI, server validation,
 // admin display and document requirements. Follows the client's Master Build Prompt §5–§10.
 
@@ -32,6 +33,14 @@ export const MEMBER_TYPES = [
   { key: "BUSINESS", title: "Business / Company", desc: "Proprietorships, partnerships, LLPs, companies, societies and institutions — registered by an authorised representative." },
 ];
 
+/** Gender options (single source of truth for registration and the full application). */
+export const GENDERS = ["Male", "Female", "Others"];
+// The 21 specified disabilities in the Rights of Persons with Disabilities Act, 2016 (Schedule).
+export const DISABILITY_TYPES = ["Blindness", "Low vision", "Leprosy cured persons", "Hearing impairment (deaf and hard of hearing)", "Locomotor disability",
+  "Dwarfism", "Intellectual disability", "Mental illness", "Autism spectrum disorder", "Cerebral palsy", "Muscular dystrophy",
+  "Chronic neurological conditions", "Specific learning disabilities", "Multiple sclerosis", "Speech and language disability", "Thalassemia",
+  "Haemophilia", "Sickle cell disease", "Multiple disabilities including deaf-blindness", "Acid attack victims", "Parkinson's disease"];
+export const DISABILITY_CERT_STATUS = ["UDID card or disability certificate issued", "Applied, waiting for certificate", "Not applied yet"];
 export const PROFESSIONS = ["Student", "Homemaker", "Self-employed", "Salaried", "Business Owner / Entrepreneur", "Other / Not Currently Employed"];
 const YES_NO = ["Yes", "No"];
 
@@ -68,7 +77,7 @@ const PHASE1: Step[] = [
     { name: "relationName", label: "Father's / Spouse's name", type: "text", required: true, half: true },
     { name: "dob", label: "Date of birth", type: "date", required: true, half: true },
     { name: "age", label: "Age", type: "age", half: true },
-    { name: "gender", label: "Gender", type: "select", options: ["Male", "Female", "Transgender", "Prefer not to disclose"], required: true, half: true },
+    { name: "gender", label: "Gender", type: "select", options: GENDERS, required: true, half: true },
     { name: "mobile", label: "Mobile number", type: "tel", required: true, half: true, help: "OTP will be sent to this number." },
     { name: "altMobile", label: "Alternate mobile number", type: "tel", half: true },
     { name: "email", label: "Email ID", type: "email", required: true, half: true },
@@ -162,7 +171,6 @@ const PHASE2: Step[] = [
     { name: "hbIncome", label: "Approximate monthly income (optional)", type: "text", half: true, showIf: homeBiz },
     { name: "hbPeople", label: "Number of people involved", type: "number", half: true, showIf: homeBiz },
     { name: "hbRegistered", label: "Business registration status", type: "select", options: ["Registered", "Not registered", "Applied"], half: true, showIf: homeBiz },
-    { name: "hbUdyam", label: "Udyam registration status", type: "select", options: ["Yes", "No", "Applied"], half: true, showIf: homeBiz },
     { name: "hbLocation", label: "Business location", type: "text", half: true, showIf: homeBiz },
     { name: "hbBank", label: "Bank account available for business?", type: "radio", options: YES_NO, half: true, showIf: homeBiz },
   ] },
@@ -181,7 +189,6 @@ const PHASE2: Step[] = [
     { name: "selfWorkers", label: "Number of assistants / workers", type: "number", half: true },
     { name: "selfIncome", label: "Approximate annual income (optional)", type: "text", half: true },
     { name: "selfLocation", label: "Work location", type: "text", half: true },
-    { name: "selfUdyam", label: "Udyam registration status", type: "select", options: ["Yes", "No", "Applied"], half: true },
     { name: "selfGst", label: "GST registration status", type: "select", options: ["Yes", "No", "Not applicable"], half: true },
   ] },
   { key: "self_help", phase: 2, title: "Assistance required", intro: "Select everything BECCI can help you with.", showIf: prof("Self-employed"), fields: [
@@ -217,8 +224,6 @@ const PHASE2: Step[] = [
       help: "Company details and directors are fetched from the MCA register." },
     { name: "hasGst", label: "Is the business registered under GST?", type: "radio", options: ["Yes", "No"], required: true, showIf: (v) => !!v.constitution && !COMPANY.includes(String(v.constitution)) && v.constitution !== "Unregistered business" },
     { name: "gstin", label: "GSTIN", type: "verifyGst", required: true, showIf: (v) => v.hasGst === "Yes" && !COMPANY.includes(String(v.constitution)) },
-    { name: "hasUdyam", label: "Do you have an Udyam Registration?", type: "radio", options: ["Yes", "No", "Applied For"], required: true, showIf: (v) => v.constitution === "Unregistered business" || v.hasGst === "No" },
-    { name: "udyam", label: "Udyam registration number", type: "verifyUdyam", required: true, showIf: (v) => v.hasUdyam === "Yes" && (v.constitution === "Unregistered business" || v.hasGst === "No") },
   ] },
   { key: "biz_basic", phase: 2, scope: "business", title: "E1 · Basic business information", intro: "Details of the enterprise.", showIf: isBusinessFlow, fields: [
     { name: "name", label: "Enterprise / business name", type: "text", required: true, half: true },
@@ -383,7 +388,8 @@ export function validateFields(fields: Field[], v: V, all: V): string[] {
     if ((f.type === "tel") && !/^[6-9]\d{9}$/.test(s)) miss.push(`${f.label} (10-digit mobile)`);
     if (f.type === "email" && !/^\S+@\S+\.\S+$/.test(s)) miss.push(`${f.label} (valid email)`);
     if (f.type === "pincode" && !/^\d{6}$/.test(s)) miss.push(`${f.label} (6 digits)`);
-    if (f.type === "date" && (isNaN(new Date(s).getTime()) || new Date(s) > new Date())) miss.push(`${f.label} (valid date)`);
+    if (f.type === "date" && f.name === "dob" && dobProblem(s)) miss.push(`${f.label} (${dobProblem(s)})`);
+    else if (f.type === "date" && (isNaN(new Date(s).getTime()) || new Date(s) > new Date())) miss.push(`${f.label} (valid date)`);
   }
   return miss;
 }

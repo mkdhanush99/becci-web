@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Button, ButtonLink, Icon, cx } from "@/design/ui";
 import { SECTIONS, type SectionKey } from "@/lib/business";
 
-export function BizFrame({ crumb, title, lead, mobileTitle, cancelHref = "/businesses", formId, pending, setup, saveLabel = "Save", mobileLabel, sections, children, width = "md" }: {
+export function BizFrame({ title, lead, mobileTitle, cancelHref = "/businesses", formId, pending, setup, saveLabel = "Save", mobileLabel, sections, children, width = "md" }: {
   crumb: string; title: ReactNode; lead?: ReactNode; mobileTitle: string; cancelHref?: string; formId: string; pending?: boolean; setup?: boolean;
   saveLabel?: string; mobileLabel?: string; sections?: { id: string; current: SectionKey | "catalogue" | "hours" | "locations" | "gallery" | "documents" }; children: ReactNode; width?: "md" | "lg";
 }) {
@@ -18,11 +18,10 @@ export function BizFrame({ crumb, title, lead, mobileTitle, cancelHref = "/busin
         <span className="t-label-m flex-1 truncate text-text-secondary">{mobileTitle}</span>
         <button type="submit" form={formId} disabled={pending} className="t-label-m px-3 text-text-accent disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
       </div>
-      <div className="flex gap-12 px-4 pt-6 lg:px-12 lg:pt-8">
+      <div className="flex gap-12 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
         <div className={cx("flex min-w-0 flex-1 flex-col gap-6", width === "lg" ? "max-w-[900px]" : "max-w-[720px]")}>
           <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="flex flex-col gap-1.5">
-              <p className="t-label-s hidden text-text-tertiary lg:block">{crumb}</p>
               <h1 className="page-title">{title}</h1>
               {lead && <p className="t-body-m max-w-[640px] text-text-secondary">{lead}</p>}
             </div>

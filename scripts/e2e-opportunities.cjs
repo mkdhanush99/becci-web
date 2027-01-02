@@ -29,7 +29,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await adm.p.selectOption('select[name="category"]', 'tender');
   await adm.p.selectOption('select[name="status"]', 'published');
   await adm.p.fill('input[name="provider"]', 'TSIIC Telangana');
-  await adm.p.fill('input[name="deadline"]', '2026-12-31');
+  const due = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10); // always ahead, so the listing stays open
+  await adm.p.getByPlaceholder('DD/MM/YYYY').fill(due.split('-').reverse().join('/'));
+  ok(await adm.p.locator('input[name="deadline"]').inputValue() === due, 'deadline not taken from the typed date');
   await adm.p.fill('input[name="summary"]', 'Industrial plot allotment for MSMEs in Telangana.');
   await adm.p.fill('textarea[name="eligibility"]', 'Udyam registered\nTelangana unit');
   await adm.p.fill('input[name="link"]', 'https://tsiic.telangana.gov.in');
@@ -42,7 +44,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // 2. Member discovers, filters, saves, views detail, checks activity
   const mem = await signIn('9876500011', { width: 1440, height: 1024 });
   global.__p = mem.p;
-  await mem.p.getByRole('link', { name: 'Opportunities', exact: true }).first().click();
+  await mem.p.getByRole('navigation', { name: 'Member' }).first().getByRole('button', { name: 'Community', exact: true }).click(); // Community starts collapsed
+  await mem.p.getByRole('link', { name: 'BECCI opportunities', exact: true }).first().click();
   await mem.p.waitForURL('**/opportunities');
   await mem.p.getByText('TSIDC Industrial Shed Allotment').waitFor();
   await mem.p.screenshot({ path: `${out}/opportunities-desktop.png`, fullPage: true });
@@ -81,7 +84,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   console.log('mobile OK', [...adm.errs, ...mem.errs, ...mob.errs].length ? 'ERRORS: ' + [...adm.errs, ...mem.errs, ...mob.errs].join(' | ') : 'no page errors');
   await b.close(); await db.$disconnect();
 })().catch(async e => {
-  console.error('FAIL', e.message.split('\n')[0]);
+  console.error('FAIL', e.message);
   try { await global.__p?.screenshot({ path: (process.argv[2] || '.') + '/FAIL-opp.png', fullPage: true }); } catch {}
   process.exit(1);
 });

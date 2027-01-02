@@ -1,11 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Alert, Button, Card, EmptyState, PageHeader, SelectField, StatusPill, TextField, inputClass } from "@/design/ui";
-import { Dialog, Tabs, Toast } from "@/design/interactive";
+import { useMemo, useState } from "react";
+import { Card, EmptyState, PageHeader, SelectField, StatusPill, TextField } from "@/design/ui";
+import { Tabs } from "@/design/interactive";
 import type { HubInvestor, HubMentor, HubProgramme, HubStartup } from "@/lib/innovation-hub";
-import { applyProgramme, requestMentorship } from "./actions";
 
 type HubTab = "directory" | "programmes" | "mentors" | "investors";
 
@@ -15,17 +13,9 @@ export function InnovationHubClient({
   initialTab: HubTab; startups: HubStartup[]; programmes: HubProgramme[]; mentors: HubMentor[];
   investors: HubInvestor[]; appliedIds: string[]; mentorReqIds: string[];
 }) {
-  const router = useRouter();
   const [tab, setTab] = useState<HubTab>(initialTab);
   const [q, setQ] = useState("");
   const [track, setTrack] = useState("");
-  const [progTarget, setProgTarget] = useState<HubProgramme | null>(null);
-  const [progNote, setProgNote] = useState("");
-  const [mentorTarget, setMentorTarget] = useState<HubMentor | null>(null);
-  const [mentorTopic, setMentorTopic] = useState("");
-  const [err, setErr] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
-  const [pending, start] = useTransition();
 
   const filtered = useMemo(() => {
     const ql = q.trim().toLowerCase();
@@ -37,7 +27,7 @@ export function InnovationHubClient({
   }, [startups, q, track]);
 
   return (
-    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex w-full min-w-0 max-w-[1280px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader
         title="Startup, Innovation & Manufacturing Hub"
         lead="Explore member startups and manufacturing units, incubation programmes, mentors, and investor pathways."
@@ -55,8 +45,6 @@ export function InnovationHubClient({
           ]}
         />
       </div>
-
-      {err && <Alert tone="error" title="Could not complete request">{err}</Alert>}
 
       {tab === "directory" && (
         <section className="flex flex-col gap-5">
@@ -110,11 +98,7 @@ export function InnovationHubClient({
                 <p className="t-caption text-text-secondary">{p.host} · {p.location} · {p.duration}</p>
                 <p className="t-body-s text-text-secondary">{p.focus}</p>
                 <div className="mt-auto border-t border-border-subtle pt-3">
-                  {applied ? <StatusPill tone="success">Application recorded</StatusPill> : (
-                    <Button type="button" variant="secondary" onClick={() => { setProgTarget(p); setProgNote(""); setErr(""); }}>
-                      Apply to programme
-                    </Button>
-                  )}
+                  {applied ? <StatusPill tone="success">Application recorded</StatusPill> : <p className="t-caption text-text-tertiary">Example only. Applications open when BECCI lists a real programme.</p>}
                 </div>
               </Card>
             );
@@ -136,11 +120,7 @@ export function InnovationHubClient({
                 <p className="t-caption text-text-secondary">{m.role}</p>
                 <p className="t-body-s text-text-secondary">Focus: {m.domain}</p>
                 <div className="mt-auto border-t border-border-subtle pt-3">
-                  {requested ? <StatusPill tone="success">Intro requested</StatusPill> : (
-                    <Button type="button" variant="secondary" onClick={() => { setMentorTarget(m); setMentorTopic(""); setErr(""); }}>
-                      Request mentorship
-                    </Button>
-                  )}
+                  {requested ? <StatusPill tone="success">Intro requested</StatusPill> : <p className="t-caption text-text-tertiary">Example only. Requests open when BECCI lists a real mentor.</p>}
                 </div>
               </Card>
             );
@@ -163,34 +143,6 @@ export function InnovationHubClient({
           ))}
         </section>
       )}
-
-      <Dialog open={!!progTarget} onClose={() => setProgTarget(null)} title={progTarget ? `Apply: ${progTarget.title}` : ""}
-        actions={<>
-          <Button type="button" variant="secondary" onClick={() => setProgTarget(null)}>Cancel</Button>
-          <Button type="button" disabled={pending} onClick={() => progTarget && start(async () => {
-            const r = await applyProgramme(progTarget.id, progNote);
-            if ("error" in r && r.error) { setErr(r.error); return; }
-            setProgTarget(null); setToast("Programme application recorded"); router.refresh();
-          })}>Submit application</Button>
-        </>}>
-        <textarea rows={3} maxLength={400} value={progNote} onChange={(e) => setProgNote(e.target.value)}
-          placeholder="Briefly describe your startup or manufacturing unit…" className={inputClass(false)} />
-      </Dialog>
-
-      <Dialog open={!!mentorTarget} onClose={() => setMentorTarget(null)} title={mentorTarget ? `Request intro: ${mentorTarget.name}` : ""}
-        actions={<>
-          <Button type="button" variant="secondary" onClick={() => setMentorTarget(null)}>Cancel</Button>
-          <Button type="button" disabled={pending} onClick={() => mentorTarget && start(async () => {
-            const r = await requestMentorship(mentorTarget.id, mentorTopic);
-            if ("error" in r && r.error) { setErr(r.error); return; }
-            setMentorTarget(null); setToast("Mentorship request recorded"); router.refresh();
-          })}>Send request</Button>
-        </>}>
-        <textarea rows={3} maxLength={300} value={mentorTopic} onChange={(e) => setMentorTopic(e.target.value)}
-          placeholder="What topic or challenge would you like guidance on?" className={inputClass(false)} />
-      </Dialog>
-
-      <Toast message={toast} onDone={() => setToast(null)} />
     </main>
   );
 }

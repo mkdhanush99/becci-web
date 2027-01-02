@@ -2,11 +2,13 @@
 // Business Networking & Community — Phase 2 server actions.
 // All mutations require an authenticated member, validate input on the server, and write to AuditLog.
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
-import { isCommunityId } from "@/lib/networking";
+import { connectionDecisionError, isCommunityId } from "@/lib/networking";
+import { sectionOpen } from "@/lib/levels-server";
 
 const DAY = 86400_000;
 const HOUR = 3600_000;
@@ -37,7 +39,7 @@ export async function sendConnectionRequest(toId: string, message = "") {
   await db.contactRequest.create({
     data: { fromId: me.id, toId, message: clean(message, 300), expiresAt: new Date(Date.now() + 14 * DAY) },
   });
-  emailMember(toId, "connection", { from: me.name }, { entity: `connect:${me.id}` });
+  await emailMember(toId, "connection", { from: me.name }, { entity: `connect:${me.id}` });
   await notify(toId, `${me.name} sent a connection request`, clean(message, 120) || "Review in Community → Connections.", "/community?tab=connections");
   await audit(me.id, "networking.connect_request", toId);
   revalidatePath("/community");
@@ -46,13 +48,11 @@ export async function sendConnectionRequest(toId: string, message = "") {
 
 export async function respondConnection(reqId: number, decision: "approved" | "rejected" | "blocked" | "revoked") {
   const me = await requireMember();
+  if (!["approved", "rejected", "blocked", "revoked"].includes(decision)) return { error: "Not allowed." };
   const r = await db.contactRequest.findUnique({ where: { id: reqId } });
   if (!r) return { error: "Request not found." };
-  if (decision === "revoked") {
-    if (r.fromId !== me.id && r.toId !== me.id) return { error: "Not allowed." };
-  } else {
-    if (r.toId !== me.id) return { error: "Only the recipient can decide." };
-  }
+  const denied = connectionDecisionError(r, me.id, decision);
+  if (denied) return { error: denied };
 
   await db.contactRequest.update({
     where: { id: reqId },
@@ -63,7 +63,7 @@ export async function respondConnection(reqId: number, decision: "approved" | "r
     },
   });
   if (decision === "approved") {
-    emailMember(r.fromId, "connection", { from: me.name, accepted: true }, { entity: `connected:${me.id}` });
+    await emailMember(r.fromId, "connection", { from: me.name, accepted: true }, { entity: `connected:${me.id}` });
     await notify(r.fromId, `${me.name} accepted your connection request`, "You are now connected in BECCI Networking.", "/community?tab=connections");
   }
   await audit(me.id, `networking.connection_${decision}`, `request ${reqId}`);
@@ -81,10 +81,7 @@ export async function toggleCommunity(groupId: string) {
   const joined = current.includes(groupId);
   const next = joined ? current.filter((x) => x !== groupId) : [...current, groupId];
 
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, communities: next } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, communities: next } });
   await audit(me.id, joined ? "networking.community_leave" : "networking.community_join", groupId);
   revalidatePath("/community");
   return { ok: true as const, joined: !joined, communities: next };
@@ -152,6 +149,7 @@ export async function replyCollaboration(listingId: number, body: string) {
 
 export async function sendReferral(payload: { toId: string; prospect: string; prospectContact: string; details: string }) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: "Referrals are part of Biz Connect membership." };
   if (!payload.toId || payload.toId === me.id) return { error: "Select a member to refer to." };
   const prospect = clean(payload.prospect, 120);
   const prospectContact = clean(payload.prospectContact, 120);
@@ -165,7 +163,7 @@ export async function sendReferral(payload: { toId: string; prospect: string; pr
   await db.referral.create({
     data: { fromId: me.id, toId: payload.toId, prospect, prospectContact, details, status: "SUBMITTED" },
   });
-  emailMember(payload.toId, "referralReceived", { from: me.name }, { entity: `ref-new:${me.id}:${prospect}` });
+  await emailMember(payload.toId, "referralReceived", { from: me.name }, { entity: `ref-new:${me.id}:${prospect}` });
   await notify(payload.toId, `${me.name} sent you a business referral`, `${prospect} — review in Community → Collaborate.`, "/community?tab=collaborate");
   await audit(me.id, "networking.referral_send", payload.toId);
   revalidatePath("/community");
@@ -174,6 +172,7 @@ export async function sendReferral(payload: { toId: string; prospect: string; pr
 
 export async function advanceReferral(referralId: number, status: "ACKNOWLEDGED" | "WON" | "CLOSED") {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: "Referrals are part of Biz Connect membership." };
   const r = await db.referral.findFirst({ where: { id: referralId, toId: me.id } });
   if (!r) return { error: "Referral not found." };
 
@@ -185,8 +184,8 @@ export async function advanceReferral(referralId: number, status: "ACKNOWLEDGED"
       ...(status === "CLOSED" ? { closedAt: new Date() } : {}),
     },
   });
-  if (status === "CLOSED" || status === "WON") emailMember(r.fromId, "referralClosed", { outcome: status === "WON" ? "Won" : "Closed", other: me.name }, { entity: `ref:${referralId}:${status}` });
-  else emailMember(r.fromId, "referralStatus", { status: "Acknowledged", other: me.name }, { entity: `ref:${referralId}:${status}` });
+  if (status === "CLOSED" || status === "WON") await emailMember(r.fromId, "referralClosed", { outcome: status === "WON" ? "Won" : "Closed", other: me.name }, { entity: `ref:${referralId}:${status}` });
+  else await emailMember(r.fromId, "referralStatus", { status: "Acknowledged", other: me.name }, { entity: `ref:${referralId}:${status}` });
   await notify(r.fromId, `${me.name} updated your referral (${r.prospect})`, `Status: ${status}`, "/community?tab=collaborate");
   await audit(me.id, `networking.referral_${status.toLowerCase()}`, `referral ${referralId}`);
   revalidatePath("/community");

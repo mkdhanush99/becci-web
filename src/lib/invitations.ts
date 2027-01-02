@@ -11,12 +11,13 @@ import { sendNow } from "./email";
 import { notify } from "./people";
 import { sendInviteSms } from "./sms";
 import { istWhen, phase, site } from "./events";
+import { otpSecret } from "./secrets";
 
 export const INVITE_COOKIE = "becci_invite";
 export const MAX_SENDS = 3, RESEND_GAP_H = 24, PER_DAY = 20;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export const optKey = (v: string) => createHmac("sha256", process.env.OTP_SECRET || "dev").update(`optout:${v.trim().toLowerCase()}`).digest("hex");
+export const optKey = (v: string) => createHmac("sha256", otpSecret()).update(`optout:${v.trim().toLowerCase()}`).digest("hex");
 export const inviteUrl = (token: string) => `${site()}/invite/${token}`;
 export const optOutUrl = (token: string) => `${site()}/invite/${token}/stop`;
 const first = (n: string) => n.split(/\s+/)[0] ?? n;

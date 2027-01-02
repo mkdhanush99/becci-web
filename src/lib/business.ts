@@ -2,7 +2,7 @@
 // No secrets here: registration numbers are encrypted in business-server.ts; only masked values leave the server.
 import type { Vis } from "@/design/ui";
 
-export type BizKind = "products" | "services" | "both";
+export type BizKind = "products" | "trading" | "services" | "both";
 export type RegVis = "public" | "members" | "private" | "never";
 /** `fetched`: the number was looked up with its issuing register through IDSPay when the business was added. A lookup is
  *  not a BECCI verification — the Passport badge still comes only from an officer-approved request (`verified`). */
@@ -36,7 +36,7 @@ export function youtubeVideo(v: string): string | null {
 export const parseBiz = (s: string): BizData => { try { return JSON.parse(s || "{}"); } catch { return {}; } };
 
 export const KINDS: { value: BizKind; label: string }[] = [
-  { value: "products", label: "Makes products" }, { value: "services", label: "Provides services" }, { value: "both", label: "Both" },
+  { value: "products", label: "Makes products" }, { value: "trading", label: "Sells products (trading)" }, { value: "services", label: "Provides services" }, { value: "both", label: "Both" },
 ];
 export const TEAM_SIZES = ["Just me", "1–5 people", "6–20 people", "21–50 people", "51–200 people", "200+ people"];
 export const YEARS = Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => String(new Date().getFullYear() - i));
@@ -122,7 +122,7 @@ export function bizCompletion(name: string, d: BizData) {
   const pct = (name ? 10 : 0) + (d.logoDoc ? 10 : 0) + ((d.website || d.email || d.phone) ? 10 : 0) +
     (parts.category ? 20 : 0) + (parts.constitution ? 15 : 0) + (parts.description ? 25 : 0) + (parts.registrations ? 10 : 0);
   return {
-    pct, parts, core: !!name && parts.category && parts.constitution && parts.description,
+    pct, parts, core: !!name && parts.category && parts.constitution,
     // T2 "Operating hours" / "Locations" sections (J1, K1/K2). Not part of the builder percentage above.
     hours: hasHours(d.hours), locations: (d.locations?.length ?? 0) > 0 || !!d.serviceArea,
   };

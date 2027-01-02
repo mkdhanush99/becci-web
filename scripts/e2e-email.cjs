@@ -20,6 +20,7 @@ const waitMail = async (pred, what) => { for (let i = 0; i < 40; i++) { const m 
   const m = await db.member.findUnique({ where: { mobile: MOBILE } });
   const email = "priya.test@example.in";
   const data = JSON.parse(m.data); data.bdp = { ...(data.bdp ?? {}), emailPrefs: { categories: {} } };
+  data.emailConfirmed = { email }; // codes go by email only to a confirmed address
   await db.member.update({ where: { id: m.id }, data: { email, status: "ACTIVE", data: JSON.stringify(data) } });
   await db.otp.deleteMany({ where: { mobile: { in: [MOBILE, "9999999999"] } } });
   await db.emailLog.deleteMany({}); await db.emailSuppression.deleteMany({});
@@ -33,7 +34,7 @@ const waitMail = async (pred, what) => { for (let i = 0; i < 40; i++) { const m 
   await p.getByText(/sent the code there/).waitFor();
   const otpMail = await waitMail((x) => x.template === "otp" && x.to === email, "otp");
   const code = otpMail.text.match(/Verification code: (\d{6})/)[1];
-  ok(otpMail.subject.includes(code) && /10 minutes/.test(otpMail.text), "otp email content");
+  ok(otpMail.subject.includes(code) && /5 minutes/.test(otpMail.text), "otp email content");
   const otpLog = await db.emailLog.findFirst({ where: { template: "otp" } });
   ok(otpLog && !JSON.stringify(otpLog).includes(code), "OTP stored in delivery log");
   ok((await db.otp.findFirst({ where: { mobile: MOBILE }, orderBy: { createdAt: "desc" } })).channel === "email", "otp channel not email");

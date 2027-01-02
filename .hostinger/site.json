@@ -14,9 +14,19 @@
   },
   "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads), outside the site folder, survives redeploys",
   "last_deploy": {
-    "commit": "51f9210",
-    "build": "01a254e3-3a20-7f26-bd37-a00f2c48d82f",
-    "date": "2026-12-08",
-    "note": "one-shot production member reset: 2 members deleted, 1 admin kept; backup /home/u292126229/becci-data/backups/reset-members-2026-12-08T09-02-21-766Z"
-  }
+    "build": "01a277ef-04d2-72a3-a2dc-26889bffb457",
+    "commit": "4a001cd",
+    "at": "2026-12-15T04:23:54Z"
+  },
+  "member_resets": [
+    {
+      "token": "prod-reset-2026-12-12",
+      "commit": "ab363d7",
+      "build": "01a266ec-1198-752b-a2b2-0e4152e5c02c",
+      "at": "2026-12-11T21:05:10Z",
+      "result": "6 members deleted, 2 admins kept, 3 files moved to backup",
+      "backup": "/home/u292126229/becci-data/backups/reset-members-2026-12-11T21-05-10-064Z",
+      "note": "next build after the reset failed (Google Fonts fetch); live app stayed on 40dbc3e, which has the same code"
+    }
+  ]
 }

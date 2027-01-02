@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
+import { saveMemberData } from "@/lib/save-json";
 import { audit, requireMember } from "@/lib/auth";
 import { startDigilocker } from "@/lib/digilocker";
 
@@ -11,7 +11,7 @@ export async function startKyc(fd: FormData) {
   if (!("url" in r)) redirect("/app/kyc?err=start");
   const data = JSON.parse(m.data);
   data.kyc = { startedAt: new Date().toISOString(), consentAt: new Date().toISOString() };
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(data) } });
+  await saveMemberData(m.id, m.data, data);
   await audit(m.id, "kyc:start", m.id);
   redirect(r.url);
 }

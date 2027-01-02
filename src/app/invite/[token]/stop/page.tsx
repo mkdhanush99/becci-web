@@ -5,7 +5,7 @@ import { getMember } from "@/lib/auth";
 import { stopInvitations } from "@/lib/invitations";
 import { PublicShell } from "@/design/passport/PassportDocument";
 
-export const metadata: Metadata = { title: "Stop invitations · BECCI", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Stop invitations", robots: { index: false, follow: false } };
 
 async function stop(token: string) {
   "use server";

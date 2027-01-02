@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
+import { saveMemberData } from "@/lib/save-json";
 import { audit, requireMember } from "@/lib/auth";
 import type { OppActivity } from "@/lib/opportunities";
 import { headers } from "next/headers";
@@ -23,10 +23,7 @@ export async function toggleSavedOpportunity(oppId: string, title: string) {
     ? act
     : [{ id, title: String(title).slice(0, 140), action: "saved" as const, at: new Date().toISOString() }, ...act].slice(0, 30);
 
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, savedOpportunities: next, opportunityActivity: nextAct } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, savedOpportunities: next, opportunityActivity: nextAct } });
   await audit(me.id, exists ? "opportunity.unsaved" : "opportunity.saved", id);
   const sid = schemeIdOf(id);
   if (sid) await recordSchemeEvent({ memberId: me.id, schemeId: sid, type: exists ? "unbookmark" : "bookmark", source: "list", ua: (await headers()).get("user-agent") });
@@ -47,10 +44,7 @@ export async function markOpportunityOpened(oppId: string, title: string) {
   if (act[0]?.id === id && act[0].action !== "saved" && Date.now() - Date.parse(act[0].at) < 60e3) return { ok: true as const }; // double click
   const nextAct: OppActivity[] = [{ id, title: String(title).slice(0, 140), action: "opened" as const, at: new Date().toISOString() }, ...act].slice(0, 30);
 
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, opportunityActivity: nextAct } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, opportunityActivity: nextAct } });
   await audit(me.id, "opportunity.portal_opened", id);
   revalidatePath("/opportunities");
   return { ok: true as const };

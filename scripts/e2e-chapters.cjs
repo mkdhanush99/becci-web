@@ -15,7 +15,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const m1 = await db.member.findUnique({ where: { mobile: '9876500011' } });
   const m2 = await db.member.findUnique({ where: { mobile: '9876500013' } });
   ok(m1 && m2, 'missing test members');
-  const old = await db.chapter.findMany({ where: { name: { startsWith: 'E2E ' } } });
+  const old = await db.chapter.findMany({ where: { name: { startsWith: 'E2E ' }, NOT: { slug: { startsWith: 'e2e-fixture' } } } });
   const oldEv = await db.event.findMany({ where: { chapterId: { in: old.map((c) => c.id) } } });
   await db.post.deleteMany({ where: { kind: 'EVENT_RSVP', title: { in: oldEv.map((e) => `event:${e.id}`) } } });
   await db.event.deleteMany({ where: { id: { in: oldEv.map((e) => e.id) } } });

@@ -5,7 +5,7 @@ import "server-only";
 //  • a monitoring pass (cron every 10 minutes, or "Run checks now") checks the database, disk, error rate,
 //    email delivery and scheduled jobs, opens/resolves incidents and emails the "system" admin group.
 import { statfs } from "node:fs/promises";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
 import { adminAlert } from "./email/admin-alerts";
 
@@ -60,10 +60,17 @@ export async function runJob<T>(job: string, fn: () => Promise<T>): Promise<{ ok
   }
 }
 
+/** True only with the right Bearer CRON_SECRET (compared in constant time). */
+export function cronAuthorised(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const h = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(h(req.headers.get("authorization") ?? ""), h(`Bearer ${secret}`));
+}
+
 /** Shared cron guard + job wrapper for /api/cron/* routes. */
 export async function cronRoute<T>(req: Request, job: string, fn: () => Promise<T>) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("forbidden", { status: 403 });
+  if (!cronAuthorised(req)) return new Response("forbidden", { status: 403 });
   const r = await runJob(job, fn);
   return r.ok ? Response.json(r.result) : Response.json({ error: "Job failed. Details are in Admin › Monitoring." }, { status: 500 });
 }
@@ -73,8 +80,24 @@ export const JOBS: { key: string; label: string; every: string; maxGapH: number;
   { key: "monitor", label: "Monitoring checks", every: "every 10 minutes", maxGapH: 0.5, path: "/api/cron/monitor" },
   { key: "events", label: "Event and 1:1 reminders", every: "daily", maxGapH: 26, path: "/api/cron/events" },
   { key: "membership", label: "Membership renewals", every: "daily", maxGapH: 26, path: "/api/cron/membership" },
+  { key: "growth", label: "Opportunity Exchange expiry", every: "daily", maxGapH: 26, path: "/api/cron/growth" },
   { key: "digest", label: "Weekly email digest", every: "weekly", maxGapH: 8 * 24, path: "/api/cron/digest" },
+  { key: "backup", label: "Database backup + restore test", every: "daily", maxGapH: 26, path: "/api/cron/backup" },
+  { key: "engine", label: "BECCI Engine sync (tenders, schemes)", every: "every 6 hours", maxGapH: 13, path: "/api/cron/engine" },
 ];
+
+// How long after the last start each job runs again when called through /api/cron/all (a little under its interval).
+const RUN_EVERY_H: Record<string, number> = { monitor: 0, events: 23.5, membership: 23.5, growth: 23.5, digest: 7 * 24 - 0.5, backup: 23.5, engine: 5.9 };
+/** Jobs due now. The backup goes first; a failed run is tried again after an hour. */
+export async function dueJobs(now = new Date()) {
+  const due: string[] = [];
+  for (const j of [...JOBS].sort((a, b) => Number(b.key === "backup") - Number(a.key === "backup"))) {
+    const last = await db.jobRun.findFirst({ where: { job: j.key }, orderBy: { startedAt: "desc" } });
+    const wait = last && last.ok === false ? Math.min(1, RUN_EVERY_H[j.key] ?? 24) : RUN_EVERY_H[j.key] ?? 24;
+    if (!last || now.getTime() - last.startedAt.getTime() >= wait * 36e5) due.push(j.key);
+  }
+  return due;
+}
 
 export async function jobStatus(now = new Date()) {
   return Promise.all(JOBS.map(async (j) => {
@@ -128,7 +151,7 @@ export async function runChecks(now = new Date()): Promise<CheckResult[]> {
   // Scheduled jobs (only jobs that have run at least once can be late or failing)
   for (const j of await jobStatus(now)) {
     if (j.key === "monitor") continue;
-    out.push({ key: `job:${j.key}`, label: j.label, status: j.status === "never" ? "unknown" : j.status,
+    out.push({ key: `job:${j.key}`, label: j.label, status: j.status === "never" ? (j.key === "backup" ? "warning" : "unknown") : j.status,
       detail: j.status === "never" ? "Has never run. Set up its cron job." : j.status === "critical" ? `Last run failed: ${j.detail}` : j.status === "warning" ? `Late: last successful run ${new Date(j.lastOkAt!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} (expected ${j.every})` : `Ran ${j.every} as expected` });
   }
   return out;
@@ -145,14 +168,14 @@ export async function runMonitor(now = new Date()) {
     const bad = r.status === "warning" || r.status === "critical";
     if (bad && !open) {
       const inc = await db.incident.create({ data: { key: r.key, severity: r.status, title: `${r.label}: ${r.status === "critical" ? "needs attention now" : "warning"}`, detail: r.detail, openedAt: now } });
-      adminAlert("system", `${r.label} — ${r.status === "critical" ? "critical" : "warning"}`, r.detail, "/admin/monitoring", `incident:${inc.id}:open`);
+      await adminAlert("system", `${r.label} — ${r.status === "critical" ? "critical" : "warning"}`, r.detail, "/admin/monitoring", `incident:${inc.id}:open`);
       opened++;
     } else if (bad && open && open.severity !== r.status) {
       await db.incident.update({ where: { id: open.id }, data: { severity: r.status, detail: r.detail, title: `${r.label}: ${r.status === "critical" ? "needs attention now" : "warning"}` } });
-      if (r.status === "critical") adminAlert("system", `${r.label} — now critical`, r.detail, "/admin/monitoring", `incident:${open.id}:critical`);
+      if (r.status === "critical") await adminAlert("system", `${r.label} — now critical`, r.detail, "/admin/monitoring", `incident:${open.id}:critical`);
     } else if (!bad && open) {
       await db.incident.update({ where: { id: open.id }, data: { resolvedAt: now } });
-      adminAlert("system", `${r.label} — resolved`, r.detail, "/admin/monitoring", `incident:${open.id}:resolved`);
+      await adminAlert("system", `${r.label} — resolved`, r.detail, "/admin/monitoring", `incident:${open.id}:resolved`);
       resolved++;
     }
   }

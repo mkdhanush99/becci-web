@@ -10,8 +10,10 @@ import { STATUS } from "@/lib/org";
 import { membershipLabel } from "@/lib/member-view";
 import { passportQrSvg, passportUrl } from "@/lib/passport";
 import { day } from "@/lib/format";
+import { avatarUrl } from "@/lib/avatar";
 import { Icon } from "@/design/ui";
 import { MembershipCard, type CardData } from "./MembershipCard";
+import { formatMemberNo } from "@/lib/member-no";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Membership card · BECCI Digital Passport" };
@@ -32,7 +34,8 @@ export default async function MembershipCardPage() {
   const d: CardData = {
     active,
     name: m.name,
-    memberNo: active && m.memberNo ? `BECCI-${String(m.memberNo).padStart(6, "0")}` : null,
+    photo: avatarUrl(me.id, m.data),
+    memberNo: active ? formatMemberNo(m.memberNo) : null,
     registrationId: registrationId(m.tempNo, reg.state ?? "", at) || "Not issued yet",
     category: active ? m.category?.name ?? null : null,
     statusLabel: active ? "Active" : status.label,
@@ -45,8 +48,8 @@ export default async function MembershipCardPage() {
     passport: pUrl ? { url: pUrl, qrSvg: await passportQrSvg(pUrl) } : null,
   };
   return (
-    <main className="flex w-full min-w-0 flex-col gap-4 px-4 pb-10 pt-4 lg:px-8 lg:pt-6">
-      <Link href="/profile" className="t-label-s flex min-h-11 w-fit items-center gap-1 text-text-tertiary hover:text-text-accent"><Icon name="chevron-left" size={16} />My Profile &amp; Membership</Link>
+    <main className="flex w-full min-w-0 flex-col gap-4 px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+      <Link href="/profile" className="t-label-s flex min-h-11 w-fit items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />My Profile &amp; Membership</Link>
       <MembershipCard d={d} />
     </main>
   );

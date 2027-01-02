@@ -13,10 +13,10 @@ export default async function VerifyOtp({ searchParams }: { searchParams: Promis
   if (!s) redirect("/sign-in");
   const signin = (await searchParams).mode === "signin";
   return (
-    <div className="bdp bdp-flow min-h-screen">
+    <div className="bdp bdp-flow min-h-dvh">
       <FlowTopBar phase={signin ? 2 : 2} mobileTitle="Confirm mobile" backHref={signin ? "/sign-in" : "/register/details"} progress={signin ? undefined : 85} showSave={!signin} />
       <FlowColumn overline={signin ? "Sign in" : "Confirm mobile"} title="Enter the 6-digit code"
-        lead={<>Sent to {maskMobile(s.mobile)}. <a href={signin ? "/sign-in" : "/register/details"} className="text-text-secondary underline-offset-2 hover:underline">Change number</a></>}>
+        lead={<>{signin ? <>If {maskMobile(s.mobile)} has a BECCI account, we sent a code by SMS, and to its email if that is confirmed in Settings.</> : <>Sent to {maskMobile(s.mobile)}.</>} <a href={signin ? "/sign-in" : "/register/details"} className="text-text-secondary underline-offset-2 hover:underline">Change number</a></>}>
         <OtpForm resendIn={s.resendIn} resendsLeft={s.resendsLeft} backHref={signin ? "/sign-in" : "/register/details"} testMode={testOtpEnabled()} emailOption={signin} />
       </FlowColumn>
     </div>

@@ -14,8 +14,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const db = new PrismaClient();
   const ACTIVE = '9876500013', PENDING = '9876500011';
   const a0 = await db.member.findUnique({ where: { mobile: ACTIVE }, select: { id: true, memberNo: true, categoryId: true, status: true } });
+  const p0 = await db.member.findUnique({ where: { mobile: PENDING }, select: { id: true, memberNo: true, categoryId: true, status: true, validFrom: true, validUntil: true } });
   const free = 990000 + Math.floor(Math.random() * 9000);
   await db.member.update({ where: { id: a0.id }, data: { memberNo: free, categoryId: 1, status: 'ACTIVE' } });
+  await db.member.update({ where: { id: p0.id }, data: { memberNo: null, categoryId: null, status: 'UNDER_VERIFICATION', validFrom: null, validUntil: null } });
   await db.otp.deleteMany({ where: { mobile: { in: [ACTIVE, PENDING] } } });
   const b = await chromium.launch();
   const errs = [];
@@ -40,7 +42,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const btn = p.getByRole('button', { name: /BECCI membership card for Priya Rao/ });
     await btn.waitFor();
     const txt = await p.locator('section[aria-labelledby="mc-title"]').innerText();
-    ok(txt.includes(`BECCI-${String(free).padStart(6, '0')}`), 'membership number missing');
+    ok(txt.includes(`BECCI-TS-${String(free).padStart(6, '0')}`), 'membership number missing');
     ok(txt.includes('General Membership'), 'category missing');
     ok(!/9876500013|@example|aadhaar|date of birth/i.test(await p.content()), 'private data on card page');
     await p.screenshot({ path: `${out}/card-1440.png` });
@@ -101,7 +103,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     const pm = await signIn(PENDING);
     await pm.p.goto(`${B}/profile/card`); await pm.p.waitForTimeout(2600);
     const ptxt = await pm.p.locator('section[aria-labelledby="mc-title"]').innerText();
-    ok(/Applicant/i.test(ptxt) && /Pending BECCI approval/.test(ptxt) && !/BECCI-\d{6}/.test(ptxt), 'pending card not honest');
+    ok(/Applicant/i.test(ptxt) && /Pending BECCI approval/.test(ptxt) && !/BECCI-(TS-)?\d{6}/.test(ptxt), 'pending card not honest');
     ok(!(await pm.p.locator('.mc-back svg').count()), 'pending card shows a QR');
     ok(!(await pm.p.getByRole('button', { name: 'Share Passport' }).count()), 'pending card offers Passport share');
     await pm.p.screenshot({ path: `${out}/card-pending-1440.png` });
@@ -109,6 +111,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     console.log('MEMBERSHIP CARD PASS');
   } finally {
     await db.member.update({ where: { id: a0.id }, data: { memberNo: a0.memberNo, categoryId: a0.categoryId, status: a0.status } });
+    { const { id, ...was } = p0; await db.member.update({ where: { id }, data: was }); }
     await b.close(); await db.$disconnect();
   }
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

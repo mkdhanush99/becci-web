@@ -2,11 +2,15 @@
 // BECCI Business Growth Tracker (Signature Feature 2) — server actions.
 // Every referral creation and status transition is authenticated, validated and audited.
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { emailMember } from "@/lib/email";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { notify } from "@/lib/people";
 import { REF_STATUS, nextStatuses } from "@/lib/referrals";
+import { sectionOpen } from "@/lib/levels-server";
+
+const CLOSED = "Referrals are part of Biz Connect membership.";
 
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -14,6 +18,7 @@ export async function createReferral(payload: {
   toId: string; prospect: string; prospectContact: string; details: string; estValue?: number;
 }) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: CLOSED };
   if (!payload.toId || payload.toId === me.id) return { error: "Select another BECCI member." };
   const prospect = clean(payload.prospect, 120);
   const prospectContact = clean(payload.prospectContact, 120);
@@ -32,7 +37,7 @@ export async function createReferral(payload: {
   const ref = await db.referral.create({
     data: { fromId: me.id, toId: payload.toId, prospect, prospectContact, details, estValue, status: "SUBMITTED" },
   });
-  emailMember(payload.toId, "referralReceived", { from: me.name }, { entity: `ref-new:${me.id}:${prospect}` });
+  await emailMember(payload.toId, "referralReceived", { from: me.name }, { entity: `ref-new:${me.id}:${prospect}` });
   await notify(payload.toId, `${me.name} sent you a referral`, `${prospect} — acknowledge in Referrals.`, "/referrals?tab=received");
   await audit(me.id, "referral.create", `referral ${ref.id} -> ${payload.toId}`);
   revalidatePath("/referrals");
@@ -45,6 +50,7 @@ export async function advanceReferralStatus(
   payload: { status: string; estValue?: number; confirmedValue?: number; orders?: number; rating?: number; feedback?: string },
 ) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: CLOSED };
   const r = await db.referral.findFirst({ where: { id, toId: me.id } });
   if (!r) return { error: "Only the receiving member can update this referral." };
 
@@ -71,8 +77,8 @@ export async function advanceReferralStatus(
   }
 
   await db.referral.update({ where: { id }, data });
-  if (["WON", "LOST", "CLOSED"].includes(payload.status)) emailMember(r.fromId, "referralClosed", { outcome: REF_STATUS[payload.status] ?? payload.status, other: me.name }, { entity: `ref:${id}:${payload.status}` });
-  else emailMember(r.fromId, "referralStatus", { status: REF_STATUS[payload.status] ?? payload.status, other: me.name }, { entity: `ref:${id}:${payload.status}` });
+  if (["WON", "LOST", "CLOSED"].includes(payload.status)) await emailMember(r.fromId, "referralClosed", { outcome: REF_STATUS[payload.status] ?? payload.status, other: me.name }, { entity: `ref:${id}:${payload.status}` });
+  else await emailMember(r.fromId, "referralStatus", { status: REF_STATUS[payload.status] ?? payload.status, other: me.name }, { entity: `ref:${id}:${payload.status}` });
   await notify(r.fromId, `Referral update: ${r.prospect}`, `${me.name} marked it "${REF_STATUS[payload.status]}"`, "/referrals?tab=given");
   await audit(me.id, `referral.status:${payload.status}`, `referral ${id}`);
   revalidatePath("/referrals");
@@ -82,6 +88,7 @@ export async function advanceReferralStatus(
 
 export async function saveReferralNote(id: number, payload: { note: string; followUpDate: string }) {
   const me = await requireMember();
+  if (!(await sectionOpen(me, "/referrals"))) return { error: CLOSED };
   const r = await db.referral.findFirst({ where: { id, OR: [{ fromId: me.id }, { toId: me.id }] }, select: { id: true } });
   if (!r) return { error: "Referral not found." };
 
@@ -95,10 +102,7 @@ export async function saveReferralNote(id: number, payload: { note: string; foll
     followUpDate: clean(payload.followUpDate, 20),
   };
 
-  await db.member.update({
-    where: { id: me.id },
-    data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, referralNotes: notes } }) },
-  });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, referralNotes: notes } });
   await audit(me.id, "referral.note_saved", `referral ${id}`);
   revalidatePath("/referrals");
   return { ok: true as const };

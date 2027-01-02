@@ -24,7 +24,7 @@ export default async function Businesses() {
     pct: bizCompletion(b.name, b.d).pct,
   });
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <PageHeader overline="Businesses" title="My businesses" lead="Each business has its own profile, catalogue and visibility. Your primary business leads your Passport."
         actions={active.length > 0 ? <ButtonLink href="/businesses/new" className="hidden lg:inline-flex">Add a business</ButtonLink> : undefined} />
       {active.length === 0 ? (

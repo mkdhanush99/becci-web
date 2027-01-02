@@ -1,53 +1,74 @@
-// A4 Registration completed → "Your Digital Passport is being prepared", then the Passport with what to add next.
+// Step 3 · Welcome & registration confirmation: confirm the registration and point to the profile for the chosen profession.
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ButtonLink, Progress, StatusPill } from "@/design/ui";
+import { ButtonLink, Icon } from "@/design/ui";
 import { FlowTopBar } from "@/design/flow";
-import { MiniPassport } from "@/design/passport/PassportDocument";
-import { registrationId } from "@/lib/bdp";
-import { getPassportHub } from "@/lib/passport";
-import { loadJourney } from "@/lib/journey";
+import { profileHref, registrationId, roleTitle } from "@/lib/bdp";
 import { currentRegistration } from "../actions";
-import { Preparing } from "./Preparing";
+import { memberPlans } from "@/lib/membership-pay";
+import { annualPlan, breakEvenYears, inr, lifetimePlan, perMonth, planShort } from "@/lib/plans";
 
-export const metadata: Metadata = { title: "Your Digital Passport" };
+export const metadata: Metadata = { title: "Welcome to BECCI" };
+
 
 export default async function Complete() {
   const r = await currentRegistration();
   if (!r) redirect("/sign-in");
-  const rid = registrationId(r.member.tempNo, r.reg.state ?? "", r.member.submittedAt ?? r.member.createdAt);
-  const [hub, j] = await Promise.all([getPassportHub(), loadJourney(r.member)]);
-  const next = j.steps.find((s) => s.n >= 4 && !s.done && s.href);
+  const m = r.member;
+  const rid = registrationId(m.tempNo, r.reg.state ?? "", m.submittedAt ?? m.createdAt);
+  const role: string = r.bdp.primaryRole ?? "";
+  const rows: [string, string][] = [["Registration ID", rid], ...(role ? [["Profession", roleTitle(role)] as [string, string]] : [])];
+  const plans = await memberPlans().catch(() => []);
+  const annual = annualPlan(plans), life = lifetimePlan(plans), years = breakEvenYears(plans);
+  const confirmed = [`Mobile number ••••••${m.mobile.slice(-4)} verified`, "Registration submitted", "Digital Passport created"];
   return (
-    <div className="bdp bdp-flow min-h-screen">
-      <FlowTopBar phase={3} mobileTitle="Your Passport" showSave={false} />
-      <main className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-10 md:py-14">
-        <Preparing steps={[`Registration ID ${rid} issued`, "Mobile number confirmed", "Passport link and QR code created", "Membership application sent to BECCI"]}>
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-6">
-              <div className="flex flex-wrap gap-2"><StatusPill tone="success">Passport created</StatusPill><StatusPill tone="warning">Membership under review</StatusPill></div>
-              <div className="flex flex-col gap-2">
-                <p className="t-overline text-text-tertiary">Passport completion</p>
-                <p className="t-display-m text-text-primary" data-completion>{j.completion}%</p>
-                <Progress bare label="Passport completion" value={j.completion} />
+    <div className="bdp bdp-flow min-h-dvh">
+      <FlowTopBar phase={3} mobileTitle="Welcome" showSave={false} />
+      <main className="mx-auto flex w-full max-w-[560px] flex-col gap-8 px-4 pb-16 pt-10 md:pt-16" data-register-complete>
+        <header className="flex flex-col items-center gap-4 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-status-success-bg text-status-success"><Icon name="check" size={28} /></span>
+          <h1 className="flow-title">Welcome to BECCI, {m.name.split(" ")[0]}</h1>
+          <p className="t-body-m max-w-[440px] text-text-secondary">Thank you for registering with BECCI. Proceed to complete your profile.</p>
+        </header>
+
+        <section aria-label="Your references" className="rounded-ds-lg border border-border-default bg-bg-surface">
+          <dl className="divide-y divide-border-default">
+            {rows.map(([k, v]) => (
+              <div key={k} className="flex flex-col gap-0.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <dt className="t-body-s text-text-secondary">{k}</dt>
+                <dd className="t-label-m break-all text-text-primary sm:text-right" data-ref={k === "Registration ID" ? "reg" : "role"}>{v}</dd>
               </div>
-              <p className="t-body-m text-text-secondary">Your membership application{r.member.appRef ? ` ${r.member.appRef}` : ""} is with BECCI. Add your profession and details next — a complete Passport helps the review.</p>
-              <ol className="flex flex-col gap-1.5" aria-label="Your Passport steps">
-                {j.steps.map((s) => (
-                  <li key={s.key} className="t-body-s flex items-center gap-2 text-text-primary">
-                    <span className={s.done ? "text-status-success" : "text-text-tertiary"} aria-hidden>{s.done ? "✓" : s.n}</span>
-                    <span className={s.done ? "" : "text-text-secondary"}>{s.title}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href={next?.href ?? "/onboarding/profession"} icon="arrow-right" className="!whitespace-normal text-center">{next ? `Continue: ${next.title}` : "Choose your profession"}</ButtonLink>
-                <ButtonLink href="/passport" variant="secondary">Open my Passport</ButtonLink>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2"><p className="t-label-m text-text-secondary">Preview · public view</p><MiniPassport view={hub.view} /></div>
+            ))}
+          </dl>
+          <ul className="flex flex-col gap-3 border-t border-border-default px-5 py-4">
+            {confirmed.map((c) => (
+              <li key={c} className="t-body-s flex items-start gap-2.5 text-text-primary"><Icon name="check-circle" size={18} className="mt-px shrink-0 text-status-success" />{c}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="next-h" className="flex flex-col items-center gap-4 text-center">
+          <div className="flex flex-col gap-1">
+            <h2 id="next-h" className="t-h4 text-text-primary">Next: complete your profile</h2>
+            <p className="t-body-s max-w-[420px] text-text-secondary">Questions for your profession, then your social media and website links. You can save and continue later at any point.</p>
           </div>
-        </Preparing>
+          <ButtonLink href={profileHref(role)} icon="arrow-right" className="w-full sm:w-auto" data-complete-profile>Complete your profile</ButtonLink>
+          <Link href="/dashboard" className="t-label-m w-fit text-text-accent underline-offset-4 hover:underline">Go to dashboard</Link>
+        </section>
+
+        {(annual || life) && (
+          <section aria-labelledby="member-h" className="flex flex-col gap-3 rounded-ds-lg border border-border-default bg-bg-surface p-5" data-upsell="welcome">
+            <p className="t-overline text-text-accent">You are registered. Now become a member.</p>
+            <h2 id="member-h" className="t-h4 text-text-primary">Get referrals, invoicing, chapters and the member directory</h2>
+            <ul className="flex flex-col gap-2">
+              {life && <li className="t-body-s flex flex-wrap items-baseline justify-between gap-x-3 text-text-primary"><span><span className="font-semibold">{planShort(life.name)}</span> · lifetime</span><span className="tabular-nums">{inr(life.fee)} once{years ? ` · about ${years} years of ${annual ? planShort(annual.name) : "renewals"}` : ""}</span></li>}
+              {annual && <li className="t-body-s flex flex-wrap items-baseline justify-between gap-x-3 text-text-primary"><span><span className="font-semibold">{planShort(annual.name)}</span> · annual</span><span className="tabular-nums">{inr(annual.fee)} a year · about {inr(perMonth(annual))} a month</span></li>}
+            </ul>
+            <p className="t-caption text-text-secondary">Apply in one step. You pay only after BECCI approves your application.</p>
+            <ButtonLink href="/upgrade" variant="secondary" icon="arrow-right" className="w-full sm:w-auto">See membership plans</ButtonLink>
+          </section>
+        )}
       </main>
     </div>
   );

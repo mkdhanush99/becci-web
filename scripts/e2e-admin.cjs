@@ -47,7 +47,7 @@ const totp = (secret, step = Math.floor(Date.now() / 30000)) => { const m = Buff
 
   // U0: unauthenticated console request goes to sign-in; MFA enrolment with a real TOTP.
   const anon = await (await b.newContext()).newPage();
-  const r0 = await anon.goto(`${B}/admin/members`); ok(anon.url().endsWith("/admin/sign-in"), "anon not sent to sign-in");
+  await anon.goto(`${B}/admin/members`); ok(anon.url().endsWith("/admin/sign-in"), "anon not sent to sign-in");
   await anon.screenshot({ path: `${out}/u0-signin.png` });
   const A = await adminSignIn(ADMIN, { width: 1440, height: 1024 }); global.__p = A.p;
   const am = await db.member.findUnique({ where: { mobile: ADMIN } });

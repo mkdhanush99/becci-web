@@ -78,9 +78,10 @@ export class Writer {
         if (line) lines.push(line);
         let w = word;
         while (this.width(w, f, size) > max) {
-          let i = w.length - 1;
-          while (i > 1 && this.width(w.slice(0, i), f, size) > max) i--;
-          lines.push(w.slice(0, i)); w = w.slice(i);
+          // Longest prefix that fits, by binary search: O(log n) measurements per line, not O(n).
+          let lo = 1, hi = w.length - 1;
+          while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (this.width(w.slice(0, mid), f, size) <= max) lo = mid; else hi = mid - 1; }
+          lines.push(w.slice(0, lo)); w = w.slice(lo);
         }
         line = w;
       }
@@ -165,7 +166,7 @@ function cover(w: Writer, v: PassportView) {
   const facts: [string, string][] = [["Passport ID", v.passportId || "—"]];
   if (v.person.roles.length) facts.push(["Roles", v.person.roles.join(" · ")]);
   if (v.person.place) facts.push(["Location", v.person.place]);
-  facts.push(["Status", `Registered with BECCI · Mobile confirmed · ${v.person.registeredSince}`]);
+  facts.push(["Status", `Registered with BECCI · ${v.person.verified ? "KYC verified" : "Mobile confirmed"} · ${v.person.registeredSince}`]);
   let fy = 92 + facts.length * 36;
   for (const [k, val] of facts) {
     w.overline(k, 48, fy, C.muted, 6.5, 1.2, p);
@@ -283,7 +284,7 @@ function section(w: Writer, k: PassportSectionKey, v: PassportView) {
 export type PdfResult = { bytes: Uint8Array; pages: number };
 
 /** Render an already-filtered PassportView. `version` is the snapshot number shown in the footer. */
-export async function renderPassportPdf(view: PassportView, opts: { version: number; at?: Date }): Promise<PdfResult> {
+export async function renderPassportPdf(view: PassportView, opts: { version: number; at?: Date; joinUrl?: string }): Promise<PdfResult> {
   const doc = await PDFDocument.create();
   const at = opts.at ?? new Date();
   doc.setTitle(`${view.person.name} — BECCI Digital Passport`);
@@ -308,6 +309,8 @@ export async function renderPassportPdf(view: PassportView, opts: { version: num
     const pg = `Page ${i + 1} of ${n}`;
     w.text(pg, W - 48 - w.width(pg, a.fonts.sans, 6.5), 40, a.fonts.sans, 6.5, col, p);
     w.text(notice, 48, 28, a.fonts.sans, 6, col, p);
+    // For readers who are not members yet: where to register (the owner's invite link, so the join is credited).
+    if (opts.joinUrl) w.text(`Not a BECCI member yet? Register free: ${opts.joinUrl.replace(/^https?:\/\//, "")}`, 48, 16, a.fonts.sans, 6.5, dark ? C.gold : C.accent, p);
   });
   return { bytes: await doc.save(), pages: n };
 }

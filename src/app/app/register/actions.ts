@@ -1,5 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
+import { saveMemberData } from "@/lib/save-json";
+import { autoApprove } from "@/lib/auto-approve";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { nextNumber } from "@/lib/counter";
@@ -28,7 +30,7 @@ export async function saveReg(values: V): Promise<string | null> {
   if (JSON.stringify(values).length > 300_000) return "Form data too large.";
   const d = JSON.parse(m.data);
   const reg = merge(d.reg ?? {}, values);
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify({ ...d, ...flatten(reg), reg }), profession: String(reg.profession ?? m.profession) } });
+  await saveMemberData(m.id, m.data, { ...d, ...flatten(reg), reg }, { profession: String(reg.profession ?? m.profession) });
   return null;
 }
 
@@ -48,9 +50,9 @@ export async function submitReg(values: V): Promise<string | null> {
   const appRef = m.appRef ?? `BECCI-APP-${new Date().getFullYear()}-${String(await nextNumber("app")).padStart(6, "0")}`;
   reg.consentRecord = { version: CONSENT_VERSION, at: new Date().toISOString(), terms: reg.consentTerms, privacy: reg.consentPrivacy, comms: reg.consentComms, optional: reg.optionalConsents ?? [], declarations: reg.decl };
   const resubmit = m.status !== "TEMPORARY";
-  await db.member.update({ where: { id: m.id }, data: { appRef, status: "SUBMITTED", statusNote: "", submittedAt: m.submittedAt ?? new Date(), data: JSON.stringify({ ...d, ...flatten(reg), reg }) } });
+  await saveMemberData(m.id, m.data, { ...d, ...flatten(reg), reg }, { appRef, status: "SUBMITTED", statusNote: "", submittedAt: m.submittedAt ?? new Date() });
   await audit(m.id, resubmit ? "application:resubmit" : "application:submit", `${appRef} (${m.id})`);
   await statusEmail(m, "SUBMITTED");
-  await notify(m.id, `Application submitted: ${appRef}`, "We'll notify you as it is reviewed.", "/app");
+  if (!(await autoApprove(m.id, ["SUBMITTED"]))) await notify(m.id, `Application submitted: ${appRef}`, "We'll notify you as it is reviewed.", "/app");
   redirect("/app/submitted");
 }

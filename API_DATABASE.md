@@ -69,3 +69,23 @@ Consumes existing `CatalogueItem`, `Business`, `Passport`, `Member` (for distric
 Uses existing `Member`, `Business`, `Passport`, `ContactRequest`, `Listing`/`ListingReply`, `Referral`, `Post` (`kind: "COMMUNITY:<groupId>"`) and `Notification` models — no schema changes. `src/lib/networking.ts` projects directory-safe member profiles on the server (no Aadhaar, DOB, community, street/PIN, salary or PAN). Actions in `src/app/(member)/networking/actions.ts` (`sendConnectionRequest`, `respondConnection`, `toggleCommunity`, `postDiscussion`, `createCollaboration`, `replyCollaboration`, `sendReferral`, `advanceReferral`) are rate-limited, authenticated and audited.
 ## Mobile Experience & PWA (`src/app/manifest.ts`, `public/sw.js`, `src/components/PwaManager.tsx`)
 PWA manifest (`display: "standalone"`, `theme_color: "#081A30"`, `background_color: "#F7F5EF"`), privacy-safe service worker (caches only `/offline`, brand icons and `/_next/static/*`; never caches `/api/*`, `/dashboard`, `/businesses`, `/p/*`, `/admin` or private documents), `UploadTile` XHR progress + camera capture + local preview, `ShareButton` (Web Share API + clipboard fallback), Notification Centre categories (`/notifications?cat=...`), and `savePushPrefs` on `Member.data.bdp.pushPrefs`.
+## Admin: delete member account (`src/app/admin/(console)/members/[id]/delete`)
+- `deleteMember(prev, fd)` server action: `requireAdmin("members.delete")` (Super admin only). Fields `id`, `confirm` (must equal the member's 10-digit mobile), `reason` (≥5 chars). Refuses admin accounts and the caller's own account.
+- `deleteMemberCompletely(memberId)` in `src/lib/member-delete.ts`: `VACUUM INTO` backup → one interactive transaction with `PRAGMA defer_foreign_keys = ON`: delete `Member`, rows whose member-reference columns (memberId, ownerId, fromId, toId, …) equal the ID, `Otp` rows for the mobile, `EmailLog` rows naming the ID, then delete rows reported by `PRAGMA foreign_key_check` until none remain. `AuditLog` is never touched. Document files moved into the backup folder.
+- Audit: `member:delete` with target = member ID and reason (plus rows removed). Redirects to `/admin/members?done=deleted`.
+
+## Admin: edit member details (`src/app/admin/(console)/members/[id]/edit`)
+`saveMemberEdits` (server action) — permission `members.edit` (Super admin, Membership officer). Edits, in one transaction: `Member` columns (`name`, `mobile`, `email`, `dob`, `memberType`/`type`, `profession`, `communityId`), `Member.data.reg` (name parts, relation name, gender, alternate mobile, address, community), `Member.data.bdp.profiles[role]` (role-profile answers; visibility choices are not editable) and `Business` basics (`name`, `data.brand|established|teamSize|website|email|phone|contact|shortDesc|fullDesc`). Field list, validation and diff: `src/lib/member-edit.ts` (pure). A reason (5+ chars) is required; a listed community must exist for its state; a new mobile must be unused. Audit: `member:edit` with the changed field **labels** and the reason (never values), plus `member:edit_mobile` when the sign-in number changes. The member gets a notification listing what changed.
+
+## 2026-12-12 changes
+- `MembershipCertificate.businessDetails String @default("")` (additive; applied by `prisma db push` at build).
+- `register` / `saveRoles`: `professions` error `HOMEMAKER_ONLY` when Homemaker is combined with another role.
+- `saveInvoice`: when the seller has no valid GSTIN, GST rate is forced to 0, HSN and place of supply are not required, reverse charge is off. `InvoiceView.gst` tells the views and PDF which layout to use.
+- `loadMemberOpportunities` reads only `Post` OPPORTUNITY rows (not `Scheme`).
+- `AppSetting` key `visibility` = `{"off": string[]}` (feature routes like `/messages`, `onb:presence|verify|profile|aspirations`, `ps:<role>.<page>`, `pf:<role>.<page>.<question>`). Server actions `setVisible(keys, on)` / `showEverything()` in `src/app/admin/(console)/configuration/actions.ts`, `requireAdmin("config")`, audit `config:visibility`.
+
+## Quotations
+- Invoice: `kind` adds "quote"; `quoteStatus` ("" | accepted | declined), `convertedId` (invoice made from it), `fromQuoteId` (on the invoice); index (memberId, kind).
+- InvoiceProfile: `quotePrefix` (default "QT"). InvoiceCounter fy key `QT:<fy>`.
+- Server actions: `saveInvoiceAction(..., kind)`, `setQuoteStatusAction`, `convertQuoteAction`; `emailInvoiceAction` handles quotes. Audit: quote.send, quote.accepted, quote.declined, quote.reopen, quote.convert, quote.email.
+- Route: GET `/quotes/[id]/pdf` (owner only).

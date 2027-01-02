@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { finishDigilocker } from "@/lib/digilocker";
 import ApplyClient from "../ApplyClient";
+import { signJoinKyc } from "@/lib/join-kyc";
 
 // Return page from DigiLocker. Fetch server-side by our stored transaction id; pass only permitted
 // demographic fields to the form. Nothing Aadhaar-specific is stored except the transaction ref + status.
@@ -14,7 +15,7 @@ export default async function AadhaarReturn() {
       <p className="mt-2 text-slate">No problem — you can register by filling the form manually.</p>
       <Link href="/join/form" className="btn mt-6">Fill the form manually</Link>
     </div>);
-  const kyc = { verified: true, ref: txn, at: new Date().toISOString(), method: "digilocker" };
+  const kyc = signJoinKyc(txn);
   return <div className="wrap py-10"><h1 className="mb-6 text-center text-2xl">BECCI membership application</h1>
     <ApplyClient prefill={{ ...Object.fromEntries(Object.entries(prefill).filter(([, v]) => v)), kyc }} /></div>;
 }

@@ -1,6 +1,7 @@
 "use server";
 // Business builder mutations (G0–G6). Every action re-checks ownership; numbers are validated and encrypted here.
 import { revalidatePath } from "next/cache";
+import { saveBusinessData } from "@/lib/save-json";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
@@ -32,14 +33,14 @@ async function load(id: string) {
   if (!b) redirect("/businesses");
   return { me, b };
 }
-async function save(id: string, me: { id: string }, d: BizData, extra: { name?: string } = {}, action = "business.update") {
-  await db.business.update({ where: { id }, data: { data: JSON.stringify(d), ...extra } });
+async function save(id: string, me: { id: string }, base: string, d: BizData, extra: { name?: string } = {}, action = "business.update") {
+  await saveBusinessData(id, base, d, extra);
   await audit(me.id, action, `business ${id}`);
   revalidatePath("/businesses", "layout");
 }
 function after(id: string, section: SectionKey, setup: boolean) {
   const n = setup ? nextSection(section) : null;
-  redirect(n ? `/businesses/${id}/${n}?setup=1` : setup ? "/presence?from=onboarding" : "/businesses");
+  redirect(n ? `/businesses/${id}/${n}?setup=1` : setup ? "/onboarding/presence" : "/businesses");
 }
 
 export type LookupSource = "udyam" | "gst" | "cin";
@@ -132,7 +133,7 @@ export async function saveIdentity(id: string, setup: boolean, _: FormState, fd:
     established: YEARS.includes(established) ? established : "", teamSize: TEAM_SIZES.includes(teamSize) ? teamSize : "",
     logoDoc: (await own(fd.get("logoDoc"), "business_logo")) ?? b.d.logoDoc, coverDoc: (await own(fd.get("coverDoc"), "business_cover")) ?? b.d.coverDoc,
   };
-  await save(id, me, d, { name });
+  await save(id, me, b.data, d, { name });
   after(id, "identity", setup);
   return null;
 }
@@ -141,14 +142,14 @@ export async function saveIdentity(id: string, setup: boolean, _: FormState, fd:
 export async function saveCategories(id: string, setup: boolean, categories: string[]) {
   const { me, b } = await load(id);
   const picked = [...new Set((Array.isArray(categories) ? categories : []).filter((c) => CATEGORY_IDS.includes(c)))].slice(0, MAX_CATEGORIES);
-  await save(id, me, { ...b.d, categories: picked });
+  await save(id, me, b.data, { ...b.d, categories: picked });
   after(id, "category", setup);
 }
 export async function suggestCategory(id: string, text: string) {
   const { me, b } = await load(id);
   const s = clean(text, 80);
   if (s.length < 3) return { error: "Describe the category in a few words." };
-  await save(id, me, { ...b.d, suggested: s }, {}, "business.category_suggested");
+  await save(id, me, b.data, { ...b.d, suggested: s }, {}, "business.category_suggested");
   return { ok: true as const };
 }
 
@@ -157,7 +158,7 @@ export async function saveConstitution(id: string, setup: boolean, _: FormState,
   const { me, b } = await load(id);
   const c = String(fd.get("constitution") ?? "");
   if (!CONSTITUTIONS.includes(c)) return { errors: { constitution: "Choose how the business is set up." } };
-  await save(id, me, { ...b.d, constitution: c });
+  await save(id, me, b.data, { ...b.d, constitution: c });
   after(id, "constitution", setup);
   return null;
 }
@@ -174,7 +175,7 @@ export async function saveRegistration(id: string, key: string, number: string, 
   const old = b.d.regs?.[key];
   const same = !!old?.verified && (() => { try { return decryptField(old.ct) === n; } catch { return false; } })();
   const regs = { ...(b.d.regs ?? {}), [key]: { ct: encryptField(n), masked: def.mask(n), vis: visOut, at: new Date().toISOString(), ...(same ? { verified: old!.verified } : {}) } };
-  await save(id, me, { ...b.d, regs }, {}, `business.registration_${key}`);
+  await save(id, me, b.data, { ...b.d, regs }, {}, `business.registration_${key}`);
   return { ok: true as const, masked: def.mask(n), vis: visOut };
 }
 export async function setRegistrationVis(id: string, key: string, v: RegVis) {
@@ -182,14 +183,14 @@ export async function setRegistrationVis(id: string, key: string, v: RegVis) {
   const def = regDef(key), r = b.d.regs?.[key];
   if (!def || !r || def.fixedVis) return { error: "Not allowed." };
   if (!["public", "members", "private"].includes(v)) return { error: "Not allowed." };
-  await save(id, me, { ...b.d, regs: { ...b.d.regs, [key]: { ...r, vis: v } } }, {}, `business.registration_vis_${key}`);
+  await save(id, me, b.data, { ...b.d, regs: { ...b.d.regs, [key]: { ...r, vis: v } } }, {}, `business.registration_vis_${key}`);
   return { ok: true as const };
 }
 export async function removeRegistration(id: string, key: string) {
   const { me, b } = await load(id);
   const regs = { ...(b.d.regs ?? {}) };
   delete regs[key];
-  await save(id, me, { ...b.d, regs }, {}, `business.registration_removed_${key}`);
+  await save(id, me, b.data, { ...b.d, regs }, {}, `business.registration_removed_${key}`);
   return { ok: true as const };
 }
 export async function finishRegistrations(id: string, setup: boolean) {
@@ -203,10 +204,9 @@ export async function saveDescription(id: string, setup: boolean, _: FormState, 
   const shortDesc = clean(fd.get("shortDesc"), 160);
   const fullDesc = String(fd.get("fullDesc") ?? "").trim().slice(0, 1500);
   const errors: Record<string, string> = {};
-  if (shortDesc.length < 10) errors.shortDesc = "Write a short description of at least 10 characters.";
-  if (fullDesc.length < 30) errors.fullDesc = "Write a full description of at least 30 characters.";
+  // Optional (both may stay empty).
   if (Object.keys(errors).length) return { errors, values: echo(fd) };
-  await save(id, me, { ...b.d, shortDesc, fullDesc });
+  await save(id, me, b.data, { ...b.d, shortDesc, fullDesc });
   after(id, "description", setup);
   return null;
 }
@@ -256,7 +256,7 @@ export async function saveHours(id: string, payload: unknown) {
   const { me, b } = await load(id);
   const { hours, errors } = cleanHours(payload);
   if (Object.keys(errors).length) return { errors };
-  await save(id, me, { ...b.d, hours }, {}, "business.hours");
+  await save(id, me, b.data, { ...b.d, hours }, {}, "business.hours");
   revalidatePath("/dashboard");
   revalidatePath("/profile/completion");
   return { ok: true as const, hours };
@@ -275,7 +275,7 @@ export async function saveLocation(id: string, payload: unknown) {
     if (list.length >= MAX_LOCATIONS) return { errors: { form: `You can add up to ${MAX_LOCATIONS} locations.` } };
     list.push({ ...location, id: randomBytes(6).toString("hex") });
   }
-  await save(id, me, { ...b.d, locations: list }, {}, "business.location");
+  await save(id, me, b.data, { ...b.d, locations: list }, {}, "business.location");
   revalidatePath("/dashboard");
   revalidatePath("/profile/completion");
   return { ok: true as const, locations: list, becameHome };
@@ -283,7 +283,7 @@ export async function saveLocation(id: string, payload: unknown) {
 export async function removeLocation(id: string, locId: string) {
   const { me, b } = await load(id);
   const locations = (b.d.locations ?? []).filter((x) => x.id !== locId);
-  await save(id, me, { ...b.d, locations }, {}, "business.location_removed");
+  await save(id, me, b.data, { ...b.d, locations }, {}, "business.location_removed");
   revalidatePath("/dashboard");
   revalidatePath("/profile/completion");
   return { ok: true as const, locations };
@@ -294,7 +294,7 @@ export async function saveServiceArea(id: string, payload: unknown) {
   const { me, b } = await load(id);
   const { serviceArea, errors } = cleanServiceArea(payload, INDIAN_STATES);
   if (Object.keys(errors).length) return { errors };
-  await save(id, me, { ...b.d, serviceArea }, {}, "business.service_area");
+  await save(id, me, b.data, { ...b.d, serviceArea }, {}, "business.service_area");
   revalidatePath("/dashboard");
   revalidatePath("/profile/completion");
   return { ok: true as const, serviceArea };

@@ -6,6 +6,6 @@ import { sendEmail } from "./send";
 import { recipientsFor, type AlertGroup } from "./alert-recipients";
 export { recipientsFor };
 
-export function adminAlert(group: AlertGroup, what: string, detail: string, path: string, entity: string) {
-  for (const email of recipientsFor(group)) sendEmail("adminAlert", { email }, { what, detail, path }, { entity: `${group}:${entity}` });
+export async function adminAlert(group: AlertGroup, what: string, detail: string, path: string, entity: string) {
+  for (const email of recipientsFor(group)) await sendEmail("adminAlert", { email }, { what, detail, path }, { entity: `${group}:${entity}` });
 }

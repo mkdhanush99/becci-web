@@ -1,0 +1,243 @@
+/* BECCI mobile app. Everything is scoped under .mx so no rule reaches the website. See MOBILE-DESIGN.md. */
+.mx {
+  --mx-navy: #0A2352; --mx-action: #10365C; --mx-inverse: #081A30; --mx-raised: #10243B;
+  --mx-accent: #174A78; --mx-accent-soft: #E6EDF5;
+  --mx-gold: #C6A15B; --mx-gold-deep: #A9874C; --mx-gold-text: #7A5C22;
+  --mx-page: #EDF1F7; --mx-surface: #FFFFFF; --mx-muted: #E0E7F0;
+  --mx-ink: #121826; --mx-ink-2: #4A5568; --mx-ink-3: #5E6878; --mx-on-navy-2: #AAB8C8;
+  --mx-line: #E6ECF2; --mx-line-2: #D9E2EC; --mx-card-edge: #DAE2EC;
+  --mx-ok: #1F6B4A; --mx-ok-bg: #E3F1EA; --mx-warn: #8A6516; --mx-warn-bg: #F6EEDB; --mx-err: #A23B2A; --mx-err-bg: #F7E4E0;
+  --mx-raised-shadow: 0 1px 2px rgba(10, 35, 82, .06), 0 6px 16px -6px rgba(10, 35, 82, .10);
+  --mx-float-shadow: 0 12px 32px rgba(8, 26, 48, .18), 0 0 0 1px rgba(10, 35, 82, .05);
+  --mx-ease: cubic-bezier(.32, .72, 0, 1);
+  --mx-gutter: 20px;
+  font-family: var(--font-onest); color: var(--mx-ink); background: var(--mx-page);
+  font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100dvh; max-width: 480px; margin: 0 auto; position: relative;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.mx:has([data-flow]) { padding-bottom: 0; }
+.mx h1, .mx h2, .mx h3, .mx button, .mx label, .mx input, .mx select, .mx textarea { font-family: var(--font-onest); letter-spacing: normal; }
+.mx a, .mx button, .mx [role="tab"] { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.mx input, .mx select, .mx textarea { font-size: 16px; }
+.mx :focus-visible { outline: 2px solid var(--mx-accent); outline-offset: 2px; border-radius: 8px; }
+
+.mx .serif { font-family: var(--font-serif4); font-weight: 600; letter-spacing: -0.01em; }
+.mx .num { font-variant-numeric: lining-nums; }
+.mx .bare:focus-visible { outline: none; }
+.mx .over { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.mx .gutter { padding-left: var(--mx-gutter); padding-right: var(--mx-gutter); }
+.mx .rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--mx-gutter);
+  padding: 0 var(--mx-gutter) 4px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.mx .rail::-webkit-scrollbar { display: none; }
+.mx .rail > * { scroll-snap-align: start; flex: none; }
+
+/* Press feedback on pointer-down; hover only for precise pointers. */
+.mx .press { transition: transform 120ms ease-out, background-color 120ms ease-out, opacity 120ms; }
+.mx .press:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .mx .press:hover { filter: brightness(.98); } }
+
+/* Top bar: transparent, gains a hairline and blur once the page scrolls. */
+.mx .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 4px; height: 56px;
+  padding: env(safe-area-inset-top) 12px 0 var(--mx-gutter); box-sizing: content-box; background: color-mix(in srgb, var(--mx-page) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+.mx .topbar[data-scrolled="true"] { box-shadow: 0 1px 0 var(--mx-line); }
+.mx .topbar .t-title { font-weight: 600; font-size: 17px; opacity: 0; transform: translateY(4px); transition: opacity 160ms, transform 160ms; }
+.mx .topbar[data-scrolled="true"] .t-title { opacity: 1; transform: none; }
+.mx .iconbtn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; color: var(--mx-ink); position: relative; }
+.mx .iconbtn:active { background: rgba(10, 35, 82, .06); }
+.mx .badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--mx-gold); color: var(--mx-inverse); font-size: 11px; line-height: 18px; font-weight: 600; text-align: center; box-shadow: 0 0 0 2px var(--mx-page); }
+
+/* Bottom tab bar: a solid, full-width bar with its own surface and a hairline, so it never floats over content.
+   Active tab: navy label and a soft-blue indicator behind the icon (one pattern on iOS and Android). */
+.mx .dock { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: 0; width: min(480px, 100vw);
+  height: calc(64px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom); box-sizing: border-box;
+  display: flex; align-items: stretch; background: rgba(255, 255, 255, .97);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 -1px 0 var(--mx-line); }
+.mx .dock a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--mx-ink-3); font-size: 12px; line-height: 16px; font-weight: 500; }
+.mx .dock a .ind { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; transition: background-color 200ms var(--mx-ease); }
+.mx .dock a[aria-current="page"] { color: var(--mx-navy); font-weight: 600; }
+.mx .dock a[aria-current="page"] .ind { background: var(--mx-accent-soft); }
+
+/* Compact membership pass (Home): identity in one row; the full card opens in a sheet. */
+.mx .pass-strip { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 14px 16px; border-radius: 20px;
+  overflow: hidden; color: #fff; text-align: left;
+  background: radial-gradient(120% 140% at 100% 0%, #16386E 0%, rgba(22, 56, 110, 0) 60%), linear-gradient(155deg, var(--mx-navy) 0%, var(--mx-inverse) 100%);
+  box-shadow: 0 12px 28px -14px rgba(8, 26, 48, .6), inset 0 0 0 1px rgba(198, 161, 91, .35); }
+.mx .pass-strip::after { content: none; }
+
+/* Status pill (deadlines, states). */
+.mx .mx-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.mx .mx-pill-err { background: var(--mx-err-bg); color: var(--mx-err); }
+.mx .mx-pill-warn { background: var(--mx-warn-bg); color: var(--mx-warn); }
+.mx .mx-pill-info { background: var(--mx-accent-soft); color: var(--mx-accent); }
+.mx .mx-pill-ok { background: var(--mx-ok-bg); color: var(--mx-ok); }
+.mx .mx-pill-muted { background: var(--mx-muted); color: var(--mx-ink-2); }
+
+/* Raised card. */
+.mx .mx-card { background: var(--mx-surface); border-radius: 20px; box-shadow: 0 0 0 1px var(--mx-card-edge), var(--mx-raised-shadow); }
+.mx .tile-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+.mx .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mx .sec-h h2 { font-size: 20px; line-height: 28px; font-weight: 600; }
+.mx .sec-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--mx-accent); }
+
+/* Membership pass. */
+.mx .pass { position: relative; display: block; width: 100%; aspect-ratio: 1.586; border-radius: 24px; overflow: hidden; color: #fff; text-align: left;
+  background: radial-gradient(120% 90% at 100% 0%, #16386E 0%, rgba(22, 56, 110, 0) 55%), linear-gradient(155deg, var(--mx-navy) 0%, var(--mx-inverse) 100%);
+  box-shadow: 0 18px 40px -12px rgba(8, 26, 48, .55), inset 0 0 0 1px rgba(198, 161, 91, .35); container-type: inline-size; }
+.mx .pass::before { content: ""; position: absolute; right: -18%; top: -38%; width: 78%; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid rgba(198, 161, 91, .22); box-shadow: 0 0 0 28px rgba(255, 255, 255, .015), 0 0 0 29px rgba(198, 161, 91, .12); }
+.mx .pass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .10) 50%, transparent 65%);
+  transform: translateX(-100%); animation: mx-sheen 1.6s 500ms var(--mx-ease) 1 both; pointer-events: none; }
+@keyframes mx-sheen { to { transform: translateX(100%); } }
+.mx .rise { animation: mx-rise 520ms var(--mx-ease) both; }
+@keyframes mx-rise { from { opacity: 0; transform: translateY(16px) scale(.985); } }
+
+/* Navy stage (Biz Connect, Home chapter band). */
+.mx .stage { position: relative; overflow: hidden; color: #fff;
+  background: var(--mx-navy); }
+
+/* Grouped list. */
+.mx .group { background: var(--mx-surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--mx-card-edge), var(--mx-raised-shadow); overflow: hidden; }
+.mx .group > * + * { border-top: 1px solid var(--mx-line); }
+.mx .row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 16px; }
+
+/* Chips and segmented control. */
+.mx .chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; white-space: nowrap;
+  font-size: 14px; font-weight: 500; color: var(--mx-ink); background: var(--mx-surface); box-shadow: inset 0 0 0 1px var(--mx-line-2); }
+.mx .chip[aria-pressed="true"], .mx .chip[aria-current="true"] { background: var(--mx-navy); color: #fff; box-shadow: none; }
+.mx .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 14px; background: var(--mx-muted); }
+.mx .seg a, .mx .seg button { height: 40px; display: grid; place-items: center; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--mx-ink-2); }
+.mx .seg [aria-current="page"], .mx .seg [aria-selected="true"], .mx .seg [aria-checked="true"] { background: var(--mx-surface); color: var(--mx-ink); box-shadow: 0 1px 3px rgba(8, 26, 48, .12); }
+
+/* Buttons. */
+.mx .mx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 16px;
+  font-size: 16px; font-weight: 600; white-space: nowrap; }
+.mx .mx-btn-primary { background: var(--mx-action); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 6px 16px -6px rgba(16, 54, 92, .6); }
+.mx .mx-btn-primary:active { background: var(--mx-inverse); }
+.mx .mx-btn-primary:disabled { background: #9AA8B8; box-shadow: none; }
+.mx .mx-btn-soft { background: var(--mx-accent-soft); color: var(--mx-navy); }
+.mx .mx-btn-ghost { background: transparent; color: var(--mx-navy); box-shadow: inset 0 0 0 1px var(--mx-line-2); }
+.mx .mx-btn-gold { background: var(--mx-gold); color: var(--mx-inverse); }
+
+/* Bottom sheet on a native dialog. */
+.mx-sheet { margin: auto auto 0; width: 100%; max-width: 480px; max-height: 92dvh; padding: 0; border: 0; border-radius: 24px 24px 0 0;
+  background: #fff; color: #121826; font-family: var(--font-onest); box-shadow: 0 -12px 40px rgba(8, 26, 48, .2); overscroll-behavior: contain; }
+.mx-sheet::backdrop { background: rgba(8, 26, 48, .45); }
+.mx-sheet[open] { animation: mx-sheet-in 300ms var(--mx-ease); }
+.mx-sheet[open]::backdrop { animation: mx-fade 200ms ease-out; }
+@keyframes mx-sheet-in { from { transform: translateY(100%); } }
+@keyframes mx-fade { from { opacity: 0; } }
+.mx-sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: #D9E2EC; margin: 8px auto 0; }
+
+/* Invoice flow. */
+.mx .paper { background: #fff; border-radius: 12px; box-shadow: 0 1px 1px rgba(8, 26, 48, .04), 0 12px 30px -10px rgba(8, 26, 48, .25); color: #121826; }
+.mx .flash { animation: mx-flash 900ms ease-out; }
+@keyframes mx-flash { from { background-color: rgba(198, 161, 91, .28); } }
+.mx .step-in-next { animation: mx-step-next 260ms var(--mx-ease); }
+.mx .step-in-back { animation: mx-step-back 260ms var(--mx-ease); }
+@keyframes mx-step-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes mx-step-back { from { opacity: 0; transform: translateX(-24px); } }
+.mx .mx-field { display: flex; flex-direction: column; gap: 6px; }
+.mx .mx-field > span { font-size: 14px; font-weight: 500; color: var(--mx-ink-2); }
+.mx .input { height: 52px; border-radius: 12px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--mx-line-2); border: 0; outline: none; color: var(--mx-ink); width: 100%; box-sizing: border-box; }
+.mx .input:focus { box-shadow: inset 0 0 0 2px var(--mx-accent); }
+.mx .input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--mx-err); }
+.mx .err { font-size: 14px; color: var(--mx-err); }
+.mx .check-pop { animation: mx-pop 520ms var(--mx-ease) both; }
+@keyframes mx-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mx .pass-strip::after { display: none; }
+  .mx *, .mx *::before, .mx *::after, .mx-sheet, .mx-sheet::backdrop { animation: none !important; transition: none !important; }
+  .mx .press:active { transform: none; }
+}
+
+/* Headings inherit their container's ink inside the app (the website's global h1–h3 navy stays on the website). */
+.mx :is(h1, h2, h3) { font-family: inherit; color: inherit; font-weight: 600; letter-spacing: normal; }
+.mx :is(h1, h2, h3).serif { font-family: var(--font-serif4); letter-spacing: -0.01em; }
+.mx h1.serif, .mx h2.serif:not(.stage *) { color: var(--mx-navy); }
+.mx .stage :is(h1, h2, h3) { color: #fff; }
+
+/* ---------- Revision 3: brand depth ---------- */
+
+/* Navy brand band: flat BECCI navy (#0A2352, the logo colour) under the top bar to the top edge.
+   The cream content sheet then rises over it with rounded corners (two layers of depth). */
+.mx .band { position: relative; overflow: hidden; color: #fff; margin-top: calc(-56px - env(safe-area-inset-top));
+  padding: calc(56px + env(safe-area-inset-top) + 4px) var(--mx-gutter) 52px; background: var(--mx-navy); }
+.mx .band > * { position: relative; }
+.mx .band :is(h1, h2).serif { color: #fff; }
+.mx .rise-sheet { position: relative; z-index: 1; margin-top: -28px; padding-top: 24px; border-radius: 28px 28px 0 0; background: var(--mx-page); }
+
+/* Top bar over the band: transparent with white logo and icons until the page scrolls. */
+.mx .topbar .logo-dark { display: none; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .logo-light { display: none; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .logo-dark { display: block; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .iconbtn { color: #fff; }
+.mx .topbar[data-tone="dark"]:not([data-scrolled="true"]) .badge { box-shadow: 0 0 0 2px var(--mx-navy); }
+.mx .topbar[data-tone="dark"] { transition: background-color 200ms ease-out; }
+
+/* Glass strip: the membership strip when it sits on the band. */
+.mx .band .pass-strip { background: #12305E; box-shadow: inset 0 0 0 1px rgba(198, 161, 91, .45); }
+.mx .mx-pill-glass { background: #12305E; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+
+/* Serif section titles: the brand voice in every section. */
+.mx .sec-h h2 { font-family: var(--font-serif4); font-weight: 600; font-size: 22px; line-height: 28px; color: var(--mx-navy); letter-spacing: -0.01em; }
+
+/* Tinted icon wells. */
+.mx .well-gold { background: #F6EEDB; color: #7A5C22; }
+.mx .well-blue { background: #DCE8F7; color: #174A78; }
+.mx .well-sand { background: #ECEEF2; color: #0A2352; }
+.mx .well-navy { background: var(--mx-navy); color: var(--mx-gold); }
+
+/* Opportunity ticket: a perforated tear line with notches cut from both edges (signature element). */
+.mx .ticket { position: relative; overflow: hidden; }
+.mx .ticket .perf { position: relative; margin: 0 -16px; border-top: 2px dashed #E3E7EC; }
+.mx .ticket .perf::before, .mx .ticket .perf::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--mx-page); box-shadow: inset 0 1px 2px rgba(8, 26, 48, .08); }
+.mx .ticket .perf::before { left: -9px; }
+.mx .ticket .perf::after { right: -9px; }
+.mx .ticket .urgency { position: absolute; left: 0; top: 16px; width: 4px; height: 28px; border-radius: 0 4px 4px 0; }
+
+/* Entrance: sections rise in sequence once; reduced motion turns this off below. */
+.mx .stagger > * { animation: mx-rise 560ms var(--mx-ease) both; }
+.mx .stagger > *:nth-child(2) { animation-delay: 60ms; }
+.mx .stagger > *:nth-child(3) { animation-delay: 120ms; }
+.mx .stagger > *:nth-child(4) { animation-delay: 180ms; }
+.mx .stagger > *:nth-child(5) { animation-delay: 240ms; }
+.mx .stagger > *:nth-child(n+6) { animation-delay: 300ms; }
+.mx .dock a[aria-current="page"] .ind { animation: mx-ind 260ms var(--mx-ease); }
+@keyframes mx-ind { from { transform: scaleX(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mx .stagger > *, .mx .dock .ind { animation: none !important; } }
+.mx .dock a { position: relative; } /* anchors the tap-pending line */
+
+/* ---------- Inner pages ---------- */
+.mx .mx-btn-danger { background: var(--mx-err); color: #fff; }
+.mx .mx-btn-danger:disabled { background: #C9A39C; }
+.mx .mx-btn-sm { height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; }
+.mx .note { border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 22px; }
+.mx .note-ok { background: var(--mx-ok-bg); color: var(--mx-ok); }
+.mx .note-warn { background: var(--mx-warn-bg); color: #6B4E10; }
+.mx .note-err { background: var(--mx-err-bg); color: var(--mx-err); }
+.mx .note-info { background: var(--mx-accent-soft); color: var(--mx-navy); }
+.mx .note b { font-weight: 600; }
+.mx .toast { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 40px);
+  padding: 12px 18px; border-radius: 14px; background: var(--mx-inverse); color: #fff; font-size: 15px; box-shadow: var(--mx-float-shadow); animation: mx-fade 200ms ease-out; }
+.mx textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height: 22px; resize: vertical; }
+.mx select.input { appearance: auto; }
+
+/* ---------- Revision 4: one header system, shorter screens ---------- */
+/* Inner screens open with the same navy head as the tabs, a little shorter. */
+.mx .band-inner { padding-bottom: 44px; }
+/* Long documents fold away behind one row; open to read the whole invoice or quotation. */
+.mx .fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer;
+  border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--mx-card-edge); font-weight: 600; }
+.mx .fold > summary::-webkit-details-marker { display: none; }
+.mx .fold > summary .chev { margin-left: auto; transition: transform 160ms ease-out; color: #5E6878; }
+.mx .fold[open] > summary .chev { transform: rotate(180deg); }
+.mx .fold[open] > summary { border-radius: 18px 18px 0 0; }
+@media (prefers-reduced-motion: reduce) { .mx .fold > summary .chev { transition: none; } }

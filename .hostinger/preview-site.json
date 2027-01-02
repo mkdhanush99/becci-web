@@ -1,10 +1,16 @@
 {
-  "domain": "member.becci.in",
-  "aliases": ["admin.becci.in"],
+  "domain": "preview.becci.in",
+  "aliases": [],
   "username": "u292126229",
   "type": "nodejs",
   "branch": "integration/antigravity",
-  "build": { "node_version": 22, "app_type": "next", "output_directory": ".next", "build_script": "build", "source": "archive app.zip (git archive HEAD)" },
-  "persistent_data": "/home/u292126229/becci-data (SQLite becci.db + uploads) — outside the site folder",
-  "mode": "staging preview: APP_ENV=staging, ALLOW_TEST_OTP=true. Set OTP_SECRET and DATA_ENCRYPTION_KEY in hPanel."
+  "build": {
+    "node_version": 22,
+    "app_type": "next",
+    "output_directory": ".next",
+    "build_script": "build",
+    "source": "archive app.zip (git archive HEAD)"
+  },
+  "persistent_data": "/home/u292126229/becci-data-staging (its own SQLite db + uploads). Never the live becci-data folder.",
+  "mode": "staging preview: APP_ENV=staging, ALLOW_TEST_OTP=true, NEXT_PUBLIC_SITE_URL=https://preview.becci.in. Test codes are refused in code on member/admin.becci.in and on /becci-data/."
 }

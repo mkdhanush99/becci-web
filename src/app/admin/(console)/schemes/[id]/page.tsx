@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { STATES } from "@/lib/org";
 import { deleteScheme, saveScheme } from "../actions";
 import { day } from "@/lib/format";
@@ -18,6 +19,7 @@ function Radio({ label, name, value, opts }: { label: string; name: string; valu
 }
 
 export default async function EditScheme({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
+  await requireAdmin("operations", "see");
   const { id: raw } = await params;
   const { err } = await searchParams;
   const id = raw === "new" ? 0 : Number(raw);

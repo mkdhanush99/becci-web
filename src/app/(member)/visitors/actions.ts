@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { db } from "@/lib/db";
 import { audit, requireMember } from "@/lib/auth";
 import { createInvitation, deliver } from "@/lib/invitations";
@@ -21,7 +22,7 @@ export async function inviteVisitor(payload: { name: string; mobile: string; ema
     const bdp = parsed.bdp ?? {};
     const vNotes = (bdp.visitorNotes && typeof bdp.visitorNotes === "object" ? bdp.visitorNotes : {}) as Record<string, { note: string; followUpDate: string }>;
     vNotes[String(r.id)] = { note: clean(payload.note, 300), followUpDate: vNotes[String(r.id)]?.followUpDate ?? "" };
-    await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, visitorNotes: vNotes } }) } });
+    await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, visitorNotes: vNotes } });
   }
   revalidatePath("/visitors");
   revalidatePath("/admin/visitors");
@@ -46,7 +47,7 @@ export async function saveVisitorFollowUp(invId: number, payload: { note: string
   const vNotes = (bdp.visitorNotes && typeof bdp.visitorNotes === "object" ? bdp.visitorNotes : {}) as Record<string, { note: string; followUpDate: string }>;
   vNotes[String(invId)] = { note: clean(payload.note, 300), followUpDate: clean(payload.followUpDate, 20) };
 
-  await db.member.update({ where: { id: me.id }, data: { data: JSON.stringify({ ...parsed, bdp: { ...bdp, visitorNotes: vNotes } }) } });
+  await saveMemberData(me.id, me.data, { ...parsed, bdp: { ...bdp, visitorNotes: vNotes } });
   await audit(me.id, "visitor.followup", `invitation ${invId}`);
   revalidatePath("/visitors");
   return { ok: true as const };

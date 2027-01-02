@@ -29,3 +29,18 @@ export function ErrorReporter() {
   }, []);
   return null;
 }
+
+// After a new deploy, a tab opened earlier can ask for files that no longer exist
+// (old page code, old form actions). A full reload picks up the new version; do it
+// automatically once per minute per tab so a real error cannot cause a reload loop.
+const STALE = /ChunkLoadError|Loading chunk|Loading CSS chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to find Server Action|unexpected response was received from the server/i;
+export function recoverFromStaleBuild(error: Error & { digest?: string }): boolean {
+  if (typeof window === "undefined" || !STALE.test(`${error?.name ?? ""} ${error?.message ?? ""}`)) return false;
+  try {
+    const last = Number(sessionStorage.getItem("becci_stale_reload") || 0);
+    if (Date.now() - last < 60_000) return false;
+    sessionStorage.setItem("becci_stale_reload", String(Date.now()));
+  } catch { /* storage blocked: still reload once */ }
+  window.location.reload();
+  return true;
+}

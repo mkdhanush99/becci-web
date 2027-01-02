@@ -4,6 +4,7 @@ import { audit, requireAdmin } from "@/lib/auth";
 import { notify, people } from "@/lib/people";
 import { KINDS } from "@/lib/market";
 import { parseRfqMeta } from "@/lib/marketplace";
+import { decideAd } from "@/lib/market-ad";
 import { AdminHeader } from "@/design/admin-shell";
 import { Pager, TD, TR, Table } from "@/design/admin-list";
 import { Button, EmptyState, KpiRow, StatusPill, inputClass } from "@/design/ui";
@@ -45,12 +46,21 @@ async function dismissReport(postId: number, itemId: string) {
   revalidatePath("/admin/marketplace");
 }
 
+async function decidePromo(id: string, approve: boolean, fd: FormData) {
+  "use server";
+  const admin = await requireAdmin();
+  await decideAd(admin.id, id, approve, String(fd.get("note") || ""));
+  revalidatePath("/admin/marketplace");
+  revalidatePath("/marketplace");
+}
+
 const PER = 25;
 
 export default async function AdminMarket({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireAdmin("operations", "see");
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const catWhere = { visibility: { in: ["public", "members"] } };
+  const promos = await db.marketAd.findMany({ where: { status: "pending" }, orderBy: { updatedAt: "asc" }, take: 50 });
   const [queue, catTotal, featuredTotal, catItems, reports, enquiries] = await Promise.all([
     db.listing.findMany({ where: { OR: [{ status: "pending" }, { status: "approved", modNote: { not: "" } }] }, orderBy: { createdAt: "asc" } }),
     db.catalogueItem.count({ where: catWhere }),
@@ -62,7 +72,7 @@ export default async function AdminMarket({ searchParams }: { searchParams: Prom
   const pages = Math.max(1, Math.ceil(catTotal / PER));
   const businesses = await db.business.findMany({ where: { id: { in: [...new Set(catItems.map((c) => c.businessId))] } }, select: { id: true, name: true } });
   const bizName = new Map(businesses.map((b) => [b.id, b.name]));
-  const who = await people([...queue.map((l) => l.memberId), ...enquiries.map((e) => e.memberId)]);
+  const who = await people([...promos.map((l) => l.memberId), ...queue.map((l) => l.memberId), ...enquiries.map((e) => e.memberId)]);
   const openReports = reports.filter((r) => r.body.startsWith("REPORTED:"));
   const hiddenCount = reports.filter((r) => r.body.startsWith("HIDDEN:")).length;
   const vis = (v: string) => (v === "members" ? "BECCI members" : "Public");
@@ -76,6 +86,31 @@ export default async function AdminMarket({ searchParams }: { searchParams: Prom
         { label: "Public catalogue items", value: catTotal, href: "#catalogue", note: `${featuredTotal} featured` },
         { label: "Enquiries and RFQs", value: enquiries.length, href: "#enquiries", note: "latest 20" },
       ]} />
+
+      <section id="promotions" className="mt-10 scroll-mt-6" data-admin-promos>
+        <h2 className="t-h3 text-text-primary">Member promotions waiting for approval</h2>
+        <p className="t-body-s mt-1 text-text-secondary">The complimentary listing for Associate and Biz Connect members.</p>
+        {!promos.length ? <p className="t-body-s mt-2 text-text-secondary">None waiting.</p> : (
+          <ul className="mt-3 divide-y divide-border-subtle rounded-ds-md border border-border-default bg-bg-surface">
+            {promos.map((a) => (
+              <li key={a.id} className="px-5 py-4" data-promo-row={a.id}>
+                <form className="flex flex-col gap-3">
+                  <div>
+                    <h3 className="t-h4 text-text-primary">{a.title}</h3>
+                    <p className="t-body-s text-text-secondary">{who[a.memberId]?.name ?? "Member"}</p>
+                    <p className="t-body-s mt-2 whitespace-pre-line text-text-primary">{a.description}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input name="note" aria-label="Note to member" placeholder="Note to member" className={`${inputClass(false)} max-w-md`} />
+                    <Button formAction={decidePromo.bind(null, a.id, true)}>Approve</Button>
+                    <Button variant="secondary" formAction={decidePromo.bind(null, a.id, false)}>Ask for changes</Button>
+                  </div>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section id="pending" className="mt-10 scroll-mt-6">
         <h2 className="t-h3 text-text-primary">Pending listing approvals</h2>

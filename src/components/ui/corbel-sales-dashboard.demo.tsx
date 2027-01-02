@@ -31,7 +31,7 @@ export default function Demo(props: Partial<typeof settings> = {}) {
   const dark = usePageDark();
   const palette = PALETTES.find((p) => p === s.palette) ?? "becci";
   return (
-    <div className="min-h-screen w-full">
+    <div className="min-h-dvh w-full">
       <CorbelDashboard storeName={s.storeName} ownerName={s.ownerName} palette={palette} theme={dark ? "dark" : "light"} />
     </div>
   );

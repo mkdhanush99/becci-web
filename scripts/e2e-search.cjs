@@ -62,28 +62,30 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // Grouped navigation: sections present, filter narrows, Events active on the calendar tab only.
   await p.goto(`${B}/dashboard`);
   const nav = p.getByRole('navigation', { name: 'Member' }).first();
-  for (const s of ['Workspace', 'Grow your business', 'Manage your business', 'Your BECCI identity', 'Community'])
+  for (const s of ['Inbox', 'Grow', 'My business', 'My BECCI', 'Community'])
     await nav.getByRole('button', { name: s }).waitFor();
   await p.getByRole('searchbox', { name: 'Find a section in the menu' }).fill('invo');
   ok(await nav.getByRole('link').count() === 1, 'nav filter did not narrow to Invoices');
   await p.getByRole('searchbox', { name: 'Find a section in the menu' }).fill('');
+  // Events is the Meetings page's calendar tab: "Meetings & events" stays the active item on both.
   await p.goto(`${B}/meetings?tab=calendar`);
-  ok(await nav.getByRole('link', { name: 'Events', exact: true }).getAttribute('aria-current') === 'page', 'Events not active on calendar');
-  ok(await nav.getByRole('link', { name: 'Meetings', exact: true }).getAttribute('aria-current') !== 'page', 'Meetings wrongly active');
+  ok(await nav.getByRole('link', { name: 'Meetings & events', exact: true }).getAttribute('aria-current') === 'page', 'Meetings & events not active on calendar');
   await p.goto(`${B}/meetings`);
-  ok(await nav.getByRole('link', { name: 'Meetings', exact: true }).getAttribute('aria-current') === 'page', 'Meetings not active');
-  await p.goto(`${B}/profile/card`);
-  ok(await nav.getByRole('link', { name: 'My Membership', exact: true }).getAttribute('aria-current') === 'page', 'My Membership not active');
-  ok(await nav.getByRole('link', { name: 'My Profile', exact: true }).getAttribute('aria-current') !== 'page', 'My Profile wrongly active');
+  ok(await nav.getByRole('link', { name: 'Meetings & events', exact: true }).getAttribute('aria-current') === 'page', 'Meetings & events not active');
+  // Profile and Membership are tabs of one page; card and completion sub-pages sit under it too.
+  for (const u of ['/profile/card', '/profile?tab=profile', '/profile/completion'])
+  { await p.goto(`${B}${u}`); ok(await nav.getByRole('link', { name: 'Profile & membership', exact: true }).getAttribute('aria-current') === 'page', `Profile & membership not active on ${u}`); }
+  await p.goto(`${B}/profile?tab=account`);
+  ok(await nav.getByRole('link', { name: 'Settings', exact: true }).getAttribute('aria-current') === 'page', 'Settings not active on Account & privacy');
 
   // Collapse preference is remembered across reloads.
   await p.goto(`${B}/dashboard`);
-  await nav.getByRole('button', { name: 'Community' }).click();
-  ok(await nav.getByRole('link', { name: 'Chapters' }).count() === 0, 'group did not collapse');
+  await nav.getByRole('button', { name: 'Inbox' }).click();
+  ok(await nav.getByRole('link', { name: 'Enquiries' }).count() === 0, 'group did not collapse');
   await p.reload();
-  await nav.getByRole('button', { name: 'Community' }).waitFor();
-  ok(await nav.getByRole('link', { name: 'Chapters' }).count() === 0, 'collapse not remembered');
-  await nav.getByRole('button', { name: 'Community' }).click();
+  await nav.getByRole('button', { name: 'Inbox' }).waitFor();
+  ok(await nav.getByRole('link', { name: 'Enquiries' }).count() === 0, 'collapse not remembered');
+  await nav.getByRole('button', { name: 'Inbox' }).click();
   ok(!(await p.evaluate(() => Object.keys(localStorage).join(' '))).match(/token|otp|session/i), 'sensitive key in localStorage');
   await ctx.close();
 
@@ -91,7 +93,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }); const m = await c2.newPage();
   await signIn(m, '9876500011');
   const r5 = await api(m, 'INV'); ok(!r5.hits.some(h => h.group === 'invoices'), 'invoices shown to member without invoicing');
-  await m.getByRole('button', { name: 'Search' }).click();
+  await m.getByRole('button', { name: 'Search', exact: true }).click();
   const d2 = m.getByRole('dialog', { name: 'Search the member portal' }); await d2.waitFor();
   await d2.getByRole('combobox').fill(term); await d2.getByRole('listbox').waitFor();
   await m.screenshot({ path: `${out}/search-mobile.png` });

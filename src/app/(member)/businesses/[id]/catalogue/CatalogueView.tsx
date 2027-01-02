@@ -31,6 +31,7 @@ export function CatalogueView({ bizId, bizName, tab, rows, groups }: { bizId: st
   const idx = menu ? list.findIndex((r) => r.id === menu.id) : -1;
   const thumb = (r: Row) => (
     <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-ds-md bg-bg-muted text-text-tertiary">
+      {/* eslint-disable-next-line @next/next/no-img-element -- private member media (/api/media checks the session); the image optimiser fetches without the member's cookie */}
       {r.photo ? <img src={`/api/media/${r.photo}`} alt="" className="size-full object-cover" /> : <Icon name={r.kind === "product" ? "image" : "briefcase"} size={20} />}
     </span>
   );
@@ -44,11 +45,10 @@ export function CatalogueView({ bizId, bizName, tab, rows, groups }: { bizId: st
   const visMenu = (r: Row) => <VisibilityMenu key={`${r.id}-${r.visibility}`} value={r.visibility} allowed={ALLOWED} onChange={(v) => run(() => setItemVisibility(bizId, r.id, v as ItemVis))} />;
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-10 pt-6 lg:px-12 lg:pt-8">
+    <main className="flex flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-1.5">
           <Link href={`/businesses/${bizId}/identity`} className="t-label-s flex items-center gap-1 text-text-tertiary hover:text-text-accent lg:hidden"><Icon name="chevron-left" size={16} />{bizName}</Link>
-          <p className="t-label-s hidden text-text-tertiary lg:block">Businesses / {bizName} / Catalogue</p>
           <h1 className="page-title">Catalogue</h1>
           <p className="t-body-m max-w-[640px] text-text-secondary">Products and services shown on your Passport. Each item can carry an enquiry button.</p>
         </div>

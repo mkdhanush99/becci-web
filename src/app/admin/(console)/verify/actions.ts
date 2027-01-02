@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
 import { runVerification, type Verified, type VerifyKind } from "@/lib/verify";
@@ -19,7 +20,7 @@ export async function checkVerification(kind: VerifyKind, _: VerifyState, fd: Fo
     if (m) {
       const d = JSON.parse(m.data);
       d.verifications = { ...(d.verifications ?? {}), [kind]: { value, title: r.result.title, status: r.result.status, at: r.at!.toISOString(), by: admin.id } };
-      await db.member.update({ where: { id: memberId }, data: { data: JSON.stringify(d) } });
+      await saveMemberData(memberId, m.data, d);
       revalidatePath(`/admin/m/${memberId}`);
     }
   }

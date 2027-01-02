@@ -4,6 +4,7 @@ import "server-only";
 import { db } from "./db";
 import { registrationId, roleTitle, type RoleKey } from "./bdp";
 import { PROFILE_SCHEMAS, profileQueue } from "./profiles";
+import { schemaFor } from "./visibility";
 import type { Tone } from "@/design/ui";
 
 type M = { id: string; name: string; status: string; tempNo: number | null; submittedAt: Date | null; createdAt: Date; data: string };
@@ -12,7 +13,7 @@ export function membershipLabel(status: string): { label: string; tone: Tone } {
   if (status === "TEMPORARY") return { label: "Membership not applied", tone: "neutral" };
   if (["SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"].includes(status)) return { label: "Pending BECCI approval", tone: "warning" };
   if (["CLARIFICATION", "DOCS_REQUIRED"].includes(status)) return { label: "Action needed", tone: "error" };
-  if (status === "APPROVED") return { label: "Approved — choose a category", tone: "info" };
+  if (status === "APPROVED") return { label: "Approved — pay to activate", tone: "info" };
   if (status === "ACTIVE") return { label: "Active member", tone: "success" };
   if (status === "REJECTED") return { label: "Not approved", tone: "error" };
   if (status === "HOLD") return { label: "Suspended", tone: "error" };
@@ -24,7 +25,8 @@ export type RoleProgress = { role: RoleKey; title: string; primary: boolean; pct
 
 export type BizSummary = { id: string; name: string; pct: number; core: boolean; catalogue?: number; website?: boolean; photos?: number; hours?: boolean; locations?: boolean } | null;
 
-export function memberView(m: M, biz: BizSummary = null) {
+/** `off`: switched-off steps/questions (System configuration) do not count towards completion. */
+export function memberView(m: M, biz: BizSummary = null, off: ReadonlySet<string> = new Set()) {
   const data = JSON.parse(m.data || "{}");
   const reg = data.reg ?? {};
   const bdp = data.bdp ?? {};
@@ -33,7 +35,7 @@ export function memberView(m: M, biz: BizSummary = null) {
   const profiles = (bdp.profiles ?? {}) as Record<string, { done?: string[] }>;
   const queue = profileQueue(roles, primary);
   const roleProgress: RoleProgress[] = [primary, ...roles.filter((r) => r !== primary)].filter(Boolean).map((r) => {
-    const schema = PROFILE_SCHEMAS[r as RoleKey];
+    const schema = PROFILE_SCHEMAS[r as RoleKey] ? schemaFor(r, off) : undefined;
     const steps = schema?.steps ?? [];
     const done = steps.filter((s) => profiles[r]?.done?.includes(s.key)).length;
     const nextIdx = steps.findIndex((s) => !profiles[r]?.done?.includes(s.key));
@@ -92,15 +94,16 @@ export function completionSections(roles: string[], rp: RoleProgress[], register
 }
 
 export async function recentActivity(memberId: string) {
-  const [notes, sessions] = await Promise.all([
-    db.notification.findMany({ where: { memberId }, orderBy: { createdAt: "desc" }, take: 5 }),
-    db.session.findMany({ where: { memberId }, orderBy: { createdAt: "desc" }, take: 3 }),
-  ]);
-  const device = (ua: string) => /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "a browser";
-  return [
-    ...notes.map((n) => ({ at: n.createdAt, text: n.title, unread: !n.readAt })),
-    ...sessions.slice(1).map((s) => ({ at: s.createdAt, text: `Signed in on ${device(s.device)}`, unread: false })),
-  ].sort((a, b) => +b.at - +a.at).slice(0, 4);
+  // Notifications only: sign-ins live in Settings › Security, not in a business feed.
+  const notes = await db.notification.findMany({ where: { memberId }, orderBy: { createdAt: "desc" }, take: 12 });
+  const out: { at: Date; text: string; unread: boolean; href?: string; n: number }[] = [];
+  for (const n of notes) {
+    const prev = out[out.length - 1];
+    // Collapse back-to-back repeats of the same update.
+    if (prev && prev.text === n.title) { prev.n += 1; prev.unread ||= !n.readAt; continue; }
+    out.push({ at: n.createdAt, text: n.title, unread: !n.readAt, href: n.link && n.link.startsWith("/") && !n.link.startsWith("//") ? n.link : undefined, n: 1 });
+  }
+  return out.slice(0, 4);
 }
 
 export function ago(d: Date) {

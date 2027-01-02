@@ -1,7 +1,8 @@
 // Business details for invoices: name, GSTIN, address, logo and colour, numbering, payment details, default terms.
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
-import { canInvoice, getProfile } from "@/lib/invoices";
+import { getProfile } from "@/lib/invoices";
+import { invoicingOpen } from "@/lib/invoicing-access";
 import { InvoicesFrame, NoAccess } from "../parts";
 import { ProfileForm } from "./ProfileForm";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Business details · Invoices" };
 
 export default async function InvoiceSettings() {
   const m = await requireMember();
-  if (!canInvoice(m)) return <NoAccess />;
+  if (!(await invoicingOpen(m))) return <NoAccess />;
   const p = await getProfile(m);
   const { saved, logoOk, ...values } = p;
   return (

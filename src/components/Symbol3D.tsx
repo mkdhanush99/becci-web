@@ -71,6 +71,7 @@ export default function Symbol3D({ className = "", dark = false }: { className?:
 
   return (
     <div ref={ref} className={`relative [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:size-full ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo: a vector file, nothing for the image optimiser to resize */}
       {!live && <img src={dark ? "/logo-white.svg" : "/logo-symbol.svg"} alt="" className="absolute inset-0 m-auto max-h-[45%] max-w-[70%] object-contain" />}
     </div>
   );

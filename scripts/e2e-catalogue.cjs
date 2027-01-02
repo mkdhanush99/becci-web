@@ -45,7 +45,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await p.fill('#priceTo', '340');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await p.getByLabel('Add photo').setInputFiles({ name: 'g.png', mimeType: 'image/png', buffer: png }); await drawer().getByAltText('Cover photo').waitFor();
-  await drawer().getByText('Featured on Passport').click(); await shot('H2-drawer');
+  await drawer().getByText('Feature on my Passport').click(); await shot('H2-drawer');
   await drawer().getByRole('button', { name: 'Save' }).click(); await drawer().waitFor({ state: 'detached' });
   await p.getByRole('cell', { name: '₹180 – ₹340' }).waitFor();
 

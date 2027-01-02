@@ -4,6 +4,7 @@ import "server-only";
 // → accepted → after the start time either member marks it as met. Either member can cancel an open or accepted
 // meeting with a reason. Only members with an approved connection can meet; times are entered and shown in IST.
 // Every change is audited and the other member is told by notification and email; a reminder goes the day before.
+import { avatarUrl } from "./avatar";
 import { db } from "./db";
 import { audit } from "./auth";
 import { emailMember } from "./email";
@@ -37,11 +38,11 @@ export async function peersFor(meId: string) {
   const ids = await connectedIds(meId);
   if (!ids.length) return [];
   const [members, biz] = await Promise.all([
-    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.member.findMany({ where: { id: { in: ids }, status: { in: LIVE } }, select: { id: true, name: true, data: true }, orderBy: { name: "asc" } }),
     db.business.findMany({ where: { memberId: { in: ids }, archivedAt: null, primary: true }, select: { memberId: true, name: true } }),
   ]);
   const b = new Map(biz.map((x) => [x.memberId, x.name]));
-  return members.map((m) => ({ id: m.id, name: m.name, business: b.get(m.id) ?? "" }));
+  return members.map((m) => ({ id: m.id, name: m.name, business: b.get(m.id) ?? "", photo: avatarUrl(m.id, m.data) }));
 }
 
 function parseWhen(date: string, time: string, minutes: number, now = new Date()): { at: Date } | Fail {
@@ -90,7 +91,7 @@ export async function requestMeeting(me: Me, i: MeetingInput): Promise<{ ok: tru
   const ref = `MTG-${year()}-${String(await nextNumber(`meeting-${year()}`)).padStart(6, "0")}`;
   const m = await db.meeting.create({ data: { ref, requesterId: me.id, inviteeId: peer.id, awaitingId: peer.id, topic, agenda: String(i.agenda ?? "").trim().slice(0, 600), mode: place.mode, place: place.place, startsAt: when.at, minutes: Number(i.minutes) } });
   await audit(me.id, "one2one.request", ref, peer.id);
-  emailMember(peer.id, "meeting", { title: topic, when: istWhen(when.at), venue: where(m), change: "invited" }, { entity: `one2one:${ref}:invited` });
+  await emailMember(peer.id, "meeting", { title: topic, when: istWhen(when.at), venue: where(m), change: "invited" }, { entity: `one2one:${ref}:invited` });
   await notify(peer.id, `${me.name} asked to meet`, `${topic} · ${istWhen(when.at)}`, "/meetings");
   return { ok: true, id: m.id, ref };
 }
@@ -112,13 +113,13 @@ export async function respond(me: Me, id: string, answer: "accept" | "decline", 
     if (await clash(me.id, m.startsAt, m.minutes, m.id)) return { error: "You already have an accepted meeting at that time. Propose a new time instead." };
     await db.meeting.update({ where: { id }, data: { status: "accepted", awaitingId: null } });
     await audit(me.id, "one2one.accept", m.ref);
-    emailMember(peerId, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "confirmed" }, { entity: `one2one:${m.ref}:confirmed:${m.proposals}` });
+    await emailMember(peerId, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "confirmed" }, { entity: `one2one:${m.ref}:confirmed:${m.proposals}` });
     await notify(peerId, `${me.name} accepted your meeting`, `${m.topic} · ${istWhen(m.startsAt)}`, "/meetings");
   } else {
     const reason = clean(note, 300);
     await db.meeting.update({ where: { id }, data: { status: "declined", awaitingId: null, note: reason, closedById: me.id } });
     await audit(me.id, "one2one.decline", m.ref);
-    emailMember(peerId, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "declined" }, { entity: `one2one:${m.ref}:declined` });
+    await emailMember(peerId, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "declined" }, { entity: `one2one:${m.ref}:declined` });
     await notify(peerId, `${me.name} declined the meeting`, reason || m.topic, "/meetings");
   }
   return { ok: true };
@@ -139,7 +140,7 @@ export async function propose(me: Me, id: string, i: { date: string; time: strin
   const peerId = other(m, me.id);
   await db.meeting.update({ where: { id }, data: { status: "requested", awaitingId: peerId, startsAt: when.at, minutes: Number(i.minutes), mode: place.mode, place: place.place, proposals: { increment: 1 }, remindedAt: null } });
   await audit(me.id, "one2one.propose", m.ref, when.at.toISOString());
-  emailMember(peerId, "meeting", { title: m.topic, when: istWhen(when.at), venue: where(place), change: "rescheduled" }, { entity: `one2one:${m.ref}:rescheduled:${m.proposals + 1}` });
+  await emailMember(peerId, "meeting", { title: m.topic, when: istWhen(when.at), venue: where(place), change: "rescheduled" }, { entity: `one2one:${m.ref}:rescheduled:${m.proposals + 1}` });
   await notify(peerId, `${me.name} proposed a new time`, `${m.topic} · ${istWhen(when.at)}`, "/meetings");
   return { ok: true };
 }
@@ -153,7 +154,7 @@ export async function cancelMeeting(me: Me, id: string, note: string): Promise<{
   const peerId = other(m, me.id);
   await db.meeting.update({ where: { id }, data: { status: "cancelled", awaitingId: null, note: reason, closedById: me.id } });
   await audit(me.id, "one2one.cancel", m.ref);
-  emailMember(peerId, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "cancelled" }, { entity: `one2one:${m.ref}:cancelled` });
+  await emailMember(peerId, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "cancelled" }, { entity: `one2one:${m.ref}:cancelled` });
   await notify(peerId, `${me.name} cancelled the meeting`, reason || m.topic, "/meetings");
   return { ok: true };
 }
@@ -232,7 +233,7 @@ export async function runMeetingReminders(now = new Date()) {
     .filter((m) => istDay(m.startsAt) === tomorrow);
   for (const m of due) {
     for (const id of [m.requesterId, m.inviteeId]) {
-      emailMember(id, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "reminder" }, { entity: `one2one:${m.ref}:reminder:${m.startsAt.toISOString()}` });
+      await emailMember(id, "meeting", { title: m.topic, when: istWhen(m.startsAt), venue: where(m), change: "reminder" }, { entity: `one2one:${m.ref}:reminder:${m.startsAt.toISOString()}` });
       await notify(id, `Tomorrow: ${m.topic}`, istWhen(m.startsAt), "/meetings");
     }
     await db.meeting.update({ where: { id: m.id }, data: { remindedAt: now } });

@@ -1,7 +1,6 @@
 // Verify (last step), in order: KYB for business owners (Udyam, GSTIN or CIN via IDSPay), community declaration,
 // then Aadhaar via DigiLocker last and optional. Every item can be done later; the membership review continues either way.
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, Button, ButtonLink, Icon, StatusPill } from "@/design/ui";
 import { Checkbox } from "@/design/interactive";
@@ -10,8 +9,11 @@ import { db } from "@/lib/db";
 import { parseBiz } from "@/lib/business";
 import { VERIFIABLE, label } from "@/lib/verification";
 import { currentRegistration } from "../../register/actions";
+import { onboardingDone } from "@/lib/journey";
 import { startOnboardingKyc } from "./actions";
 import { CommunityForm } from "./CommunityForm";
+import { getOff } from "@/lib/visibility-server";
+import { railOff } from "@/lib/visibility";
 
 export const metadata: Metadata = { title: "Verify" };
 export const dynamic = "force-dynamic";
@@ -42,27 +44,32 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
   const r = await currentRegistration();
   if (!r) redirect("/sign-in");
   const sp = await searchParams;
+  const off = await getOff();
+  if (off.has("onb:verify")) redirect("/apply"); // switched off in System configuration
   const reg = r.reg as Record<string, unknown> & { kyc?: { verified?: boolean; at?: string }; communityId?: string; communityName?: string; communityOther?: string; state?: string; docs?: Record<string, string> };
   const roles: string[] = r.bdp.roles ?? [];
   const biz = roles.includes("business");
   const kyc = !!(reg.kyc?.verified || JSON.parse(r.member.data || "{}").kyc?.verified);
   const community = !!reg.communityId;
-  const certificate = !!reg.docs?.community_certificate;
   const businesses = biz ? await db.business.findMany({ where: { memberId: r.member.id, archivedAt: null }, orderBy: [{ primary: "desc" }, { createdAt: "asc" }] }) : [];
   const kybRows = businesses.flatMap((b) => { const d = parseBiz(b.data); return VERIFIABLE.filter((k) => d.regs?.[k]).map((k) => ({ id: `${b.id}:${k}`, biz: b.name, name: label(k), verified: !!d.regs?.[k]?.verified })); });
   const kyb = kybRows.some((x) => x.verified);
   const dlError = sp.dl && DL_ERROR[sp.dl] ? DL_ERROR[sp.dl] : null;
   let n = 0;
+  const railDone = await onboardingDone(r.member);
+  const allDone = community && (!biz || kyb);
 
   return (
-    <div className="bdp bdp-flow min-h-screen">
-      <FlowTopBar phase={7} mobileTitle="Verify" backHref="/presence?from=onboarding" showSave={false} progress={100} />
-      <FlowColumn overline="Last step" title="Verify" lead={biz ? "Your business from its register, your community, and optionally Aadhaar. Do it now or later — your membership review continues either way." : "Your community, and optionally Aadhaar. Do it now or later — your membership review continues either way."}>
+    <div className="bdp bdp-flow min-h-dvh">
+      <FlowTopBar off={railOff(off)} phase={6} mobileTitle="Verify identity" backHref="/onboarding/presence" showSave={false} progress={75} done={railDone} />
+      <FlowColumn overline="Optional" title={biz ? "Verify your identity and business" : "Verify your identity"} lead={biz
+        ? "Optional until you apply for membership or choose to verify. BECCI asks for these to confirm who you are and that your business is registered, so members and partners can trust your Passport. You can do this now or later."
+        : "Optional until you apply for membership or choose to verify. BECCI asks for these to confirm who you are, so members and partners can trust your Passport. You can do this now or later."}>
         {sp.kyc && kyc && <Alert tone="success" title="Aadhaar verified">Your date of birth, gender and address were filled from DigiLocker.</Alert>}
         {sp.community && community && <Alert tone="success" title="Community saved">Recorded as declared. Never shown on your Passport.</Alert>}
 
         {biz && (
-          <Step n={++n} title="Business (KYB)" done={kyb}>
+          <Step n={++n} title="Business check" done={kyb}>
             {businesses.length === 0 ? (
               <div className="flex flex-col gap-3"><p className="t-body-s text-text-secondary">Enter your Udyam, GSTIN or CIN and we fill your business details from the register.</p><ButtonLink href="/businesses/new" variant="secondary" className="self-start">Add business from Udyam, GSTIN or CIN</ButtonLink></div>
             ) : (
@@ -76,8 +83,8 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
           </Step>
         )}
 
-        <Step n={++n} title={community ? "Community certificate" : "Community"} done={community && certificate}>
-          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} hasCertificate={certificate} />
+        <Step n={++n} title="Community" done={community}>
+          <CommunityForm state={reg.state ?? ""} saved={{ id: reg.communityId ?? "", name: reg.communityName ?? "", other: reg.communityOther ?? "" }} />
         </Step>
 
         <Step n={++n} title="Aadhaar via DigiLocker (optional)" done={kyc}>
@@ -87,15 +94,16 @@ export default async function VerifyStep({ searchParams }: { searchParams: Promi
               <p className="t-body-s text-text-secondary">Sign in to DigiLocker. We fill your date of birth, gender, parent’s name and address. BECCI never stores your Aadhaar number or documents.</p>
               <Checkbox name="dlConsent" required label="I agree to share these details from DigiLocker with BECCI." />
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" icon="arrow-right">Verify with DigiLocker</Button>
+                <Button type="submit" variant="secondary" icon="arrow-right">Verify with DigiLocker</Button>
               </div>
             </form>
           )}
         </Step>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <ButtonLink href="/passport" icon="arrow-right" variant={community && (!biz || kyb) ? "primary" : "secondary"}>{community && (!biz || kyb) ? "Finish" : "Continue to my Passport"}</ButtonLink>
-          {!(kyc && community && (!biz || kyb)) && <Link href="/passport" className="t-label-m min-h-11 content-center text-text-accent hover:underline sm:px-2">Verify later</Link>}
+          {/* One exit. Primary only once the needed items are saved; until then the community Save is the primary action. */}
+          <ButtonLink href="/apply" icon="arrow-right" variant={allDone ? "primary" : "secondary"} data-verify-exit>{allDone ? "Continue" : "Skip for now"}</ButtonLink>
+          {!allDone && <p className="t-caption text-text-secondary">You can do these later from your profile.</p>}
         </div>
       </FlowColumn>
     </div>

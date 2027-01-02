@@ -9,7 +9,7 @@ export type CState = { error?: string; field?: string; values?: ch.ChapterInput;
 const val = (fd: FormData): ch.ChapterInput => ({
   name: String(fd.get("name") ?? ""), level: String(fd.get("level") ?? ""), state: String(fd.get("state") ?? ""), district: String(fd.get("district") ?? ""),
   city: String(fd.get("city") ?? ""), parentId: String(fd.get("parentId") ?? ""), description: String(fd.get("description") ?? ""), rhythm: String(fd.get("rhythm") ?? ""),
-  venue: String(fd.get("venue") ?? ""), joinMode: String(fd.get("joinMode") ?? ""), status: String(fd.get("status") ?? ""),
+  venue: String(fd.get("venue") ?? ""), joinMode: String(fd.get("joinMode") ?? ""), status: String(fd.get("status") ?? ""), bizSeats: String(fd.get("bizSeats") ?? "0"),
 });
 const refresh = (id?: number) => { revalidatePath("/admin/chapters"); if (id) revalidatePath(`/admin/chapters/${id}`); revalidatePath("/chapters", "layout"); };
 

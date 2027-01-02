@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
+import { saveMemberData } from "@/lib/save-json";
 import { requireMember } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { SECTORS } from "@/lib/org";
 
 const VIS = ["visible", "approval", "masked"] as const;
@@ -12,9 +13,8 @@ async function save(fd: FormData) {
   const m = await requireMember();
   const d = JSON.parse(m.data);
   for (const k of EDITABLE) d[k] = String(fd.get(k) || "").trim().slice(0, 1000);
-  const email = String(fd.get("email") || "").trim();
   const v = (k: string) => (VIS as readonly string[]).includes(String(fd.get(k))) ? String(fd.get(k)) : "masked";
-  await db.member.update({ where: { id: m.id }, data: { data: JSON.stringify(d), mobileVis: v("mobileVis"), emailVis: v("emailVis"), publicConsent: !!fd.get("publicConsent"), ...(/^\S+@\S+\.\S+$/.test(email) ? { email } : {}) } });
+  await saveMemberData(m.id, m.data, d, { mobileVis: v("mobileVis"), emailVis: v("emailVis"), publicConsent: !!fd.get("publicConsent") });
   revalidatePath("/app/profile");
 }
 
@@ -28,7 +28,7 @@ export default async function Profile() {
         <h1 className="text-2xl sm:col-span-2">Profile</h1>
         <div><p className="lbl">Name</p><p className="min-h-11 py-2">{m.name}</p></div>
         <div><p className="lbl">Mobile (login)</p><p className="min-h-11 py-2">{m.mobile}</p></div>
-        <div><label className="lbl" htmlFor="email">Email</label><input id="email" name="email" type="email" defaultValue={m.email} className="field" /></div>
+        <div><p className="lbl">Email</p><p className="min-h-11 py-2">{m.email || "—"} <Link href="/settings/email" className="text-bluetext underline">Change</Link></p></div>
         <F k="occupation" label="Occupation / profession" />
         <F k="enterpriseName" label="Business name" />
         <div><label className="lbl" htmlFor="sector">Sector</label><select id="sector" name="sector" defaultValue={d.sector ?? ""} className="field"><option value="">—</option>{SECTORS.map((s) => <option key={s}>{s}</option>)}</select></div>

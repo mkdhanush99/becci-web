@@ -39,7 +39,7 @@ function Fields({ v, e, logoUrl }: { v: Record<string, string>; e: Record<string
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField id="gstin" label="GSTIN" required={false} value={gstin} maxLength={15} autoCapitalize="characters"
             onChange={(ev) => { const x = normGstin(ev.target.value); setGstin(x); if (x.length === 15 && !gstinProblem(x)) setStateCode(gstinState(x)); }}
-            error={e.gstin ?? live} hint={!e.gstin && !live && g.length === 15 ? "Format and check character are correct." : "Needed to issue tax invoices. 15 characters."} />
+            error={e.gstin ?? live} hint={!e.gstin && !live && g.length === 15 ? "Format and check character are correct." : "Leave empty if you are not GST-registered: you will issue simple bills without GST."} />
           <TextField id="pan" label="PAN" required={false} defaultValue={v.pan} maxLength={10} autoCapitalize="characters" error={e.pan} />
         </div>
       </fieldset>
@@ -93,6 +93,8 @@ function Fields({ v, e, logoUrl }: { v: Record<string, string>; e: Record<string
             hint={`Numbers run per financial year, like ${(v.prefix || "INV").toUpperCase()}/26-27/0001.`} />
           <TextField id="creditPrefix" label="Credit note number prefix" defaultValue={v.creditPrefix || "CN"} maxLength={5} autoCapitalize="characters" error={e.creditPrefix}
             hint={`Credit notes have their own series, like ${(v.creditPrefix || "CN").toUpperCase()}/26-27/0001.`} />
+          <TextField id="quotePrefix" label="Quotation number prefix" defaultValue={v.quotePrefix || "QT"} maxLength={5} autoCapitalize="characters" error={e.quotePrefix}
+            hint={`Quotations have their own series, like ${(v.quotePrefix || "QT").toUpperCase()}/26-27/0001.`} />
           <TextField id="dueDays" label="Payment due after (days)" type="number" min={0} max={365} defaultValue={v.dueDays} error={e.dueDays} />
         </div>
       </fieldset>
