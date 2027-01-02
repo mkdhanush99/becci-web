@@ -1,5 +1,5 @@
 # Checks every push and pull request: types, lint, unit tests, a production build, then the security,
-# payment, admin, registration and account end-to-end tests against that build. Test-only settings: a throwaway SQLite database, test OTP on, no real keys.
+# payment, admin, registration, account and member-portal end-to-end tests against that build. Test-only settings: a throwaway SQLite database, test OTP on, no real keys.
 name: CI
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       TEST_MOBILES: 9876509001,9876509002,9876500011,9876500012,9876500013,9876500041,9876500042,9876500043,9876500061,9876500062,9876500063,9876500071,9876500072,9876500073,9876500099 # the e2e test members: no SMS is sent to them
       ADMIN_MOBILE: 9999999999
       # Made-up accounts of the throwaway CI database, used by the suites. QUICK_LOGIN does not exist in production.
-      QUICK_LOGIN: pm1|ppass1|member,pm2|ppass2|member,cvm1|cvpass5|member,cvm2|cvpass6|member,cvmod|cvpass2|moderator,cvoff|cvpass1|membership_officer,cvaud|cvpass3|auditor,cvsup|cvpass4|super_admin,gsup|gpass8|super_admin,jstate|jpass1|state_admin,jdist|jpass2|district_admin,jnone|jpass3|state_admin
+      QUICK_LOGIN: pm1|ppass1|member,pm2|ppass2|member,cvm1|cvpass5|member,cvm2|cvpass6|member,cvmod|cvpass2|moderator,cvoff|cvpass1|membership_officer,cvaud|cvpass3|auditor,cvsup|cvpass4|super_admin,gsup|gpass8|super_admin,jstate|jpass1|state_admin,jdist|jpass2|district_admin,jnone|jpass3|state_admin,gx1|gpass1|member,gx2|gpass2|member,gst|gpass9|state_admin
       OTP_SECRET: ci-only-not-a-secret-0123456789abcdef
       DATA_ENCRYPTION_KEY: abababababababababababababababababababababababababababababababab
       NEXT_TELEMETRY_DISABLED: "1"
@@ -36,13 +36,15 @@ jobs:
       CSP_SCRIPTS: enforce # so a script our own pages would lose fails a test
       EMAIL_TRANSPORT: capture # emails are written to files for the tests; none are sent
       EMAIL_CAPTURE_DIR: /tmp/becci-ci/mail
+      SMS_TRANSPORT: capture # the same for invitation texts
+      SMS_CAPTURE_DIR: /tmp/becci-ci/sms
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: mkdir -p /tmp/becci-ci/uploads /tmp/becci-ci/mail
+      - run: mkdir -p /tmp/becci-ci/uploads /tmp/becci-ci/mail /tmp/becci-ci/sms
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit -p .
@@ -62,14 +64,23 @@ jobs:
           sudo apt-get install -y -qq poppler-utils   # pdftotext: the suites read the receipts and invoices
       - name: End-to-end tests
         run: |
-          npx next start -p 3000 > /tmp/becci-ci/server.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          serve() { # serve [NAME=value …]: (re)starts the app with these extra settings and waits for it
+            if [ -n "$app" ]; then kill "$app"; wait "$app" || true; fi
+            env "$@" node node_modules/next/dist/bin/next start -p 3000 >> /tmp/becci-ci/server.log 2>&1 & app=$!
+            for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && return; sleep 1; done
+            echo "The server did not start"; exit 1
+          }
+          run() { for s in "$@"; do echo "::group::$s"; timeout 420 node scripts/e2e-$s.cjs /tmp/becci-ci || failed="$failed $s"; echo "::endgroup::"; done; }
+          app=""; failed=""
+          serve
           node scripts/mock-cashfree.cjs > /tmp/becci-ci/mock.log 2>&1 &
           node scripts/e2e-fixture-data.cjs && node scripts/e2e-fixture-bizconnect.cjs && node scripts/e2e-fixture-data.cjs
-          failed=""
-          for s in security membership membership-pay invoices pay fee-waiver admin staff-login jurisdiction registration account privacy innovation-hub audit-repairs p1-repairs p2-repairs; do
-            echo "::group::$s"; timeout 420 node scripts/e2e-$s.cjs /tmp/becci-ci || failed="$failed $s"; echo "::endgroup::"
-          done
+          run security membership membership-pay invoices pay fee-waiver admin staff-login jurisdiction registration account privacy innovation-hub audit-repairs p1-repairs p2-repairs
+          run hub invite-link membership-card mobile-pwa one-to-one opportunities register-ui schemes visitors
+          # DigiLocker and the CIN/Udyam check run on the other provider, IDSpay: its local stand-in, scripts/mock-idspay.cjs.
+          node scripts/mock-idspay.cjs > /tmp/becci-ci/idspay.log 2>&1 &
+          serve -u CASHFREE_SECUREID_CLIENT_ID -u CASHFREE_SECUREID_CLIENT_SECRET IDSPAY_BASE_URL=http://127.0.0.1:4599/api/v1 IDSPAY_API_ID=APID4239 IDSPAY_API_KEY=test_key IDSPAY_TOKEN_ID=test_token IDSPAY_TIMEOUT_MS=3000
+          run digilocker registration-check
           if [ -n "$failed" ]; then echo "Failed:$failed"; exit 1; fi
       - name: Server log
         if: failure()
