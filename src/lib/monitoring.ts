@@ -168,14 +168,14 @@ export async function runMonitor(now = new Date()) {
     const bad = r.status === "warning" || r.status === "critical";
     if (bad && !open) {
       const inc = await db.incident.create({ data: { key: r.key, severity: r.status, title: `${r.label}: ${r.status === "critical" ? "needs attention now" : "warning"}`, detail: r.detail, openedAt: now } });
-      adminAlert("system", `${r.label} — ${r.status === "critical" ? "critical" : "warning"}`, r.detail, "/admin/monitoring", `incident:${inc.id}:open`);
+      await adminAlert("system", `${r.label} — ${r.status === "critical" ? "critical" : "warning"}`, r.detail, "/admin/monitoring", `incident:${inc.id}:open`);
       opened++;
     } else if (bad && open && open.severity !== r.status) {
       await db.incident.update({ where: { id: open.id }, data: { severity: r.status, detail: r.detail, title: `${r.label}: ${r.status === "critical" ? "needs attention now" : "warning"}` } });
-      if (r.status === "critical") adminAlert("system", `${r.label} — now critical`, r.detail, "/admin/monitoring", `incident:${open.id}:critical`);
+      if (r.status === "critical") await adminAlert("system", `${r.label} — now critical`, r.detail, "/admin/monitoring", `incident:${open.id}:critical`);
     } else if (!bad && open) {
       await db.incident.update({ where: { id: open.id }, data: { resolvedAt: now } });
-      adminAlert("system", `${r.label} — resolved`, r.detail, "/admin/monitoring", `incident:${open.id}:resolved`);
+      await adminAlert("system", `${r.label} — resolved`, r.detail, "/admin/monitoring", `incident:${open.id}:resolved`);
       resolved++;
     }
   }

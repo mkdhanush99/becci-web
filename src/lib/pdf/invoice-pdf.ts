@@ -3,12 +3,10 @@ import "server-only";
 // Rule 46 fields: supplier name/address/GSTIN, number and date, recipient name/address/GSTIN, place of supply,
 // HSN/SAC, description, quantity and unit, value, discount, taxable value, rate and amount of CGST/SGST/IGST,
 // reverse charge, signature line. Drafts carry a DRAFT watermark and no number.
-import { readFile } from "node:fs/promises";
 import { safePng } from "../image-check";
-import path from "node:path";
 import { PDFDocument, degrees, rgb, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { C, Writer, drawQr, loadAssets } from "./passport-pdf";
-import { UPLOAD_DIR } from "../upload";
+import { readUpload } from "../upload";
 import { db } from "../db";
 import { accentGold, accentHex, amountInWords, creditReasonLabel, fromMilli, rateLabel, rupees, stateLabel, stateName } from "../gst";
 import type { InvoiceView } from "../invoices";
@@ -24,7 +22,7 @@ async function logo(doc: PDFDocument, memberId: string, docId: string): Promise<
   const d = await db.document.findFirst({ where: { id: docId, memberId, kind: "business_logo" } });
   if (!d || !/^[a-f0-9]{32}\.(jpg|png)$/.test(d.file)) return null;
   try {
-    const bytes = await readFile(path.join(UPLOAD_DIR, d.file));
+    const bytes = await readUpload(d.file);
     if (d.file.endsWith(".png")) return safePng(bytes, 2048, 4_200_000) ? await doc.embedPng(bytes) : null; // logo only; never decode a huge PNG
     return await doc.embedJpg(bytes);
   } catch { return null; }

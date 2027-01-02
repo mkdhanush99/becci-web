@@ -6,7 +6,7 @@
 // Age comes from the date of birth. State drives the District list and the Caste list (when the address is skipped, the
 // caste section asks for the state). Several roles may be chosen; the first chosen is the main role. MSME is asked only
 // for roles that may run an enterprise.
-// The draft is kept on this device only until the code is confirmed; it never holds a code, token or disability status.
+// The draft is kept on this device only until the code is confirmed; it never holds a code, token or private detail (lib/draft.ts).
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Alert, FieldShell, Icon, SelectField, TextField, inputClass, cx } from "@/design/ui";
@@ -14,12 +14,12 @@ import { JoinShell, pillOutline, pillPrimary } from "@/components/JoinShell";
 import { Checkbox } from "@/design/interactive";
 import { CommunityPicker } from "@/components/CommunityPicker";
 import { DobInput } from "@/components/DobInput";
+import { draftFrom, draftText } from "@/lib/draft";
 import { ROLES, exclusiveToggle } from "@/lib/bdp";
 import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, GENDERS, INDIAN_STATES, ageOf } from "@/lib/regform";
 import { checkMobile, submitRegistration, type FieldErrors, type RegValues } from "../actions";
 
-const DRAFT = "bdp-registration-draft-v5";
-const PRIVATE_KEYS = ["disability", "disabilityType", "disabilityCert", "disabilityConsent"]; // never kept in the device draft
+const DRAFT = "bdp-registration-draft-v5"; // kept 7 days
 const SECTIONS = [
   { key: "mobile", title: "Mobile number", lead: "We’ll send a 6-digit code to this number to confirm it." },
   { key: "personal", title: "About you", lead: "Your name as you’d like it on your membership, and your date of birth." },
@@ -119,7 +119,9 @@ function SameAs({ id, label, checked, onChange }: { id: string; label: string; c
   );
 }
 
-const draftOf = (v: RegValues) => JSON.stringify({ v: Object.fromEntries(Object.entries(v).filter(([k]) => !PRIVATE_KEYS.includes(k))) });
+// Left out of the draft: the private details in lib/draft.ts and the door number, street and PIN code of each address.
+const AT_HOME = Object.values(AK).flatMap((f) => [f.l1, f.l2, f.pin]);
+const draftOf = (v: RegValues) => draftText(Object.fromEntries(Object.entries(v).filter(([k]) => !AT_HOME.includes(k))));
 
 export default function RegistrationWizard() {
   const [v, setV] = useState<RegValues>({ consentTerms: "on" });
@@ -127,14 +129,16 @@ export default function RegistrationWizard() {
   const [formError, setFormError] = useState("");
   const [pending, start] = useTransition();
   const [loaded, setLoaded] = useState(false);
+  const [restored, setRestored] = useState(false); // answers from an earlier visit were filled in
   const [taken, setTaken] = useState(""); // a mobile number found in the register while typing
   const sent = useRef(false);
 
   useEffect(() => {
     try {
       ["bdp-registration-draft-v2", "bdp-registration-draft-v3", "bdp-registration-draft-v4"].forEach((k) => localStorage.removeItem(k));
-      const d = JSON.parse(localStorage.getItem(DRAFT) || "null") as { v?: RegValues } | null;
-      if (d?.v) setV((p) => ({ ...p, ...d.v }));
+      const d = draftFrom<RegValues>(localStorage.getItem(DRAFT));
+      if (d) { setV((p) => ({ ...p, ...d })); setRestored(Object.entries(d).some(([k, x]) => k !== "consentTerms" && !!x)); }
+      else localStorage.removeItem(DRAFT);
     } catch {}
     setLoaded(true);
   }, []);
@@ -190,6 +194,7 @@ export default function RegistrationWizard() {
     <JoinShell wide tag="Registration" title="Register with" accent="BECCI." headerLink={{ href: "/sign-in", label: "Sign in" }}
       lead="One form, then a 6-digit code to your mobile. Registering is free and is separate from BECCI membership, which you can apply for later.">
       <form onSubmit={register} noValidate className="flex flex-col gap-7 lg:gap-10" data-reg-form>
+        {restored && <p role="status" className="t-body-s rounded-ds-md bg-status-info-bg px-3 py-2 text-status-info" data-restored>We filled in your earlier answers. Mobile number, date of birth, email, caste and street address are not kept on this device, so please enter those again.</p>}
         {formError && <Alert tone="error" title="We couldn’t send the code">{formError}</Alert>}
         {Object.keys(errors).length > 1 && <p role="alert" className="t-body-s rounded-ds-md bg-status-error-bg px-3 py-2 text-status-error" data-reg-errors>{Object.keys(errors).length} fields need your attention.</p>}
 

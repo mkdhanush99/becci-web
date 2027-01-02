@@ -1,8 +1,8 @@
 import "server-only";
 // Public entry point of the BECCI communication system. Triggers call these helpers; nothing else sends email.
-import { after } from "next/server";
 import { fmtTemp, STATUS } from "../org";
-import { sendEmail, sendNow } from "./send";
+import { enqueue } from "../outbox";
+import { sendEmail } from "./send";
 import { formatMemberNo } from "@/lib/member-no";
 
 export { sendEmail, sendNow } from "./send";
@@ -13,13 +13,13 @@ const minute = () => new Date().toISOString().slice(0, 16);
 const regIdOf = (m: M) => m.appRef || fmtTemp(m.tempNo) || "—";
 
 /** Membership lifecycle email for a status change. `prev` lets reactivation be told apart from first activation. */
-export function statusEmail(m: M, status: string, note = "", prev = "") {
+export async function statusEmail(m: M, status: string, note = "", prev = ""): Promise<void> {
   const to = { email: m.email, name: m.name, memberId: m.id };
   const e = { entity: `status:${status}:${minute()}` };
   switch (status) {
     case "TEMPORARY": return sendEmail("registration", to, { name: m.name, regId: regIdOf(m) }, { entity: "registration" });
     case "SUBMITTED":
-      after(() => import("../sms").then(({ sendApplicationReceivedSms }) => sendApplicationReceivedSms(m.mobile, regIdOf(m))).catch(() => {}));
+      if (m.mobile) await enqueue({ kind: "application-sms", mobile: m.mobile, ref: regIdOf(m) });
       return sendEmail("applicationReceived", to, { name: m.name, regId: regIdOf(m) }, e);
     case "CLARIFICATION": return sendEmail("actionNeeded", to, { name: m.name, what: "Clarification needed on your application", note: note || undefined }, e);
     case "DOCS_REQUIRED": return sendEmail("actionNeeded", to, { name: m.name, what: "Additional documents are needed", note: note || undefined }, e);
@@ -39,14 +39,8 @@ export function statusEmail(m: M, status: string, note = "", prev = "") {
 }
 
 type Data<K extends import("./templates").TemplateKey> = import("./templates").TemplateData<K>;
-/** Email a member by id: name and address are looked up after the response (never passed around in actions). */
-export function emailMember<K extends import("./templates").TemplateKey>(memberId: string, key: K, data: Omit<Data<K>, "name">, opts: import("./send").SendOpts = {}) {
-  const job = async () => {
-    const { db } = await import("../db");
-    const m = await db.member.findUnique({ where: { id: memberId }, select: { id: true, name: true, email: true, role: true } });
-    if (!m || m.role === "admin") return;
-    await sendNow(key, { email: m.email, name: m.name, memberId: m.id }, { ...data, name: m.name } as Data<K>, opts);
-  };
-  try { after(() => job().catch((e) => console.error(`Email ${key} error:`, (e as Error).message))); }
-  catch { void job().catch(() => {}); }
+/** Email a member by id: name and address are looked up when it is sent (never passed around in actions). Await it. */
+export function emailMember<K extends import("./templates").TemplateKey>(memberId: string, key: K, data: Omit<Data<K>, "name">, opts: Omit<import("./send").SendOpts, "attachments" | "retry"> = {}): Promise<void> {
+  if (key === "otp") throw new Error("Sign-in codes are sent with sendNow, never stored");
+  return enqueue({ kind: "member-email", key, memberId, data, opts });
 }

@@ -51,8 +51,8 @@ export async function submitRequest(member: { id: string; name: string }, busine
   const r = await db.verificationRequest.create({ data: { ref, memberId: member.id, businessId, kind, numberCt: encryptField(n), masked: b.d.regs![kind].masked, docId } });
   await db.document.update({ where: { id: docId }, data: { label: `${label(kind)} proof · ${ref}`, status: "UNDER_REVIEW" } });
   await audit(member.id, "verification:request", ref, label(kind));
-  emailMember(member.id, "verificationUpdate", { reg: label(kind), business: b.name, ref, outcome: "received" }, { entity: `verification:${ref}:received` });
-  adminAlert("membership", "Verification request", `${label(kind)} · ${ref}`, `/admin/verify/${r.id}`, `verification:${ref}`);
+  await emailMember(member.id, "verificationUpdate", { reg: label(kind), business: b.name, ref, outcome: "received" }, { entity: `verification:${ref}:received` });
+  await adminAlert("membership", "Verification request", `${label(kind)} · ${ref}`, `/admin/verify/${r.id}`, `verification:${ref}`);
   return r;
 }
 
@@ -108,7 +108,7 @@ export async function decide(adminId: string, id: string, decision: Decision, no
   });
   await audit(adminId, `verification:${decision}`, r.ref, note || label(r.kind));
   const outcome = ({ approve: "approved", reupload: "reupload", reject: "rejected", revoke: "revoked" } as const)[decision];
-  emailMember(r.memberId, "verificationUpdate", { reg: label(r.kind), business: v.b.name, ref: r.ref, outcome, ...(note ? { note } : {}) }, { entity: `verification:${r.ref}:${outcome}` });
+  await emailMember(r.memberId, "verificationUpdate", { reg: label(r.kind), business: v.b.name, ref: r.ref, outcome, ...(note ? { note } : {}) }, { entity: `verification:${r.ref}:${outcome}` });
   await notify(r.memberId, ({ approve: `${label(r.kind)} verified`, reupload: `${label(r.kind)}: new document needed`, reject: `${label(r.kind)} not verified`, revoke: `${label(r.kind)} badge withdrawn` })[decision], note || v.b.name, "/verification");
 }
 

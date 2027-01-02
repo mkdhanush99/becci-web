@@ -8,6 +8,7 @@ import { audit } from "./auth";
 import { nextNumber } from "./counter";
 import { emailMember, sendEmail } from "./email";
 import { notify } from "./people";
+import { otpSecret } from "./secrets";
 
 export const ENQ_TYPES = { product: "Product enquiry", service: "Service enquiry", partnership: "Partnership", general: "General" } as const;
 export type EnqType = keyof typeof ENQ_TYPES;
@@ -22,7 +23,7 @@ export const REPLIES_PER_ENQUIRY_DAY = 5;
 export const REPLIES_PER_MEMBER_DAY = 30;
 
 /** A keyed hash of the network address: enough to rate-limit, not enough to identify anyone. */
-export const sourceHash = (ip: string) => createHmac("sha256", process.env.OTP_SECRET || "dev").update(`enquiry:${ip}`).digest("hex").slice(0, 32);
+export const sourceHash = (ip: string) => createHmac("sha256", otpSecret()).update(`enquiry:${ip}`).digest("hex").slice(0, 32);
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export type EnquiryInput = { name: string; business: string; email: string; type: string; about: string; subject: string; message: string; consent: boolean; website: string };
@@ -63,7 +64,7 @@ export async function createEnquiry(toId: string, i: EnquiryInput, hash: string,
   const e = await db.passportEnquiry.create({
     data: { ref, toId, fromMemberId, name: i.name, business: i.business, email: i.email.toLowerCase(), type: i.type, about: i.about, subject: i.subject, message: i.message, sourceHash: hash },
   });
-  emailMember(toId, "passportEnquiry", { from: i.business ? `${i.name} (${i.business})` : i.name, subject: i.subject, type: ENQ_TYPES[i.type as EnqType], ref }, { entity: `enquiry:${e.id}` });
+  await emailMember(toId, "passportEnquiry", { from: i.business ? `${i.name} (${i.business})` : i.name, subject: i.subject, type: ENQ_TYPES[i.type as EnqType], ref }, { entity: `enquiry:${e.id}` });
   await notify(toId, `New enquiry: ${i.subject}`, `From ${i.name}. Read and reply in Enquiries.`, `/enquiries?id=${e.id}`);
   return e;
 }
@@ -89,7 +90,7 @@ export async function replyToEnquiry(id: string, member: { id: string; name: str
   if (byMember >= REPLIES_PER_MEMBER_DAY) throw new Error(`You have sent ${REPLIES_PER_MEMBER_DAY} enquiry replies today. Try again tomorrow.`);
   await db.enquiryReply.create({ data: { enquiryId: id, body, sharedPhone: !!phone } });
   await db.passportEnquiry.update({ where: { id }, data: { status: "responded", respondedAt: new Date() } });
-  sendEmail("enquiryReply", { email: e.email, name: e.name }, { name: e.name, member: memberLabel, subject: e.subject, reply: body, ref: e.ref, passportUrl, ...(phone ? { phone } : {}) }, { entity: `enquiry-reply:${id}:${Date.now()}` });
+  await sendEmail("enquiryReply", { email: e.email, name: e.name }, { name: e.name, member: memberLabel, subject: e.subject, reply: body, ref: e.ref, passportUrl, ...(phone ? { phone } : {}) }, { entity: `enquiry-reply:${id}:${Date.now()}` });
   await audit(member.id, "enquiry:reply", e.ref, phone ? "shared business phone" : "");
 }
 

@@ -23,7 +23,7 @@ export default async function JoinStart({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
-        {saved && <p className="rounded-lg bg-teal/10 p-3 text-center text-sm text-teal">Your application is saved on this device. Choose “Fill the form manually” to continue where you left off.</p>}
+        {saved && <p className="rounded-lg bg-teal/10 p-3 text-center text-sm text-teal">Your application is saved on this device for 7 days, without private details such as date of birth, contacts, address and documents. Choose “Fill the form manually” to continue.</p>}
         {err === "aadhaar" && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Aadhaar verification is unavailable right now. Please fill the form manually.</p>}
         {err === "consent" && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Please tick the consent box to use Aadhaar verification.</p>}
 

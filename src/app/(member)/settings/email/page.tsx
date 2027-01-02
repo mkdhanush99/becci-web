@@ -3,12 +3,14 @@ import { requireMember } from "@/lib/auth";
 import { emailConfirmed } from "@/lib/email-confirm";
 import { Alert, Button, MemberPage } from "@/design/ui";
 import { resendConfirm } from "../actions";
-import { EmailForm } from "../forms";
+import { maskMobile, testOtpEnabled } from "@/lib/bdp";
+import { isFresh } from "@/lib/fresh-code";
+import { EmailForm, FreshCode } from "../forms";
 
 export const metadata: Metadata = { title: "Email" };
-export default async function Email({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
+export default async function Email({ searchParams }: { searchParams: Promise<{ sent?: string; confirm?: string }> }) {
   const m = await requireMember();
-  const sent = (await searchParams).sent === "1";
+  const sp = await searchParams, sent = sp.sent === "1";
   return (
     <MemberPage crumb="Settings" back="/settings" title="Email">
       <div className="flex flex-col gap-6">
@@ -20,7 +22,13 @@ export default async function Email({ searchParams }: { searchParams: Promise<{ 
             {!sent && <div><Button type="submit" variant="secondary">Send confirmation link</Button></div>}
           </form>
         ))}
-      <EmailForm email={m.email} />
+      {(await isFresh(m.mobile)) ? <EmailForm email={m.email} /> : (
+        <section className="flex flex-col gap-3">
+          <h2 className="t-h4 text-text-primary">Change email</h2>
+          {m.email && <p className="t-body-s text-text-secondary">Current: {m.email}</p>}
+          <FreshCode what="email" masked={maskMobile(m.mobile)} sent={sp.confirm === "1"} testMode={testOtpEnabled()} />
+        </section>
+      )}
       </div>
     </MemberPage>
   );

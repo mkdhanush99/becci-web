@@ -29,7 +29,7 @@ export async function regeneratePassportLink() {
     try {
       await db.passport.update({ where: { id: p.id }, data: { slug, linkVersion: { increment: 1 } } });
       await audit(me.id, "passport.regenerate_link", `passport ${p.id} v${p.linkVersion + 1}`);
-      emailMember(me.id, "passportQr", { url: passportUrl(slug) }, { entity: `passport-link:${p.id}:v${p.linkVersion + 1}` });
+      await emailMember(me.id, "passportQr", { url: passportUrl(slug) }, { entity: `passport-link:${p.id}:v${p.linkVersion + 1}` });
       done();
       return { ok: true as const, link: passportUrl(slug) };
     } catch (e) { if (i === 4) throw e; }
@@ -43,7 +43,7 @@ export async function setPassportStatus(status: "live" | "hidden") {
   const p = await ensurePassport(me);
   await db.passport.update({ where: { id: p.id }, data: { status } });
   await audit(me.id, `passport.${status}`, `passport ${p.id}`);
-  if (p.status !== status) emailMember(me.id, "passportUpdate", { change: status === "hidden" ? "Your Passport is now hidden. Anyone opening your link sees a “not available” page until you show it again." : "Your Passport is visible again to the audience you chose." }, { entity: `passport-status:${status}:${new Date().toISOString().slice(0, 16)}` });
+  if (p.status !== status) await emailMember(me.id, "passportUpdate", { change: status === "hidden" ? "Your Passport is now hidden. Anyone opening your link sees a “not available” page until you show it again." : "Your Passport is visible again to the audience you chose." }, { entity: `passport-status:${status}:${new Date().toISOString().slice(0, 16)}` });
   done();
   return { ok: true as const };
 }

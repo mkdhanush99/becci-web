@@ -58,7 +58,7 @@ export async function ensurePassport(m: { id: string; name: string; status?: str
     try {
       const row = await db.passport.create({ data: { memberId: m.id, slug: slugFor(m.name) } });
       // "Passport published" — once per member (idempotent on the passport id), only for a registered, active account.
-      if (m.tempNo && m.status && !GONE.includes(m.status) && m.status !== "HOLD") emailMember(m.id, "passportLive", { url: passportUrl(row.slug), qrUrl: `${(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "")}/passport`, audience: "Anyone with the link (Public view)" }, { entity: `passport-live:${row.id}` });
+      if (m.tempNo && m.status && !GONE.includes(m.status) && m.status !== "HOLD") await emailMember(m.id, "passportLive", { url: passportUrl(row.slug), qrUrl: `${(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "")}/passport`, audience: "Anyone with the link (Public view)" }, { entity: `passport-live:${row.id}` });
       return row;
     }
     catch (e) {

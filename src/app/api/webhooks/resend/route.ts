@@ -23,6 +23,6 @@ export async function POST(req: Request) {
   if (permanentBounce || status === "complained") {
     for (const to of evt.data?.to ?? []) await db.emailSuppression.upsert({ where: { email: to.toLowerCase() }, update: {}, create: { email: to.toLowerCase(), reason: status === "complained" ? "complaint" : "bounce" } });
   }
-  if (status === "bounced" || status === "failed") adminAlert("system", "Email delivery failure", `${log?.template ?? "unknown template"} · ${status} · log #${log?.id ?? "?"}`, "/admin/communications", `delivery:${id}`);
+  if (status === "bounced" || status === "failed") await adminAlert("system", "Email delivery failure", `${log?.template ?? "unknown template"} · ${status} · log #${log?.id ?? "?"}`, "/admin/communications", `delivery:${id}`);
   return Response.json({ ok: true });
 }

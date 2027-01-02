@@ -1,5 +1,5 @@
-# Checks every push and pull request: types, lint, unit tests, a production build, then a smoke set of
-# end-to-end tests against that build. Test-only settings: a throwaway SQLite database, test OTP on, no real keys.
+# Checks every push and pull request: types, lint, unit tests, a production build, then the security,
+# payment, admin, registration and account end-to-end tests against that build. Test-only settings: a throwaway SQLite database, test OTP on, no real keys.
 name: CI
 on:
   push:
@@ -19,14 +19,21 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       APP_ENV: development
       ALLOW_TEST_OTP: "true"
-      TEST_MOBILES: 9876509001,9876509002 # the e2e test members: no SMS is sent to them
-      OTP_SECRET: ci-only-not-a-secret
+      TEST_MOBILES: 9876509001,9876509002,9876500011,9876500012,9876500013,9876500041,9876500042,9876500043,9876500061,9876500062,9876500063,9876500071,9876500072,9876500073,9876500099 # the e2e test members: no SMS is sent to them
+      ADMIN_MOBILE: 9999999999
+      # Made-up accounts of the throwaway CI database, used by the suites. QUICK_LOGIN does not exist in production.
+      QUICK_LOGIN: pm1|ppass1|member,pm2|ppass2|member,cvm1|cvpass5|member,cvm2|cvpass6|member,cvmod|cvpass2|moderator,cvoff|cvpass1|membership_officer,cvaud|cvpass3|auditor,cvsup|cvpass4|super_admin,gsup|gpass8|super_admin,jstate|jpass1|state_admin,jdist|jpass2|district_admin,jnone|jpass3|state_admin
+      OTP_SECRET: ci-only-not-a-secret-0123456789abcdef
       DATA_ENCRYPTION_KEY: abababababababababababababababababababababababababababababababab
       NEXT_TELEMETRY_DISABLED: "1"
       CRON_SECRET: ci-only-not-a-secret
       CASHFREE_APP_ID: TEST_APP_ID # the local stand-in, scripts/mock-cashfree.cjs; never the real Cashfree
       CASHFREE_SECRET_KEY: cf_test_secret
       CASHFREE_BASE_URL: http://127.0.0.1:4597/pg
+      CASHFREE_SECUREID_CLIENT_ID: TEST_SECUREID
+      CASHFREE_SECUREID_CLIENT_SECRET: cf_sid_test_secret
+      CASHFREE_SECUREID_BASE_URL: http://127.0.0.1:4597/verification
+      CSP_SCRIPTS: enforce # so a script our own pages would lose fails a test
       EMAIL_TRANSPORT: capture # emails are written to files for the tests; none are sent
       EMAIL_CAPTURE_DIR: /tmp/becci-ci/mail
     steps:
@@ -43,7 +50,7 @@ jobs:
         run: npx eslint src scripts --max-warnings 0
       - name: Unit tests
         run: |
-          for t in passport email gst jurisdiction fee-waiver growth sms security-fixes audit-repairs p1-repairs; do
+          for t in passport email gst jurisdiction fee-waiver growth sms security-fixes audit-repairs p1-repairs p2-repairs; do
             echo "::group::test:$t"; npm run -s test:$t; echo "::endgroup::"
           done
       - name: Build (creates and seeds the CI database)
@@ -52,13 +59,17 @@ jobs:
         run: |
           npm install --no-save playwright@1.63.0   # test-only; not a project dependency
           npx playwright install --with-deps chromium
-      - name: End-to-end smoke tests
+      - name: End-to-end tests
         run: |
           npx next start -p 3000 > /tmp/becci-ci/server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
           node scripts/mock-cashfree.cjs > /tmp/becci-ci/mock.log 2>&1 &
-          node scripts/e2e-audit-repairs.cjs
-          node scripts/e2e-p1-repairs.cjs
+          node scripts/e2e-fixture-data.cjs && node scripts/e2e-fixture-bizconnect.cjs && node scripts/e2e-fixture-data.cjs
+          failed=""
+          for s in security membership membership-pay invoices pay fee-waiver admin staff-login jurisdiction registration account privacy innovation-hub audit-repairs p1-repairs p2-repairs; do
+            echo "::group::$s"; timeout 420 node scripts/e2e-$s.cjs /tmp/becci-ci || failed="$failed $s"; echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "Failed:$failed"; exit 1; fi
       - name: Server log
         if: failure()
         run: tail -200 /tmp/becci-ci/server.log || true

@@ -29,10 +29,10 @@ const ist = (d) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     await db.feeWaiverPolicy.deleteMany({});
     // Waivers left by earlier runs of this test only (its own members), so version numbers and caps start clean.
     const testIds = (await db.member.findMany({ where: { OR: [{ name: { startsWith: "FW " } }, { mobile: { in: [quickMobile("cvm1"), quickMobile("cvm2")] } }] }, select: { id: true } })).map((m) => m.id);
-    await db.feeWaiver.deleteMany({ where: { memberId: { in: testIds } } });
+    await db.membershipCertificate.deleteMany({ where: { memberId: { in: testIds } } }); await db.feeWaiver.deleteMany({ where: { memberId: { in: testIds } } });
     const fresh = async (mobile, label) => {
       const old = await db.member.findUnique({ where: { mobile } });
-      if (old) { await db.feeWaiver.deleteMany({ where: { memberId: old.id } }); await db.payment.deleteMany({ where: { memberId: old.id } }); await db.member.delete({ where: { id: old.id } }); }
+      if (old) { await db.membershipCertificate.deleteMany({ where: { memberId: old.id } }); await db.feeWaiver.deleteMany({ where: { memberId: old.id } }); await db.payment.deleteMany({ where: { memberId: old.id } }); await db.member.delete({ where: { id: old.id } }); }
       return db.member.create({ data: { mobile, email: `${mobile}@example.in`, name: label, dob: "1990-01-01", type: "INDIVIDUAL", memberType: "INDIVIDUAL", status: "APPROVED", submittedAt: new Date(), state: "Telangana", district: "Hyderabad", data: JSON.stringify({ reg: { state: "Telangana", district: "Hyderabad" } }) } });
     };
     const X2 = await fresh(name === "desktop" ? "9876500061" : "9876500071", `FW Percent ${name}`);
@@ -69,7 +69,7 @@ const ist = (d) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
     // 2. Member sees the waiver on the category choice before activation.
     const mp = await quick(mu, mpw, vp); const me = await db.member.findUnique({ where: { mobile: quickMobile(mu) } });
-    await db.feeWaiver.deleteMany({ where: { memberId: me.id } }); await db.payment.deleteMany({ where: { memberId: me.id } });
+    await db.membershipCertificate.deleteMany({ where: { memberId: me.id } }); await db.feeWaiver.deleteMany({ where: { memberId: me.id } }); await db.payment.deleteMany({ where: { memberId: me.id } });
     await db.member.update({ where: { id: me.id }, data: { status: "APPROVED", submittedAt: new Date() } });
     // Test categories are not member plans (only Affiliate and Associate are sold online); the quote is checked on the officer side below.
     await mp.goto(`${B}/upgrade`); ok(await mp.locator(`[data-plan="${catA.id}"]`).count() === 0, "a non-plan category is offered to members");

@@ -39,7 +39,7 @@ const day = (n) => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDa
     await db.bizConnect.deleteMany({ where: { memberId: m.id } }); await db.marketAd.deleteMany({ where: { memberId: m.id } });
     await db.memberContact.deleteMany({ where: { memberId: m.id } }); await db.eventCharge.deleteMany({ where: { memberId: m.id } });
     await db.chapterMember.deleteMany({ where: { memberId: m.id } });
-    await db.membershipOrder.deleteMany({ where: { memberId: m.id } }); await db.payment.deleteMany({ where: { memberId: m.id } });
+    await db.membershipCertificate.deleteMany({ where: { memberId: m.id } }); await db.membershipOrder.deleteMany({ where: { memberId: m.id } }); await db.payment.deleteMany({ where: { memberId: m.id } });
   }
   // pm1: lifetime Associate whose maintenance falls due in 10 days. pm2: approved, not yet paid (free level).
   await db.member.update({ where: { id: m1.id }, data: { status: "ACTIVE", categoryId: associate.id, validUntil: null, validFrom: day(-355), memberSince: day(-355), upkeepUntil: day(10), memberNo: m1.memberNo ?? "BECCI-TEST-PM1" } });

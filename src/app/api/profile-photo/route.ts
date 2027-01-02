@@ -11,7 +11,7 @@ import { crossSite } from "@/lib/same-origin";
 async function dropOld(memberId: string, keep?: string) {
   const old = await db.document.findMany({ where: { memberId, kind: "profile_photo", ...(keep ? { id: { not: keep } } : {}) } });
   for (const d of old) {
-    await db.document.delete({ where: { id: d.id } });
+    await db.document.deleteMany({ where: { id: d.id } }); // another upload at the same moment may have removed it already
     if (/^[a-f0-9]{32}\.(jpg|png)$/.test(d.file)) await unlink(path.join(UPLOAD_DIR, d.file)).catch(() => {});
   }
 }

@@ -1,10 +1,10 @@
 // Test DB only: gives every test member (except the membership-policy members pm1/pm2) an active
 // Biz Connect row, so suites for Biz Connect sections (referrals, requirements, networking, visitors) reach the pages.
-// Refuses to run against a database outside the repository's prisma folder.
+// Refuses to run against a database other than prisma/dev.db or the CI one.
 const { PrismaClient } = require("@prisma/client");
 const { createHash } = require("node:crypto");
 const url = process.env.DATABASE_URL || "";
-if (!/^file:.*\/prisma\/dev\.db$/.test(url)) { console.error("fixture: not the dev database, skipped"); process.exit(0); }
+if (!/^file:(.*\/prisma\/dev|\/tmp\/becci-ci\/ci)\.db$/.test(url)) { console.error("fixture: not the dev database, skipped"); process.exit(0); }
 const q = (u) => "9" + String(parseInt(createHash("sha256").update(`quick:${u}`).digest("hex").slice(0, 12), 16) % 900000000).padStart(9, "0");
 (async () => {
   const db = new PrismaClient();

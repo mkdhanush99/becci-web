@@ -3,7 +3,7 @@
 // Step 2: 6-digit authenticator (TOTP) code. MFA is required for every admin; sessions only reach the console after both.
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { audit, endSession, getPendingMobile, issueOtp, pendingAdmin, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
+import { audit, endSession, getPendingMobile, pendingAdmin, setPendingMobile, signInOtp, startSession, verifyOtpCode } from "@/lib/auth";
 import { testOtpEnabled } from "@/lib/bdp";
 import { decryptField, encryptField } from "@/lib/business-server";
 import { newTotpSecret, verifyTotp } from "@/lib/totp";
@@ -18,10 +18,8 @@ export async function sendAdminOtp(_: St, fd: FormData): Promise<St> {
   const mobile = String(fd.get("mobile") || "").replace(/\D/g, "").slice(-10);
   if (!/^[6-9]\d{9}$/.test(mobile)) return { error: "Enter a valid 10-digit mobile number." };
   const m = await db.member.findUnique({ where: { mobile } });
-  if (m && m.role === "admin" && m.adminActive) {
-    const err = await issueOtp(mobile);
-    if (err && !err.startsWith("Please wait")) return { error: err };
-  }
+  const err = await signInOtp(mobile, m?.role === "admin" && m.adminActive, "sms");
+  if (err && !err.startsWith("Please wait")) return { error: err };
   // Same response whether or not the number belongs to an admin (no account enumeration).
   await setPendingMobile(mobile);
   redirect("/admin/sign-in?step=otp");
@@ -32,10 +30,8 @@ export async function resendAdminOtp(_: St, _fd: FormData): Promise<St> {
   const mobile = await getPendingMobile();
   if (!mobile) redirect("/admin/sign-in");
   const m = await db.member.findUnique({ where: { mobile } });
-  if (m && m.role === "admin" && m.adminActive) {
-    const err = await issueOtp(mobile);
-    if (err) return { error: err.startsWith("Please wait") ? "Please wait a minute before asking for another code." : err };
-  }
+  const err = await signInOtp(mobile, m?.role === "admin" && m.adminActive, "sms");
+  if (err) return { error: err.startsWith("Please wait") ? "Please wait a minute before asking for another code." : err };
   return { done: "If that number has admin access, a new code is on its way." };
 }
 

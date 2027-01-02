@@ -118,7 +118,7 @@ export async function sendPartnerRequest(listingId: number, messageInput: string
     },
   });
 
-  emailMember(listing.memberId, "partnership", { title: listing.title, from: me.name, kind: "response" }, { entity: `preq:${created.id}` });
+  await emailMember(listing.memberId, "partnership", { title: listing.title, from: me.name, kind: "response" }, { entity: `preq:${created.id}` });
   await notify(
     listing.memberId,
     `New collaboration request from ${me.name}`,
@@ -145,7 +145,7 @@ export async function decidePartnerRequest(reqPostId: number, decision: "ACCEPTE
     decidedAt: new Date().toISOString(),
   };
   await db.post.update({ where: { id: reqPostId }, data: { body: JSON.stringify(updated) } });
-  emailMember(parsed.fromId, "partnership", { title: parsed.listingTitle, from: me.name, kind: decision === "ACCEPTED" ? "accepted" : "declined" }, { entity: `preq:${reqPostId}:${decision}` });
+  await emailMember(parsed.fromId, "partnership", { title: parsed.listingTitle, from: me.name, kind: decision === "ACCEPTED" ? "accepted" : "declined" }, { entity: `preq:${reqPostId}:${decision}` });
   await notify(
     parsed.fromId,
     `Collaboration request ${decision.toLowerCase()}`,
@@ -188,7 +188,7 @@ export async function reportPartnership(listingId: number, reasonInput: string) 
     data: { modNote: `Reported: ${reason}` },
   });
   await audit(me.id, "listing:report", `listing ${listingId}: ${reason}`);
-  adminAlert("moderation", "Partnership reported", `Listing #${listingId} · ${reason.slice(0, 80)}`, "/admin/moderation?tab=reported", `report:listing:${listingId}`);
+  await adminAlert("moderation", "Partnership reported", `Listing #${listingId} · ${reason.slice(0, 80)}`, "/admin/moderation?tab=reported", `report:listing:${listingId}`);
   revalidatePath("/partnerships");
   revalidatePath("/admin/partnerships");
   revalidatePath("/admin/marketplace");

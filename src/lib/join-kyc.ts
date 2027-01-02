@@ -2,11 +2,12 @@ import "server-only";
 // The DigiLocker result of the public join flow travels through the browser form, so it is signed here on the
 // server when DigiLocker returns and checked again on submit. A form cannot claim Aadhaar verification on its own.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { otpSecret } from "./secrets";
 
 export type JoinKyc = { verified: true; ref: string; at: string; method: "digilocker"; sig: string };
 const MAX_AGE_MS = 24 * 3600_000;
 const mac = (ref: string, at: string) =>
-  createHmac("sha256", process.env.OTP_SECRET || "dev").update(`join-kyc:${ref}:${at}`).digest("base64url");
+  createHmac("sha256", otpSecret()).update(`join-kyc:${ref}:${at}`).digest("base64url");
 
 export function signJoinKyc(ref: string, at = new Date().toISOString()): JoinKyc {
   return { verified: true, ref, at, method: "digilocker", sig: mac(ref, at) };

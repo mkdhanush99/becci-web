@@ -3,13 +3,39 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Alert, Button, ButtonLink, FieldShell, TextField, inputClass, cx } from "@/design/ui";
 import { Checkbox, OtpInput, Radio, Toggle } from "@/design/interactive";
-import { confirmMobileChange, requestDataAction, startMobileChange, updateEmail } from "./actions";
+import { checkFreshCode, confirmMobileChange, requestDataAction, sendFreshCode, startMobileChange, updateEmail } from "./actions";
 
 function Submit({ children, variant = "primary" }: { children: string; variant?: "primary" | "danger" }) {
   const { pending } = useFormStatus();
   return <Button type="submit" variant={variant} disabled={pending}>{pending ? "Please wait…" : children}</Button>;
 }
 const Actions = ({ children }: { children: React.ReactNode }) => <div className="flex gap-3 pt-2"><ButtonLink href="/settings" variant="secondary">Cancel</ButtonLink>{children}</div>;
+
+/** Before a mobile or email change: a code to the number on the account now. */
+export function FreshCode({ what, masked, sent, testMode }: { what: "mobile" | "email"; masked: string; sent: boolean; testMode: boolean }) {
+  const [a, send] = useActionState(sendFreshCode, null);
+  const [c, check] = useActionState(checkFreshCode, null);
+  const box = "flex flex-col gap-5 rounded-ds-lg border border-border-default bg-bg-surface p-4 sm:p-6";
+  if (!sent) return (
+    <form action={send} className={box} data-fresh="send">
+      <input type="hidden" name="for" value={what} />
+      <p className="t-body-m text-text-primary">First we check it is you. We will send a code to {masked}, the number you sign in with.</p>
+      {a?.error && <Alert tone="error" title="Code not sent">{a.error}</Alert>}
+      <p className="t-caption text-text-secondary">No longer have this number? Use <a href="/account-recovery" className="text-text-accent hover:underline">account recovery</a>.</p>
+      <Actions><Submit>Send code</Submit></Actions>
+    </form>
+  );
+  return (
+    <form action={check} className={box} data-fresh="check">
+      <input type="hidden" name="for" value={what} />
+      <p className="t-body-m text-text-primary">Enter the 6-digit code sent to {masked}.</p>
+      <OtpInput error={!!c?.error} />
+      {c?.error && <Alert tone="error" title="Code not accepted">{c.error}</Alert>}
+      {testMode && <p className="t-caption rounded-ds-sm bg-status-warning-bg px-2 py-1 text-status-warning">Development mode: test code 1234 is accepted.</p>}
+      <Actions><Submit>Confirm it is me</Submit></Actions>
+    </form>
+  );
+}
 
 export function MobileForm() {
   const [s, action] = useActionState(startMobileChange, null);

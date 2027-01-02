@@ -18,7 +18,8 @@
     "test:sms": "tsx --test scripts/test-sms.ts",
     "test:security-fixes": "tsx --conditions react-server --test scripts/test-security-fixes.ts",
     "test:audit-repairs": "tsx --conditions react-server --test scripts/test-audit-repairs.ts",
-    "test:p1-repairs": "tsx --test scripts/test-p1-repairs.ts"
+    "test:p1-repairs": "tsx --test scripts/test-p1-repairs.ts",
+    "test:p2-repairs": "tsx --test scripts/test-p2-repairs.ts"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

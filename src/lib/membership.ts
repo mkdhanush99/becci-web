@@ -126,7 +126,7 @@ export async function recordPayment(memberId: string, actorId: string, p: { amou
   const pay = await db.payment.create({ data: { memberId, receiptNo, amount: p.amount, method: p.method, reference: p.reference, paidOn: p.paidOn, purpose: p.purpose, note: p.note, periodFrom: p.periodFrom ?? null, periodTo: p.periodTo ?? null, recordedBy: actorId,
     confirmedAt: confirmed ? new Date() : null, confirmedBy: confirmed ? actorId : "" } });
   await audit(actorId, "membership:payment", memberId, `${receiptNo} · ₹${p.amount.toLocaleString("en-IN")} · ${METHODS[p.method]}${p.reference ? ` ${p.reference}` : ""}`);
-  emailMember(memberId, "paymentReceipt", { amount: `₹${p.amount.toLocaleString("en-IN")}`, reference: receiptNo, method: p.method === "online" ? METHODS.online : `${METHODS[p.method]} (recorded by the Secretariat)`, date: p.paidOn.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) }, { entity: `receipt:${pay.id}` });
+  await emailMember(memberId, "paymentReceipt", { amount: `₹${p.amount.toLocaleString("en-IN")}`, reference: receiptNo, method: p.method === "online" ? METHODS.online : `${METHODS[p.method]} (recorded by the Secretariat)`, date: p.paidOn.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) }, { entity: `receipt:${pay.id}` });
   await notify(memberId, `Payment recorded · ${receiptNo}`, `₹${p.amount.toLocaleString("en-IN")} received. Download the receipt from My Profile & Membership.`, "/profile");
   // Issues when eligible: always for a confirmed payment; for a Cashfree one only if the policy auto-issues online payments.
   await (await import("./certificate-server")).maybeIssueCertificate(memberId, actorId);
@@ -178,7 +178,7 @@ export async function runMembershipJobs(now = today()) {
     const due = await db.member.findMany({ where: { role: "member", status: "ACTIVE", validUntil: day }, select: { id: true, validUntil: true } });
     for (const m of due) {
       const until = m.validUntil!;
-      emailMember(m.id, "renewal", { expires: fmtD(until) }, { entity: `renewal:${m.id}:${istDay(until)}:${d}` });
+      await emailMember(m.id, "renewal", { expires: fmtD(until) }, { entity: `renewal:${m.id}:${istDay(until)}:${d}` });
       await notify(m.id, `Membership renewal due in ${d} days`, `Your membership is valid until ${istDay(until)}. Renew online, or go lifetime and never renew again.`, "/upgrade");
       reminders++;
     }

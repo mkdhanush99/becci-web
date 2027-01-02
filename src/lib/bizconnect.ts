@@ -35,7 +35,7 @@ export async function applyBiz(m: { id: string; name: string; role: string; stat
   const row = ex ? await db.bizConnect.update({ where: { id: ex.id }, data }) : await db.bizConnect.create({ data: { memberId: m.id, ...data } });
   await audit(m.id, "bizconnect:apply", m.id, `${biz.name} · ${cat}`);
   await notify(m.id, "Biz Connect application received", "A Membership Officer will contact you to verify your business and find your chapter.", "/biz-connect/apply");
-  adminAlert("membership", "New Biz Connect application", `${m.name} · ${biz.name} · ${cat}${m.district ? ` · ${m.district}` : ""}`, `/admin/biz-connect/${row.id}`, `bizconnect:${row.id}`);
+  await adminAlert("membership", "New Biz Connect application", `${m.name} · ${biz.name} · ${cat}${m.district ? ` · ${m.district}` : ""}`, `/admin/biz-connect/${row.id}`, `bizconnect:${row.id}`);
   return { ok: true as const };
 }
 

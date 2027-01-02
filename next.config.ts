@@ -19,6 +19,13 @@ const nextConfig: NextConfig = {
     // so every server route carries the certificate fonts and seal.
     "/**": ["./src/lib/pdf/fonts/**", "./src/lib/pdf/assets/**", "./public/brand/*.png"],
   },
+  // Old portal pages (/app/…) that the member portal now covers in full. The others stay until they have an equivalent.
+  async redirects() {
+    return [
+      ["/app/notifications", "/notifications"], ["/app/devices", "/settings/devices"], ["/app/requests", "/community?tab=connections"],
+      ["/app/support/:path*", "/support"], ["/app/networking", "/referrals"], ["/app/marketplace/:path*", "/marketplace"],
+    ].map(([source, destination]) => ({ source, destination, permanent: false }));
+  },
   async headers() {
     const common = [
       { key: "X-Content-Type-Options", value: "nosniff" },
@@ -27,8 +34,7 @@ const nextConfig: NextConfig = {
       { key: "Permissions-Policy", value: "microphone=(), geolocation=(), usb=(), serial=(), bluetooth=(), interest-cohort=()" },
       { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
     ];
-    // No plugins, no <base> hijack, no framing by other sites. Script sources are not restricted yet (Next.js inline
-    // scripts need nonces first); see docs/BECCI_SECURITY_ASSESSMENT.md.
+    // No plugins, no <base> hijack, no framing by other sites. Scripts are limited in src/middleware.ts (one-time nonce).
     const csp = (frame: string) => ({ key: "Content-Security-Policy", value: `object-src 'none'; base-uri 'self'; frame-ancestors ${frame}` });
     return [
       // The owner's PDF preview (S6) is framed by /passport/pdf on the same origin; everything else may not be framed.

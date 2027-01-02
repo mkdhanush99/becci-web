@@ -7,6 +7,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const B = "http://localhost:3000";
 const ok = (c, m) => { if (!c) throw new Error(m); console.log("  ✓ " + m); };
+// Uploads are stored encrypted (src/lib/file-crypt.ts): 8-byte header, 12-byte iv, 16-byte tag, then the file.
+const unseal = (b) => { const d = require("node:crypto").createDecipheriv("aes-256-gcm", Buffer.from(process.env.DATA_ENCRYPTION_KEY, "hex"), b.subarray(8, 20)); d.setAuthTag(b.subarray(20, 36)); return Buffer.concat([d.update(b.subarray(36)), d.final()]); };
 const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0xff) return null; const mk = buf[i + 1], len = buf.readUInt16BE(i + 2); if (mk >= 0xc0 && mk <= 0xc3) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)]; i += 2 + len; } return null; };
 
 (async () => {
@@ -46,7 +48,8 @@ const jpegSize = (buf) => { for (let i = 2; i < buf.length;) { if (buf[i] !== 0x
   let docs = await db.document.findMany({ where: { memberId: me.id, kind: "profile_photo" } });
   ok(docs.length === 1, "one profile photo stored");
   const up = process.env.UPLOAD_DIR || path.join(process.cwd(), "..", "uploads");
-  const f1 = fs.readFileSync(path.join(up, docs[0].file));
+  const f1 = unseal(fs.readFileSync(path.join(up, docs[0].file)));
+  ok(jpegSize(fs.readFileSync(path.join(up, docs[0].file))) === null, "unreadable on disk (encrypted)");
   ok(docs[0].file.endsWith(".jpg") && JSON.stringify(jpegSize(f1)) === "[512,512]", "saved as a 512×512 JPEG");
   ok(f1.length < 200 * 1024, `small file (${Math.round(f1.length / 1024)} KB)`);
   ok(await p.locator('aside img, nav img').count() >= 1 || await p.locator("img[src^='/api/avatar/']").count() >= 2, "sidebar shows the photo without a reload");

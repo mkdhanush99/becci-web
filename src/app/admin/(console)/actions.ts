@@ -103,7 +103,7 @@ export async function setDocStatus(docId: string, status: string, fd: FormData) 
   const note = String(fd.get("note") || "").slice(0, 300);
   const history = [...JSON.parse(d.history), { at: new Date(), status, by: admin.id, note }];
   await db.document.update({ where: { id: docId }, data: { status, note, history: JSON.stringify(history) } });
-  if (d.memberId && ["REJECTED", "REUPLOAD"].includes(status)) emailMember(d.memberId, "actionNeeded", { what: `Document ${status === "REJECTED" ? "rejected" : "needs re-upload"}: ${d.label || d.kind}`, note: note || undefined }, { entity: `doc:${docId}:${status}` });
+  if (d.memberId && ["REJECTED", "REUPLOAD"].includes(status)) await emailMember(d.memberId, "actionNeeded", { what: `Document ${status === "REJECTED" ? "rejected" : "needs re-upload"}: ${d.label || d.kind}`, note: note || undefined }, { entity: `doc:${docId}:${status}` });
   if (d.memberId && ["REJECTED", "REUPLOAD"].includes(status)) await notify(d.memberId, `Document ${status === "REJECTED" ? "rejected" : "needs re-upload"}: ${d.label || d.kind}`, note, "/app");
   await audit(admin.id, `document:${status}`, `${d.kind} ${docId} (${d.memberId})`);
   if (d.memberId) revalidatePath(`/admin/m/${d.memberId}`);

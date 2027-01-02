@@ -13,7 +13,7 @@ import { PrismaClient } from "@prisma/client";
 import { db } from "./db";
 import { UPLOAD_DIR } from "./upload";
 
-function dbFile() {
+export function dbFile() {
   const url = process.env.DATABASE_URL || "file:./dev.db";
   const f = url.replace(/^file:/, "").split("?")[0];
   return path.isAbsolute(f) ? f : path.resolve(process.cwd(), "prisma", f);

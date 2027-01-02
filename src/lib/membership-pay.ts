@@ -254,7 +254,7 @@ async function runEffects(o: Order): Promise<Order> {
     try {
       await db.membershipOrder.updateMany({ where: { id: o.id }, data: { failReason: `apply_failed:${until}:${why.replace(/\s+/g, " ").slice(-160)}` } });
       await audit("cashfree", "membership:apply_failed", o.memberId, `${o.orderId} · paid ₹${o.amount} · ${why}`);
-      adminAlert("membership", "Payment received but membership not updated", `Order ${o.orderId} · the site tries again by itself. Check the member if this repeats.`, `/admin/members/${o.memberId}`, `apply:${o.orderId}`);
+      await adminAlert("membership", "Payment received but membership not updated", `Order ${o.orderId} · the site tries again by itself. Check the member if this repeats.`, `/admin/members/${o.memberId}`, `apply:${o.orderId}`);
     } catch (x) { console.error("[membership] could not record the failure", x instanceof Error ? x.message : "error"); } // stays "applying:", picked up after 2 minutes
   }
   return (await db.membershipOrder.findUnique({ where: { id: o.id } }))!;

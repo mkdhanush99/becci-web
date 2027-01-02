@@ -1,10 +1,8 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { audit, getAdmin } from "@/lib/auth";
 import { canSee } from "@/lib/admin-roles";
 import { scopeError } from "@/lib/jurisdiction-server";
 import { db } from "@/lib/db";
-import { UPLOAD_DIR } from "@/lib/upload";
+import { readUpload } from "@/lib/upload";
 
 // Certificates: verification staff only.
 export async function GET(req: Request) {
@@ -18,6 +16,6 @@ export async function GET(req: Request) {
   await audit(a.id, "document:view", doc.id);
   const type = { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" }[f.split(".")[1]]!;
   try {
-    return new Response(await readFile(path.join(UPLOAD_DIR, f)), { headers: { "content-type": type, "cache-control": "private, no-store" } });
+    return new Response(new Uint8Array(await readUpload(f)), { headers: { "content-type": type, "cache-control": "private, no-store" } });
   } catch { return new Response("Not found", { status: 404 }); }
 }

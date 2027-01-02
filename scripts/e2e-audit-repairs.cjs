@@ -126,7 +126,7 @@ async function signIn(p, mobile) {
       const q = await (await br.newContext()).newPage();
       await q.goto(`${B}/sign-in`); await q.fill('#mobile', MC); await q.getByRole('button', { name: 'Send code' }).click();
       await q.waitForURL('**/verify-otp**');
-      ok(await q.getByText('and to your email if you have confirmed it in Settings').isVisible(), 'code page says SMS and email');
+      ok(await q.getByText('and to its email if that is confirmed in Settings').isVisible(), 'code page says SMS and email');
       let mail = null;
       for (let i = 0; i < 40 && !mail; i++) { mail = readdirSync(dir).find((f) => !seen.has(f) && f.endsWith('-otp.json')) || null; if (!mail) await q.waitForTimeout(250); }
       ok(!!mail, 'sign-in code emailed as well as sent by SMS');

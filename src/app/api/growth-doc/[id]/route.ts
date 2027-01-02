@@ -3,12 +3,10 @@
 //   consortium: the uploader, and accepted participants for documents shared with consent; moderators;
 //   outcome evidence: the outcome's owner; operations admins within their jurisdiction;
 // Admin openings are audited. Anything not allowed is a 404 (no hint that the document exists).
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { db } from "@/lib/db";
 import { audit, getAdmin, getMember } from "@/lib/auth";
 import { canSee } from "@/lib/admin-roles";
-import { UPLOAD_DIR } from "@/lib/upload";
+import { readUpload } from "@/lib/upload";
 import { mayAct } from "@/lib/growth-policy";
 import { canView } from "@/lib/exchange-opportunity";
 import { memberInScope } from "@/lib/jurisdiction-server";
@@ -55,7 +53,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (!doc || !/^[a-f0-9]{32}\.(pdf|jpg|png)$/.test(doc.file)) return NF();
   const ext = doc.file.split(".")[1] as "pdf" | "jpg" | "png";
   try {
-    const buf = await readFile(path.join(UPLOAD_DIR, doc.file));
+    const buf = await readUpload(doc.file);
     if (r.adminId) await audit(r.adminId, `growth_doc:view`, `${g.scope}:${g.scopeId}`, g.label);
     return new Response(new Uint8Array(buf), { headers: { "content-type": { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" }[ext], "content-disposition": `inline; filename="document.${ext}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-frame-options": "SAMEORIGIN" } });
   } catch { return NF(); }

@@ -37,16 +37,13 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await u.p.getByRole('link', { name: 'Open showcase →' }).first().click();
   await u.p.waitForURL('**/innovation-hub/startups/**');
   await u.p.goto(`${B}/innovation-hub?tab=programmes`);
-  await u.p.getByRole('button', { name: 'Apply to programme' }).first().click();
-  await u.p.getByRole('dialog').locator('textarea').fill('Scaling millet snacks across Telangana');
-  await u.p.getByRole('button', { name: 'Submit application' }).click();
-  await u.p.getByText('Application recorded', { exact: true }).waitFor();
+  // Samples take no applications or requests.
+  await u.p.getByText('Applications open when BECCI lists a real programme').first().waitFor();
+  ok(await u.p.getByRole('button', { name: /apply/i }).count() === 0, 'a sample programme has an Apply button');
 
   await u.p.getByRole('tab', { name: /Mentors/ }).click();
-  await u.p.getByRole('button', { name: 'Request mentorship' }).first().click();
-  await u.p.getByRole('dialog').locator('textarea').fill('Need FSSAI packaging and shelf-life guidance');
-  await u.p.getByRole('button', { name: 'Send request' }).click();
-  await u.p.getByText('Intro requested').waitFor();
+  await u.p.getByText('Requests open when BECCI lists a real mentor').first().waitFor();
+  ok(await u.p.getByRole('button', { name: /request/i }).count() === 0, 'a sample mentor has a Request button');
 
   await u.p.getByRole('tab', { name: /Investors/ }).click();
   await u.p.getByText('[Sample] Early-Stage Impact & Micro-VC Fund').waitFor();

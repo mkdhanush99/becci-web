@@ -46,7 +46,7 @@ const pass = (n, what) => { results.push(`PASS ${String(n).padStart(2)}  ${what}
   const member = (u) => db.member.findUnique({ where: { mobile: quickMobile(u) } });
   const reset = async (u, status) => {
     const m = await member(u);
-    await db.membershipOrder.deleteMany({ where: { memberId: m.id } }); await db.payment.deleteMany({ where: { memberId: m.id } });
+    await db.membershipCertificate.deleteMany({ where: { memberId: m.id } }); await db.membershipOrder.deleteMany({ where: { memberId: m.id } }); await db.payment.deleteMany({ where: { memberId: m.id } });
     await db.feeWaiver.deleteMany({ where: { memberId: m.id } }); await db.membershipCertificate.deleteMany({ where: { memberId: m.id } });
     return db.member.update({ where: { id: m.id }, data: { status, email: EMAIL[u], categoryId: null, memberNo: null, memberSince: null, validFrom: null, validUntil: null, certificateAt: null, submittedAt: status === "TEMPORARY" ? null : new Date() } });
   };

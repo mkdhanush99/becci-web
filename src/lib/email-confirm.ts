@@ -4,6 +4,7 @@ import "server-only";
 // Member.data.emailConfirmed = { email, at }: changing the address un-confirms it by itself.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { parseObj } from "./json-merge";
+import { otpSecret } from "./secrets";
 
 const TTL = 48 * 3600_000;
 type M = { id: string; name: string; email: string; data: string };
@@ -13,7 +14,7 @@ export function emailConfirmed(m: Pick<M, "email" | "data">) {
   const c = parseObj(m.data).emailConfirmed as { email?: unknown } | undefined;
   return !!m.email && typeof c?.email === "string" && norm(c.email) === norm(m.email);
 }
-const sign = (id: string, email: string, exp: number) => createHmac("sha256", process.env.OTP_SECRET || "dev").update(`email-confirm:${id}:${norm(email)}:${exp}`).digest("base64url");
+const sign = (id: string, email: string, exp: number) => createHmac("sha256", otpSecret()).update(`email-confirm:${id}:${norm(email)}:${exp}`).digest("base64url");
 export const confirmToken = (m: Pick<M, "id" | "email">, exp = Date.now() + TTL) => `${exp}.${sign(m.id, m.email, exp)}`;
 export function tokenOk(m: Pick<M, "id" | "email">, token: string) {
   const [e, sig] = String(token || "").split(".");
@@ -26,5 +27,5 @@ export function tokenOk(m: Pick<M, "id" | "email">, token: string) {
 export async function sendConfirmLink(m: M) {
   if (!m.email || emailConfirmed(m)) return;
   const { sendEmail } = await import("./email"); // loaded here: lib/auth imports this file
-  sendEmail("confirmEmail", { email: m.email, name: m.name, memberId: m.id }, { name: m.name, path: `/settings/email/confirm?t=${confirmToken(m)}` }, { idem: `confirm-email:${m.id}:${norm(m.email)}:${Math.floor(Date.now() / 600_000)}` });
+  await sendEmail("confirmEmail", { email: m.email, name: m.name, memberId: m.id }, { name: m.name, path: `/settings/email/confirm?t=${confirmToken(m)}` }, { idem: `confirm-email:${m.id}:${norm(m.email)}:${Math.floor(Date.now() / 600_000)}` });
 }

@@ -18,7 +18,7 @@ async function cleanup() {
   const ids = (await db.member.findMany({ where: { OR: [{ mobile: { startsWith: '98765080' } }, { name: 'P1 Bulk' }, { loginId: 'p1staff' }] }, select: { id: true } })).map((m) => m.id);
   for (let i = 0; i < ids.length; i += 500) {
     const memberId = { in: ids.slice(i, i + 500) };
-    for (const t of ['business', 'notification', 'session', 'payment', 'membershipOrder', 'membershipCertificate', 'feeWaiver']) await db[t].deleteMany({ where: { memberId } });
+    for (const t of ['business', 'notification', 'session', 'membershipCertificate', 'feeWaiver', 'membershipOrder', 'payment']) await db[t].deleteMany({ where: { memberId } });
     await db.member.deleteMany({ where: { id: memberId } });
   }
   await db.otp.deleteMany({ where: { mobile: { startsWith: '98765080' } } });
@@ -118,7 +118,8 @@ async function capture(p, press, has) {
     console.log('Email confirmation');
     const mail = (type, to) => { const d = process.env.EMAIL_CAPTURE_DIR; if (!d || !existsSync(d)) return []; return readdirSync(d).filter((f) => f.endsWith(`-${type}.json`)).map((f) => JSON.parse(readFileSync(`${d}/${f}`, 'utf8'))).filter((x) => x.to === to); };
     const addr = `p1.${Date.now()}@example.in`;
-    await w.goto(`${B}/settings/email`); await w.fill('#email', addr); await w.getByRole('button', { name: 'Save', exact: true }).click(); await w.waitForURL('**/settings?done=email');
+    await w.goto(`${B}/settings/email`); await w.getByRole('button', { name: 'Send code' }).click(); await w.getByLabel('Verification code').fill('1234'); await w.getByRole('button', { name: 'Confirm it is me' }).click();
+    await w.fill('#email', addr); await w.getByRole('button', { name: 'Save', exact: true }).click(); await w.waitForURL('**/settings?done=email');
     let m1; for (let i = 0; i < 40 && !m1; i++) { m1 = mail('confirmEmail', addr)[0]; await sleep(150); }
     ok(!!m1, 'a confirmation link is sent to the new address');
     const link = (JSON.stringify(m1 || {}).match(/\/settings\/email\/confirm\?t=[\w.-]+/) || [''])[0];

@@ -1,11 +1,9 @@
 // A member's profile photo. Signed-in members and admins see it. Anyone else sees it only when the member chose
 // "Profile photo: Public" in Privacy and their Passport is live and public (the photo then appears on that Passport).
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { db } from "@/lib/db";
 import { getAdmin, getMember } from "@/lib/auth";
 import { photoOf } from "@/lib/avatar";
-import { UPLOAD_DIR } from "@/lib/upload";
+import { readUpload } from "@/lib/upload";
 
 const GONE = ["REJECTED", "CANCELLED", "EXPIRED", "OTP_PENDING", "DRAFT", "HOLD"];
 
@@ -31,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const d = await db.document.findFirst({ where: { id: ref.id, memberId: id, kind: "profile_photo" } });
   if (!d || !/^[a-f0-9]{32}\.(jpg|png)$/.test(d.file)) return new Response("Not found", { status: 404 });
   try {
-    return new Response(new Uint8Array(await readFile(path.join(UPLOAD_DIR, d.file))), {
+    return new Response(new Uint8Array(await readUpload(d.file)), {
       headers: { "content-type": d.file.endsWith(".png") ? "image/png" : "image/jpeg", "cache-control": viewer ? "private, max-age=86400" : "private, max-age=300", "x-content-type-options": "nosniff" },
     });
   } catch { return new Response("Not found", { status: 404 }); }

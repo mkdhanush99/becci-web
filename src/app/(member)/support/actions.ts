@@ -28,8 +28,8 @@ export async function createTicket(input: { subject: string; category: string; p
     },
   });
   await audit(me.id, "ticket.create", `#${ticket.id} ${subject}`);
-  emailMember(me.id, "ticketReceived", { ref: `T-${String(ticket.id).padStart(6, "0")}`, subject }, { entity: `ticket:${ticket.id}:new` });
-  adminAlert("support", "New support ticket", `T-${String(ticket.id).padStart(6, "0")} · ${category} · ${priority} priority`, `/admin/support/${ticket.id}`, `ticket:${ticket.id}`);
+  await emailMember(me.id, "ticketReceived", { ref: `T-${String(ticket.id).padStart(6, "0")}`, subject }, { entity: `ticket:${ticket.id}:new` });
+  await adminAlert("support", "New support ticket", `T-${String(ticket.id).padStart(6, "0")} · ${category} · ${priority} priority`, `/admin/support/${ticket.id}`, `ticket:${ticket.id}`);
   revalidatePath("/support");
   revalidatePath("/admin/support");
   return { ok: true as const, id: ticket.id };

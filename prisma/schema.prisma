@@ -25,66 +25,68 @@ model Community {
 }
 
 model Category {
-  id       Int      @id @default(autoincrement())
-  name     String   @unique
-  fee      Int      @default(0)
-  term     String   @default("annual") // annual | lifetime (lifetime: no end date, never renews)
-  payUrl   String   @default("") // Cashfree Payment Form link; when set, members pay there instead of the API checkout
-  features String   @default("") // comma list of feature keys
-  upkeepFee Int     @default(0) // lifetime plans: yearly maintenance fee (Associate ₹500); 0 = none
-  members  Member[]
+  id        Int               @id @default(autoincrement())
+  name      String            @unique
+  fee       Int               @default(0)
+  term      String            @default("annual") // annual | lifetime (lifetime: no end date, never renews)
+  payUrl    String            @default("") // Cashfree Payment Form link; when set, members pay there instead of the API checkout
+  features  String            @default("") // comma list of feature keys
+  upkeepFee Int               @default(0) // lifetime plans: yearly maintenance fee (Associate ₹500); 0 = none
+  members   Member[]
+  orders    MembershipOrder[]
+  waivers   FeeWaiver[]
 }
 
 model Member {
-  id               String     @id @default(cuid())
-  memberNo         Int?       @unique
-  tempNo           Int?       @unique // BECCI-TMP-000001, issued after mobile OTP
-  appRef           String?    @unique // BECCI-APP-2026-000001, issued on final submission
-  memberType       String     @default("INDIVIDUAL") // INDIVIDUAL | BUSINESS | INSTITUTION
-  profession       String     @default("")
+  id               String                  @id @default(cuid())
+  memberNo         Int?                    @unique
+  tempNo           Int?                    @unique // BECCI-TMP-000001, issued after mobile OTP
+  appRef           String?                 @unique // BECCI-APP-2026-000001, issued on final submission
+  memberType       String                  @default("INDIVIDUAL") // INDIVIDUAL | BUSINESS | INSTITUTION
+  profession       String                  @default("")
   submittedAt      DateTime?
-  mobile           String     @unique
+  mobile           String                  @unique
   email            String
   name             String
   dob              String
   type             String // INDIVIDUAL | BUSINESS
-  status           String     @default("OTP_PENDING")
-  statusNote       String     @default("")
-  role             String     @default("member") // member | admin
+  status           String                  @default("OTP_PENDING")
+  statusNote       String                  @default("")
+  role             String                  @default("member") // member | admin
   // Admin console (Figma U0/U7). adminRole only applies when role = "admin".
-  adminRole        String     @default("") // super_admin | membership_officer | moderator | data_steward | support | auditor
-  adminActive      Boolean    @default(true)
+  adminRole        String                  @default("") // super_admin | membership_officer | moderator | data_steward | support | auditor
+  adminActive      Boolean                 @default(true)
   // Admin jurisdiction (state_admin / district_admin only). JSON arrays: ["Telangana"] and ["Telangana/Hyderabad"].
-  adminStates      String     @default("[]")
-  adminDistricts   String     @default("[]")
+  adminStates      String                  @default("[]")
+  adminDistricts   String                  @default("[]")
   // Member location, kept in step with data.reg.state / data.reg.district by the db client (src/lib/db.ts).
-  state            String     @default("")
-  district         String     @default("")
-  mfaSecret        String     @default("") // TOTP secret, AES-GCM encrypted; set at enrolment
+  state            String                  @default("")
+  district         String                  @default("")
+  mfaSecret        String                  @default("") // TOTP secret, AES-GCM encrypted; set at enrolment
   mfaAt            DateTime? // enrolment confirmed
-  mfaLastStep      Int        @default(0) // last accepted TOTP time-step (replay protection)
-  mfaFails         Int        @default(0)
+  mfaLastStep      Int                     @default(0) // last accepted TOTP time-step (replay protection)
+  mfaFails         Int                     @default(0)
   mfaLockedUntil   DateTime?
-  loginId          String?    @unique // staff ID for admins without a mobile number (not for Super admins)
-  passwordHash     String     @default("") // scrypt; only for staff ID sign-in
-  passwordTemp     Boolean    @default(false) // set by a Super admin: must be changed at the next sign-in
-  pwFails          Int        @default(0)
+  loginId          String?                 @unique // staff ID for admins without a mobile number (not for Super admins)
+  passwordHash     String                  @default("") // scrypt; only for staff ID sign-in
+  passwordTemp     Boolean                 @default(false) // set by a Super admin: must be changed at the next sign-in
+  pwFails          Int                     @default(0)
   pwLockedUntil    DateTime?
-  data             String     @default("{}") // remaining form fields as JSON
-  community        Community? @relation(fields: [communityId], references: [id])
+  data             String                  @default("{}") // remaining form fields as JSON
+  community        Community?              @relation(fields: [communityId], references: [id])
   communityId      Int?
-  recognitionBasis String     @default("") // snapshot at approval
-  certificate      String     @default("")
-  photo            String     @default("")
-  category         Category?  @relation(fields: [categoryId], references: [id])
+  recognitionBasis String                  @default("") // snapshot at approval
+  certificate      String                  @default("")
+  photo            String                  @default("")
+  category         Category?               @relation(fields: [categoryId], references: [id])
   categoryId       Int?
   // Contact visibility per channel: visible | approval | masked (masked by default)
-  mobileVis        String     @default("masked")
-  emailVis         String     @default("masked")
-  publicConsent    Boolean    @default(false) // may show name on public achievements
-  invitedBy        String     @default("") // Invitation.token used to apply
-  refCode          String?    @unique // the member's own invite link code (/r/{code})
-  referredBy       String     @default("") // Member.id whose invite link this member joined through
+  mobileVis        String                  @default("masked")
+  emailVis         String                  @default("masked")
+  publicConsent    Boolean                 @default(false) // may show name on public achievements
+  invitedBy        String                  @default("") // Invitation.token used to apply
+  refCode          String?                 @unique // the member's own invite link code (/r/{code})
+  referredBy       String                  @default("") // Member.id whose invite link this member joined through
   // Membership term (membership management). memberSince = first activation; validFrom/validUntil = current term.
   memberSince      DateTime?
   validFrom        DateTime?
@@ -93,10 +95,15 @@ model Member {
   certificateAt    DateTime? // first certificate issue (the PDF is generated on request, never stored)
   // Direct messages: presence and read receipts are reciprocal (turn one off and you stop seeing others').
   lastActiveAt     DateTime?
-  dmShowPresence   Boolean    @default(true)
-  dmReceipts       Boolean    @default(true)
-  createdAt        DateTime   @default(now())
+  dmShowPresence   Boolean                 @default(true)
+  dmReceipts       Boolean                 @default(true)
+  createdAt        DateTime                @default(now())
   sessions         Session[]
+  payments         Payment[]
+  orders           MembershipOrder[]
+  waiver           FeeWaiver?
+  certificates     MembershipCertificate[]
+  bizConnect       BizConnect?
 
   @@index([state, district])
 }
@@ -141,6 +148,20 @@ model EmailSuppression {
   email     String   @id // lowercased
   reason    String // bounce | complaint
   createdAt DateTime @default(now())
+}
+
+// Messages waiting to be sent (lib/outbox.ts). The content is encrypted and removed once the message is done.
+model Outbox {
+  id        Int       @id @default(autoincrement())
+  kind      String // email | member-email | application-sms | certificate
+  payload   String
+  attempts  Int       @default(0)
+  nextAt    DateTime  @default(now())
+  doneAt    DateTime?
+  error     String    @default("") // why the last try failed (no personal data)
+  createdAt DateTime  @default(now())
+
+  @@index([doneAt, nextAt])
 }
 
 model Session {
@@ -287,6 +308,7 @@ model Chapter {
   updatedAt   DateTime        @updatedAt
   members     ChapterMember[]
   posts       ChapterPost[]
+  bizConnects BizConnect[]
 
   @@index([state, district])
 }
@@ -654,6 +676,10 @@ model Payment {
   voidReason  String    @default("")
   createdAt   DateTime  @default(now())
 
+  member       Member                  @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orders       MembershipOrder[]
+  certificates MembershipCertificate[]
+
   @@index([memberId, paidOn])
 }
 
@@ -678,6 +704,10 @@ model MembershipOrder {
   payToken    String?   @unique // official payment link token (/pay/membership/<token>)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  member   Member   @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payment  Payment? @relation(fields: [paymentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([memberId, createdAt])
   @@index([createdBy, createdAt])
@@ -705,6 +735,9 @@ model BizConnect {
   validUntil       DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+
+  member  Member   @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chapter Chapter? @relation(fields: [chapterId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([status, createdAt])
   @@index([chapterId, businessCategory])
@@ -1201,17 +1234,20 @@ model FeeWaiverPolicy {
 
 // A waiver applied to one member's initial (joining) fee. Never a payment: payments stay in Payment.
 model FeeWaiver {
-  id            String   @id @default(cuid())
-  memberId      String   @unique // at most one initial waiver per member
+  id            String                  @id @default(cuid())
+  memberId      String                  @unique // at most one initial waiver per member
   source        String // policy | manual
   policyVersion Int?
   categoryId    Int
   originalFee   Int // rupees
   waived        Int
   payable       Int
-  reason        String   @default("")
+  reason        String                  @default("")
   appliedBy     String
-  appliedAt     DateTime @default(now())
+  appliedAt     DateTime                @default(now())
+  member        Member                  @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  categoryRow   Category                @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  certificates  MembershipCertificate[]
 }
 
 // ── Signature growth features (additive). See docs/BECCI_GROWTH_FEATURES_ARCHITECTURE.md ──
@@ -1430,37 +1466,41 @@ model OutcomeEvent {
 // rendered on request from this snapshot, so the same record always produces the same document. The public
 // verification page reads this record (never the PDF), so a revoked certificate stops verifying at once.
 model MembershipCertificate {
-  id             String    @id @default(cuid())
-  certNo         String    @unique // BECCI-CERT-2026-000001
-  token          String    @unique // 32-char random, used in the public verification URL (never a database id)
-  memberId       String
-  current        String?   @unique // = memberId while this is the member's current certificate (one per member)
-  memberNo       String // snapshot: BECCI-001234
-  name           String
-  category       String
-  term           String    @default("annual") // annual | lifetime
-  designation    String    @default("") // member's role in the business, from its constitution (Proprietor, Partner, Director …)
-  businessName   String    @default("") // primary business (a verified one first)
-  businessDetails String   @default("") // category · constitution · city of that business
-  issuedOn       DateTime
-  validFrom      DateTime?
-  validUntil     DateTime? // null: lifetime (no end date) at issue time
-  basis          String // payment | waiver
-  paymentId      String?
-  waiverId       String?
-  status         String    @default("ISSUED") // ISSUED | REVOKED | SUPERSEDED
-  issuedBy       String
-  revokedAt      DateTime?
-  revokedBy      String    @default("")
-  revokeReason   String    @default("")
-  reissueOf      String? // previous certificate id, when this one replaces it
-  reissueReason  String    @default("")
-  deliveryStatus String    @default("pending") // pending | sent | failed | skipped
-  deliveryDetail String    @default("")
-  deliveredAt    DateTime?
-  sendCount      Int       @default(0)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  certNo          String    @unique // BECCI-CERT-2026-000001
+  token           String    @unique // 32-char random, used in the public verification URL (never a database id)
+  memberId        String
+  current         String?   @unique // = memberId while this is the member's current certificate (one per member)
+  memberNo        String // snapshot: BECCI-001234
+  name            String
+  category        String
+  term            String    @default("annual") // annual | lifetime
+  designation     String    @default("") // member's role in the business, from its constitution (Proprietor, Partner, Director …)
+  businessName    String    @default("") // primary business (a verified one first)
+  businessDetails String    @default("") // category · constitution · city of that business
+  issuedOn        DateTime
+  validFrom       DateTime?
+  validUntil      DateTime? // null: lifetime (no end date) at issue time
+  basis           String // payment | waiver
+  paymentId       String?
+  waiverId        String?
+  status          String    @default("ISSUED") // ISSUED | REVOKED | SUPERSEDED
+  issuedBy        String
+  revokedAt       DateTime?
+  revokedBy       String    @default("")
+  revokeReason    String    @default("")
+  reissueOf       String? // previous certificate id, when this one replaces it
+  reissueReason   String    @default("")
+  deliveryStatus  String    @default("pending") // pending | sent | failed | skipped
+  deliveryDetail  String    @default("")
+  deliveredAt     DateTime?
+  sendCount       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  member  Member     @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payment Payment?   @relation(fields: [paymentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  waiver  FeeWaiver? @relation(fields: [waiverId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([memberId, createdAt])
   @@index([status, createdAt])
@@ -1610,10 +1650,10 @@ model EngineReport {
 }
 
 model EngineSavedSearch {
-  id        Int      @id @default(autoincrement())
-  memberId  String
-  name      String
-  query     String // URL query string of /discover
+  id         Int       @id @default(autoincrement())
+  memberId   String
+  name       String
+  query      String // URL query string of /discover
   notify     Boolean   @default(false)
   notifiedAt DateTime? // new matches after this time are notified
   createdAt  DateTime  @default(now())

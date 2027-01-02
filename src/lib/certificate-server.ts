@@ -11,11 +11,11 @@ import "server-only";
 //     and an admin can resend. Duplicate emails are prevented by a per-send idempotency key.
 //   • The public verification page reads the server record, so a revoked certificate stops verifying immediately.
 import { randomBytes } from "node:crypto";
-import { after } from "next/server";
 import { db } from "./db";
 import { audit } from "./auth";
 import { nextNumber } from "./counter";
 import { formatMemberNo, istDay, today } from "./membership";
+import { enqueue } from "./outbox";
 import { notify } from "./people";
 import { site } from "./events";
 import { categoryItem, parseBiz } from "./business";
@@ -102,6 +102,7 @@ export async function issueCertificate(memberId: string, actorId: string, opts: 
   const lifetime = m.category?.term === "lifetime" && !m.validUntil;
   let cert: MembershipCertificate;
   try {
+    const business = await certBusiness(memberId); // read before the transaction: inside it only tx may be used (lib/db.ts)
     cert = await db.$transaction(async (tx) => {
       if (opts.reissueOf) {
         // The old certificate stops being current and verifies as "replaced" from now on.
@@ -110,7 +111,7 @@ export async function issueCertificate(memberId: string, actorId: string, opts: 
       }
       return tx.membershipCertificate.create({ data: {
         certNo, token: token(), memberId, current: memberId, memberNo: formatMemberNo(m.memberNo)!, name: m.name, category: m.category?.name ?? "Member",
-        term: lifetime ? "lifetime" : "annual", ...(await certBusiness(memberId)),
+        term: lifetime ? "lifetime" : "annual", ...business,
         issuedOn: now, validFrom: m.validFrom, validUntil: lifetime ? null : m.validUntil, basis: e.basis, paymentId: e.paymentId ?? null, waiverId: e.waiverId ?? null,
         issuedBy: actorId, reissueOf: opts.reissueOf?.id ?? null, reissueReason: opts.reason ?? "",
       } });
@@ -127,7 +128,7 @@ export async function issueCertificate(memberId: string, actorId: string, opts: 
   await audit(actorId, opts.reissueOf ? "certificate:reissue" : "certificate:issue", memberId,
     `${cert.certNo} · ${e.basis === "payment" ? `payment ${e.paymentId}` : `fee waiver ${e.waiverId}`}${opts.reissueOf ? ` · replaces ${opts.reissueOf.certNo} · ${opts.reason ?? ""}` : ""}`);
   await notify(memberId, "Your membership certificate is ready", `Certificate ${cert.certNo}. Download it or share its verification link.`, "/certificate").catch(() => {});
-  if (opts.email !== false && (await certConfig()).autoEmail) queueDelivery(cert.id, actorId, false);
+  if (opts.email !== false && (await certConfig()).autoEmail) await queueDelivery(cert.id, actorId, false);
   return { ok: true, cert, created: true };
 }
 
@@ -205,33 +206,33 @@ export const pdfFilename = (c: { certNo: string }) => `BECCI-Membership-Certific
 
 /* ---------------- Email delivery ---------------- */
 
-function queueDelivery(certId: string, actorId: string, resend: boolean) {
-  const job = () => deliverCertificate(certId, actorId, { resend }).catch((e) => console.error("certificate: delivery error", (e as Error).message));
-  try { after(job); } catch { void job(); }
+async function queueDelivery(certId: string, actorId: string, resend: boolean) {
+  const c = await db.membershipCertificate.findUnique({ where: { id: certId }, select: { sendCount: true } });
+  if (c) await enqueue({ kind: "certificate", certId, actorId, resend, attempt: resend ? c.sendCount + 1 : 1 });
 }
 
 /** Email the certificate (PDF attached). The certificate stays issued whatever the outcome; status is recorded. */
-export async function deliverCertificate(certId: string, actorId: string, opts: { resend?: boolean } = {}) {
+export async function deliverCertificate(certId: string, actorId: string, opts: { resend?: boolean; attempt?: number; retry?: boolean } = {}) {
   const c = await db.membershipCertificate.findUnique({ where: { id: certId } });
   if (!c || c.status !== "ISSUED") return { status: "skipped" as const };
   const m = await db.member.findUnique({ where: { id: c.memberId }, select: { id: true, name: true, email: true } });
   if (!m) return { status: "skipped" as const };
-  const attempt = opts.resend ? c.sendCount + 1 : 1;
-  if (!opts.resend && c.sendCount > 0) return { status: "duplicate" as const };
+  const attempt = opts.attempt ?? (opts.resend ? c.sendCount + 1 : 1);
+  if (!opts.resend && !opts.retry && c.sendCount > 0) return { status: "duplicate" as const };
   const { sendNow } = await import("./email/send");
   let r: { status: string };
   try {
     const pdf = Buffer.from(await certificatePdf(c));
     r = await sendNow("certificate", { email: m.email, name: m.name, memberId: m.id },
       { name: m.name, certNo: c.certNo, memberNo: c.memberNo, category: c.category, verifyUrl: verifyUrl(c.token) },
-      { idem: `certificate:${c.id}:${attempt}`, entity: `certificate:${c.certNo}`, attachments: [{ filename: pdfFilename(c), content: pdf }], urgent: true });
+      { idem: `certificate:${c.id}:${attempt}`, entity: `certificate:${c.certNo}`, attachments: [{ filename: pdfFilename(c), content: pdf }], urgent: true, retry: opts.retry });
   } catch (e) {
     r = { status: "failed" };
     console.error("certificate: render or send failed", (e as Error).message);
   }
   const status = r.status === "sent" ? "sent" : r.status === "duplicate" ? c.deliveryStatus : r.status === "failed" ? "failed" : "skipped";
   await db.membershipCertificate.update({ where: { id: c.id }, data: {
-    deliveryStatus: status, sendCount: { increment: r.status === "duplicate" ? 0 : 1 }, deliveredAt: status === "sent" ? new Date() : c.deliveredAt,
+    deliveryStatus: status, sendCount: r.status === "duplicate" ? c.sendCount : Math.max(c.sendCount, attempt), deliveredAt: status === "sent" ? new Date() : c.deliveredAt,
     deliveryDetail: r.status === "sent" ? "" : r.status === "duplicate" ? c.deliveryDetail : r.status === "failed" ? "Email provider error — resend from Admin" : `Not sent (${r.status})`,
   } });
   await audit(actorId, opts.resend ? "certificate:resend" : "certificate:email", c.memberId, `${c.certNo} · ${r.status}`);

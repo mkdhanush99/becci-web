@@ -11,8 +11,14 @@ const { chromium } = require('playwright');
     await p.getByLabel('Verification code').fill('1234'); await p.getByRole('button', { name: 'Verify and continue' }).click();
     await p.waitForURL('**/dashboard');
   };
+  // A mobile or email change first asks for a code to the number on the account (good for 15 minutes, on that number only).
+  const itIsMe = async (p) => {
+    if (await p.locator('#mobile, #email').count()) return;
+    await p.getByRole('button', { name: 'Send code' }).click(); await p.waitForURL('**confirm=1');
+    await p.getByLabel('Verification code').fill('1234'); await p.getByRole('button', { name: 'Confirm it is me' }).click();
+  };
   const changeMobile = async (p, to) => {
-    await go(p, `${BASE}/settings/mobile`); await p.fill('#mobile', to);
+    await go(p, `${BASE}/settings/mobile`); await itIsMe(p); await p.fill('#mobile', to);
     await p.getByRole('button', { name: 'Send code' }).click(); await p.waitForURL('**step=code');
     await p.getByLabel('Verification code').fill('1234'); await p.getByRole('button', { name: 'Confirm new number' }).click();
     await p.waitForURL('**/settings?done=mobile');
@@ -29,9 +35,9 @@ const { chromium } = require('playwright');
       await go(p, BASE + path); await p.screenshot({ path: `${out}/${shot}-${name}.png`, fullPage: true });
     }
     if (name === 'desktop') {
-      await go(p, `${BASE}/settings/email`); await p.fill('#email', 'bad@x'); await p.getByRole('button', { name: 'Save', exact: true }).click();
+      await go(p, `${BASE}/settings/email`); await itIsMe(p); await p.fill('#email', 'bad@x'); await p.getByRole('button', { name: 'Save', exact: true }).click();
       await p.getByText('Enter an email address like').first().waitFor();
-      await p.fill('#email', 'lakshmi.new@example.in'); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForURL('**done=email');
+      await p.fill('#email', `lakshmi.${Date.now()}@example.in`); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForURL('**done=email');
       await go(p, `${BASE}/settings/communication`); if (!(await p.getByRole('switch', { name: 'BECCI programme updates by SMS' }).isChecked())) await p.getByText('BECCI programme updates by SMS').click(); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForURL('**done=communication'); await p.getByText('On', { exact: true }).waitFor();
       await go(p, `${BASE}/settings/devices`); await p.screenshot({ path: `${out}/T4-devices.png`, fullPage: true });
       await p.getByRole('button', { name: 'Sign out everywhere else' }).click(); await p.waitForTimeout(800);

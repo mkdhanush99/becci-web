@@ -6,16 +6,14 @@ import { statusEmail } from "@/lib/email";
 import { nextNumber } from "@/lib/counter";
 import { notify } from "@/lib/people";
 import { fmtTemp } from "@/lib/org";
-import { checkOtp, endSession, getPendingMobile, issueOtp, setPendingMobile, startSession } from "@/lib/auth";
+import { checkOtp, endSession, getPendingMobile, issueOtp, setPendingMobile, signInOtp, startSession } from "@/lib/auth";
 
 export async function requestLogin(_: string | null, fd: FormData) {
   const mobile = String(fd.get("mobile") || "").replace(/\D/g, "").slice(-10);
   if (!/^[6-9]\d{9}$/.test(mobile)) return "Enter a valid 10-digit mobile number.";
   const m = await db.member.findUnique({ where: { mobile } });
-  if (m && m.status !== "OTP_PENDING") {
-    const err = await issueOtp(mobile, "both");
-    if (err && !err.startsWith("Please wait")) return err;
-  }
+  const err = await signInOtp(mobile, !!m && m.status !== "OTP_PENDING", "both");
+  if (err && !err.startsWith("Please wait")) return err;
   // Same response whether or not the number is registered (no account enumeration).
   await setPendingMobile(mobile);
   redirect("/verify");
@@ -56,7 +54,8 @@ export async function resendOtp() {
   const mobile = await getPendingMobile();
   if (!mobile) return "Session expired. Please start again.";
   const m = await db.member.findUnique({ where: { mobile }, select: { status: true } });
-  return (await issueOtp(mobile, m && m.status !== "OTP_PENDING" ? "both" : "sms")) ?? "A new OTP has been sent.";
+  const err = m?.status === "OTP_PENDING" ? await issueOtp(mobile, "sms") : await signInOtp(mobile, !!m, "both");
+  return err ?? "A new OTP has been sent.";
 }
 
 export async function logout() {

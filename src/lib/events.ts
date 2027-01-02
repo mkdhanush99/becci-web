@@ -8,6 +8,7 @@ import { audit } from "./auth";
 import { emailMember } from "./email";
 import { notify } from "./people";
 import { parseEventState, type EventAttendanceState } from "./meetings";
+import { otpSecret } from "./secrets";
 
 export const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 export const istWhen = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
@@ -15,7 +16,7 @@ const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolk
 /** "YYYY-MM-DDTHH:MM" typed in the admin form is Indian time, whatever the server's zone is. */
 export const fromIstInput = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? new Date(`${v}:00+05:30`) : null);
 
-const sig = (eventId: number, memberId: string) => createHmac("sha256", process.env.OTP_SECRET || "dev").update(`event-pass:${eventId}:${memberId}`).digest("base64url").slice(0, 16);
+const sig = (eventId: number, memberId: string) => createHmac("sha256", otpSecret()).update(`event-pass:${eventId}:${memberId}`).digest("base64url").slice(0, 16);
 export const passCode = (eventId: number, memberId: string) => `${eventId}-${memberId}-${sig(eventId, memberId)}`;
 export function parsePass(code: string): { eventId: number; memberId: string } | null {
   const m = /^(\d{1,9})-([a-z0-9]{8,40})-([A-Za-z0-9_-]{16})$/.exec(code.trim());
@@ -92,7 +93,7 @@ export async function cancelEvent(adminId: string, eventId: number, reason: stri
   const { state } = await loadState(eventId);
   const told = Object.entries(state.rsvps).filter(([, v]) => v !== "DECLINED").map(([id]) => id);
   for (const id of told) {
-    emailMember(id, "meeting", { title: ev.title, when: istWhen(ev.date), venue: ev.location, change: "cancelled" }, { entity: `event-cancel:${eventId}` });
+    await emailMember(id, "meeting", { title: ev.title, when: istWhen(ev.date), venue: ev.location, change: "cancelled" }, { entity: `event-cancel:${eventId}` });
     await notify(id, `Event cancelled: ${ev.title}`, reason || "The Secretariat cancelled this event.", "/meetings?tab=calendar");
   }
   await audit(adminId, "event.cancel", `event:${eventId}`, `${reason} · ${told.length} told`);
@@ -108,7 +109,7 @@ export async function runEventJobs(now = new Date()) {
     const { state } = await loadState(ev.id);
     for (const [id, v] of Object.entries(state.rsvps)) {
       if (v !== "GOING") continue;
-      emailMember(id, "eventReminder", { event: ev.title, when: `Tomorrow, ${ev.date.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short" })} IST`, venue: ev.location }, { entity: `event-reminder:${ev.id}` });
+      await emailMember(id, "eventReminder", { event: ev.title, when: `Tomorrow, ${ev.date.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short" })} IST`, venue: ev.location }, { entity: `event-reminder:${ev.id}` });
       reminded++;
     }
   }

@@ -21,7 +21,7 @@ import { ensurePassport } from "@/lib/passport";
 import { ASPIRATION_GROUPS, HOMEMAKER_ONLY, isRole, isTestMobile, profileHref, registrationId } from "@/lib/bdp";
 import { DISABILITY_CERT_STATUS, DISABILITY_TYPES, DISTRICTS, INDIAN_STATES, GENDERS } from "@/lib/regform";
 import { encryptField } from "@/lib/business-server";
-import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, startSession, verifyOtpCode } from "@/lib/auth";
+import { audit, getMember, getPendingMobile, issueOtp, otpMeta, requireMember, setPendingMobile, signInOtp, startSession, verifyOtpCode } from "@/lib/auth";
 
 export type RegValues = Record<string, string>;
 
@@ -103,16 +103,21 @@ export async function validateRegistration(v: RegValues, step: 1 | 2 | 3 | 4 | 5
 
 // Typed-mobile check on the registration form. Limited per connection so the register cannot be read out in bulk.
 const CHECKS = new Map<string, { n: number; at: number }>();
+const CHECKS_PER_HOUR = 30;
+async function tooManyChecks() {
+  const ip = clientIp(await headers());
+  if (ip === "local") return false;
+  const now = Date.now(), hit = CHECKS.get(ip);
+  const cur = hit && now - hit.at < 3600_000 ? hit : { n: 0, at: now };
+  cur.n += 1; CHECKS.set(ip, cur);
+  if (CHECKS.size > 5000) for (const [k, x] of CHECKS) if (now - x.at >= 3600_000) CHECKS.delete(k);
+  return cur.n > CHECKS_PER_HOUR;
+}
 /** Is this mobile number already registered? Shown on the form as soon as the number is typed. */
 export async function checkMobile(mobile: string): Promise<{ registered: boolean }> {
   const m = String(mobile || "");
   if (!MOBILE.test(m)) return { registered: false };
-  const ip = clientIp(await headers());
-  const now = Date.now(), hit = CHECKS.get(ip);
-  const cur = hit && now - hit.at < 600_000 ? hit : { n: 0, at: now };
-  cur.n += 1; CHECKS.set(ip, cur);
-  if (CHECKS.size > 5000) for (const [k, x] of CHECKS) if (now - x.at >= 600_000) CHECKS.delete(k);
-  if (cur.n > 30) return { registered: false }; // over the limit: say nothing; "Register" still stops a duplicate
+  if (await tooManyChecks()) return { registered: false }; // over the limit: say nothing; "Register" still stops a duplicate
   const existing = await db.member.findUnique({ where: { mobile: m }, select: { status: true, role: true } });
   if (!existing || ["OTP_PENDING", "DRAFT"].includes(existing.status)) return { registered: false };
   if (existing.role === "member" && isTestMobile(m)) return { registered: false }; // a listed test number may register again
@@ -141,6 +146,7 @@ export async function submitRegistration(v: RegValues): Promise<{ errors?: Field
   // A listed test number may register again: its member record starts over (admins never).
   const retest = !!existing && existing.role === "member" && isTestMobile(mobile);
   if (existing && !retest && !["OTP_PENDING", "DRAFT"].includes(existing.status)) {
+    if (await tooManyChecks()) return { error: "Too many attempts from this connection. Try again in an hour, or sign in if you already have an account." };
     await setPendingMobile(mobile);
     redirect("/register/already-registered");
   }
@@ -232,11 +238,9 @@ export async function resendCode(): Promise<OtpState> {
   const mobile = await getPendingMobile();
   if (!mobile) return { kind: "expired", message: "Your session timed out. Start again." };
   const m = await db.member.findUnique({ where: { mobile }, select: { id: true, status: true } });
-  if (m) {
-    // Registered members get the code by SMS and email; a new registration (email not yet confirmed) by SMS only.
-    const err = await issueOtp(mobile, m.status === "OTP_PENDING" ? "sms" : "both");
-    if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
-  }
+  // A new registration gets its code by SMS only (email not yet confirmed) and hears at once if it cannot be sent.
+  const err = m?.status === "OTP_PENDING" ? await issueOtp(mobile, "sms") : await signInOtp(mobile, !!m, "both");
+  if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
   return { kind: "info", message: "A new code has been sent." }; // same answer whether or not registered
 }
 
@@ -245,10 +249,8 @@ export async function resendCodeByEmail(): Promise<OtpState> {
   const mobile = await getPendingMobile();
   if (!mobile) return { kind: "expired", message: "Your session timed out. Start again." };
   const m = await db.member.findUnique({ where: { mobile }, select: { id: true, status: true } });
-  if (m && m.status !== "OTP_PENDING") {
-    const err = await issueOtp(mobile, "email");
-    if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
-  }
+  const err = await signInOtp(mobile, !!m && m.status !== "OTP_PENDING", "email");
+  if (err) return { kind: err.startsWith("Too many") ? "limit" : "info", message: err };
   return { kind: "info", message: "If a confirmed email address is on this account, we sent the code there." };
 }
 
@@ -262,10 +264,8 @@ export async function signIn(_: string | null, fd: FormData): Promise<string | n
   const mobile = String(fd.get("mobile") || "").replace(/\D/g, "").slice(-10);
   if (!MOBILE.test(mobile)) return "Mobile number must be 10 digits.";
   const m = await db.member.findUnique({ where: { mobile } });
-  if (m && m.status !== "OTP_PENDING") {
-    const err = await issueOtp(mobile, "both");
-    if (err && !err.startsWith("Please wait")) return err;
-  }
+  const err = await signInOtp(mobile, !!m && m.status !== "OTP_PENDING", "both");
+  if (err && !err.startsWith("Please wait")) return err;
   await setPendingMobile(mobile);
   const next = safeNext(fd.get("next"));
   const jar = await cookies();
@@ -277,7 +277,8 @@ export async function signIn(_: string | null, fd: FormData): Promise<string | n
 export async function signInPending() {
   const mobile = await getPendingMobile();
   if (mobile) {
-    const err = await issueOtp(mobile, "both");
+    const m = await db.member.findUnique({ where: { mobile }, select: { status: true } });
+    const err = await signInOtp(mobile, !!m && m.status !== "OTP_PENDING", "both");
     if (err && !err.startsWith("Please wait")) redirect("/sign-in");
   }
   redirect("/verify-otp?mode=signin");
@@ -300,8 +301,8 @@ export async function requestRecovery(_: { errors?: FieldErrors; ok?: boolean } 
   const r = await db.recoveryRequest.create({ data: { ...v, ip } });
   await audit(`anon:${ip}`, "recovery.request", `recovery ${r.id}`);
   const ref = `REC-${String(r.id).padStart(6, "0")}`;
-  if (v.email) sendEmail("recovery", { email: v.email, name: v.name }, { name: v.name, reference: ref }, { entity: `recovery:${r.id}` });
-  adminAlert("membership", "Account recovery request", `${ref} · awaiting officer verification`, "/admin/requests", `recovery:${r.id}`);
+  if (v.email) await sendEmail("recovery", { email: v.email, name: v.name }, { name: v.name, reference: ref }, { entity: `recovery:${r.id}` });
+  await adminAlert("membership", "Account recovery request", `${ref} · awaiting officer verification`, "/admin/requests", `recovery:${r.id}`);
   return { ok: true };
 }
 

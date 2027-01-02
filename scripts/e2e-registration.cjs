@@ -150,8 +150,16 @@ const FIXED = (process.env.E2E_MOBILES || '').split(',').filter(Boolean), CODE =
     await p.screenshot({ path: `${out}/${name}-R-filled.png`, fullPage: true }); await noH('form');
     // the draft survives a reload (save and continue later)
     await p.reload(); await p.locator('[data-reg-form]').waitFor(); await p.waitForTimeout(500);
-    assert(await p.locator('#mobile').inputValue() === mobile && await p.locator('#fullName').inputValue() === 'Lakshmi Murthy', 'draft restored after reload');
-    assert(!/disability/.test(await p.evaluate(() => localStorage.getItem('bdp-registration-draft-v5') || '')), 'disability never in device draft');
+    // ordinary answers come back; private details are never kept on the device and are entered again
+    assert(await p.locator('#fullName').inputValue() === 'Lakshmi Murthy', 'draft restored after reload');
+    const kept = await p.evaluate(() => JSON.stringify(localStorage));
+    for (const x of [mobile, '1990', 'Mudiraj', 'communityId', 'disability', 'Sai Residency', '500020', 'MG Road']) assert(!kept.includes(x), `private detail kept on the device: ${x}`);
+    await p.locator('[data-restored]').waitFor();
+    await p.fill('#mobile', mobile); await p.locator('#dob').fill('05081990');
+    if (full) { await p.fill('#addressLine1', 'H 1-2-3, Sai Residency'); await p.fill('#addressLine2', 'Ashok Nagar'); await p.fill('#pin', '500020'); await p.fill('#corrLine1', 'Plot 7'); await p.fill('#corrLine2', 'MG Road'); await p.fill('#corrPin', '520010'); }
+    else await p.selectOption('#casteState', 'Telangana');
+    await p.getByRole('button', { name: 'Open list' }).click(); await p.locator('[data-community-list] [role=option]').nth(5).waitFor();
+    await p.locator('#community').fill('Mudi'); await p.locator('[data-community-list]').getByText('Mudiraj', { exact: false }).first().click();
     if (full) { await p.locator('label:has(#disability-Yes)').click(); await p.selectOption('#disabilityType', 'Locomotor disability'); await p.selectOption('#disabilityCert', 'Applied, waiting for certificate'); await p.locator('[data-disability]').getByText('I consent to BECCI recording', { exact: false }).click(); }
 
     // Register sends the code at once; the next screen asks for it

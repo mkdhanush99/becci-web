@@ -46,7 +46,7 @@ export async function recordModeration(_: ModState, fd: FormData): Promise<ModSt
     create: { source: action === "escalate" ? "escalated" : item.source, itemKind: item.itemKind, itemRef: item.itemRef, memberId: item.memberId, title: item.title, reason: action === "escalate" ? message : item.reason, status, message, decidedBy: admin.id, decidedAt: new Date() },
   });
   if (item.memberId && (action === "hide" || action === "remove")) {
-    emailMember(item.memberId, "moderationNotice", { item: item.title, message, removed: action === "remove" }, { entity: `mod:${item.itemKind}:${item.itemRef}:${action}` });
+    await emailMember(item.memberId, "moderationNotice", { item: item.title, message, removed: action === "remove" }, { entity: `mod:${item.itemKind}:${item.itemRef}:${action}` });
     await notify(item.memberId, action === "hide" ? `Please correct: ${item.title}` : `Removed by BECCI moderation: ${item.title}`, message, item.itemKind === "listing" ? "/requirements" : "/businesses");
   }
   const label = { approve: "approve — keep visible", hide: "hide + request correction", remove: "remove", escalate: "escalate to Super admin" }[action];

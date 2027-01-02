@@ -1,7 +1,8 @@
 import "server-only";
-import { writeFile, mkdir } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
+import { seal, unseal } from "./file-crypt";
 import { PNG_MAX_SIDE, safePng } from "./image-check";
 
 const OK: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
@@ -19,8 +20,11 @@ export async function saveUpload(f: FormDataEntryValue | null, required = false,
   const buf = Buffer.from(await f.arrayBuffer());
   if (!MAGIC[ext].every((b, i) => buf[i] === b)) throw new Error("The file content does not match its type.");
   if (ext === "png" && !safePng(buf)) throw new Error(`This PNG image is damaged or too large. Use an image up to ${PNG_MAX_SIDE}×${PNG_MAX_SIDE} pixels.`);
-  await mkdir(UPLOAD_DIR, { recursive: true });
+  await mkdir(UPLOAD_DIR, { recursive: true, mode: 0o700 });
   const name = `${randomBytes(16).toString("hex")}.${ext}`;
-  await writeFile(path.join(UPLOAD_DIR, name), buf);
+  await writeFile(path.join(UPLOAD_DIR, name), seal(buf), { mode: 0o600 });
   return name;
 }
+
+/** The original bytes of a stored file. Every route that serves an upload reads it through this. */
+export const readUpload = async (file: string) => unseal(await readFile(path.join(UPLOAD_DIR, path.basename(file))));

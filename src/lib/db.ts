@@ -15,8 +15,15 @@ export const withLocation = <T extends Record<string, unknown> | undefined>(d: T
   return (l ? { ...d, ...l } : d) as T;
 };
 
+// One connection for SQLite. Prisma opens several by default, and they block each other: a burst of 40 writes took 40 s
+// with "database failed to respond" errors, against 0.2 s and none with one. So inside db.$transaction(async (tx) => …)
+// use only tx: a call on db there waits for the connection the transaction is holding.
+function oneConnection(url = process.env.DATABASE_URL || "") {
+  return !url.startsWith("file:") || url.includes("connection_limit=") ? undefined : `${url}${url.includes("?") ? "&" : "?"}connection_limit=1&pool_timeout=30`;
+}
+
 function make() {
-  return new PrismaClient().$extends({
+  return new PrismaClient({ datasourceUrl: oneConnection() }).$extends({
     query: {
       member: {
         create: ({ args, query }) => query({ ...args, data: withLocation(args.data as Record<string, unknown>) as typeof args.data }),
