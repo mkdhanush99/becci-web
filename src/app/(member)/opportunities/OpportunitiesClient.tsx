@@ -42,6 +42,7 @@ export function OpportunitiesClient({
     const ql = q.trim().toLowerCase();
     return items.filter((it) => {
       if (tab === "saved" && !saved.includes(it.id)) return false;
+      if (tab === "discover" && it.category === "scheme") return false; // schemes are listed in Opportunities & Schemes
       if (cat && it.category !== cat) return false;
       if (level && it.level !== level && it.state !== level) return false;
       if (!ql) return true;
@@ -84,7 +85,7 @@ export function OpportunitiesClient({
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "discover", label: `All opportunities (${items.length})` },
+            { value: "discover", label: `All opportunities (${items.filter((it) => it.category !== "scheme").length})` },
             { value: "saved", label: `Saved (${saved.length})` },
             { value: "activity", label: `My activity (${activity.length})` },
           ]}

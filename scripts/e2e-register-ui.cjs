@@ -1,12 +1,18 @@
 // Chamber Register (design upgrade Phase 1): shells, navigation, filter chips, preview drawer, tab-bar clearance,
-// PublicChrome on the growth features, keyboard use and reduced motion. Needs at least one published opportunity
-// that gx1 does not own (run `KEEP=1 node scripts/e2e-journey.cjs` first) and the QUICK_LOGIN accounts.
+// PublicChrome on the growth features, keyboard use and reduced motion. Needs the QUICK_LOGIN accounts; creates its own
+// published opportunity (owned by gx2, seen by gx1) and removes it.
 const { chromium } = require("playwright");
-const { B, ok, session } = require("./e2e-growth-lib.cjs");
+const { PrismaClient } = require("@prisma/client");
+const { B, ok, session, quickMobile, ist } = require("./e2e-growth-lib.cjs");
+const db = new PrismaClient(); const REF = "OPP-TEST-REGUI";
 
 (async () => {
   const b = await chromium.launch(); const errors = []; const s = session(b, errors);
   const step = (n, m) => console.log(n, m);
+  await (await s("gx2", { width: 1440, height: 900 })).context().close(); // the first sign-in creates the account
+  const owner = await db.member.findUnique({ where: { mobile: quickMobile("gx2") } });
+  await db.opportunity.deleteMany({ where: { ref: REF } });
+  await db.opportunity.create({ data: { ref: REF, ownerId: owner.id, title: "Turmeric powder bulk supply", category: "bulk", description: "A buyer needs turmeric powder every month for a year. Test listing.", organisation: "Test", state: "Telangana", industry: "Other", capability: "Turmeric", closesOn: ist(new Date(Date.now() + 20 * 864e5)), status: "published", publishedAt: new Date() } });
 
   // 1. Member shell (desktop): grouped nav, active marker, account links in the sidebar footer, no public chrome.
   let p = await s("gx1", { width: 1440, height: 900 });
@@ -146,6 +152,7 @@ const { B, ok, session } = require("./e2e-growth-lib.cjs");
   step(6, "reduced motion");
 
   await b.close();
-  if (errors.length) { console.log("page errors:", errors); process.exit(1); }
+  if (errors.length) { console.log("page errors:", errors); process.exitCode = 1; return; }
   console.log("REGISTER UI E2E PASS");
-})().catch((e) => { console.error("FAIL", e.message); process.exit(1); });
+})().catch((e) => { console.error("FAIL", e.message); process.exitCode = 1; })
+  .finally(async () => { await db.opportunity.deleteMany({ where: { ref: REF } }); await db.$disconnect(); process.exit(); });

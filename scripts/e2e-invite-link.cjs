@@ -42,12 +42,12 @@ const signIn = async (p, mobile) => {
   await v.waitForURL("**/verify-otp**"); await v.getByLabel("Verification code").fill("1234"); await v.getByRole("button", { name: /Verify/ }).click();
   await v.waitForURL("**/dashboard", { timeout: 30000 });
   const nb = await db.member.findUnique({ where: { mobile: NEWBIE } });
-  ok(nb.status === "TEMPORARY" && nb.referredBy === inv.id && nb.communityId === null, "free account not created with the inviter");
+  ok(nb.status === "APPROVED" && !nb.memberNo && !nb.categoryId && nb.referredBy === inv.id && nb.communityId === null, "free account not created with the inviter (approved automatically, not paid, no membership number)");
   ok(!/communityId|docs/.test(nb.data), "caste or document fields stored");
   await v.screenshot({ path: `${out}/newbie-dashboard-390.png`, fullPage: true });
   await v.goto(`${B}/community`); ok(await v.locator("[data-level-locked], [data-feature-off]").count() === 0, "free tier locked out of the member directory");
   await v.goto(`${B}/marketplace`); ok(await v.locator("[data-level-locked], [data-feature-off]").count() === 0, "free tier locked out of the Marketplace");
-  await v.goto(`${B}/invoices`); ok(await v.getByText("Invoicing opens when your membership is active").count() === 1, "free tier can invoice");
+  await v.goto(`${B}/invoices`); ok(await v.locator('[data-level-locked="/invoices"]').count() === 1, "free tier can open Invoices");
   await v.goto(`${B}/refer`); ok(/\/r\/[a-z0-9]{5,12}$/.test(await v.locator("[data-ref-link]").inputValue()), "free member has no invite link");
 
   // Inviter sees the open and the sign-up.
@@ -57,10 +57,13 @@ const signIn = async (p, mobile) => {
   ok(await db.notification.count({ where: { memberId: inv.id, title: { contains: "joined BECCI through your invite link" } } }) >= 1, "inviter not notified");
   await a.screenshot({ path: `${out}/refer-joined-1440.png`, fullPage: true });
 
-  // Same number again → already registered.
+  // A number that is already registered → already registered. (Numbers in TEST_MOBILES may register again, so this uses another.)
+  const TAKEN = "9812300177"; await db.member.deleteMany({ where: { mobile: TAKEN } });
+  await db.member.create({ data: { mobile: TAKEN, name: "Taken Number", email: "", dob: "", state: "", type: "INDIVIDUAL", status: "APPROVED" } });
   const w = await (await b.newContext()).newPage(); await w.goto(link.replace(/^https?:\/\/[^/]+/, B));
-  await w.fill("#jf-name", "Dup"); await w.fill("#jf-mobile", NEWBIE); await w.check('input[name="consent"]'); await w.getByRole("button", { name: "Join free" }).click();
+  await w.fill("#jf-name", "Dup"); await w.fill("#jf-mobile", TAKEN); await w.check('input[name="consent"]'); await w.getByRole("button", { name: "Join free" }).click();
   await w.waitForURL("**/already-registered**");
+  await db.member.deleteMany({ where: { mobile: TAKEN } });
   // An unknown code still offers free registration.
   await w.goto(`${B}/r/zzzzzzz`); await w.locator('[data-invite="unknown"]').waitFor();
 

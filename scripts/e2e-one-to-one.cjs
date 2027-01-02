@@ -95,7 +95,7 @@ const istDate = (ms) => new Date(Date.now() + ms).toLocaleDateString('en-CA', { 
     // 4. Day-before reminder (cron), once.
     const tomorrow11 = new Date(`${istDate(864e5)}T11:00:00+05:30`);
     await db.meeting.update({ where: { id: mt.id }, data: { startsAt: tomorrow11, remindedAt: null } });
-    const cron = async () => (await (await b.newContext()).request.get(`${B}/api/cron/events`, { headers: { authorization: 'Bearer test-cron-secret' } })).json();
+    const cron = async () => (await (await b.newContext()).request.get(`${B}/api/cron/events`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } })).json();
     const r1 = await cron(); ok(r1.oneToOne && r1.oneToOne.reminded >= 1, 'reminder not sent: ' + JSON.stringify(r1));
     const r2 = await cron(); ok((await db.meeting.findUnique({ where: { id: mt.id } })).remindedAt && r2.oneToOne.reminded === 0, 'reminder sent twice');
     let mails = 0;

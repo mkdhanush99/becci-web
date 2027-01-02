@@ -14,8 +14,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const db = new PrismaClient();
   const ACTIVE = '9876500013', PENDING = '9876500011';
   const a0 = await db.member.findUnique({ where: { mobile: ACTIVE }, select: { id: true, memberNo: true, categoryId: true, status: true } });
+  const p0 = await db.member.findUnique({ where: { mobile: PENDING }, select: { id: true, memberNo: true, categoryId: true, status: true, validFrom: true, validUntil: true } });
   const free = 990000 + Math.floor(Math.random() * 9000);
   await db.member.update({ where: { id: a0.id }, data: { memberNo: free, categoryId: 1, status: 'ACTIVE' } });
+  await db.member.update({ where: { id: p0.id }, data: { memberNo: null, categoryId: null, status: 'UNDER_VERIFICATION', validFrom: null, validUntil: null } });
   await db.otp.deleteMany({ where: { mobile: { in: [ACTIVE, PENDING] } } });
   const b = await chromium.launch();
   const errs = [];
@@ -109,6 +111,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
     console.log('MEMBERSHIP CARD PASS');
   } finally {
     await db.member.update({ where: { id: a0.id }, data: { memberNo: a0.memberNo, categoryId: a0.categoryId, status: a0.status } });
+    { const { id, ...was } = p0; await db.member.update({ where: { id }, data: was }); }
     await b.close(); await db.$disconnect();
   }
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

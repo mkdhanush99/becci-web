@@ -54,12 +54,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(bad.status() === 400, "invalid JSON rejected");
 
   console.log("Impressions on the list (deduped)");
-  await p.goto(`${B}/opportunities`);
-  await p.locator(`[data-opp="scheme:${sid}"]`).scrollIntoViewIfNeeded();
-  await sleep(2500);
-  await p.reload(); await p.locator(`[data-opp="scheme:${sid}"]`).scrollIntoViewIfNeeded(); await sleep(2500);
-  ok(await count({ schemeId: sid, type: "view" }) === 1, "one impression after two renders (30-minute window)");
-  ok(await count({ type: "view" }) >= 1, "impressions recorded for visible cards");
+  // Schemes are listed under Opportunities & Schemes, not on /opportunities; the impression is sent as the list client sends it.
+  await p.goto(`${B}/opportunities`); await p.getByRole("heading", { level: 1 }).waitFor();
+  ok(await p.locator('[data-opp^="scheme:"]').count() === 0, "schemes are not repeated on /opportunities");
+  for (let i = 0; i < 2; i++) await post([{ schemeId: `scheme:${sid}`, type: "view", source: "list", eventId: `e2e-view-${i}` }]);
+  ok(await count({ schemeId: sid, type: "view" }) === 1, "one impression after two views (30-minute window)");
+  ok(await count({ type: "view" }) >= 1, "impression recorded");
 
   console.log("Detail, revisit, eligibility, bookmark, share");
   await db.schemeEvent.create({ data: { schemeId: sid, memberId: me.id, type: "detail", eventId: "seed-yesterday", dedupeKey: `seed:${me.id}:${sid}`, source: "list", device: "desktop", at: new Date(Date.now() - 2 * 864e5) } });
@@ -75,6 +75,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(app?.stage === "eligibility_checked", "application stage → Eligibility checked");
   await p.getByRole("button", { name: "Save opportunity" }).click(); await p.getByRole("button", { name: "Saved" }).waitFor();
   ok(await count({ schemeId: sid, type: "bookmark" }) === 1, "bookmark recorded server-side");
+  { const sp = await ctx.newPage(); await sp.goto(`${B}/opportunities?tab=saved`); await sp.locator(`[data-opp="scheme:${sid}"]`).waitFor();
+    await sp.goto(`${B}/opportunities`); await sp.getByRole("heading", { level: 1 }).waitFor(); ok(await sp.locator('[data-opp^="scheme:"]').count() === 0, "a saved scheme is under Saved only"); await sp.close(); }
   await p.evaluate(() => { navigator.share = undefined; navigator.clipboard.writeText = async () => {}; });
   await p.locator("[data-share]").click(); await sleep(1200);
   ok(await count({ schemeId: sid, type: "share" }) === 1, "share recorded");
