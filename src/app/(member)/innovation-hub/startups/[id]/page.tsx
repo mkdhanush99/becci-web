@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { SAMPLE_STARTUPS, businessToHubStartup } from "@/lib/innovation-hub";
+import { HUB_OWNER_STATUSES, SAMPLE_STARTUPS, businessToHubStartup } from "@/lib/innovation-hub";
 import { Card, MemberPage, StatusPill } from "@/design/ui";
 
 export const metadata: Metadata = { title: "Startup & Enterprise Showcase" };
@@ -17,7 +17,9 @@ export default async function StartupShowcasePage({ params }: { params: Promise<
   if (!startup) {
     const b = await db.business.findFirst({ where: { id: rawId, archivedAt: null }, select: { id: true, memberId: true, name: true, data: true } });
     if (!b) notFound();
-    const owner = await db.member.findUnique({ where: { id: b.memberId }, select: { data: true } });
+    const owner = await db.member.findUnique({ where: { id: b.memberId }, select: { data: true, role: true, status: true } });
+    // Only businesses of listed members (same rule as the Hub list); anything else reads as not found.
+    if (!owner || owner.role !== "member" || !HUB_OWNER_STATUSES.includes(owner.status)) notFound();
     let place = "";
     try {
       const reg = JSON.parse(owner?.data || "{}").reg ?? {};

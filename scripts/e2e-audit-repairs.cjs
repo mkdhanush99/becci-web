@@ -18,6 +18,7 @@ async function cleanup() {
   await db.enquiryReply.deleteMany({ where: { enquiry: { toId: { in: ids } } } });
   await db.passportEnquiry.deleteMany({ where: { toId: { in: ids } } });
   await db.invoice.deleteMany({ where: { memberId: { in: ids } } });
+  await db.business.deleteMany({ where: { memberId: { in: ids } } });
   await db.referral.deleteMany({ where: { OR: [{ fromId: { in: ids } }, { toId: { in: ids } }] } });
   await db.contactRequest.deleteMany({ where: { OR: [{ fromId: { in: ids } }, { toId: { in: ids } }] } });
   await db.notification.deleteMany({ where: { memberId: { in: ids } } });
@@ -140,6 +141,17 @@ async function signIn(p, mobile) {
         ok((await db.session.count({ where: { memberId: c.id } })) === 1, 'the emailed code signs the member in');
       }
     }
+
+    console.log('Security (IDOR): Innovation Hub shows only listed members\' businesses');
+    const bizB = await db.business.create({ data: { memberId: b.id, name: 'Audit Hub Biz B', primary: true, data: JSON.stringify({ shortDesc: 'Hub check' }) } });
+    await p.goto(`${B}/innovation-hub/startups/${bizB.id}`);
+    ok(await p.getByRole('heading', { name: 'Audit Hub Biz B' }).isVisible(), 'a listed member\'s business opens');
+    await db.member.update({ where: { id: b.id }, data: { status: 'CANCELLED' } });
+    const r404 = await p.goto(`${B}/innovation-hub/startups/${bizB.id}`);
+    ok(r404.status() === 404 && (await p.getByRole('heading', { name: 'Audit Hub Biz B' }).count()) === 0, 'a cancelled member\'s business opened by its ID is not found');
+    await p.goto(`${B}/innovation-hub`);
+    ok((await p.getByText('Audit Hub Biz B').count()) === 0, 'a cancelled member\'s business is not listed in the Hub');
+    await db.member.update({ where: { id: b.id }, data: { status: 'ACTIVE' } });
 
     console.log('Security: admin support ticket page needs an admin');
     const anon = await (await br.newContext()).newPage();

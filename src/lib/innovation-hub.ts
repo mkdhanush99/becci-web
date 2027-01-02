@@ -113,6 +113,9 @@ export const SAMPLE_STARTUPS: HubStartup[] = [
   },
 ];
 
+/** Owners whose businesses may appear in the Hub: the same listed statuses as the Community directory. */
+export const HUB_OWNER_STATUSES = ["ACTIVE", "APPROVED", "SUBMITTED", "UNDER_VERIFICATION", "RECOMMENDED"];
+
 export function businessToHubStartup(
   b: { id: string; name: string; data: string },
   place: string,

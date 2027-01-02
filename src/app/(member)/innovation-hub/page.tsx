@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
-  SAMPLE_INVESTORS, SAMPLE_MENTORS, SAMPLE_PROGRAMMES, SAMPLE_STARTUPS, businessToHubStartup,
+  SAMPLE_INVESTORS, SAMPLE_MENTORS, SAMPLE_PROGRAMMES, SAMPLE_STARTUPS, businessToHubStartup, HUB_OWNER_STATUSES,
 } from "@/lib/innovation-hub";
 import { InnovationHubClient } from "./InnovationHubClient";
 
@@ -13,8 +13,9 @@ export default async function InnovationHubPage({ searchParams }: { searchParams
   const me = await requireMember();
   const sp = await searchParams;
 
+  const listed = await db.member.findMany({ where: { role: "member", status: { in: HUB_OWNER_STATUSES } }, select: { id: true } });
   const businesses = await db.business.findMany({
-    where: { archivedAt: null },
+    where: { archivedAt: null, memberId: { in: listed.map((x) => x.id) } },
     select: { id: true, memberId: true, name: true, data: true },
     orderBy: { updatedAt: "desc" },
     take: 40,
